@@ -66,6 +66,12 @@ import {
   categorySegmentationSchema,
   commentListSchema,
   commitmentsSchema,
+  confirmAuthenticationSchema,
+  confirmCodeSentSchema,
+  confirmLinkViewSchema,
+  confirmRegistrationSchema,
+  confirmSessionHeader,
+  confirmSessionSchema,
   contributionDetailSchema,
   contributionSuggestionsResponseSchema,
   createdApiKeySchema,
@@ -2227,6 +2233,69 @@ export const approveMailDraft = async (accessToken: string, draftId: string) => 
     accessToken,
   );
 };
+
+/**
+ * BL-01 (K2-d.5b): Bestätigungslink ohne Konto. Kein Login: Der Token im Pfad ist der Schlüssel,
+ * nach dem Passkey kommt die Sitzung als eigene Kopfzeile mit.
+ */
+async function confirmLinkJson<T extends z.ZodType>(
+  method: 'GET' | 'POST',
+  path: string,
+  schema: T,
+  session: string | null,
+  body?: unknown,
+): Promise<z.output<T>> {
+  const res = await fetch(`/api/bestaetigen/${path}`, {
+    method,
+    headers: {
+      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...(session ? { [confirmSessionHeader]: session } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  if (!res.ok) {
+    const answer: unknown = await res
+      .clone()
+      .json()
+      .catch(() => null);
+    throw new ApiError(`/bestaetigen/${path}`, res.status, undefined, answer);
+  }
+  return schema.parse(await res.json());
+}
+
+const linkPath = (token: string, rest = '') => `${encodeURIComponent(token)}${rest}`;
+
+export const confirmLinkQueryOptions = (token: string, session: string | null) =>
+  queryOptions({
+    queryKey: ['bestaetigen', token, session ?? ''],
+    queryFn: () => confirmLinkJson('GET', linkPath(token), confirmLinkViewSchema, session),
+    retry: retryUnlessDenied,
+  });
+
+export const requestConfirmCode = (token: string) =>
+  confirmLinkJson('POST', linkPath(token, '/code'), confirmCodeSentSchema, null, {});
+
+export const checkConfirmCode = (token: string, code: string) =>
+  confirmLinkJson('POST', linkPath(token, '/code/pruefen'), confirmRegistrationSchema, null, {
+    code,
+  });
+
+export const registerConfirmPasskey = (token: string, response: Record<string, unknown>) =>
+  confirmLinkJson('POST', linkPath(token, '/passkey'), confirmSessionSchema, null, { response });
+
+export const confirmLoginOptions = (token: string) =>
+  confirmLinkJson('POST', linkPath(token, '/anmeldung'), confirmAuthenticationSchema, null, {});
+
+export const confirmLogin = (token: string, response: Record<string, unknown>) =>
+  confirmLinkJson('POST', linkPath(token, '/anmelden'), confirmSessionSchema, null, { response });
+
+export const confirmAllCommitments = (token: string, session: string) =>
+  confirmLinkJson('POST', linkPath(token, '/bestaetigen'), confirmLinkViewSchema, session, {});
+
+export const declineCommitments = (token: string, session: string, reason: string) =>
+  confirmLinkJson('POST', linkPath(token, '/ablehnen'), confirmLinkViewSchema, session, {
+    reason,
+  });
 
 /** HE-01 Erledigt im Hintergrund (K1-e.3): Läufe von Reziproq für die Person */
 export const doneQueryOptions = (accessToken: string) =>

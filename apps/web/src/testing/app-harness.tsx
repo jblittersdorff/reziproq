@@ -727,7 +727,13 @@ export const api = {
    * Liefert die Funktion nichts, antwortet die nachgebaute API wie sonst.
    */
   handle: undefined as
-    | ((request: { method: string; url: string; body: unknown }) => Response | undefined)
+    | ((request: {
+        method: string;
+        url: string;
+        body: unknown;
+        /** Kopfzeilen der Anfrage, z. B. die Sitzung des Bestätigungslinks (BL-01) */
+        headers: Headers;
+      }) => Response | undefined)
     | undefined,
   /** Je Anfrage: Pfad und der mitgeschickte Kunde aus x-reziproq-support-org (oder null). */
   requests: [] as { url: string; customer: string | null }[],
@@ -766,11 +772,13 @@ function fakeApi(input: RequestInfo | URL, init?: RequestInit) {
     // IN-02: Hinweis zur Firmenanmeldung auf der Anmeldeseite, ohne Login
     !url.startsWith('/api/anmeldung/') &&
     // DM-01, E-K0-05: Demo-Sitzung im Demo-Mandanten, ohne Login
-    !url.startsWith('/api/demo/')
+    !url.startsWith('/api/demo/') &&
+    // BL-01 (K2-d.5): Bestätigungslink ohne Konto
+    !url.startsWith('/api/bestaetigen/')
   ) {
     return Response.json({ statusCode: 401 }, { status: 401 });
   }
-  const own = api.handle?.({
+  const request = {
     method: init?.method ?? 'GET',
     url,
     body: init?.body
@@ -778,7 +786,10 @@ function fakeApi(input: RequestInfo | URL, init?: RequestInit) {
         ? JSON.parse(String(init.body))
         : init.body
       : undefined,
-  });
+  };
+  // Nicht aufzählbar: Tests, die ganze Anfragen vergleichen, sehen die Kopfzeilen nicht
+  Object.defineProperty(request, 'headers', { value: headers, enumerable: false });
+  const own = api.handle?.(request as typeof request & { headers: Headers });
   if (own) return own;
   if (url === '/api/me/permissions') return Response.json({ actions: api.permissions });
   if (url === '/api/me') {

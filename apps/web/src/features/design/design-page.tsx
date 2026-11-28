@@ -205,6 +205,10 @@ function Buttons() {
         </Button>
         <Button loading>{s.loading}</Button>
       </div>
+      {/* BL-01 (K2-d.5b): Knopf fürs Telefon ohne Konto, volle Breite, 52 px (T2-BL2) */}
+      <div className="flex max-w-sm flex-col gap-3">
+        <Button size="touch">{s.touch}</Button>
+      </div>
       <div className="flex flex-wrap items-center gap-3 rounded-lg bg-ink p-5">
         <Button variant="dark">{s.dark}</Button>
         <Button variant="mint" size="hero">

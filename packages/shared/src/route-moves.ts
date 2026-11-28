@@ -182,6 +182,7 @@ export const routeMoves: readonly RouteMove[] = [
   move('/betreiber/*', '/betreiber/*', 'PLT-13', 'bleibt'),
   move('/einladung/*', '/einladung/*', 'LP-01', 'bleibt', 'ohne Rahmen'),
   move('/umfrage/*', '/umfrage/*', 'PUL-01', 'bleibt', 'ohne Rahmen'),
+  move('/b/*', '/b/*', 'BL-01', 'bleibt', 'ohne Rahmen, Bestätigen per Link'),
   move('/auth/*', '/auth/*', 'PLT-01', 'bleibt', 'ohne Rahmen'),
   move('/addin/*', '/addin/*', 'IN-04', 'bleibt', 'ohne Rahmen'),
 ];

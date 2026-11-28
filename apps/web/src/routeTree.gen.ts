@@ -23,6 +23,7 @@ import { Route as AppMeinAgentRouteImport } from './routes/_app/mein-agent'
 import { Route as AppMenuRouteImport } from './routes/_app/menu'
 import { Route as AddinOutlookRouteImport } from './routes/addin/outlook'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as BTokenRouteImport } from './routes/b/$token'
 import { Route as EinladungTokenRouteRouteImport } from './routes/einladung/$token/route'
 import { Route as UmfrageTokenRouteImport } from './routes/umfrage/$token'
 import { Route as AppBetreiberKundenRouteImport } from './routes/_app/betreiber/kunden'
@@ -346,6 +347,11 @@ const AddinOutlookRoute = AddinOutlookRouteImport.update({
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BTokenRoute = BTokenRouteImport.update({
+  id: '/b/$token',
+  path: '/b/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EinladungTokenRouteRoute = EinladungTokenRouteRouteImport.update({
@@ -1857,6 +1863,7 @@ export interface FileRoutesByFullPath {
   '/menu': typeof AppMenuRoute
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/b/$token': typeof BTokenRoute
   '/umfrage/$token': typeof UmfrageTokenRoute
   '/kunden/$id': typeof AppKundenIdRouteRouteWithChildren
   '/lieferanten/$id': typeof AppLieferantenIdRouteRouteWithChildren
@@ -2126,6 +2133,7 @@ export interface FileRoutesByTo {
   '/menu': typeof AppMenuRoute
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/b/$token': typeof BTokenRoute
   '/umfrage/$token': typeof UmfrageTokenRoute
   '/betreiber/kunden': typeof AppBetreiberKundenRoute
   '/beziehungen/$id': typeof AppBeziehungenIdRouteWithChildren
@@ -2395,6 +2403,7 @@ export interface FileRoutesById {
   '/_app/menu': typeof AppMenuRoute
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/b/$token': typeof BTokenRoute
   '/umfrage/$token': typeof UmfrageTokenRoute
   '/_app/kunden/$id': typeof AppKundenIdRouteRouteWithChildren
   '/_app/lieferanten/$id': typeof AppLieferantenIdRouteRouteWithChildren
@@ -2667,6 +2676,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/addin/outlook'
     | '/auth/callback'
+    | '/b/$token'
     | '/umfrage/$token'
     | '/kunden/$id'
     | '/lieferanten/$id'
@@ -2936,6 +2946,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/addin/outlook'
     | '/auth/callback'
+    | '/b/$token'
     | '/umfrage/$token'
     | '/betreiber/kunden'
     | '/beziehungen/$id'
@@ -3204,6 +3215,7 @@ export interface FileRouteTypes {
     | '/_app/menu'
     | '/addin/outlook'
     | '/auth/callback'
+    | '/b/$token'
     | '/umfrage/$token'
     | '/_app/kunden/$id'
     | '/_app/lieferanten/$id'
@@ -3469,6 +3481,7 @@ export interface RootRouteChildren {
   EinladungTokenRouteRoute: typeof EinladungTokenRouteRouteWithChildren
   AddinOutlookRoute: typeof AddinOutlookRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  BTokenRoute: typeof BTokenRoute
   UmfrageTokenRoute: typeof UmfrageTokenRoute
   DemoAlsPersonRoute: typeof DemoAlsPersonRoute
 }
@@ -3571,6 +3584,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/b/$token': {
+      id: '/b/$token'
+      path: '/b/$token'
+      fullPath: '/b/$token'
+      preLoaderRoute: typeof BTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/einladung/$token': {
@@ -6088,6 +6108,7 @@ const rootRouteChildren: RootRouteChildren = {
   EinladungTokenRouteRoute: EinladungTokenRouteRouteWithChildren,
   AddinOutlookRoute: AddinOutlookRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  BTokenRoute: BTokenRoute,
   UmfrageTokenRoute: UmfrageTokenRoute,
   DemoAlsPersonRoute: DemoAlsPersonRoute,
 }

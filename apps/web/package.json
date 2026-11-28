@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@reziproq/shared": "workspace:*",
+    "@simplewebauthn/browser": "14.0.0",
     "@tanstack/react-query": "5.105.0",
     "@tanstack/react-router": "1.170.46",
     "class-variance-authority": "0.7.1",

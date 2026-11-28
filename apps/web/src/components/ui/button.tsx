@@ -30,8 +30,10 @@ const buttonVariants = cva(
       // Klickflächen mindestens 44 × 44 px (PLT-10). sm sieht kleiner aus, für dichte Tabellen und
       // Diagramme; eine unsichtbare Erweiterung (::after) hält die Klickfläche bei 44 px.
       // hero: Hauptaktion in der Tinte-Karte, 50 bis 54 px hoch.
+      // touch: Seiten fürs Telefon ohne Konto (BL-01, T2-BL2), volle Breite und 52 px hoch.
       size: {
         default: 'h-11 px-5 has-[>svg]:px-4',
+        touch: 'h-13 w-full px-6 text-base',
         sm: 'h-8 gap-1 px-3 after:absolute after:-inset-x-1.5 after:-inset-y-1.5 has-[>svg]:px-2',
         lg: 'h-12.5 px-6 text-base has-[>svg]:px-5',
         hero: 'h-13.5 gap-2.5 pr-2.5 pl-6.5 text-base',

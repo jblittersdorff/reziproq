@@ -13,6 +13,8 @@ export const isolatedTests = [
   'src/features/activities/in-04.test.tsx',
   // DM-01 (K1-b.2): braucht das echte react-oidc-context, das andere Tests ersetzen
   'src/features/demo/demo-auth.test.tsx',
+  // BL-01 (K2-d.5b): ersetzt @simplewebauthn/browser
+  'src/features/confirm-links/bl-01-seite.test.tsx',
 ];
 
 /** Gemeinsame Einstellungen beider Web-Projekte */

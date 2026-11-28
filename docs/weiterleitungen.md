@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (15): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (179): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (85): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (86): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -13,6 +13,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/addin/outlook` | – (ohne Rahmen) | IN-04 | bleibt |
 | `/agenten` | `/mein-agent` | K1-d | aktiv |
 | `/auth/callback` | – (ohne Rahmen) | PLT-01 | bleibt |
+| `/b/$token` | – (ohne Rahmen, Bestätigen per Link) | BL-01 | bleibt |
 | `/bausteine` | – | UX-20 | bleibt |
 | `/betreiber/kunden` | – | PLT-13 | bleibt |
 | `/bewertungen` | offen (Bewertung in Kurz prüfen) | K2-e | geplant |
