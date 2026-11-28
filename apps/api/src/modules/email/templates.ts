@@ -77,6 +77,13 @@ const copy = {
       deadline: 'Der Link gilt bis',
       link: 'Zusagen ansehen und bestätigen',
     },
+    // BL-01 (K2-d.5): Einmalcode, ohne Link; ein weitergeleiteter Link scheitert an ihm (E-K0-06)
+    confirm_code: {
+      subject: 'Ihr Code für Reziproq',
+      body: 'Der Code gilt 10 Minuten. Haben Sie ihn nicht angefordert, ignorieren Sie diese Mail; ohne ihn öffnet niemand Ihre Zusagen.',
+      deadline: '',
+      link: '',
+    },
     // PO-01 (K2-d.4): Der Text ist die Antwort selbst; die Zeile nennt nur den Weg über Reziproq
     mail_reply: {
       subject: '',
@@ -158,6 +165,12 @@ const copy = {
       deadline: 'The link is valid until',
       link: 'View and confirm commitments',
     },
+    confirm_code: {
+      subject: 'Your code for Reziproq',
+      body: 'The code is valid for 10 minutes. If you did not request it, ignore this mail; without it nobody opens your commitments.',
+      deadline: '',
+      link: '',
+    },
     mail_reply: {
       subject: '',
       body: '',
@@ -234,9 +247,45 @@ function renderReply(safe: EmailContent): RenderedEmail {
   };
 }
 
+/**
+ * BL-01 (K2-d.5, E-K0-06): Einmalcode für einen Bestätigungslink. Der Code ist der Titel und steht
+ * im Betreff, damit er auf dem Telefon ohne Öffnen lesbar ist; die Mail hat keinen Link.
+ */
+function renderCode(safe: EmailContent): RenderedEmail {
+  const language = copy[safe.locale].confirm_code;
+  const de = safe.locale === 'de';
+  const greeting = safe.firstName
+    ? de
+      ? `Guten Tag ${safe.firstName},`
+      : `Hello ${safe.firstName},`
+    : de
+      ? 'Guten Tag,'
+      : 'Hello,';
+  const intro = safe.sender
+    ? de
+      ? `Ihr Code, um die Zusagen von ${safe.sender} zu öffnen:`
+      : `Your code to open the commitments from ${safe.sender}:`
+    : de
+      ? 'Ihr Code:'
+      : 'Your code:';
+  return {
+    subject: `${language.subject}: ${safe.title}`,
+    text: [greeting, intro, safe.title, language.body].join('\n\n'),
+    html: [
+      `<html lang="${safe.locale}"><body>`,
+      `<p>${escapeHtml(greeting)}</p>`,
+      `<p>${escapeHtml(intro)}</p>`,
+      `<h1>${escapeHtml(safe.title)}</h1>`,
+      `<p>${escapeHtml(language.body)}</p>`,
+      '</body></html>',
+    ].join(''),
+  };
+}
+
 export function renderEmail(content: EmailContent, webAppUrl: string): RenderedEmail {
   const safe = emailContentSchema.parse(content);
   if (safe.template === 'mail_reply') return renderReply(safe);
+  if (safe.template === 'confirm_code') return renderCode(safe);
   const language = copy[safe.locale][safe.template];
   const url = buildEmailLink(webAppUrl, safe.link ?? '');
   const formal = safe.template === 'confirm_link';

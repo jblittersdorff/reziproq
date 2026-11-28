@@ -48,7 +48,7 @@ describe('PLT-01: Zugriff auf die API nur mit gültigem Token', () => {
     );
   });
 
-  it('Öffentlich sind nur GET /health, der Einladungslink (LIF-01a), der Link zur Umfrage (PUL-02b) der Eingang für Webhooks (IN-01, mit Signatur) die Import-API (IN-07, mit API-Schlüssel) und der Hinweis zur Firmenanmeldung (IN-02)', () => {
+  it('Öffentlich sind nur GET /health, der Einladungslink (LIF-01a), der Link zur Umfrage (PUL-02b), der Bestätigungslink (BL-01), der Eingang für Webhooks (IN-01, mit Signatur) die Import-API (IN-07, mit API-Schlüssel) und der Hinweis zur Firmenanmeldung (IN-02)', () => {
     expect(routes.filter((r) => r.isPublic).map((r) => `${r.method} ${r.path}`)).toEqual(
       expect.arrayContaining([
         'GET /api/health',
@@ -65,9 +65,19 @@ describe('PLT-01: Zugriff auf die API nur mit gültigem Token', () => {
         // DM-01, E-K0-05: Demo-Sitzung, nur mit DEMO_SESSIONS=true und nie im Betrieb, sonst 404
         'GET /api/demo/personen',
         'POST /api/demo/sitzung',
+        // BL-01 (K2-d.5): Bestätigen per Link ohne Konto; Einmalcode, Passkey und Sitzung binden
+        // den Link an die Person (E-K0-06)
+        'GET /api/bestaetigen/00000000-0000-7000-8000-000000000000',
+        'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/code',
+        'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/code/pruefen',
+        'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/passkey',
+        'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/anmeldung',
+        'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/anmelden',
+        'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/bestaetigen',
+        'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/ablehnen',
       ]),
     );
-    expect(routes.filter((r) => r.isPublic)).toHaveLength(13);
+    expect(routes.filter((r) => r.isPublic)).toHaveLength(21);
   });
 
   it('Jede andere Route antwortet ohne Token mit 401', async () => {

@@ -411,6 +411,138 @@ export class IntegrationStore {
   }
 }
 
+// BL-01 (K2-d.5): Zugriff ohne Login nur über die Funktionen app_bestaetigen_* (Migration 0152) als
+// reziproq_bestaetigen. Sie kennen nur die SHA-256 von Token, Code und Sitzung.
+
+export interface StoredCredential {
+  id: string;
+  publicKey: string;
+  counter: number;
+  transports: string[];
+}
+
+export interface StoredCommitment {
+  id: string;
+  title: string;
+  side: 'buyer' | 'supplier';
+  ownerName: string;
+  dueOn: string;
+  status: string;
+  confirmState: string;
+}
+
+export interface LinkRow {
+  link_id: string;
+  org_id: string;
+  relationship_id: string;
+  status: 'open' | 'used' | 'expired';
+  stage: 'code' | 'passkey' | 'login' | 'ready';
+  name: string;
+  email: string;
+  buyer: string;
+  supplier: string;
+  sender: string | null;
+  mail_sent_at: Date | null;
+  expires_at: Date;
+  used_at: Date | null;
+  result: 'confirmed' | 'declined' | null;
+  /** Nur für die Prüfung auf dem Server, nie für die Seite */
+  challenge: string | null;
+  credentials: StoredCredential[];
+  commitments: StoredCommitment[] | null;
+}
+
+export interface CodeTarget {
+  link_id: string;
+  org_id: string;
+  relationship_id: string;
+  name: string;
+  email: string;
+  buyer: string;
+}
+
+export interface FinishedLink {
+  link_id: string;
+  org_id: string;
+  relationship_id: string;
+  created_by: string;
+  name: string;
+  result: 'confirmed' | 'declined';
+  confirmed: number;
+}
+
+@Injectable()
+export class ConfirmLinkStore {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  async read(tokenHash: string, sessionHash: string | null): Promise<LinkRow | null> {
+    const result = await this.db.execute<LinkRow & Record<string, unknown>>(
+      sql`select * from app_bestaetigen_lesen(${tokenHash}, ${sessionHash})`,
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async setCode(tokenHash: string, codeHash: string): Promise<CodeTarget | null> {
+    const result = await this.db.execute<CodeTarget & Record<string, unknown>>(
+      sql`select * from app_bestaetigen_code_setzen(${tokenHash}, ${codeHash})`,
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async checkCode(
+    tokenHash: string,
+    codeHash: string,
+    challenge: string,
+  ): Promise<'ok' | 'wrong' | 'expired' | 'locked'> {
+    const result = await this.db.execute<{ result: 'ok' | 'wrong' | 'expired' | 'locked' }>(
+      sql`select app_bestaetigen_code_pruefen(${tokenHash}, ${codeHash}, ${challenge}) as result`,
+    );
+    return result.rows[0]?.result ?? 'expired';
+  }
+
+  async createPasskey(input: {
+    tokenHash: string;
+    challenge: string;
+    credentialId: string;
+    publicKey: string;
+    counter: number;
+    transports: string[];
+    sessionHash: string;
+  }): Promise<void> {
+    await this.db.execute(sql`
+      select app_bestaetigen_passkey_anlegen(${input.tokenHash}, ${input.challenge},
+        ${input.credentialId}, ${input.publicKey}, ${input.counter},
+        ${JSON.stringify(input.transports)}::jsonb, ${input.sessionHash})`);
+  }
+
+  async prepareLogin(tokenHash: string, challenge: string): Promise<void> {
+    await this.db.execute(sql`select app_bestaetigen_anmeldung(${tokenHash}, ${challenge})`);
+  }
+
+  async login(input: {
+    tokenHash: string;
+    challenge: string;
+    credentialId: string;
+    counter: number;
+    sessionHash: string;
+  }): Promise<void> {
+    await this.db.execute(sql`
+      select app_bestaetigen_anmelden(${input.tokenHash}, ${input.challenge}, ${input.credentialId},
+        ${input.counter}, ${input.sessionHash})`);
+  }
+
+  async finish(
+    tokenHash: string,
+    sessionHash: string,
+    result: 'confirmed' | 'declined',
+    reason: string | null,
+  ): Promise<FinishedLink | null> {
+    const rows = await this.db.execute<FinishedLink & Record<string, unknown>>(sql`
+      select * from app_bestaetigen_abschliessen(${tokenHash}, ${sessionHash}, ${result}, ${reason})`);
+    return rows.rows[0] ?? null;
+  }
+}
+
 @Global()
 @Module({
   providers: [
@@ -424,6 +556,7 @@ export class IntegrationStore {
     AccountStore,
     InvitationStore,
     SurveyLinkStore,
+    ConfirmLinkStore,
     ActionDueStore,
     IntegrationStore,
   ],
@@ -432,6 +565,7 @@ export class IntegrationStore {
     AccountStore,
     InvitationStore,
     SurveyLinkStore,
+    ConfirmLinkStore,
     ActionDueStore,
     IntegrationStore,
   ],

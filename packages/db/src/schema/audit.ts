@@ -68,6 +68,7 @@ export const outboxEvent = pgTable(
         'commitment_followup',
         'mail_reply',
         'confirm_link',
+        'confirm_code',
       ],
     }),
     emailLocale: text({ enum: ['de', 'en'] }),
@@ -81,7 +82,7 @@ export const outboxEvent = pgTable(
     emailSender: text(),
     emailMessage: text(),
     // PO-01 (K2-d.4, E-K2-15): Antwort an den Lieferanten im Namen der Person; Antworten gehen an
-    // ihre Adresse. Nur bei mail_reply, die als einzige Vorlage keinen Link braucht.
+    // ihre Adresse. Nur bei mail_reply. Ohne Link: mail_reply und confirm_code (BL-01, K2-d.5).
     emailReplyTo: text(),
   },
   (table) => [
@@ -98,7 +99,7 @@ export const outboxEvent = pgTable(
           AND ${table.emailTemplate} IN (
             'invitation', 'reminder', 'approval', 'escalation', 'supplier_invitation', 'survey',
             'mention', 'export_ready', 'notification', 'digest', 'commitment_followup',
-            'mail_reply', 'confirm_link'
+            'mail_reply', 'confirm_link', 'confirm_code'
           )
           AND ${table.emailLocale} IS NOT NULL
           AND ${table.emailLocale} IN ('de', 'en')
@@ -109,7 +110,8 @@ export const outboxEvent = pgTable(
           AND (${table.emailReplyTo} IS NULL OR ${table.emailTemplate} = 'mail_reply')
           AND ((${table.emailTemplate} = 'mail_reply' AND ${table.emailLink} IS NULL
               AND ${table.emailMessage} IS NOT NULL AND ${table.emailReplyTo} IS NOT NULL)
-            OR (${table.emailTemplate} <> 'mail_reply'
+            OR (${table.emailTemplate} = 'confirm_code' AND ${table.emailLink} IS NULL)
+            OR (${table.emailTemplate} NOT IN ('mail_reply', 'confirm_code')
               AND ${table.emailLink} IS NOT NULL
               AND ${table.emailLink} LIKE '/%'
               AND ${table.emailLink} NOT LIKE '//%'
@@ -142,6 +144,7 @@ export const emailLog = pgTable(
         'commitment_followup',
         'mail_reply',
         'confirm_link',
+        'confirm_code',
       ],
     }).notNull(),
     status: text({ enum: ['sending', 'sent', 'failed'] }).notNull(),

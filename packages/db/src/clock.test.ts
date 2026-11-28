@@ -12,6 +12,16 @@ const demoNow = new Date('2026-11-23T06:30:00Z'); // Mo 23.11., 07:30 in Berlin
 
 /** Funktionen ohne Mandanten-Session, die bewusst die Echtzeit lesen (Migration 0131) */
 const realTimeFunctions = [
+  // BL-01 (K2-d.5): Links ohne Mandanten-Session. Code, Challenge und Sitzung laufen auf Echtzeit,
+  // die Frist des Links auf der Uhr seines Mandanten (app_bestaetigen_jetzt)
+  'app_bestaetigen_abschliessen',
+  'app_bestaetigen_anmelden',
+  'app_bestaetigen_anmeldung',
+  'app_bestaetigen_code_pruefen',
+  'app_bestaetigen_code_setzen',
+  'app_bestaetigen_jetzt',
+  'app_bestaetigen_lesen',
+  'app_bestaetigen_passkey_anlegen',
   'app_einladung_annehmen',
   'app_einladung_lesen',
   'app_nutzer_synchronisieren',

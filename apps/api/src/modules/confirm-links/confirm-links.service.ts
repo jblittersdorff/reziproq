@@ -1,0 +1,256 @@
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+import {
+  BadRequestException,
+  ConflictException,
+  GoneException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { auditedChange } from '@reziproq/db';
+import {
+  type ConfirmAuthentication,
+  type ConfirmCodeSent,
+  type ConfirmLinkView,
+  type ConfirmRegistration,
+  type ConfirmSession,
+  confirmLinkViewSchema,
+} from '@reziproq/shared';
+import { ConfirmLinkStore, type LinkRow, TenantDatabase } from '../../common/database.module.js';
+import { EmailService } from '../email/email.service.js';
+import { confirmLinkAudit } from '../mails/audit.js';
+import {
+  authenticationOptions,
+  registrationOptions,
+  verifyAuthentication,
+  verifyRegistration,
+} from './passkeys.js';
+
+// BL-01 (K2-d.5): Bestätigen per Link ohne Konto. Erst ein Einmalcode an die Adresse der Person,
+// dann ein Passkey für genau diesen Link (E-K0-06, E-K2-14); erst mit ihm zeigt der Link seine
+// Zusagen und bestätigt sie (T2-BL1). Ein weitergeleiteter Link scheitert am Code.
+
+const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
+const invalidPasskey = () =>
+  new BadRequestException({ statusCode: 400, code: 'passkey_ungueltig' });
+const renewLogin = () => new ConflictException({ statusCode: 409, code: 'neu_anmelden' });
+
+/** Fehler der Funktionen app_bestaetigen_* als Antwort der API */
+const databaseErrors: Record<string, () => HttpException> = {
+  confirm_not_found: notFound,
+  confirm_used: () => new ConflictException({ statusCode: 409, code: 'bereits_bestaetigt' }),
+  confirm_expired: () => new GoneException({ statusCode: 410, code: 'abgelaufen' }),
+  confirm_passkey_exists: () =>
+    new ConflictException({ statusCode: 409, code: 'passkey_vorhanden' }),
+  confirm_code_wait: () => new HttpException({ statusCode: 429, code: 'code_warten' }, 429),
+  confirm_challenge: renewLogin,
+  confirm_no_passkey: () => new ConflictException({ statusCode: 409, code: 'kein_passkey' }),
+  // Bewusst 409 statt 401: Die Seite hat kein Konto, das sich neu anmelden könnte
+  confirm_session: () => new ConflictException({ statusCode: 409, code: 'sitzung_abgelaufen' }),
+  confirm_result_invalid: () => new BadRequestException({ statusCode: 400, code: 'ungueltig' }),
+};
+
+/** Antwort beim Prüfen des Codes */
+const codeErrors = {
+  wrong: () => new UnprocessableEntityException({ statusCode: 422, code: 'code_falsch' }),
+  expired: () => new UnprocessableEntityException({ statusCode: 422, code: 'code_abgelaufen' }),
+  locked: () => new HttpException({ statusCode: 429, code: 'code_gesperrt' }, 429),
+} as const;
+
+const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
+const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+const systemUser = 'system:bestaetigen';
+
+/** k•••@rheintal.example: die Person sieht, wohin der Code geht, ein Fremder nicht die Adresse */
+export function emailHint(email: string): string {
+  const [local = '', domain = ''] = email.split('@');
+  return `${local.slice(0, 1)}•••@${domain}`;
+}
+
+async function translated<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    const message =
+      (error as { cause?: { message?: string } }).cause?.message ??
+      (error as { message?: string }).message ??
+      '';
+    const known = Object.entries(databaseErrors).find(([code]) => message.includes(code));
+    if (known) throw known[1]();
+    throw error;
+  }
+}
+
+@Injectable()
+export class ConfirmLinksService {
+  constructor(
+    @Inject(ConfirmLinkStore) private readonly store: ConfirmLinkStore,
+    @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
+    @Inject(EmailService) private readonly email: EmailService,
+  ) {}
+
+  private async row(token: string, session?: string | null): Promise<LinkRow> {
+    if (!tokenPattern.test(token)) throw notFound();
+    const row = await this.store.read(hash(token), session ? hash(session) : null);
+    if (!row) throw notFound();
+    return row;
+  }
+
+  private open(row: LinkRow) {
+    if (row.status === 'used') throw databaseErrors.confirm_used?.();
+    if (row.status === 'expired') throw databaseErrors.confirm_expired?.();
+  }
+
+  private present(row: LinkRow): ConfirmLinkView {
+    return confirmLinkViewSchema.parse({
+      status: row.status,
+      stage: row.stage,
+      name: row.name,
+      emailHint: emailHint(row.email),
+      buyer: row.buyer,
+      supplier: row.supplier,
+      sender: row.sender,
+      mailSentAt: row.mail_sent_at ? new Date(row.mail_sent_at).toISOString() : null,
+      expiresAt: new Date(row.expires_at).toISOString(),
+      usedAt: row.used_at ? new Date(row.used_at).toISOString() : null,
+      result: row.result,
+      commitments: row.commitments
+        ? row.commitments.map((entry) => ({
+            id: entry.id,
+            title: entry.title,
+            side: entry.side,
+            ownerName: entry.ownerName,
+            dueOn: entry.dueOn,
+            confirmed: entry.confirmState === 'both_confirmed',
+          }))
+        : null,
+    });
+  }
+
+  async view(token: string, session: string | null): Promise<ConfirmLinkView> {
+    return this.present(await this.row(token, session));
+  }
+
+  /**
+   * E-K0-06: Einmalcode an die Adresse der Person, über die Ausgangspost des Käufers. Gespeichert
+   * ist nur sein Hash; der Code steht nur in der Mail.
+   */
+  async requestCode(token: string): Promise<ConfirmCodeSent> {
+    if (!tokenPattern.test(token)) throw notFound();
+    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const target = await translated(() => this.store.setCode(hash(token), hash(code)));
+    if (!target) throw notFound();
+    await this.tenant.run({ userId: systemUser, organizationId: target.org_id }, (tx) =>
+      auditedChange(
+        tx,
+        { userId: systemUser, name: 'Reziproq', organizationId: target.org_id },
+        confirmLinkAudit,
+        async () => ({
+          objectId: target.link_id,
+          relationshipId: target.relationship_id,
+          action: 'updated' as const,
+          email: this.email.prepare({
+            template: 'confirm_code',
+            locale: 'de',
+            recipient: target.email,
+            firstName: target.name.slice(0, 80),
+            title: code,
+            sender: target.buyer.slice(0, 120),
+          }),
+          result: undefined,
+        }),
+      ),
+    );
+    return { emailHint: emailHint(target.email) };
+  }
+
+  /** Code prüfen; stimmt er, kommen die Optionen für den Passkey (5 Minuten) */
+  async checkCode(token: string, code: string): Promise<ConfirmRegistration> {
+    const row = await this.row(token);
+    this.open(row);
+    const options = await registrationOptions({
+      id: row.link_id,
+      name: row.name,
+      email: row.email,
+    });
+    const result = await translated(() =>
+      this.store.checkCode(hash(token), hash(code), options.challenge),
+    );
+    if (result !== 'ok') throw codeErrors[result]();
+    return { registration: options as unknown as Record<string, unknown> };
+  }
+
+  /** Den Passkey anlegen: nur mit der Challenge aus dem richtigen Code; danach eine Sitzung */
+  async registerPasskey(token: string, response: Record<string, unknown>): Promise<ConfirmSession> {
+    const row = await this.row(token);
+    this.open(row);
+    if (row.stage !== 'passkey' || !row.challenge) throw renewLogin();
+    const credential = await verifyRegistration(response, row.challenge);
+    if (!credential) throw invalidPasskey();
+    const session = randomBytes(32).toString('base64url');
+    await translated(() =>
+      this.store.createPasskey({
+        tokenHash: hash(token),
+        challenge: row.challenge ?? '',
+        credentialId: credential.id,
+        publicKey: credential.publicKey,
+        counter: credential.counter,
+        transports: credential.transports,
+        sessionHash: hash(session),
+      }),
+    );
+    return { session };
+  }
+
+  /** Mit dem Passkey des Links anmelden: erst die Optionen, dann die Antwort des Geräts */
+  async loginOptions(token: string): Promise<ConfirmAuthentication> {
+    const row = await this.row(token);
+    this.open(row);
+    if (row.credentials.length === 0) throw databaseErrors.confirm_no_passkey?.() ?? notFound();
+    const options = await authenticationOptions(row.credentials);
+    await translated(() => this.store.prepareLogin(hash(token), options.challenge));
+    return { authentication: options as unknown as Record<string, unknown> };
+  }
+
+  async login(token: string, response: Record<string, unknown>): Promise<ConfirmSession> {
+    const row = await this.row(token);
+    this.open(row);
+    if (!row.challenge) throw renewLogin();
+    const credential = row.credentials.find((entry) => entry.id === response.id);
+    if (!credential) throw invalidPasskey();
+    const counter = await verifyAuthentication(response, row.challenge, credential);
+    if (counter === null) throw invalidPasskey();
+    const session = randomBytes(32).toString('base64url');
+    await translated(() =>
+      this.store.login({
+        tokenHash: hash(token),
+        challenge: row.challenge ?? '',
+        credentialId: credential.id,
+        counter,
+        sessionHash: hash(session),
+      }),
+    );
+    return { session };
+  }
+
+  /**
+   * BL-01 Regeln 3 und 6: alle Zusagen des Links bestätigen oder „Etwas stimmt nicht“ mit Grund.
+   * Nur mit der Sitzung aus dem Passkey; danach zeigt der Link „bereits bestätigt“ mit Datum.
+   */
+  async finish(
+    token: string,
+    session: string | null,
+    result: 'confirmed' | 'declined',
+    reason: string | null,
+  ): Promise<ConfirmLinkView> {
+    if (!tokenPattern.test(token)) throw notFound();
+    if (!session) throw databaseErrors.confirm_session?.() ?? notFound();
+    const done = await translated(() =>
+      this.store.finish(hash(token), hash(session), result, reason),
+    );
+    if (!done) throw notFound();
+    return this.view(token, null);
+  }
+}

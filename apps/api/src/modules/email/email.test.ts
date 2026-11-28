@@ -291,3 +291,35 @@ describe('PO-01, BL-01 (K2-d.4): Antwort an den Lieferanten und Bestätigungslin
     );
   });
 });
+
+describe('BL-01 (K2-d.5): Einmalcode zum Bestätigungslink', () => {
+  it('der Code steht im Betreff und als Titel, die Mail hat keinen Link', () => {
+    const result = renderEmail(
+      {
+        template: 'confirm_code',
+        locale: 'de',
+        firstName: 'Kim Kaiser',
+        title: '482913',
+        sender: 'Hollmann Antriebe',
+      },
+      'https://app.example.com',
+    );
+    expect(result.subject).toBe('Ihr Code für Reziproq: 482913');
+    expect(result.text.split('\n\n')).toEqual([
+      'Guten Tag Kim Kaiser,',
+      'Ihr Code, um die Zusagen von Hollmann Antriebe zu öffnen:',
+      '482913',
+      'Der Code gilt 10 Minuten. Haben Sie ihn nicht angefordert, ignorieren Sie diese Mail; ohne ihn öffnet niemand Ihre Zusagen.',
+    ]);
+    expect(result.html).not.toContain('href=');
+    expect(() =>
+      new EmailService().prepare({
+        recipient: 'kim@rheintal.example',
+        template: 'confirm_code',
+        locale: 'de',
+        title: '482913',
+        link: '/b/abc',
+      }),
+    ).toThrow();
+  });
+});

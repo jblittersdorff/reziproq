@@ -45,13 +45,14 @@ export interface OutboxEmailPayload {
     | 'digest'
     | 'commitment_followup'
     | 'mail_reply'
-    | 'confirm_link';
+    | 'confirm_link'
+    | 'confirm_code';
   locale: 'de' | 'en';
   recipient: string;
   firstName?: string;
   title: string;
   deadline?: string;
-  /** Pfad in Reziproq; fehlt nur bei mail_reply */
+  /** Pfad in Reziproq; fehlt nur bei mail_reply und confirm_code */
   link?: string;
   /** supplier_invitation: wer einlädt; commitment_followup, confirm_link, mail_reply: in wessen Namen */
   sender?: string;

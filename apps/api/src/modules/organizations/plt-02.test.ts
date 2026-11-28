@@ -96,6 +96,15 @@ describe('PLT-02 über die API', () => {
       'POST /api/demo/sitzung',
       // Rückkehr von der Anmeldung bei Microsoft (Durchstich), ohne Login.
       'GET /api/anbindungen/oauth/microsoft/callback',
+      // Der Bestätigungslink ebenso (BL-01, K2-d.5); Token, Code und Passkey entscheiden.
+      'GET /api/bestaetigen/00000000-0000-7000-8000-000000000000',
+      'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/code',
+      'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/code/pruefen',
+      'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/passkey',
+      'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/anmeldung',
+      'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/anmelden',
+      'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/bestaetigen',
+      'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/ablehnen',
     ];
     const routes = discoverRoutes(testApp.app).filter(
       (route) =>

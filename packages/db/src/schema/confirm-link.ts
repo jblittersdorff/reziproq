@@ -56,6 +56,12 @@ export const confirmLink = pgTable(
     codeExpiresAt: timestamp({ withTimezone: true }),
     codeAttempts: integer().notNull().default(0),
     verifiedAt: timestamp({ withTimezone: true }),
+    // K2-d.5: Challenge für Passkey anlegen oder anmelden (WebAuthn), 5 Minuten gültig
+    challenge: text(),
+    challengeExpiresAt: timestamp({ withTimezone: true }),
+    // Sitzung nach Passkey: nur ihr SHA-256, 30 Minuten gültig
+    sessionHash: text(),
+    sessionExpiresAt: timestamp({ withTimezone: true }),
     usedAt: timestamp({ withTimezone: true }),
     result: text({ enum: confirmLinkResults }),
     reason: text(),
@@ -70,6 +76,10 @@ export const confirmLink = pgTable(
     check(
       'confirm_link_code_hash_form',
       sql`${table.codeHash} is null or ${table.codeHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      'confirm_link_session_hash_form',
+      sql`${table.sessionHash} is null or ${table.sessionHash} ~ '^[0-9a-f]{64}$'`,
     ),
     check('confirm_link_objects', sql`cardinality(${table.objectIds}) between 1 and 20`),
     check('confirm_link_used', sql`(${table.usedAt} is null) = (${table.result} is null)`),

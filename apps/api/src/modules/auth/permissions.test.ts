@@ -541,7 +541,7 @@ describe('PLT-05a: Rollen und Rechte über die API', () => {
     });
   });
 
-  it('Ein Test geht alle Endpunkte durch und schlägt fehl, wenn einer ohne can() auskommt. Ausgenommen sind /health, /me, der Einladungslink, der Link zur Umfrage, der Eingang für Webhooks, die Import-API und der Hinweis zur Firmenanmeldung.', () => {
+  it('Ein Test geht alle Endpunkte durch und schlägt fehl, wenn einer ohne can() auskommt. Ausgenommen sind /health, /me, der Einladungslink, der Link zur Umfrage, der Bestätigungslink, der Eingang für Webhooks, die Import-API und der Hinweis zur Firmenanmeldung.', () => {
     const routes = discoverRoutes(testApp.app);
     expect(routes.length).toBeGreaterThan(10);
     const unchecked = routes
@@ -549,8 +549,8 @@ describe('PLT-05a: Rollen und Rechte über die API', () => {
       .filter((route) => !route.requires)
       .map((route) => `${route.method} ${route.path}`);
     expect(unchecked).toEqual([]);
-    // Ausnahmen sind genau /health, der Einladungslink (LIF-01a), der Link zur Umfrage (PUL-02b,
-    // alle öffentlich), der Eingang für Webhooks der Anbindungen (IN-01, öffentlich, mit Signatur)
+    // Ausnahmen sind genau /health, der Einladungslink (LIF-01a), der Link zur Umfrage (PUL-02b),
+    // der Bestätigungslink (BL-01, alle öffentlich), der Eingang für Webhooks der Anbindungen (IN-01, öffentlich, mit Signatur)
     // und /me.
     const exempt = routes.filter((route) => !route.requires).map((route) => route.path);
     expect(new Set(exempt)).toEqual(
@@ -574,6 +574,15 @@ describe('PLT-05a: Rollen und Rechte über die API', () => {
         // DM-01, E-K0-05: Demo-Sitzung im Demo-Mandanten, nur mit Schalter, nie im Betrieb
         '/api/demo/personen',
         '/api/demo/sitzung',
+        // BL-01 (K2-d.5): Bestätigungslink ohne Konto; Token, Code und Passkey statt can()
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000',
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000/code',
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000/code/pruefen',
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000/passkey',
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000/anmeldung',
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000/anmelden',
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000/bestaetigen',
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000/ablehnen',
       ]),
     );
   });

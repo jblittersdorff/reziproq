@@ -22,6 +22,8 @@ export const emailTemplates = [
   'mail_reply',
   // BL-01 (K2-d.4, E-K2-13): Link zum Bestätigen der eigenen Zusagen, ohne Konto
   'confirm_link',
+  // BL-01 (K2-d.5, E-K0-06): Einmalcode für diesen Link, ohne Link; der Code ist der Titel
+  'confirm_code',
 ] as const;
 export const emailTemplateSchema = z.enum(emailTemplates);
 export const emailLocaleSchema = z.enum(['de', 'en']);
@@ -108,7 +110,12 @@ function templateRules(
   context: z.RefinementCtx,
 ) {
   const reply = value.template === 'mail_reply';
-  if (!reply && !value.link) {
+  // Ohne Link: die Antwort an den Lieferanten und der Einmalcode
+  const linkless = reply || value.template === 'confirm_code';
+  if (value.template === 'confirm_code' && value.link) {
+    context.addIssue({ code: 'custom', path: ['link'], message: 'Der Code kommt ohne Link.' });
+  }
+  if (!linkless && !value.link) {
     context.addIssue({ code: 'custom', path: ['link'], message: 'Link fehlt.' });
   }
   if (reply && (value.link || !value.message || !value.replyTo || !value.sender)) {

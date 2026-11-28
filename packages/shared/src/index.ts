@@ -11,6 +11,7 @@ export * from './calendar.js';
 export * from './clock.js';
 export * from './comments.js';
 export * from './commitments.js';
+export * from './confirm-links.js';
 export * from './customers.js';
 export * from './cycle.js';
 export * from './cycle-status.js';
