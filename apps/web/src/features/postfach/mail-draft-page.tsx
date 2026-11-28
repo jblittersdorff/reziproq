@@ -23,6 +23,7 @@ import { useDocumentTitle } from '@/features/shell/page-header';
 import { shortDate } from '@/features/start/next-action';
 import {
   ApiError,
+  approveMailDraft,
   discardMailDraft,
   mailDraftQueryOptions,
   mailDraftVariant,
@@ -34,9 +35,10 @@ import { localeTags } from '@/lib/money';
 import { mailDraftMessages } from './mail-draft-messages';
 
 /**
- * PO-01 (K2-d.3b): Entwurf „Zusagen aus Mail“ nach der Vorlage K2-Mail-Zusage. Die Seite öffnet aus
- * Heute (E-K0-27); deshalb nennt der Titel die Aufgabe und der Kopf führt nach Heute zurück, nicht
- * „Kurz prüfen“ wie in der Vorlage. Freigeben und senden kommt mit K2-d.4.
+ * PO-01 (K2-d.3b, K2-d.4b): Entwurf „Zusagen aus Mail“ nach der Vorlage K2-Mail-Zusage. Die Seite
+ * öffnet aus Heute (E-K0-27); deshalb nennt der Titel die Aufgabe und der Kopf führt nach Heute
+ * zurück, nicht „Kurz prüfen“ wie in der Vorlage. Freigeben und senden holt erst die Tokens eines
+ * Menschen und gibt dann frei (T2-07); danach zeigt die Seite, was gesendet wurde.
  */
 export function MailDraftPage({ draftId }: { draftId: string }) {
   const text = useMessages(mailDraftMessages);
@@ -106,10 +108,11 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
       sender,
     ]),
   ];
-  const listed =
-    linked.length <= 1
-      ? (linked[0] ?? sender)
-      : `${linked.slice(0, -1).join(', ')} ${locale === 'de' ? 'und' : 'and'} ${linked.at(-1)}`;
+  const join = (names: string[]) =>
+    names.length <= 1
+      ? (names[0] ?? sender)
+      : `${names.slice(0, -1).join(', ')} ${locale === 'de' ? 'und' : 'and'} ${names.at(-1)}`;
+  const listed = join(linked);
   const overdue = data.commitments.filter(
     (entry) => entry.replaces && entry.replaces.dueOn < today && entry.dueOn,
   );
@@ -151,7 +154,24 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
       done(view, text.discarded(reason.trim()));
     },
   });
+  const approve = useMutation({
+    mutationFn: () => approveMailDraft(accessToken, data.draftId),
+    onSuccess: (view) => done(view, text.approved),
+    onError: (error) => {
+      const code =
+        error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined;
+      setMessage(
+        code === 'token_fehlt'
+          ? text.tokenFailed
+          : code === 'frist_fehlt'
+            ? text.dueMissing
+            : text.approveFailed,
+      );
+    },
+  });
   const open = data.status === 'draft' && data.canDecide;
+  const accepted = data.status === 'accepted';
+  const reached = data.outcome ? join(data.outcome.links.map((link) => link.name)) : null;
 
   const row = (entry: MailCommitment) => {
     const supplier = entry.side === 'supplier';
@@ -164,7 +184,9 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
         ? text.replaces(shortDate(locale, replaced.dueOn), replaced.dueOn < today)
         : supplier
           ? null
-          : text.fresh,
+          : accepted
+            ? text.freshApproved
+            : text.fresh,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -305,7 +327,12 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
               {open && !discarding && (
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-wrap gap-2.5">
-                    <Button disabled aria-describedby="freigabe-folgt">
+                    <Button
+                      aria-describedby="freigabe-hinweis"
+                      disabled={editing}
+                      loading={approve.isPending}
+                      onClick={() => approve.mutate()}
+                    >
                       {text.approve}
                     </Button>
                     {editing ? (
@@ -332,8 +359,8 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
                       </>
                     )}
                   </div>
-                  <p id="freigabe-folgt" className="text-muted-foreground text-sm">
-                    {text.approveLater}
+                  <p id="freigabe-hinweis" className="text-muted-foreground text-sm">
+                    {text.approveHint(data.reply.to)}
                   </p>
                 </div>
               )}
@@ -373,6 +400,37 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
               {data.status === 'draft' && !data.canDecide && (
                 <p className="text-muted-foreground text-sm">{text.readOnly}</p>
               )}
+              {accepted && data.outcome && (
+                <div className="flex flex-col gap-3">
+                  <p className="text-base">{text.acceptedNote(counterpart)}</p>
+                  <RowGroup label={text.sent}>
+                    <Row
+                      lead={<Monogram name={sender} tone="petrol" />}
+                      title={text.sentReply(sender)}
+                      detail={text.sentReplyDetail(data.outcome.replyTo)}
+                      wrap
+                    />
+                    {data.outcome.links.map((link) => (
+                      <Row
+                        key={link.name}
+                        lead={<Monogram name={link.name} tone="petrol" />}
+                        title={text.sentLink(link.name)}
+                        detail={text.sentLinkDetail(link.count)}
+                        wrap
+                      />
+                    ))}
+                    {data.outcome.withoutAddress.map((name) => (
+                      <Row
+                        key={`ohne-${name}`}
+                        lead={<Monogram name={name} tone="petrol" />}
+                        title={text.noAddress(name)}
+                        detail={text.noAddressDetail}
+                        wrap
+                      />
+                    ))}
+                  </RowGroup>
+                </div>
+              )}
             </div>
           </AiDraft>
         </div>
@@ -394,13 +452,19 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
                 />
               }
               title={text.stepApprove}
-              detail={text.stepApproveDetail(own?.ownerName ?? null)}
+              detail={
+                accepted ? text.stepApprovedDetail : text.stepApproveDetail(own?.ownerName ?? null)
+              }
               wrap
             />
             <Row
-              lead={<StepRing state="open" number={3} doneLabel="" size="sm" />}
+              lead={
+                <StepRing state={accepted ? 'current' : 'open'} number={3} doneLabel="" size="sm" />
+              }
               title={text.stepConfirm(counterpart)}
-              detail={text.stepConfirmDetail(listed)}
+              detail={
+                reached ? text.stepConfirmSentDetail(reached) : text.stepConfirmDetail(listed)
+              }
               wrap
             />
             <Row
@@ -421,7 +485,7 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
             )}
           </SoWhat>
           <PrivateNote title={text.guardrail} chip={text.guardrailChip}>
-            {text.guardrailText(own?.ownerName ?? null)}
+            {text.guardrailText(own?.ownerName ?? null, accepted)}
           </PrivateNote>
         </aside>
       </div>

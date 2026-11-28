@@ -1,7 +1,7 @@
 import { defineMessages } from '@/lib/i18n';
 
-// PO-01 (K2-d.3b): Texte der Seite „Zusagen aus Mail“ (Vorlage K2-Mail-Zusage). Die Seite öffnet
-// aus Heute (E-K0-27); Freigeben und senden kommt mit K2-d.4.
+// PO-01 (K2-d.3b, K2-d.4b): Texte der Seite „Zusagen aus Mail“ (Vorlage K2-Mail-Zusage). Die Seite
+// öffnet aus Heute (E-K0-27).
 
 const countDe = (count: number) =>
   ['Keine', 'Eine', 'Zwei', 'Drei', 'Vier', 'Fünf'][count] ?? String(count);
@@ -34,12 +34,28 @@ export const mailDraftMessages = defineMessages({
     replaces: (date: string, overdue: boolean) =>
       overdue ? `ersetzt die überfällige Zusage vom ${date}` : `statt ${date}`,
     fresh: 'neue Zusage, gilt erst mit deiner Freigabe',
+    freshApproved: 'neue Zusage, freigegeben',
     reply: (organization: string) => `Antwort im Ton von ${organization}`,
     shorter: 'Kürzer',
     formal: 'Förmlicher',
     english: 'Auf Englisch',
     approve: 'Freigeben und senden',
-    approveLater: 'Freigeben und senden kommt mit dem nächsten Schritt (K2-d.4).',
+    approveHint: (to: string) =>
+      `Die Antwort geht in deinem Namen an ${to}; Antworten kommen zu dir. Danach bekommt der Lieferant die Links zum Bestätigen.`,
+    approved: 'Freigegeben und gesendet.',
+    tokenFailed: 'Die Freigabe ist nicht durchgegangen. Bitte noch einmal „Freigeben und senden“.',
+    dueMissing: 'Eine Zusage hat keine Frist. Ergänze sie über „Anpassen“.',
+    approveFailed: 'Freigeben ging gerade nicht. Bitte noch einmal versuchen.',
+    acceptedNote: (counterpart: string) =>
+      `Freigegeben. Die Zusagen stehen in der Mitte und zählen, sobald ${counterpart} bestätigt.`,
+    sent: 'Gesendet',
+    sentReply: (name: string) => `Antwort an ${name}`,
+    sentReplyDetail: (to: string) => `${to} · in deinem Namen, Antworten an dich`,
+    sentLink: (name: string) => `Link an ${name}`,
+    sentLinkDetail: (count: number) =>
+      `${count === 1 ? 'eine Zusage' : `${countDe(count).toLowerCase()} Zusagen`} zum Bestätigen · gilt 14 Tage`,
+    noAddress: (name: string) => `Kein Link an ${name}`,
+    noAddressDetail: 'Für diese Person ist keine Adresse bekannt.',
     adjust: 'Anpassen',
     discard: 'Verwerfen',
     save: 'Speichern',
@@ -59,9 +75,12 @@ export const mailDraftMessages = defineMessages({
     stepApprove: 'Du gibst frei',
     stepApproveDetail: (owner: string | null) =>
       owner ? `die Zusage von ${owner} braucht dich` : 'Antwort und Zusagen gehen erst danach raus',
+    stepApprovedDetail: 'Antwort und Links sind raus',
     stepConfirm: (counterpart: string) => `${counterpart} bestätigt`,
     stepConfirmDetail: (names: string) =>
       `${names} ${names.includes(' und ') ? 'bekommen' : 'bekommt'} einen Link`,
+    stepConfirmSentDetail: (names: string) =>
+      `${names} ${names.includes(' und ') ? 'haben' : 'hat'} den Link, 14 Tage gültig`,
     stepCount: 'Quote zählt',
     stepCountDetail: 'erst bestätigte Zusagen gehen in den Spiegel',
     today: 'Was sich in Heute ändert',
@@ -71,9 +90,11 @@ export const mailDraftMessages = defineMessages({
     todayNone: 'Die Zusagen stehen nach der Bestätigung in der Akte und zählen in der Quote.',
     guardrail: 'Leitplanke',
     guardrailChip: 'immer',
-    guardrailText: (owner: string | null) =>
+    guardrailText: (owner: string | null, accepted: boolean) =>
       owner
-        ? `Eine Zusage eurer Seite gibt nur ein Mensch. ${owner} bekommt sie nach der Freigabe als Aufgabe in Heute.`
+        ? accepted
+          ? `Eine Zusage eurer Seite gibt nur ein Mensch. Sie steht jetzt in Heute von ${owner}.`
+          : `Eine Zusage eurer Seite gibt nur ein Mensch. ${owner} bekommt sie nach der Freigabe als Aufgabe in Heute.`
         : 'Eine Zusage eurer Seite gibt nur ein Mensch; Reziproq sendet nichts ohne deine Freigabe.',
   },
   en: {
@@ -101,12 +122,28 @@ export const mailDraftMessages = defineMessages({
     replaces: (date: string, overdue: boolean) =>
       overdue ? `replaces the overdue commitment of ${date}` : `instead of ${date}`,
     fresh: 'new commitment, only valid with your approval',
+    freshApproved: 'new commitment, approved',
     reply: (organization: string) => `Reply in the tone of ${organization}`,
     shorter: 'Shorter',
     formal: 'More formal',
     english: 'In English',
     approve: 'Approve and send',
-    approveLater: 'Approve and send comes with the next step (K2-d.4).',
+    approveHint: (to: string) =>
+      `The reply goes to ${to} in your name; answers come to you. The supplier then gets the links to confirm.`,
+    approved: 'Approved and sent.',
+    tokenFailed: 'The approval did not go through. Please choose “Approve and send” again.',
+    dueMissing: 'A commitment has no due date. Add it via “Adjust”.',
+    approveFailed: 'Approving did not work just now. Please try again.',
+    acceptedNote: (counterpart: string) =>
+      `Approved. The commitments are in the middle and count once ${counterpart} confirms.`,
+    sent: 'Sent',
+    sentReply: (name: string) => `Reply to ${name}`,
+    sentReplyDetail: (to: string) => `${to} · in your name, answers to you`,
+    sentLink: (name: string) => `Link to ${name}`,
+    sentLinkDetail: (count: number) =>
+      `${count === 1 ? 'one commitment' : `${countEn(count).toLowerCase()} commitments`} to confirm · valid for 14 days`,
+    noAddress: (name: string) => `No link to ${name}`,
+    noAddressDetail: 'No address is known for this person.',
     adjust: 'Adjust',
     discard: 'Discard',
     save: 'Save',
@@ -126,9 +163,12 @@ export const mailDraftMessages = defineMessages({
     stepApprove: 'You approve',
     stepApproveDetail: (owner: string | null) =>
       owner ? `${owner}'s commitment needs you` : 'reply and commitments only go out afterwards',
+    stepApprovedDetail: 'reply and links are out',
     stepConfirm: (counterpart: string) => `${counterpart} confirms`,
     stepConfirmDetail: (names: string) =>
       `${names} ${names.includes(' and ') ? 'get' : 'gets'} a link`,
+    stepConfirmSentDetail: (names: string) =>
+      `${names} ${names.includes(' and ') ? 'have' : 'has'} the link, valid for 14 days`,
     stepCount: 'Quota counts',
     stepCountDetail: 'only confirmed commitments go into the mirror',
     today: 'What changes in Today',
@@ -137,9 +177,11 @@ export const mailDraftMessages = defineMessages({
     todayNone: 'After confirmation the commitments are in the file and count in the quota.',
     guardrail: 'Guardrail',
     guardrailChip: 'always',
-    guardrailText: (owner: string | null) =>
+    guardrailText: (owner: string | null, accepted: boolean) =>
       owner
-        ? `Only a person gives a commitment for your side. ${owner} gets it as a task in Today after approval.`
+        ? accepted
+          ? `Only a person gives a commitment for your side. It is now in ${owner}'s Today.`
+          : `Only a person gives a commitment for your side. ${owner} gets it as a task in Today after approval.`
         : 'Only a person gives a commitment for your side; Reziproq sends nothing without your approval.',
   },
 });

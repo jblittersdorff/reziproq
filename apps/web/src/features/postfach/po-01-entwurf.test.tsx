@@ -4,8 +4,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
 
-// PO-01 (K2-d.3b): Seite „Zusagen aus Mail“ nach der Vorlage K2-Mail-Zusage, aus Heute geöffnet
-// (E-K0-27). Freigeben und senden kommt mit K2-d.4.
+// PO-01 (K2-d.3b, K2-d.4b): Seite „Zusagen aus Mail“ nach der Vorlage K2-Mail-Zusage, aus Heute
+// geöffnet (E-K0-27); Freigeben und senden mit den Tokens eines Menschen (T2-07).
 
 const auth = vi.hoisted(() => globalThis.reziproqTestAuth);
 vi.mock('react-oidc-context', () => ({
@@ -66,6 +66,8 @@ const view = (): MailCommitmentsView => ({
   outcome: null,
 });
 
+const tokenSend = '0190a0a0-0000-7000-8000-0000000d0010';
+const tokenBuyer = '0190a0a0-0000-7000-8000-0000000d0011';
 let current: MailCommitmentsView;
 let sent: { method: string; url: string; body: unknown }[];
 
@@ -78,6 +80,26 @@ beforeEach(() => {
     if (!request.url.startsWith(`/api/postfach/entwuerfe/${draftId}`)) return undefined;
     sent.push(request);
     if (request.method === 'GET') return Response.json(current);
+    if (request.url.endsWith('/freigabe-token')) {
+      return Response.json({ send: tokenSend, createBuyer: tokenBuyer });
+    }
+    if (request.url.endsWith('/freigeben')) {
+      current = {
+        ...current,
+        status: 'accepted',
+        canDecide: false,
+        outcome: {
+          commitments: 2,
+          replyTo: 'kim.kaiser@rheintal.example',
+          links: [
+            { name: 'Kim Kaiser', count: 1 },
+            { name: 'Nils Ott', count: 1 },
+          ],
+          withoutAddress: [],
+        },
+      };
+      return Response.json(current);
+    }
     if (request.url.endsWith('/antwort')) {
       current = { ...current, reply: { ...current.reply, text: 'Hello Kim Kaiser,\n\nthanks.' } };
     } else if (request.url.endsWith('/verwerfen')) {
@@ -117,7 +139,12 @@ describe('PO-01 Zusagen aus Mail (K2-d.3b)', () => {
     expect(screen.getByText('Antwort im Ton von Hollmann Antriebe')).toBeTruthy();
     expect(screen.getByText(/Guten Tag Kim Kaiser,/)).toBeTruthy();
     const approve = screen.getByRole('button', { name: 'Freigeben und senden' });
-    expect(approve.hasAttribute('disabled')).toBe(true);
+    expect(approve.hasAttribute('disabled')).toBe(false);
+    expect(
+      screen.getByText(
+        /Die Antwort geht in deinem Namen an kim\.kaiser@rheintal\.example; Antworten kommen zu dir\./,
+      ),
+    ).toBeTruthy();
     // Rechts: So geht es weiter, Was sich in Heute ändert, Leitplanke
     expect(screen.getByText('Nils Ott und Kim Kaiser bekommen einen Link')).toBeTruthy();
     expect(screen.getByText(/„8D-Bericht Charge 4711“ hat wieder eine Frist/)).toBeTruthy();
@@ -160,6 +187,54 @@ describe('PO-01 Zusagen aus Mail (K2-d.3b)', () => {
     fireEvent.click(yes);
     expect(await screen.findByText('Verworfen: schon telefonisch geklärt')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Anpassen' })).toBeNull();
+  });
+
+  it('Freigeben und senden: erst die Tokens, dann die Freigabe; danach steht da, was gesendet wurde (K2-d.4b)', async () => {
+    renderAt(page);
+    fireEvent.click(await screen.findByRole('button', { name: 'Freigeben und senden' }));
+    expect(await screen.findByText('Freigegeben und gesendet.')).toBeTruthy();
+    const posts = sent.filter((request) => request.method === 'POST');
+    expect(posts.map((request) => request.url.split('/').at(-1))).toEqual([
+      'freigabe-token',
+      'freigeben',
+    ]);
+    expect(posts[1]?.body).toEqual({ tokens: { send: tokenSend, createBuyer: tokenBuyer } });
+    expect(
+      screen.getByText(
+        'Freigegeben. Die Zusagen stehen in der Mitte und zählen, sobald Rheintal Elektronik bestätigt.',
+      ),
+    ).toBeTruthy();
+    const group = screen.getByRole('region', { name: 'Gesendet' });
+    expect(group.textContent).toContain('Antwort an Kim Kaiser');
+    expect(group.textContent).toContain('kim.kaiser@rheintal.example · in deinem Namen');
+    expect(group.textContent).toContain('Link an Nils Ott');
+    expect(group.textContent).toContain('eine Zusage zum Bestätigen · gilt 14 Tage');
+    expect(screen.queryByRole('button', { name: 'Freigeben und senden' })).toBeNull();
+    // Rechts: Schritt 2 erledigt, die Links sind raus; die eigene Zusage ist freigegeben
+    expect(screen.getByText('Antwort und Links sind raus')).toBeTruthy();
+    expect(screen.getByText('Kim Kaiser und Nils Ott haben den Link, 14 Tage gültig')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Das kommt in die Mitte' }).textContent).toContain(
+      'neue Zusage, freigegeben',
+    );
+    expect(
+      screen.getByText(/Sie steht jetzt in Heute von Jan-Luka von Blittersdorff\./),
+    ).toBeTruthy();
+  });
+
+  it('ohne gültiges Token sagt die Seite, dass die Freigabe nicht durchging (T2-07)', async () => {
+    const handle = api.handle;
+    api.handle = (request) =>
+      request.url.endsWith('/freigeben')
+        ? Response.json({ statusCode: 403, code: 'token_fehlt' }, { status: 403 })
+        : handle?.(request);
+    renderAt(page);
+    fireEvent.click(await screen.findByRole('button', { name: 'Freigeben und senden' }));
+    expect(
+      await screen.findByText(
+        'Die Freigabe ist nicht durchgegangen. Bitte noch einmal „Freigeben und senden“.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Freigeben und senden' })).toBeTruthy();
   });
 
   it('ein unbekannter Entwurf hat einen eigenen Zustand', async () => {

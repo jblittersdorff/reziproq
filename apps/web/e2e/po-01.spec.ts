@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test';
 import type { MailCommitmentsView } from '@reziproq/shared';
 import { signIn } from './route-walk.js';
 
-// PO-01 (K2-d.3b): Seite „Zusagen aus Mail“ nach der Vorlage K2-Mail-Zusage, am Schreibtisch und auf
-// Telefonbreite ohne seitliches Scrollen. Mit UX_SHOTS entstehen Bilder.
+// PO-01 (K2-d.3b, K2-d.4b): Seite „Zusagen aus Mail“ nach der Vorlage K2-Mail-Zusage, am Schreibtisch
+// und auf Telefonbreite ohne seitliches Scrollen, vor und nach „Freigeben und senden“. Mit UX_SHOTS
+// entstehen Bilder.
 
 const draftId = '0190a0a0-0000-7000-8000-0000000d0001';
 const view: MailCommitmentsView = {
@@ -88,7 +89,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole('region', { name: 'Das kommt in die Mitte' })).toContainText(
       '8D-Bericht Charge 4711 bis Fr 27.11.',
     );
-    await expect(page.getByRole('button', { name: 'Freigeben und senden' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Freigeben und senden' })).toBeEnabled();
     await page.waitForLoadState('networkidle');
     expect(
       await page.evaluate(
@@ -98,6 +99,60 @@ for (const width of [1440, 390]) {
     if (process.env.UX_SHOTS) {
       await page.screenshot({
         path: `${process.env.UX_SHOTS}/po-01-entwurf-${width}.png`,
+        fullPage: true,
+      });
+    }
+  });
+}
+
+for (const width of [1440, 390]) {
+  test(`Zusagen aus Mail nach der Freigabe (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await signIn(page, { locale: 'de' });
+    let current: MailCommitmentsView = view;
+    await page.route(`**/api/postfach/entwuerfe/${draftId}**`, (route) => {
+      const url = route.request().url();
+      if (url.endsWith('/freigabe-token')) {
+        return route.fulfill({
+          json: {
+            send: '0190a0a0-0000-7000-8000-0000000d0010',
+            createBuyer: '0190a0a0-0000-7000-8000-0000000d0011',
+          },
+        });
+      }
+      if (url.endsWith('/freigeben')) {
+        current = {
+          ...view,
+          status: 'accepted',
+          canDecide: false,
+          outcome: {
+            commitments: 3,
+            replyTo: 'kim.kaiser@rheintal-elektronik.example',
+            links: [
+              { name: 'Kim Kaiser', count: 2 },
+              { name: 'Nils Ott', count: 1 },
+            ],
+            withoutAddress: [],
+          },
+        };
+      }
+      return route.fulfill({ json: current });
+    });
+    await page.goto(`/mappe/mail/${draftId}`);
+    await page.getByRole('button', { name: 'Freigeben und senden' }).click();
+    const group = page.getByRole('region', { name: 'Gesendet' });
+    await expect(group).toContainText('Link an Kim Kaiser');
+    await expect(group).toContainText('zwei Zusagen zum Bestätigen · gilt 14 Tage');
+    await expect(page.getByRole('button', { name: 'Freigeben und senden' })).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    if (process.env.UX_SHOTS) {
+      await page.screenshot({
+        path: `${process.env.UX_SHOTS}/po-01-freigegeben-${width}.png`,
         fullPage: true,
       });
     }

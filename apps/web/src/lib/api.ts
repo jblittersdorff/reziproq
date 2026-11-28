@@ -158,6 +158,7 @@ import {
   type MaterialGroupRequest,
   type MergeMaterialGroup,
   type MilestoneRequest,
+  mailApprovalTokensSchema,
   mailCommitmentsViewSchema,
   marketAnalysisSchema,
   materialGroupDetailSchema,
@@ -2205,6 +2206,27 @@ export const discardMailDraft = (accessToken: string, draftId: string, reason: s
     mailCommitmentsViewSchema,
     accessToken,
   );
+
+/**
+ * PO-01 (K2-d.4b): Freigeben und senden. Erst die Tokens eines Menschen für die bindenden
+ * Werkzeuge (T2-07), dann die Freigabe mit ihnen; ohne gültige Tokens lehnt die API ab.
+ */
+export const approveMailDraft = async (accessToken: string, draftId: string) => {
+  const tokens = await sendJson(
+    'POST',
+    `/postfach/entwuerfe/${draftId}/freigabe-token`,
+    {},
+    mailApprovalTokensSchema,
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/postfach/entwuerfe/${draftId}/freigeben`,
+    { tokens },
+    mailCommitmentsViewSchema,
+    accessToken,
+  );
+};
 
 /** HE-01 Erledigt im Hintergrund (K1-e.3): Läufe von Reziproq für die Person */
 export const doneQueryOptions = (accessToken: string) =>
