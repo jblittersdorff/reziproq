@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { type Database, schema, sql, withTenant } from '@reziproq/db';
 import {
   activityFeedSchema,
@@ -7,6 +7,7 @@ import {
   fileMailResultSchema,
   inboxSchema,
   integrationsSchema,
+  mailApprovalTokensSchema,
   mailCommitmentsViewSchema,
 } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -203,6 +204,7 @@ describe('IN-04 Mails ablegen', () => {
     await db.execute(sql`delete from agent_run where org_id = ${orgs.a}`);
     await db.execute(sql`delete from agent_version where org_id = ${orgs.a}`);
     await db.execute(sql`delete from agent where org_id = ${orgs.a}`);
+    await db.execute(sql`delete from confirm_link where org_id = ${orgs.a}`);
     await db.execute(sql`delete from commitment where relationship_id in ${ids}`);
     await db.execute(sql`delete from supplier_contact where relationship_id in ${ids}`);
     await db.execute(sql`delete from supplier_domain where org_id = ${orgs.a}`);
@@ -755,6 +757,212 @@ describe('IN-04 Mails ablegen', () => {
     expect(
       (await call(users.admin, 'POST', `${path}/antwort`, { variant: 'kuerzer' })).status,
     ).toBe(409);
+  });
+
+  it('T2-07 (K2-d.4): Freigabe ohne Token wird abgelehnt; mit Token entstehen Zusagen, Antwort und Links', async () => {
+    const body =
+      'Hallo Herr von Blittersdorff, die Musterteile Starrflex können wir bis 11.12. liefern, wenn wir Ihre Zeichnung Rev. C bis 30.11. haben. Den 8D-Bericht zur Charge 4711 schickt Herr Ott bis Freitag. Viele Grüße Kim Kaiser';
+    await forward(`fwd-t207-${run}`, {
+      subject: 'WG: Starrflex und 8D, Freigabe',
+      messageId: `<fwd-t207-${run}@${own}>`,
+      sentAt: '2026-11-23T08:12:00Z',
+      text: `-----Ursprüngliche Nachricht-----\nVon: Kim Kaiser <kim@${domains.rheintal}>\nAn: ${mail('anna')}\nBetreff: Starrflex und 8D, Freigabe\n\n${body}`,
+    });
+    const [draft] = (
+      await db.execute<{ id: string; mail_id: string }>(
+        sql`select d.id, m.id as mail_id from ai_draft d join filed_mail m on m.id = d.object_id
+            where d.kind = 'commitment_from_mail' and m.org_id = ${orgs.a}
+              and m.subject = 'Starrflex und 8D, Freigabe'`,
+      )
+    ).rows;
+    if (!draft) throw new Error('kein Entwurf');
+    const path = `/postfach/entwuerfe/${draft.id}`;
+    const created = async () =>
+      (
+        await db.execute<{
+          title: string;
+          side: string;
+          owner_name: string;
+          owner_user_id: string | null;
+          due_on: string;
+          visibility: string;
+          confirm_state: string;
+          source_type: string;
+          origin: string;
+          has_span: boolean;
+          supersedes_id: string | null;
+        }>(
+          sql`select title, side, owner_name, owner_user_id, due_on::text, visibility, confirm_state,
+                source_type, origin, source_span is not null as has_span, supersedes_id
+              from commitment where source_ref = ${draft.mail_id} order by title`,
+        )
+      ).rows;
+    const outbox = async () =>
+      (
+        await db.execute<{
+          template: string;
+          recipient: string;
+          link: string | null;
+          reply_to: string | null;
+          sender: string | null;
+          message: string | null;
+        }>(
+          sql`select email_template as template, email_recipient as recipient, email_link as link,
+                email_reply_to as reply_to, email_sender as sender, email_message as message
+              from outbox_event where org_id = ${orgs.a}
+                and email_template in ('mail_reply', 'confirm_link')
+              order by email_template, email_recipient`,
+        )
+      ).rows;
+
+    // Ohne Token abgelehnt; nichts angelegt, nichts in der Ausgangspost
+    expect(await call(users.anna, 'POST', `${path}/freigeben`, {})).toMatchObject({
+      status: 403,
+      body: { code: 'token_fehlt' },
+    });
+    // Wer nicht freigeben darf, bekommt kein Token
+    expect((await call(users.bert, 'POST', `${path}/freigabe-token`)).status).toBe(403);
+    const tokens = mailApprovalTokensSchema.parse(
+      (await call(users.anna, 'POST', `${path}/freigabe-token`)).body,
+    );
+    expect(tokens.createBuyer).not.toBeNull();
+    // Das Token zum Senden allein reicht nicht: die Zusage der eigenen Seite braucht ihr eigenes
+    expect(
+      (await call(users.anna, 'POST', `${path}/freigeben`, { tokens: { send: tokens.send } })).body,
+    ).toMatchObject({ code: 'token_fehlt' });
+    // Die Tokens gehören Anna; mit ihnen gibt niemand sonst frei
+    expect((await call(users.admin, 'POST', `${path}/freigeben`, { tokens })).body).toMatchObject({
+      code: 'token_fehlt',
+    });
+    expect(await created()).toEqual([]);
+    expect(await outbox()).toEqual([]);
+
+    // Mit beiden Tokens: freigegeben
+    const approved = mailCommitmentsViewSchema.parse(
+      (await call(users.anna, 'POST', `${path}/freigeben`, { tokens })).body,
+    );
+    expect(approved).toMatchObject({
+      status: 'accepted',
+      canDecide: false,
+      outcome: {
+        commitments: 3,
+        replyTo: `kim@${domains.rheintal}`,
+        // E-K2-13: Kim Kaiser mit Musterteilen und der Zeichnung, um die sie gebeten hat
+        links: [
+          { name: 'Kim Kaiser', count: 2 },
+          { name: 'Nils Ott', count: 1 },
+        ],
+        withoutAddress: [],
+      },
+    });
+    const [eightD, samples] = (
+      await db.execute<{ id: string; status: string; due_on: string }>(
+        sql`select id, status, due_on::text from commitment
+            where relationship_id = ${rel.rheintal} and source_ref is null
+              and title in ('8D-Bericht Charge 4711', 'Musterteile Starrflex liefern')
+            order by title`,
+      )
+    ).rows;
+    // Drei Zusagen in der Mitte, von der eigenen Seite bestätigt, aus der Mail mit Textstelle
+    expect(await created()).toEqual([
+      {
+        title: '8D-Bericht Charge 4711',
+        side: 'supplier',
+        owner_name: 'Nils Ott',
+        owner_user_id: null,
+        due_on: '2026-11-27',
+        visibility: 'shared',
+        confirm_state: 'buyer_confirmed',
+        source_type: 'mail',
+        origin: 'reziproq',
+        has_span: true,
+        supersedes_id: eightD?.id,
+      },
+      {
+        title: 'Musterteile Starrflex',
+        side: 'supplier',
+        owner_name: 'Kim Kaiser',
+        owner_user_id: null,
+        due_on: '2026-12-11',
+        visibility: 'shared',
+        confirm_state: 'buyer_confirmed',
+        source_type: 'mail',
+        origin: 'reziproq',
+        has_span: true,
+        supersedes_id: samples?.id,
+      },
+      {
+        title: 'Zeichnung Rev. C',
+        side: 'buyer',
+        owner_name: 'anna',
+        // In Heute der Person (JBP-05): ihre eigene Zusage
+        owner_user_id: users.anna,
+        due_on: '2026-11-30',
+        visibility: 'shared',
+        confirm_state: 'buyer_confirmed',
+        source_type: 'mail',
+        origin: 'reziproq',
+        has_span: true,
+        supersedes_id: null,
+      },
+    ]);
+    // E-K2-2: die alten sind verfehlt (Frist verstrichen) oder ersetzt
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(
+      new Date(),
+    );
+    for (const old of [eightD, samples]) {
+      expect(old?.status).toBe((old?.due_on ?? '') < today ? 'missed' : 'replaced');
+    }
+
+    // Ausgangspost: zwei Links und die Antwort im Namen von Anna, Antworten an ihre Adresse
+    const sent = await outbox();
+    expect(sent.map((entry) => [entry.template, entry.recipient])).toEqual([
+      ['confirm_link', `kim@${domains.rheintal}`],
+      ['confirm_link', `nils@${domains.rheintal}`],
+      ['mail_reply', `kim@${domains.rheintal}`],
+    ]);
+    const reply = sent.find((entry) => entry.template === 'mail_reply');
+    expect(reply).toMatchObject({
+      link: null,
+      reply_to: mail('anna'),
+      sender: `anna (Kunde ${run})`,
+    });
+    expect(reply?.message?.startsWith('Guten Tag Kim Kaiser,')).toBe(true);
+    const kim = sent.find((entry) => entry.recipient === `kim@${domains.rheintal}` && entry.link);
+    expect(kim?.message).toBe(
+      `- Musterteile Starrflex bis Fr 11.12. (Kim Kaiser)\n- Zeichnung Rev. C bis Mo 30.11. (Kunde ${run} · anna)`,
+    );
+    expect(kim?.link).toMatch(/^\/b\/[A-Za-z0-9_-]{43}$/);
+
+    // Links: je Person, 14 Tage, nur der Hash des Tokens ist gespeichert
+    const links = (
+      await db.execute<{
+        name: string;
+        count: number;
+        token_hash: string;
+        days: string;
+      }>(
+        sql`select name, cardinality(object_ids) as count, token_hash,
+              extract(epoch from (expires_at - created_at)) / 86400 as days
+            from confirm_link where source_mail_id = ${draft.mail_id} order by name`,
+      )
+    ).rows;
+    expect(links.map((link) => [link.name, Number(link.count), Number(link.days)])).toEqual([
+      ['Kim Kaiser', 2, 14],
+      ['Nils Ott', 1, 14],
+    ]);
+    const token = kim?.link?.slice('/b/'.length) ?? '';
+    expect(links[0]?.token_hash).toBe(createHash('sha256').update(token).digest('hex'));
+
+    // Die Tokens sind verbraucht; ein zweites Freigeben gibt es nicht
+    const used = (
+      await db.execute<{ used: boolean }>(
+        sql`select used_at is not null as used from confirm_token
+            where id in (${tokens.send}::uuid, ${tokens.createBuyer}::uuid)`,
+      )
+    ).rows;
+    expect(used).toEqual([{ used: true }, { used: true }]);
+    expect((await call(users.anna, 'POST', `${path}/freigeben`, { tokens })).status).toBe(409);
   });
 
   it('der Test-Lieferant sieht keine abgelegte Mail', async () => {

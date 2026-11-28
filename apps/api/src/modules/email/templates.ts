@@ -1,4 +1,4 @@
-import { type EmailContent, emailContentSchema } from './email.schema.js';
+import { type EmailContent, emailContentSchema, internalLinkSchema } from './email.schema.js';
 
 const copy = {
   de: {
@@ -70,6 +70,20 @@ const copy = {
       deadline: 'Frist',
       link: 'Zusage öffnen',
     },
+    // BL-01 (K2-d.4): an Ansprechpartner ohne Konto, im Ton der Bildvorlage K2-Bestaetigen-Mobil (Sie)
+    confirm_link: {
+      subject: 'Bitte bestätigen',
+      body: 'Bitte prüfen Sie kurz, ob es so stimmt. Sie brauchen dafür kein Konto.',
+      deadline: 'Der Link gilt bis',
+      link: 'Zusagen ansehen und bestätigen',
+    },
+    // PO-01 (K2-d.4): Der Text ist die Antwort selbst; die Zeile nennt nur den Weg über Reziproq
+    mail_reply: {
+      subject: '',
+      body: '',
+      deadline: '',
+      link: '',
+    },
   },
   en: {
     invitation: {
@@ -138,6 +152,18 @@ const copy = {
       deadline: 'Due date',
       link: 'Open commitment',
     },
+    confirm_link: {
+      subject: 'Please confirm',
+      body: 'Please check briefly whether this is correct. You do not need an account.',
+      deadline: 'The link is valid until',
+      link: 'View and confirm commitments',
+    },
+    mail_reply: {
+      subject: '',
+      body: '',
+      deadline: '',
+      link: '',
+    },
   },
 } as const;
 
@@ -150,7 +176,7 @@ const escapeHtml = (value: string) =>
     .replaceAll("'", '&#39;');
 
 export function buildEmailLink(webAppUrl: string, path: string): string {
-  const safePath = emailContentSchema.shape.link.parse(path);
+  const safePath = internalLinkSchema.parse(path);
   const base = new URL(webAppUrl);
   if (base.protocol !== 'https:' && base.protocol !== 'http:') {
     throw new Error('WEB_APP_URL muss HTTP oder HTTPS verwenden.');
@@ -160,16 +186,68 @@ export function buildEmailLink(webAppUrl: string, path: string): string {
   return url.toString();
 }
 
-export function renderEmail(content: EmailContent, webAppUrl: string) {
+const paragraphs = (text: string) =>
+  text
+    .split(/\r?\n\s*\r?\n/u)
+    .map(
+      (block) =>
+        `<p>${block
+          .split(/\r?\n/u)
+          .map((line) => escapeHtml(line))
+          .join('<br>')}</p>`,
+    )
+    .join('');
+
+/**
+ * PO-01 (K2-d.4, E-K2-15): Antwort an den Lieferanten im Namen der Person. Betreff und Text sind
+ * die freigegebene Antwort; Absendername ist die Person, Antworten gehen an ihre Adresse. Eine
+ * Zeile am Ende nennt den Weg über Reziproq.
+ */
+export interface RenderedEmail {
+  subject: string;
+  text: string;
+  html: string;
+  /** Nur mail_reply: Name der Person als Absendername */
+  fromName?: string;
+  /** Nur mail_reply: Antworten an ihre Adresse */
+  replyTo?: string;
+}
+
+function renderReply(safe: EmailContent): RenderedEmail {
+  const sender = safe.sender ?? '';
+  const footer =
+    safe.locale === 'de'
+      ? `Gesendet über Reziproq im Namen von ${sender}.`
+      : `Sent via Reziproq on behalf of ${sender}.`;
+  const body = safe.message ?? '';
+  return {
+    subject: safe.title,
+    text: `${body}\n\n-- \n${footer}`,
+    html: [
+      `<html lang="${safe.locale}"><body>`,
+      paragraphs(body),
+      `<p>-- <br>${escapeHtml(footer)}</p>`,
+      '</body></html>',
+    ].join(''),
+    fromName: sender,
+    ...(safe.replyTo ? { replyTo: safe.replyTo } : {}),
+  };
+}
+
+export function renderEmail(content: EmailContent, webAppUrl: string): RenderedEmail {
   const safe = emailContentSchema.parse(content);
+  if (safe.template === 'mail_reply') return renderReply(safe);
   const language = copy[safe.locale][safe.template];
-  const url = buildEmailLink(webAppUrl, safe.link);
+  const url = buildEmailLink(webAppUrl, safe.link ?? '');
+  const formal = safe.template === 'confirm_link';
   const greeting = safe.firstName
     ? safe.locale === 'de'
-      ? `Hallo ${safe.firstName},`
+      ? `${formal ? 'Guten Tag' : 'Hallo'} ${safe.firstName},`
       : `Hello ${safe.firstName},`
     : safe.locale === 'de'
-      ? 'Hallo,'
+      ? formal
+        ? 'Guten Tag,'
+        : 'Hallo,'
       : 'Hello,';
   const deadlineText = safe.deadline ? `${language.deadline}: ${safe.deadline}` : '';
   // Einladung eines Lieferanten (LIF-01): Wer einlädt, steht vor dem Kunden im Titel. Erinnerung an
@@ -180,11 +258,16 @@ export function renderEmail(content: EmailContent, webAppUrl: string) {
       ? safe.locale === 'de'
         ? `Nachricht von Reziproq im Auftrag von ${safe.sender}.`
         : `Message from Reziproq on behalf of ${safe.sender}.`
-      : safe.locale === 'de'
-        ? `${safe.sender} von ${safe.title} lädt dich ein.`
-        : `${safe.sender} from ${safe.title} invites you.`;
+      : formal
+        ? safe.locale === 'de'
+          ? `${safe.sender} hat Zusagen aus Ihrer Mail in Reziproq eingetragen.`
+          : `${safe.sender} has recorded commitments from your mail in Reziproq.`
+        : safe.locale === 'de'
+          ? `${safe.sender} von ${safe.title} lädt dich ein.`
+          : `${safe.sender} from ${safe.title} invites you.`;
   // Bei der Einladung steht der Kunde schon im Satz; sonst kommt der Titel als eigene Zeile
-  const titleLine = senderText && safe.template !== 'commitment_followup' ? '' : safe.title;
+  const titleLine =
+    senderText && safe.template !== 'commitment_followup' && !formal ? '' : safe.title;
   const text = [
     greeting,
     senderText,

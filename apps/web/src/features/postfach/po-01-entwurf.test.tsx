@@ -63,6 +63,7 @@ const view = (): MailCommitmentsView => ({
   ],
   reply: { to: 'kim.kaiser@rheintal.example', subject: 'AW: Musterteile', text: reply },
   canDecide: true,
+  outcome: null,
 });
 
 let current: MailCommitmentsView;

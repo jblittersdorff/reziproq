@@ -14,9 +14,11 @@ import {
 import {
   type FileMailRequest,
   fileMailRequestSchema,
+  type MailApprove,
   type MailCommitmentsUpdate,
   type MailDetectRequest,
   type MailReplyVariant,
+  mailApproveSchema,
   mailCommitmentsUpdateSchema,
   mailDetectRequestSchema,
   mailDiscardSchema,
@@ -149,5 +151,25 @@ export class MailDraftsController {
     @Body(new ZodValidationPipe(mailDiscardSchema)) body: { reason: string },
   ) {
     return this.drafts.discard(auth, draftId, body.reason);
+  }
+
+  /** T2-07 (K2-d.4): Tokens eines Menschen für die bindenden Werkzeuge der Freigabe */
+  @Post(':draftId/freigabe-token')
+  @HttpCode(200)
+  @Requires('aktivitaeten.sehen')
+  tokens(@CurrentUser() auth: AuthContext, @Param('draftId', ParseUUIDPipe) draftId: string) {
+    return this.drafts.tokens(auth, draftId);
+  }
+
+  /** PO-01 Schritt 4 (K2-d.4): Freigeben und senden, nur mit den Tokens */
+  @Post(':draftId/freigeben')
+  @HttpCode(200)
+  @Requires('aktivitaeten.sehen')
+  approve(
+    @CurrentUser() auth: AuthContext,
+    @Param('draftId', ParseUUIDPipe) draftId: string,
+    @Body(new ZodValidationPipe(mailApproveSchema)) body: MailApprove,
+  ) {
+    return this.drafts.approve(auth, draftId, body);
   }
 }

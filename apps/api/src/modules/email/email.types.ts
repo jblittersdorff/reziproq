@@ -11,12 +11,14 @@ export interface EmailOutboxStore {
 }
 
 export interface EmailMessage {
-  from: string;
+  from: string | { name: string; address: string };
   to: string;
   subject: string;
   text: string;
   html: string;
   headers: Record<string, string>;
+  /** PO-01 (E-K2-15): Antworten an die Person, in deren Namen die Mail geht */
+  replyTo?: string;
 }
 
 export interface EmailTransport {

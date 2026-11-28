@@ -43,17 +43,22 @@ export interface OutboxEmailPayload {
     | 'export_ready'
     | 'notification'
     | 'digest'
-    | 'commitment_followup';
+    | 'commitment_followup'
+    | 'mail_reply'
+    | 'confirm_link';
   locale: 'de' | 'en';
   recipient: string;
   firstName?: string;
   title: string;
   deadline?: string;
-  link: string;
-  /** Nur supplier_invitation: wer einlädt */
+  /** Pfad in Reziproq; fehlt nur bei mail_reply */
+  link?: string;
+  /** supplier_invitation: wer einlädt; commitment_followup, confirm_link, mail_reply: in wessen Namen */
   sender?: string;
-  /** Nur supplier_invitation: persönliche Nachricht */
+  /** supplier_invitation: persönliche Nachricht; mail_reply: der Text der Antwort */
   message?: string;
+  /** Nur mail_reply (E-K2-15): Antworten gehen an diese Adresse */
+  replyTo?: string;
 }
 
 export interface AuditedChangeResult<T> {
@@ -125,6 +130,7 @@ export async function auditedChange<T>(
     emailLink: change.email?.link ?? null,
     emailSender: change.email?.sender ?? null,
     emailMessage: change.email?.message ?? null,
+    emailReplyTo: change.email?.replyTo ?? null,
   });
   return change.result;
 }

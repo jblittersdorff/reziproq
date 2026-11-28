@@ -67,7 +67,7 @@ export const filedMailBodySchema = z.object({
 });
 export type FiledMailBody = z.infer<typeof filedMailBodySchema>;
 
-// PO-01 (K2-d.3b): Entwurf „Zusagen aus Mail“ zum Prüfen und Anpassen; freigeben kommt mit K2-d.4
+// PO-01 (K2-d.3b, K2-d.4): Entwurf „Zusagen aus Mail“ zum Prüfen, Anpassen und Freigeben
 
 const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -105,10 +105,39 @@ export const mailCommitmentsViewSchema = z.object({
   }),
   commitments: z.array(mailCommitmentSchema),
   reply: z.object({ to: z.string(), subject: z.string(), text: z.string() }),
-  /** Darf anpassen, verwerfen und (mit K2-d.4) freigeben */
+  /** Darf anpassen, verwerfen und freigeben */
   canDecide: z.boolean(),
+  /** Nach der Freigabe (K2-d.4): was angelegt und gesendet wurde; sonst null */
+  outcome: z
+    .object({
+      commitments: z.number().int().min(0),
+      replyTo: z.string(),
+      /** Je Person des Lieferanten ein Link mit ihren Zusagen (E-K2-13) */
+      links: z.array(z.object({ name: z.string(), count: z.number().int().min(1) })),
+      /** Personen mit Zusage, aber ohne bekannte Adresse: kein Link */
+      withoutAddress: z.array(z.string()),
+    })
+    .nullable(),
 });
 export type MailCommitmentsView = z.infer<typeof mailCommitmentsViewSchema>;
+
+/**
+ * PO-01 (K2-d.4, T2-07): Freigeben und senden ist bindend (MA-01). Wer freigibt, holt zuerst je
+ * bindendem Werkzeug ein Token (15 Minuten, einmal): `mail.send` immer, `commitment.create_buyer`
+ * nur mit einer Zusage der eigenen Seite. Ohne gültiges Token lehnt die Freigabe ab.
+ */
+export const mailApprovalTokensSchema = z.object({
+  send: z.uuid(),
+  createBuyer: z.uuid().nullable(),
+});
+export type MailApprovalTokens = z.infer<typeof mailApprovalTokensSchema>;
+
+export const mailApproveSchema = z.object({
+  tokens: z
+    .object({ send: z.uuid().optional(), createBuyer: z.uuid().nullable().optional() })
+    .optional(),
+});
+export type MailApprove = z.input<typeof mailApproveSchema>;
 
 export const mailCommitmentsUpdateSchema = z
   .object({

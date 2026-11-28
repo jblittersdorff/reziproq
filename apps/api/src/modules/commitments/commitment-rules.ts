@@ -110,6 +110,18 @@ export async function replaceCommitment(
     })
     .returning({ id: schema.commitment.id });
   if (!created) throw new Error('Zusage nicht angelegt');
+  return { id: created.id, oldStatus: await retireReplaced(tx, old) };
+}
+
+/**
+ * E-K2-2: Die ersetzte Zusage wird verfehlt oder ersetzt, geteilte über app_zusage_status (beide
+ * Seiten dürfen das). PO-01 (K2-d.4): Auch die Freigabe einer Mail nutzt das, wenn die neue Zusage
+ * von der Käuferseite eingetragen wird, die alte aber vom Lieferanten.
+ */
+export async function retireReplaced(
+  tx: TenantTransaction,
+  old: Pick<CommitmentRow, 'id' | 'dueOn' | 'visibility'>,
+): Promise<'missed' | 'replaced'> {
   const oldStatus = replacedStatus(old.dueOn);
   if (old.visibility === 'shared') {
     await tx.execute(sql`select app_zusage_status(${old.id}, ${oldStatus}, null)`);
@@ -119,7 +131,7 @@ export async function replaceCommitment(
       .set({ ...statusFields(oldStatus, null), updatedAt: currentTime() })
       .where(eq(schema.commitment.id, old.id));
   }
-  return { id: created.id, oldStatus };
+  return oldStatus;
 }
 
 export interface SideQuote {

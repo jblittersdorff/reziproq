@@ -66,6 +66,8 @@ export const outboxEvent = pgTable(
         'notification',
         'digest',
         'commitment_followup',
+        'mail_reply',
+        'confirm_link',
       ],
     }),
     emailLocale: text({ enum: ['de', 'en'] }),
@@ -78,6 +80,9 @@ export const outboxEvent = pgTable(
     // commitment_followup (K2-b.6) der Kunde, in dessen Auftrag Reziproq erinnert.
     emailSender: text(),
     emailMessage: text(),
+    // PO-01 (K2-d.4, E-K2-15): Antwort an den Lieferanten im Namen der Person; Antworten gehen an
+    // ihre Adresse. Nur bei mail_reply, die als einzige Vorlage keinen Link braucht.
+    emailReplyTo: text(),
   },
   (table) => [
     check(
@@ -87,12 +92,13 @@ export const outboxEvent = pgTable(
           AND ${table.emailRecipient} IS NULL AND ${table.emailFirstName} IS NULL
           AND ${table.emailTitle} IS NULL AND ${table.emailDeadline} IS NULL
           AND ${table.emailLink} IS NULL AND ${table.emailSender} IS NULL
-          AND ${table.emailMessage} IS NULL)
+          AND ${table.emailMessage} IS NULL AND ${table.emailReplyTo} IS NULL)
         OR
         (${table.emailTemplate} IS NOT NULL
           AND ${table.emailTemplate} IN (
             'invitation', 'reminder', 'approval', 'escalation', 'supplier_invitation', 'survey',
-            'mention', 'export_ready', 'notification', 'digest', 'commitment_followup'
+            'mention', 'export_ready', 'notification', 'digest', 'commitment_followup',
+            'mail_reply', 'confirm_link'
           )
           AND ${table.emailLocale} IS NOT NULL
           AND ${table.emailLocale} IN ('de', 'en')
@@ -100,12 +106,16 @@ export const outboxEvent = pgTable(
           AND length(trim(${table.emailRecipient})) > 0
           AND ${table.emailTitle} IS NOT NULL
           AND length(trim(${table.emailTitle})) > 0
-          AND ${table.emailLink} IS NOT NULL
-          AND ${table.emailLink} LIKE '/%'
-          AND ${table.emailLink} NOT LIKE '//%'
-          AND position('?' in ${table.emailLink}) = 0
-          AND position('#' in ${table.emailLink}) = 0
-          AND position(chr(92) in ${table.emailLink}) = 0)
+          AND (${table.emailReplyTo} IS NULL OR ${table.emailTemplate} = 'mail_reply')
+          AND ((${table.emailTemplate} = 'mail_reply' AND ${table.emailLink} IS NULL
+              AND ${table.emailMessage} IS NOT NULL AND ${table.emailReplyTo} IS NOT NULL)
+            OR (${table.emailTemplate} <> 'mail_reply'
+              AND ${table.emailLink} IS NOT NULL
+              AND ${table.emailLink} LIKE '/%'
+              AND ${table.emailLink} NOT LIKE '//%'
+              AND position('?' in ${table.emailLink}) = 0
+              AND position('#' in ${table.emailLink}) = 0
+              AND position(chr(92) in ${table.emailLink}) = 0)))
       )`,
     ),
   ],
@@ -130,6 +140,8 @@ export const emailLog = pgTable(
         'mention',
         'export_ready',
         'commitment_followup',
+        'mail_reply',
+        'confirm_link',
       ],
     }).notNull(),
     status: text({ enum: ['sending', 'sent', 'failed'] }).notNull(),

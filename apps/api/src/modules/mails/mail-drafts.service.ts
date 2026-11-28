@@ -1,28 +1,75 @@
+import { createHash, randomBytes } from 'node:crypto';
 import {
   ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, currentTime, eq, schema, type TenantTransaction } from '@reziproq/db';
 import {
+  and,
+  auditedChange,
+  currentTime,
+  eq,
+  schema,
+  sql,
+  type TenantTransaction,
+} from '@reziproq/db';
+import {
+  type MailApprovalTokens,
+  type MailApprove,
   type MailCommitmentsUpdate,
   type MailCommitmentsView,
   type MailReplyVariant,
   mailCommitmentsViewSchema,
 } from '@reziproq/shared';
 import { type AccountOrganization, TenantDatabase } from '../../common/database.module.js';
+import { consumeConfirmToken } from '../agents/binding-guard.js';
+import { aiDraftAudit } from '../ai-drafts/audit.js';
+import { actorOf } from '../audit/actor.js';
+import { commitmentAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
+import { retireReplaced } from '../commitments/commitment-rules.js';
+import { EmailService } from '../email/email.service.js';
+import { issueConfirmToken } from '../spaces/share-guard.js';
 import { ownRelationship } from '../suppliers/team.service.js';
-import { type MailCommitmentsContent, replyVariant } from './mail-commitments.js';
+import { confirmLinkAudit } from './audit.js';
+import { linkRecipients } from './mail-approval.js';
+import {
+  type MailCommitment,
+  type MailCommitmentsContent,
+  replyVariant,
+  shortDate,
+} from './mail-commitments.js';
 
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const decided = () => new ConflictException({ statusCode: 409, code: 'schon_entschieden' });
+/** T2-07: Freigabe ohne gültiges Token eines Menschen */
+const tokenMissing = () => new ForbiddenException({ statusCode: 403, code: 'token_fehlt' });
+const dueMissing = () => new UnprocessableEntityException({ statusCode: 422, code: 'frist_fehlt' });
 
 type DraftRow = typeof schema.aiDraft.$inferSelect;
+
+/** Bindende Werkzeuge der Freigabe (MA-01, Aufgabe Postfach) */
+const createBuyerTool = 'commitment.create_buyer';
+const sendTool = 'mail.send';
+/** E-K2-6: Ein Bestätigungslink gilt 14 Tage */
+const linkDays = 14;
+
+/** Gespeichert im Entwurf nach der Freigabe */
+interface Outcome {
+  commitmentIds: string[];
+  replyTo: string;
+  links: { name: string; count: number }[];
+  withoutAddress: string[];
+}
+type StoredContent = MailCommitmentsContent & { outcome?: Outcome };
+
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+const berlinDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' });
 
 /**
  * PO-01 (K2-d.3b): Entwurf „Zusagen aus Mail“ ansehen, anpassen, verwerfen und den Ton der Antwort
@@ -31,7 +78,10 @@ type DraftRow = typeof schema.aiDraft.$inferSelect;
  */
 @Injectable()
 export class MailDraftsService {
-  constructor(@Inject(TenantDatabase) private readonly tenant: TenantDatabase) {}
+  constructor(
+    @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
+    @Inject(EmailService) private readonly email: EmailService,
+  ) {}
 
   private session(auth: AuthContext) {
     const organization = auth.organization;
@@ -77,8 +127,8 @@ export class MailDraftsService {
     );
   }
 
-  private contentOf(draft: DraftRow): MailCommitmentsContent {
-    return JSON.parse(draft.content) as MailCommitmentsContent;
+  private contentOf(draft: DraftRow): StoredContent {
+    return JSON.parse(draft.content) as StoredContent;
   }
 
   private async viewIn(
@@ -132,6 +182,14 @@ export class MailDraftsService {
       commitments: content.commitments,
       reply: content.reply,
       canDecide: draft.status === 'draft' && (await this.canDecide(tx, auth, draft.relationshipId)),
+      outcome: content.outcome
+        ? {
+            commitments: content.outcome.commitmentIds.length,
+            replyTo: content.outcome.replyTo,
+            links: content.outcome.links,
+            withoutAddress: content.outcome.withoutAddress,
+          }
+        : null,
     });
   }
 
@@ -229,5 +287,276 @@ export class MailDraftsService {
         relationshipId: draft.relationshipId,
       });
     });
+  }
+
+  /**
+   * T2-07 (K2-d.4): Tokens für die Freigabe, je bindendem Werkzeug eines, nur für diese Person und
+   * diesen Entwurf, 15 Minuten gültig. Holen darf sie, wer freigeben darf.
+   */
+  tokens(auth: AuthContext, draftId: string): Promise<MailApprovalTokens> {
+    const { userId, organizationId, organization } = this.session(auth);
+    return this.tenant.run({ userId, organizationId }, async (tx) => {
+      const draft = await this.draftIn(tx, organization, draftId);
+      if (draft.status !== 'draft') throw decided();
+      if (!(await this.canDecide(tx, auth, draft.relationshipId))) throw forbidden();
+      const token = (purpose: string) =>
+        issueConfirmToken(tx, {
+          orgId: organizationId,
+          userId,
+          purpose,
+          objectType: 'ai_draft',
+          objectId: draft.id,
+        });
+      const ownSide = this.contentOf(draft).commitments.some((entry) => entry.side === 'buyer');
+      return {
+        send: await token(sendTool),
+        createBuyer: ownSide ? await token(createBuyerTool) : null,
+      };
+    });
+  }
+
+  /**
+   * PO-01 Schritt 4 (K2-d.4): Freigeben und senden. Mit den Tokens eines Menschen (T2-07) entstehen
+   * die Zusagen in der Mitte (von der eigenen Seite bestätigt, E-K2-2 für den Ersatz), die Antwort
+   * geht im Namen der Person raus (E-K2-15), und jede Person des Lieferanten mit Zusage bekommt
+   * ihren Link (E-K2-13). Alles in einer Transaktion: Fehlt ein Token, entsteht nichts.
+   */
+  approve(auth: AuthContext, draftId: string, input: MailApprove): Promise<MailCommitmentsView> {
+    const { userId, organizationId, organization } = this.session(auth);
+    return this.tenant.run({ userId, organizationId }, async (tx) => {
+      const draft = await this.draftIn(tx, organization, draftId);
+      if (draft.status !== 'draft') throw decided();
+      if (!(await this.canDecide(tx, auth, draft.relationshipId))) throw forbidden();
+      const content = this.contentOf(draft);
+      if (content.commitments.some((entry) => !entry.dueOn)) throw dueMissing();
+      const ownSide = content.commitments.some((entry) => entry.side === 'buyer');
+      const object = ['ai_draft', draft.id] as const;
+      if (
+        ownSide &&
+        !(await consumeConfirmToken(tx, input.tokens?.createBuyer, createBuyerTool, ...object))
+      ) {
+        throw tokenMissing();
+      }
+      if (!(await consumeConfirmToken(tx, input.tokens?.send, sendTool, ...object))) {
+        throw tokenMissing();
+      }
+
+      const actor = await actorOf(tx, auth, organizationId);
+      const [me] = await tx
+        .select({ name: schema.appUser.name, email: schema.appUser.email })
+        .from(schema.appUser)
+        .where(eq(schema.appUser.id, userId));
+      const signer = `${me?.name ?? actor.name} (${organization.name})`.slice(0, 120);
+      const created: { entry: MailCommitment; id: string }[] = [];
+      for (const entry of content.commitments) {
+        created.push({
+          entry,
+          id: await this.createCommitment(tx, {
+            entry,
+            relationshipId: draft.relationshipId,
+            organizationId,
+            mailId: draft.objectId,
+            actor,
+          }),
+        });
+      }
+
+      // E-K2-13: Links für die Personen des Lieferanten
+      const contacts = (
+        await tx.execute<{ id: string; name: string; email: string }>(sql`
+          select id, name, email from supplier_contact
+          where relationship_id = ${draft.relationshipId} and email is not null`)
+      ).rows;
+      const { recipients, withoutAddress } = linkRecipients({
+        sender: content.sender,
+        commitments: created,
+        contacts,
+        ownOrganization: organization.name,
+      });
+      const now = currentTime();
+      const expiresAt = new Date(now.getTime() + linkDays * 24 * 60 * 60 * 1000);
+      for (const recipient of recipients) {
+        const token = randomBytes(32).toString('base64url');
+        await auditedChange(tx, actor, confirmLinkAudit, async () => {
+          const [link] = await tx
+            .insert(schema.confirmLink)
+            .values({
+              orgId: organizationId,
+              relationshipId: draft.relationshipId,
+              contactId: recipient.contactId,
+              name: recipient.name,
+              email: recipient.email,
+              objectIds: recipient.commitmentIds,
+              sourceMailId: draft.objectId,
+              tokenHash: hashToken(token),
+              createdBy: userId,
+              createdAt: now,
+              expiresAt,
+            })
+            .returning({ id: schema.confirmLink.id });
+          if (!link) throw new Error('Link nicht angelegt');
+          const count = recipient.commitmentIds.length;
+          return {
+            objectId: link.id,
+            relationshipId: draft.relationshipId,
+            action: 'created' as const,
+            after: { name: recipient.name, object_count: count },
+            email: this.email.prepare({
+              template: 'confirm_link',
+              locale: 'de',
+              recipient: recipient.email,
+              firstName: recipient.name.slice(0, 80),
+              title: (count === 1
+                ? `Eine Zusage aus Ihrer Mail an ${organization.name}`
+                : `${count} Zusagen aus Ihrer Mail an ${organization.name}`
+              ).slice(0, 140),
+              sender: signer,
+              message: recipient.lines
+                .map((line) => `- ${line}`)
+                .join('\n')
+                .slice(0, 500),
+              deadline: shortDate(berlinDay.format(expiresAt)),
+              link: `/b/${token}`,
+            }),
+            result: undefined,
+          };
+        });
+      }
+
+      // E-K2-15: Die Antwort im Namen der Person, Antworten an ihre Adresse
+      const outcome: Outcome = {
+        commitmentIds: created.map((item) => item.id),
+        replyTo: content.reply.to,
+        links: recipients.map((recipient) => ({
+          name: recipient.name,
+          count: recipient.commitmentIds.length,
+        })),
+        withoutAddress,
+      };
+      const saved = await auditedChange(tx, actor, aiDraftAudit, async () => {
+        const [row] = await tx
+          .update(schema.aiDraft)
+          .set({
+            status: 'accepted',
+            decidedBy: userId,
+            decidedAt: now,
+            content: JSON.stringify({ ...content, outcome } satisfies StoredContent),
+          })
+          .where(eq(schema.aiDraft.id, draft.id))
+          .returning();
+        return {
+          objectId: draft.id,
+          relationshipId: draft.relationshipId,
+          action: 'approved' as const,
+          before: { status: 'draft' },
+          after: { status: 'accepted' },
+          email: this.email.prepare({
+            template: 'mail_reply',
+            // Die Variante „Auf Englisch“ beginnt mit „Hello“; danach richtet sich die letzte Zeile
+            locale: /^(hello|dear|hi)\b/i.test(content.reply.text.trim()) ? 'en' : 'de',
+            recipient: content.reply.to,
+            title: content.reply.subject.slice(0, 140),
+            message: content.reply.text,
+            sender: signer,
+            replyTo: me?.email ?? '',
+          }),
+          result: row,
+        };
+      });
+      return this.viewIn(tx, auth, organization, {
+        ...(saved ?? draft),
+        relationshipId: draft.relationshipId,
+      });
+    });
+  }
+
+  /**
+   * Eine Zusage aus der Mail in der Mitte: eingetragen von der eigenen Seite (der Trigger setzt
+   * buyer_confirmed), Herkunft Mail mit Textstelle, Entwurf von Reziproq. Ersetzt sie eine offene,
+   * zeigt sie auf die alte, und die alte wird verfehlt oder ersetzt (E-K2-2).
+   */
+  private async createCommitment(
+    tx: TenantTransaction,
+    input: {
+      entry: MailCommitment;
+      relationshipId: string;
+      organizationId: string;
+      mailId: string;
+      actor: { userId: string; name: string };
+    },
+  ): Promise<string> {
+    const { entry } = input;
+    const [old] = entry.replaces
+      ? await tx
+          .select()
+          .from(schema.commitment)
+          .where(
+            and(
+              eq(schema.commitment.id, entry.replaces.id),
+              eq(schema.commitment.relationshipId, input.relationshipId),
+              eq(schema.commitment.status, 'open'),
+            ),
+          )
+      : [];
+    const ownerUserId =
+      entry.side === 'buyer'
+        ? (entry.ownerUserId ?? (await this.teamMember(tx, input.organizationId, entry.ownerName)))
+        : null;
+    return auditedChange(
+      tx,
+      { ...input.actor, organizationId: input.organizationId },
+      commitmentAudit,
+      async () => {
+        const [row] = await tx
+          .insert(schema.commitment)
+          .values({
+            relationshipId: input.relationshipId,
+            ownerOrgId: input.organizationId,
+            visibility: 'shared',
+            side: entry.side,
+            title: entry.title.slice(0, 200),
+            ownerUserId,
+            ownerName: entry.ownerName.slice(0, 200),
+            dueOn: entry.dueOn ?? '',
+            sourceType: 'mail',
+            sourceRef: input.mailId,
+            sourceSpan: entry.span ? `[${entry.span[0]},${entry.span[1]})` : null,
+            supersedesId: old?.id ?? null,
+            origin: 'reziproq',
+            originUserId: input.actor.userId,
+            createdBy: input.actor.userId,
+            createdByName: input.actor.name,
+          })
+          .returning({ id: schema.commitment.id });
+        if (!row) throw new Error('Zusage nicht angelegt');
+        if (old) await retireReplaced(tx, old);
+        return {
+          objectId: row.id,
+          relationshipId: input.relationshipId,
+          action: 'created' as const,
+          after: {
+            title: entry.title,
+            owner_name: entry.ownerName,
+            due_on: entry.dueOn,
+            status: 'open',
+          },
+          result: row.id,
+        };
+      },
+    );
+  }
+
+  /** Eine Person der eigenen Seite mit genau diesem Namen hat ein Konto: dann trägt sie die Zusage */
+  private async teamMember(tx: TenantTransaction, organizationId: string, name: string) {
+    const rows = await tx
+      .select({ id: schema.appUser.id })
+      .from(schema.appUser)
+      .where(
+        and(
+          eq(schema.appUser.organizationId, organizationId),
+          sql`lower(trim(${schema.appUser.name})) = lower(trim(${name}))`,
+        ),
+      );
+    return rows.length === 1 ? (rows[0]?.id ?? null) : null;
   }
 }

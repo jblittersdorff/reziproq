@@ -191,3 +191,103 @@ describe('WG-01 Bezeichnung in Mails', () => {
     expect(payload.message).toBe('Bitte prüfe die Werkstoffgruppe.');
   });
 });
+
+describe('PO-01, BL-01 (K2-d.4): Antwort an den Lieferanten und Bestätigungslink', () => {
+  const reply = {
+    template: 'mail_reply' as const,
+    locale: 'de' as const,
+    title: 'AW: Musterteile Starrflex und 8D 4711',
+    sender: 'Jan-Luka von Blittersdorff (Hollmann Antriebe)',
+    replyTo: 'jan-luka@hollmann.example',
+    message:
+      'Guten Tag Kim Kaiser,\n\nso halten wir es fest:\n- Musterteile <Starrflex> bis Fr 11.12.\n\nViele Grüße\nJan-Luka',
+  };
+
+  it('die Antwort ist die freigegebene Mail: Betreff, Text, Name der Person, Antworten an sie', () => {
+    const result = renderEmail(reply, 'https://app.example.com');
+    expect(result.subject).toBe('AW: Musterteile Starrflex und 8D 4711');
+    expect(result.fromName).toBe('Jan-Luka von Blittersdorff (Hollmann Antriebe)');
+    expect(result.replyTo).toBe('jan-luka@hollmann.example');
+    expect(result.text).toBe(
+      `${reply.message}\n\n-- \nGesendet über Reziproq im Namen von Jan-Luka von Blittersdorff (Hollmann Antriebe).`,
+    );
+    expect(result.html).toContain('<p>Guten Tag Kim Kaiser,</p>');
+    expect(result.html).toContain('- Musterteile &lt;Starrflex&gt; bis Fr 11.12.');
+    expect(result.html).not.toContain('href=');
+  });
+
+  it('Regeln je Vorlage: die Antwort ohne Link, mit Antwortadresse; andere nicht', () => {
+    const prepare = (input: Record<string, unknown>) =>
+      new EmailService().prepare({ recipient: 'kim@rheintal.example', ...input });
+    expect(prepare(reply)).toMatchObject({ template: 'mail_reply', replyTo: reply.replyTo });
+    expect(() => prepare({ ...reply, link: '/heute' })).toThrow();
+    expect(() => prepare({ ...reply, replyTo: undefined })).toThrow();
+    // Eine lange Antwort ist erlaubt, eine lange Nachricht in anderen Vorlagen nicht
+    expect(prepare({ ...reply, message: 'x'.repeat(4000) }).message).toHaveLength(4000);
+    const link = {
+      template: 'confirm_link',
+      locale: 'de',
+      title: '2 Zusagen aus Ihrer Mail an Hollmann Antriebe',
+      link: '/b/abcDEF_123-abcDEF_123-abcDEF_123-abcDEF_1234',
+    };
+    expect(() => prepare({ ...link, message: 'x'.repeat(501) })).toThrow();
+    expect(() => prepare({ ...link, replyTo: 'jan-luka@hollmann.example' })).toThrow();
+    expect(() => prepare({ ...link, link: undefined })).toThrow();
+  });
+
+  it('der Link siezt wie die Bildvorlage, nennt die Zusagen, die Frist und braucht kein Konto', () => {
+    const result = renderEmail(
+      {
+        template: 'confirm_link',
+        locale: 'de',
+        firstName: 'Kim Kaiser',
+        title: '2 Zusagen aus Ihrer Mail an Hollmann Antriebe',
+        sender: 'Jan-Luka von Blittersdorff (Hollmann Antriebe)',
+        message:
+          '- Musterteile Starrflex bis Fr 11.12. (Kim Kaiser)\n- Zeichnung Rev. C bis Mo 30.11. (Hollmann Antriebe · Jan-Luka)',
+        deadline: 'Mo 07.12.',
+        link: '/b/abcDEF_123-abcDEF_123-abcDEF_123-abcDEF_1234',
+      },
+      'https://app.example.com',
+    );
+    expect(result.subject).toBe('Bitte bestätigen: 2 Zusagen aus Ihrer Mail an Hollmann Antriebe');
+    expect(result.text.split('\n\n')).toEqual([
+      'Guten Tag Kim Kaiser,',
+      'Jan-Luka von Blittersdorff (Hollmann Antriebe) hat Zusagen aus Ihrer Mail in Reziproq eingetragen.',
+      'Bitte prüfen Sie kurz, ob es so stimmt. Sie brauchen dafür kein Konto.',
+      '- Musterteile Starrflex bis Fr 11.12. (Kim Kaiser)\n- Zeichnung Rev. C bis Mo 30.11. (Hollmann Antriebe · Jan-Luka)',
+      '2 Zusagen aus Ihrer Mail an Hollmann Antriebe',
+      'Der Link gilt bis: Mo 07.12.',
+      'Zusagen ansehen und bestätigen: https://app.example.com/b/abcDEF_123-abcDEF_123-abcDEF_123-abcDEF_1234',
+    ]);
+    expect(result.fromName).toBeUndefined();
+  });
+
+  it('der Versand trägt den Namen der Person und Antworten gehen an sie', async () => {
+    const claimNext = vi.fn<EmailOutboxStore['claimNext']>();
+    claimNext
+      .mockResolvedValueOnce({ id: delivery.id, recipient: 'kim@rheintal.example', ...reply })
+      .mockResolvedValue(null);
+    const outbox: EmailOutboxStore = {
+      claimNext,
+      markSent: vi.fn<EmailOutboxStore['markSent']>().mockResolvedValue(undefined),
+      markFailed: vi.fn<EmailOutboxStore['markFailed']>().mockResolvedValue(undefined),
+      reminderOrganizations: vi
+        .fn<EmailOutboxStore['reminderOrganizations']>()
+        .mockResolvedValue([]),
+    };
+    const sendMail = vi.fn<EmailTransport['sendMail']>().mockResolvedValue(undefined);
+    await new EmailProcessor(outbox, { sendMail }).processPending();
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: {
+          name: 'Jan-Luka von Blittersdorff (Hollmann Antriebe)',
+          address: 'noreply@reziproq.de',
+        },
+        to: 'kim@rheintal.example',
+        replyTo: 'jan-luka@hollmann.example',
+        subject: 'AW: Musterteile Starrflex und 8D 4711',
+      }),
+    );
+  });
+});

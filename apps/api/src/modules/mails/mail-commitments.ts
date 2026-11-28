@@ -102,7 +102,7 @@ export function resolveCommitments(
 }
 
 const weekday = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const shortDate = (iso: string) => {
+export const shortDate = (iso: string) => {
   const date = new Date(`${iso}T12:00:00Z`);
   return `${weekday[date.getUTCDay()]} ${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 };

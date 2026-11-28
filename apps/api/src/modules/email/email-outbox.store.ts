@@ -30,13 +30,14 @@ export class PostgresEmailOutboxStore implements EmailOutboxStore, OnApplication
         email_first_name: string | null;
         email_title: string;
         email_deadline: string | null;
-        email_link: string;
+        email_link: string | null;
         email_sender: string | null;
         email_message: string | null;
+        email_reply_to: string | null;
       }>(sql`
         SELECT o.id, o.email_template, o.email_locale, o.email_recipient,
           o.email_first_name, o.email_title, o.email_deadline, o.email_link,
-          o.email_sender, o.email_message
+          o.email_sender, o.email_message, o.email_reply_to
         FROM outbox_event o
         LEFT JOIN email_log l ON l.outbox_event_id = o.id
         WHERE o.processed_at IS NULL
@@ -62,9 +63,10 @@ export class PostgresEmailOutboxStore implements EmailOutboxStore, OnApplication
         ...(row.email_first_name ? { firstName: row.email_first_name } : {}),
         title: row.email_title,
         ...(row.email_deadline ? { deadline: row.email_deadline } : {}),
-        link: row.email_link,
+        ...(row.email_link ? { link: row.email_link } : {}),
         ...(row.email_sender ? { sender: row.email_sender } : {}),
         ...(row.email_message ? { message: row.email_message } : {}),
+        ...(row.email_reply_to ? { replyTo: row.email_reply_to } : {}),
       });
       const recipientHash = createHash('sha256')
         .update(delivery.recipient.toLowerCase())

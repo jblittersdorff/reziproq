@@ -22,11 +22,15 @@ export class EmailProcessor {
 
       try {
         const { id, recipient, ...content } = delivery;
-        const rendered = renderEmail(content, env.WEB_APP_URL);
+        const { fromName, replyTo, ...rendered } = renderEmail(content, env.WEB_APP_URL);
         await this.transport.sendMail({
-          from: 'noreply@reziproq.de',
+          // E-K2-15: Eine Antwort trägt den Namen der Person; Absenderadresse bleibt Reziproq
+          from: fromName
+            ? { name: fromName, address: 'noreply@reziproq.de' }
+            : 'noreply@reziproq.de',
           to: recipient,
           ...rendered,
+          ...(replyTo ? { replyTo } : {}),
           headers: { 'Message-ID': `<${id}@reziproq.de>` },
         });
       } catch (error) {

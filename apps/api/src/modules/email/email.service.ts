@@ -26,9 +26,10 @@ export class EmailService {
       ...(notification.firstName === undefined ? {} : { firstName: notification.firstName }),
       title: notification.title,
       ...(notification.deadline === undefined ? {} : { deadline: notification.deadline }),
-      link: notification.link,
+      ...(notification.link === undefined ? {} : { link: notification.link }),
       ...(notification.sender === undefined ? {} : { sender: notification.sender }),
       ...(notification.message === undefined ? {} : { message: notification.message }),
+      ...(notification.replyTo === undefined ? {} : { replyTo: notification.replyTo }),
     };
   }
 }

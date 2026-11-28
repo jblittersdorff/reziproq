@@ -42,12 +42,9 @@ export async function runTool<T>(
   perform: (tx: TenantTransaction) => Promise<T>,
 ): Promise<ToolOutcome<T>> {
   if (!call.tool.binding) return { status: 'done', value: await perform(tx) };
-  const [confirmed] = (
-    await tx.execute<{ used: boolean }>(sql`
-      select app_use_confirm_token(${call.token}::uuid, ${call.tool.key}, ${call.objectType},
-        ${call.objectId}::uuid) as used`)
-  ).rows;
-  if (confirmed?.used === true) return { status: 'done', value: await perform(tx) };
+  if (await consumeConfirmToken(tx, call.token, call.tool.key, call.objectType, call.objectId)) {
+    return { status: 'done', value: await perform(tx) };
+  }
 
   const [draft] = await tx
     .insert(schema.aiDraft)
@@ -67,6 +64,27 @@ export async function runTool<T>(
   if (!draft) throw new Error('Entwurf wurde nicht angelegt');
   if (call.runId) await stopRun(tx, call.runId, call.tool.key);
   return { status: 'draft', draftId: draft.id };
+}
+
+/**
+ * Verbraucht das Token eines Menschen für genau dieses Werkzeug und Objekt (app_use_confirm_token):
+ * true nur einmal, nur für die Person der Session und vor Ablauf. PO-01 (K2-d.4): Auch die Freigabe
+ * durch einen Menschen in der App prüft so, statt einen Entwurf anzulegen (T2-07).
+ */
+export async function consumeConfirmToken(
+  tx: TenantTransaction,
+  token: string | null | undefined,
+  purpose: string,
+  objectType: string,
+  objectId: string,
+): Promise<boolean> {
+  if (!token) return false;
+  const [confirmed] = (
+    await tx.execute<{ used: boolean }>(sql`
+      select app_use_confirm_token(${token}::uuid, ${purpose}, ${objectType},
+        ${objectId}::uuid) as used`)
+  ).rows;
+  return confirmed?.used === true;
 }
 
 /** Der Lauf bricht ab: ein letzter Schritt nennt den Grund, der Lauf endet mit „cancelled“. */
