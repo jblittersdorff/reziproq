@@ -234,14 +234,54 @@ const captureFields = captureItemSchema
   .pick({ title: true, side: true, commitmentTitle: true })
   .partial();
 
-function bindingCapture(draft: DraftRow): { title: string } | null {
+/** PO-01 (K2-d.3c): früheste Frist, die der Entwurf berührt; replacedId, wenn sie ersetzt wird */
+type MailDue = { date: string; replacedId: string | null } | null;
+
+interface Binding {
+  title: string;
+  due?: MailDue;
+}
+
+interface MailEntry {
+  side?: unknown;
+  dueOn?: unknown;
+  replaces?: { id?: unknown; dueOn?: unknown } | null;
+}
+
+const isoDate = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * PO-01 (K2-d.3c): Die Frist eines Entwurfs „Zusagen aus Mail“ ist die früheste, die er berührt:
+ * die seiner Zusagen und die der offenen Zusagen, die er ersetzt. Ersetzt er eine überfällige,
+ * ist er so dringend wie sie (HE-01 Punktzahl); so öffnet das Drehbuch K2 ihn aus Heute (E-K0-27).
+ */
+function mailDue(entries: MailEntry[]): MailDue {
+  let due: MailDue = null;
+  for (const entry of entries) {
+    if (isoDate(entry.dueOn) && (!due || entry.dueOn < due.date)) {
+      due = { date: entry.dueOn, replacedId: null };
+    }
+    const replaced = entry.replaces;
+    if (replaced && isoDate(replaced.dueOn) && (!due || replaced.dueOn < due.date)) {
+      due = {
+        date: replaced.dueOn,
+        replacedId: typeof replaced.id === 'string' ? firstUuid(replaced.id) : null,
+      };
+    }
+  }
+  return due;
+}
+
+function bindingCapture(draft: DraftRow): Binding | null {
   // PO-01 (K2-d.3): Zusagen aus einer Mail sind ein Fokus-Thema, sobald eine der eigenen Seite dabei
   // ist (E-K0-27); sonst Kurz prüfen
   if (draft.kind === 'commitment_from_mail') {
     try {
-      const content = JSON.parse(draft.content) as { commitments?: { side?: unknown }[] };
-      return content.commitments?.some((entry) => entry.side === 'buyer')
-        ? { title: draft.subject ?? '' }
+      const content = JSON.parse(draft.content) as { commitments?: MailEntry[] };
+      const entries = content.commitments ?? [];
+      return entries.some((entry) => entry.side === 'buyer')
+        ? { title: draft.subject ?? '', due: mailDue(entries) }
         : null;
     } catch {
       return null;
@@ -275,7 +315,7 @@ const toCounterpart = new Set(['brief_agenda', 'data_request']);
  * Gegenüber geht, ist eine Freigabe, eine Zusage der eigenen Seite eine Entscheidung; diese sind
  * Fokus-Themen.
  */
-export function fromDraft(draft: DraftRow, locale: Locale): TriageCandidate {
+export function fromDraft(draft: DraftRow, locale: Locale, today?: string): TriageCandidate {
   const de = locale === 'de';
   const binding = bindingCapture(draft);
   const share = draft.kind === 'share_request';
@@ -315,10 +355,13 @@ export function fromDraft(draft: DraftRow, locale: Locale): TriageCandidate {
           ? 'Zusage im Namen deiner Seite. Sie braucht deine Entscheidung.'
           : 'Commitment on behalf of your side. It needs your decision.'
         : templateOf(locale, 'draft');
+  const replaced = replacedOverdue(binding?.due ?? null, today, locale);
   return {
     ...fromDraftBase(draft),
     level,
     kind,
+    dueDate: binding?.due?.date ?? null,
+    ...(replaced ?? {}),
     title: titleOf(
       binding?.title,
       // Ergebnisse nach dem Termin (KI-17): subject ist nur die Art des Punkts („action“); der
@@ -328,7 +371,39 @@ export function fromDraft(draft: DraftRow, locale: Locale): TriageCandidate {
       draft.content.split('\n')[0],
       draft.kind,
     ),
-    sentence,
+    sentence: replaced?.sentence ?? sentence,
+  };
+}
+
+/**
+ * PO-01 (K2-d.3c): Ersetzt der Entwurf eine überfällige Zusage, nennt der Satz das, mit den Tagen
+ * als Fakt (G-6); Quelle ist die ersetzte Zusage.
+ */
+function replacedOverdue(
+  due: MailDue,
+  today: string | undefined,
+  locale: Locale,
+): { sentence: string; facts: SentenceFact[] } | null {
+  if (!due?.replacedId || !today) return null;
+  const days = daysBetween(due.date, today);
+  if (days <= 0) return null;
+  const de = locale === 'de';
+  return {
+    sentence: de
+      ? `Ersetzt eine seit ${days} ${days === 1 ? 'Tag' : 'Tagen'} überfällige Zusage. Die Zusage deiner Seite braucht deine Entscheidung.`
+      : `Replaces a commitment that is ${days} ${days === 1 ? 'day' : 'days'} overdue. The commitment for your side needs your decision.`,
+    facts: [
+      {
+        key: 'overdue_days',
+        value: days,
+        unit: 'd',
+        source: {
+          objectType: 'commitment',
+          objectId: due.replacedId,
+          label: de ? 'Frist' : 'Deadline',
+        },
+      },
+    ],
   };
 }
 

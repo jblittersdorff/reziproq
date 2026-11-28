@@ -111,6 +111,52 @@ describe('Triage: Abbildung der Ergebnisse (HE-01)', () => {
     });
   });
 
+  it('PO-01 (K2-d.3c): die früheste berührte Frist zählt; eine ersetzte überfällige steht im Satz', () => {
+    const replacedId = '00000000-0000-7000-8000-000000000840';
+    const mailDraft = (replaces: { id: string; title: string; dueOn: string } | null) => ({
+      ...draft(
+        'commitment_from_mail',
+        JSON.stringify({
+          commitments: [
+            { title: 'Musterteile Starrflex', side: 'supplier', dueOn: '2026-12-11' },
+            { title: 'Zeichnung Rev. C', side: 'buyer', dueOn: '2026-11-30' },
+            { title: '8D-Bericht Charge 4711', side: 'supplier', dueOn: '2026-11-27', replaces },
+          ],
+        }),
+      ),
+      subject: 'Zusagen aus der Mail von Kim Kaiser',
+    });
+    const overdue = fromDraft(
+      mailDraft({ id: replacedId, title: '8D-Bericht Charge 4711', dueOn: '2026-11-05' }),
+      'de',
+      '2026-11-23',
+    );
+    expect(overdue).toMatchObject({
+      level: 'focus',
+      kind: 'decision',
+      dueDate: '2026-11-05',
+      sentence:
+        'Ersetzt eine seit 18 Tagen überfällige Zusage. Die Zusage deiner Seite braucht deine Entscheidung.',
+      facts: [
+        {
+          key: 'overdue_days',
+          value: 18,
+          source: { objectType: 'commitment', objectId: replacedId },
+        },
+      ],
+    });
+    // Der Satz ist belegt (G-6) und bleibt nach der Prüfung stehen
+    expect(shownSentence(overdue.sentence, overdue.facts, overdue.kind, 'de')).toBe(
+      overdue.sentence,
+    );
+    // Ohne Ersatz: die früheste eigene oder fremde Frist, der Satz ohne Zahl
+    expect(fromDraft(mailDraft(null), 'de', '2026-11-23')).toMatchObject({
+      dueDate: '2026-11-27',
+      sentence: 'Zusage im Namen deiner Seite. Sie braucht deine Entscheidung.',
+      facts: [],
+    });
+  });
+
   it('Ergebnisse nach dem Termin tragen den Titel des Punkts, nicht seine Art (K1-g.3)', () => {
     const capture = {
       ...draft('capture_action'),

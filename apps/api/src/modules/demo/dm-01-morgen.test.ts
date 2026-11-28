@@ -118,6 +118,18 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
       subject: 'Musterteile Starrflex und 8D 4711',
       counterpart: 'Rheintal Elektronik',
     });
+    // Drehbuch K2, Schritt 3 (E-K0-27, K2-d.3c): Die Zusagen aus der Mail stehen in Heute als
+    // Nächstes; sie ersetzen den 8D-Bericht, der seit dem 05.11. überfällig ist.
+    const page = await today();
+    expect(page.next).toMatchObject({
+      title: 'Zusagen aus der Mail von Kim Kaiser',
+      art: 'mail',
+      kind: 'decision',
+      dueDate: '2026-11-05',
+      sentence:
+        'Ersetzt eine seit 18 Tagen überfällige Zusage. Die Zusage deiner Seite braucht deine Entscheidung.',
+    });
+    expect(page.next?.href).toMatch(/^\/mappe\/mail\/[0-9a-f-]{36}$/);
   });
 
   it('Schritt 8: Postfach auf Vorbereiten, dann steht die Mail von Kim Kaiser als Entwurf in Kurz prüfen', async () => {

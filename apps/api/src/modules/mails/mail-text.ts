@@ -66,6 +66,36 @@ export function cleanMailText(body: string, isHtml: boolean): string {
 }
 
 /**
+ * Abkürzungen, nach denen ein Punkt keinen Satz beendet: einzelne Buchstaben („z. B.“, „u.a.“,
+ * „Rev. C.“) und gängige Kürzel („Rev. C“, „Nr. 4“)
+ */
+const abbreviation =
+  /(?:^|[\s(„"])(?:\p{L}\.)*(?:\p{L}|rev|nr|ca|bzw|vgl|ggf|inkl|zzgl|evtl|usw|etc|hr|fr|dr|prof|st|kw|abs|bspw|tel|no|approx|mr|mrs|ms)\.$/iu;
+
+/**
+ * Sätze eines Textes (K2-d.3c). Ein Punkt nach einem Datum oder einer Ordnungszahl („bis 11.12.
+ * liefern“, „am 5. Dezember“) oder nach einer Abkürzung beendet keinen Satz, ebenso wenig ein
+ * Satzzeichen vor einem klein geschriebenen Wort.
+ */
+export function sentencesOf(text: string): string[] {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const sentences: string[] = [];
+  let start = 0;
+  for (const match of flat.matchAll(/[.!?]+[“”"»)]*(?= )/g)) {
+    const at = match.index ?? 0;
+    const end = at + match[0].length;
+    if (/\p{Ll}/u.test(flat.charAt(end + 1))) continue;
+    const head = flat.slice(start, at + 1);
+    if (match[0] === '.' && (/(?:^|\D)\d{1,2}\.$/.test(head) || abbreviation.test(head))) continue;
+    sentences.push(flat.slice(start, end).trim());
+    start = end;
+  }
+  const rest = flat.slice(start).trim();
+  if (rest) sentences.push(rest);
+  return sentences;
+}
+
+/**
  * Zusammenfassung prüfen: höchstens zwei Sätze, keine Links, jede Zahl steht im Mailtext oder
  * Betreff. Sonst wird sie verworfen (null).
  */
@@ -73,20 +103,42 @@ export function validSummary(summary: string, source: string): string | null {
   const text = summary.replace(/\s+/g, ' ').trim();
   if (!text || text.length > 400) return null;
   if (/(https?:\/\/|www\.)/i.test(text)) return null;
-  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
-  if (sentences.length > 2) return null;
+  if (sentencesOf(text).length > 2) return null;
   const allowed = new Set(numbersIn(source));
   if (!numbersIn(text).every((value) => allowed.has(value))) return null;
   return text;
 }
 
-/** Erste Sätze des Textes als Ersatz, wenn kein Modell läuft (Testanbieter) */
+/** Anrede am Anfang einer Zeile */
+const greeting =
+  /^(?:hallo|hello|hi|hey|guten (?:tag|morgen|abend)|dear|sehr geehrte[rs]?|liebe[rs]?|moin|servus)\b/i;
+
+/** Trennlinie und Kopfzeilen einer weitergeleiteten Mail (Outlook, Gmail, Apple Mail) */
+const forwardLine =
+  /^(?:-{2,}.*-{2,}|_{5,}|(?:begin forwarded message|anfang der weitergeleiteten (?:nachricht|e-mail)):?|(?:von|from|an|to|cc|bcc|kopie|betreff|subject|gesendet|sent|datum|date)\s*:.*)$/i;
+
+/**
+ * Erster Satz des Textes als Ersatz, wenn kein Modell läuft (Testanbieter, Demo ohne Aufzeichnung).
+ * K2-d.3c: ohne den Kopf einer Weiterleitung; steht die Anrede in derselben Zeile wie der Text,
+ * zählt der Text nach der Anrede.
+ */
 export function fallbackSummary(subject: string, body: string): string {
-  const first = body
-    .split('\n')
-    .map((line) => line.trim())
-    .find((line) => line.length > 0 && !/^(hallo|guten tag|hi|dear|sehr geehrte)/i.test(line));
-  const sentence = (first ?? '').split(/(?<=[.!?])\s+/)[0] ?? '';
+  let first = '';
+  for (const raw of body.split('\n')) {
+    const line = raw.trim();
+    if (!line || forwardLine.test(line)) continue;
+    if (greeting.test(line)) {
+      const comma = line.indexOf(',');
+      const rest = comma >= 0 ? line.slice(comma + 1).trim() : '';
+      if (!rest) continue;
+      first = rest;
+      break;
+    }
+    first = line;
+    break;
+  }
+  const head = sentencesOf(first)[0] ?? '';
+  const sentence = head.charAt(0).toUpperCase() + head.slice(1);
   return [`Mail zum Thema „${subject || 'ohne Betreff'}“.`, sentence.slice(0, 200)]
     .filter(Boolean)
     .join(' ');

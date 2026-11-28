@@ -170,7 +170,7 @@ export class TriageService {
       const candidates = unique([
         ...dueItems.map((item) => fromDue(item, today, locale)),
         ...hints.filter((hint) => hint.canDismiss).map((hint) => fromHint(hint, today, locale)),
-        ...(await draftsOf(tx, auth)).map((draft) => fromDraft(draft, locale)),
+        ...(await draftsOf(tx, auth)).map((draft) => fromDraft(draft, locale, today)),
         ...(await runsOf(tx, auth, today)).map((run) => fromRun(run, locale)),
         ...(organization.buyer && can(auth, 'termine.sehen') ? await inboundOf(tx, auth) : []).map(
           (item) => fromInbound(item, locale, inboxLevel),
