@@ -44,6 +44,13 @@ export const routeMoves: readonly RouteMove[] = [
   move('/beziehungen/$id/profil', '/beziehungen/$id/profil', 'K2-c', 'bleibt', 'Blatt Profil'),
   move('/beziehungen/$id/schreiben', '/beziehungen/$id/schreiben', 'K2-d', 'bleibt', 'Blatt Schreiben'),
   move(
+    '/beziehungen/$id/gespraech/$commitmentId',
+    '/beziehungen/$id/gespraech/$commitmentId',
+    'K2-d',
+    'bleibt',
+    'Blatt Gesprächspunkte',
+  ),
+  move(
     '/beziehungen/$id/spielregeln',
     '/beziehungen/$id/spielregeln',
     'K2-c',

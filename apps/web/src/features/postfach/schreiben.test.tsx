@@ -150,6 +150,31 @@ describe('AK-01 Blatt Schreiben (K2-d.6b)', () => {
     expect(within(sheet).getByRole('link', { name: 'Zum Profil' })).toBeTruthy();
   });
 
+  it('K2-d.7b „Doch eine Mail“: ?an= wählt den Empfänger vor, der Entwurf hält Zusagen nach', async () => {
+    renderAt(`/beziehungen/${id}/schreiben?an=nils%40rheintal.example`);
+    const sheet = await screen.findByRole('dialog', { name: 'Mail an Rheintal Elektronik' });
+    await waitFor(() =>
+      expect((within(sheet).getByLabelText('An') as HTMLSelectElement).value).toBe(
+        'nils@rheintal.example',
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        (within(sheet).getByLabelText('Text') as HTMLTextAreaElement).value.startsWith(
+          'Guten Tag Nils Ott,',
+        ),
+      ).toBe(true),
+    );
+    expect(
+      sent.some(
+        (request) =>
+          request.url === `${base}/entwurf` &&
+          (request.body as { purpose: string; to: string }).to === 'nils@rheintal.example' &&
+          (request.body as { purpose: string }).purpose === 'zusagen',
+      ),
+    ).toBe(true);
+  });
+
   it('Kopf der Akte: „Schreiben“ öffnet das Blatt in der Sicht dahinter', async () => {
     renderAt(`/beziehungen/${id}?sicht=privat`);
     const action = await screen.findByRole('link', { name: 'Schreiben' });

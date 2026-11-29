@@ -33,7 +33,7 @@ import { composeMessages } from './compose-messages';
  * passt an und gibt frei; gesendet wird mit Token im Namen der Person (E-K2-15). Danach führt die
  * Seite in den Verlauf zur gesendeten Mail.
  */
-export function ComposeSheet({ relationshipId }: { relationshipId: string }) {
+export function ComposeSheet({ relationshipId, to }: { relationshipId: string; to?: string }) {
   const text = useMessages(composeMessages);
   const accessToken = useToken();
   const enabled = accessToken !== '';
@@ -66,6 +66,7 @@ export function ComposeSheet({ relationshipId }: { relationshipId: string }) {
       ) : (
         <Composer
           relationshipId={relationshipId}
+          {...(to ? { initialTo: to } : {})}
           recipients={options.data.recipients}
           openCommitments={options.data.openCommitments}
           canSend={options.data.canSend}
@@ -77,11 +78,14 @@ export function ComposeSheet({ relationshipId }: { relationshipId: string }) {
 
 function Composer({
   relationshipId,
+  initialTo,
   recipients,
   openCommitments,
   canSend,
 }: {
   relationshipId: string;
+  /** Vorgewählter Empfänger, wenn er unter den Ansprechpartnern ist (K2-d.7b „Doch eine Mail“) */
+  initialTo?: string;
   recipients: { name: string; email: string }[];
   openCommitments: number;
   canSend: boolean;
@@ -89,7 +93,10 @@ function Composer({
   const text = useMessages(composeMessages);
   const accessToken = useToken();
   const router = useRouter();
-  const [to, setTo] = useState(recipients[0]?.email ?? '');
+  const preset = recipients.find(
+    (recipient) => recipient.email.toLowerCase() === initialTo?.toLowerCase(),
+  );
+  const [to, setTo] = useState(preset?.email ?? recipients[0]?.email ?? '');
   const [purpose, setPurpose] = useState<ComposePurpose>(openCommitments > 0 ? 'zusagen' : 'frei');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');

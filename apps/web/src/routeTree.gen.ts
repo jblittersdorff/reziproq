@@ -103,6 +103,7 @@ import { Route as AppWarengruppenIdIndexRouteImport } from './routes/_app/wareng
 import { Route as AppWarengruppenIdSegmentierungRouteImport } from './routes/_app/warengruppen/$id/segmentierung'
 import { Route as AppWirkungFreigabenIndexRouteImport } from './routes/_app/wirkung/freigaben/index'
 import { Route as AppWirkungFreigabenValidationIdRouteImport } from './routes/_app/wirkung/freigaben/$validationId'
+import { Route as AppBeziehungenIdGespraechCommitmentIdRouteImport } from './routes/_app/beziehungen/$id/gespraech/$commitmentId'
 import { Route as AppBeziehungenIdKennzahlenKpiIdRouteImport } from './routes/_app/beziehungen/$id/kennzahlen/$kpiId'
 import { Route as AppEinstellungenBusinessUnitsIdBearbeitenRouteImport } from './routes/_app/einstellungen/business-units/$id/bearbeiten'
 import { Route as AppEinstellungenDatenImportIndexRouteImport } from './routes/_app/einstellungen/daten/import/index'
@@ -786,6 +787,12 @@ const AppWirkungFreigabenValidationIdRoute =
     id: '/wirkung/freigaben/$validationId',
     path: '/wirkung/freigaben/$validationId',
     getParentRoute: () => AppRoute,
+  } as any)
+const AppBeziehungenIdGespraechCommitmentIdRoute =
+  AppBeziehungenIdGespraechCommitmentIdRouteImport.update({
+    id: '/gespraech/$commitmentId',
+    path: '/gespraech/$commitmentId',
+    getParentRoute: () => AppBeziehungenIdRoute,
   } as any)
 const AppBeziehungenIdKennzahlenKpiIdRoute =
   AppBeziehungenIdKennzahlenKpiIdRouteImport.update({
@@ -1950,6 +1957,7 @@ export interface FileRoutesByFullPath {
   '/warengruppen/$id/': typeof AppWarengruppenIdIndexRoute
   '/wirkung/freigaben/': typeof AppWirkungFreigabenIndexRoute
   '/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
+  '/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
   '/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   '/einstellungen/daten/import/$batchId': typeof AppEinstellungenDatenImportBatchIdRoute
@@ -2218,6 +2226,7 @@ export interface FileRoutesByTo {
   '/portfolio/runden': typeof AppPortfolioRundenIndexRoute
   '/warengruppen/$id': typeof AppWarengruppenIdIndexRoute
   '/wirkung/freigaben': typeof AppWirkungFreigabenIndexRoute
+  '/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
   '/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   '/einstellungen/daten/import/$batchId': typeof AppEinstellungenDatenImportBatchIdRoute
@@ -2492,6 +2501,7 @@ export interface FileRoutesById {
   '/_app/warengruppen/$id/': typeof AppWarengruppenIdIndexRoute
   '/_app/wirkung/freigaben/': typeof AppWirkungFreigabenIndexRoute
   '/_app/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
+  '/_app/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/_app/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
   '/_app/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   '/_app/einstellungen/daten/import/$batchId': typeof AppEinstellungenDatenImportBatchIdRoute
@@ -2766,6 +2776,7 @@ export interface FileRouteTypes {
     | '/warengruppen/$id/'
     | '/wirkung/freigaben/'
     | '/lieferanten/$id/strategie/lieferantenplan'
+    | '/beziehungen/$id/gespraech/$commitmentId'
     | '/beziehungen/$id/kennzahlen/$kpiId'
     | '/einstellungen/business-units/$id/bearbeiten'
     | '/einstellungen/daten/import/$batchId'
@@ -3034,6 +3045,7 @@ export interface FileRouteTypes {
     | '/portfolio/runden'
     | '/warengruppen/$id'
     | '/wirkung/freigaben'
+    | '/beziehungen/$id/gespraech/$commitmentId'
     | '/beziehungen/$id/kennzahlen/$kpiId'
     | '/einstellungen/business-units/$id/bearbeiten'
     | '/einstellungen/daten/import/$batchId'
@@ -3307,6 +3319,7 @@ export interface FileRouteTypes {
     | '/_app/warengruppen/$id/'
     | '/_app/wirkung/freigaben/'
     | '/_app/lieferanten/$id/strategie/lieferantenplan'
+    | '/_app/beziehungen/$id/gespraech/$commitmentId'
     | '/_app/beziehungen/$id/kennzahlen/$kpiId'
     | '/_app/einstellungen/business-units/$id/bearbeiten'
     | '/_app/einstellungen/daten/import/$batchId'
@@ -4158,6 +4171,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/wirkung/freigaben/$validationId'
       preLoaderRoute: typeof AppWirkungFreigabenValidationIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/beziehungen/$id/gespraech/$commitmentId': {
+      id: '/_app/beziehungen/$id/gespraech/$commitmentId'
+      path: '/gespraech/$commitmentId'
+      fullPath: '/beziehungen/$id/gespraech/$commitmentId'
+      preLoaderRoute: typeof AppBeziehungenIdGespraechCommitmentIdRouteImport
+      parentRoute: typeof AppBeziehungenIdRoute
     }
     '/_app/beziehungen/$id/kennzahlen/$kpiId': {
       id: '/_app/beziehungen/$id/kennzahlen/$kpiId'
@@ -5837,6 +5857,7 @@ interface AppBeziehungenIdRouteChildren {
   AppBeziehungenIdProfilRoute: typeof AppBeziehungenIdProfilRoute
   AppBeziehungenIdSchreibenRoute: typeof AppBeziehungenIdSchreibenRoute
   AppBeziehungenIdSpielregelnRoute: typeof AppBeziehungenIdSpielregelnRoute
+  AppBeziehungenIdGespraechCommitmentIdRoute: typeof AppBeziehungenIdGespraechCommitmentIdRoute
   AppBeziehungenIdKennzahlenKpiIdRoute: typeof AppBeziehungenIdKennzahlenKpiIdRoute
 }
 
@@ -5844,6 +5865,8 @@ const AppBeziehungenIdRouteChildren: AppBeziehungenIdRouteChildren = {
   AppBeziehungenIdProfilRoute: AppBeziehungenIdProfilRoute,
   AppBeziehungenIdSchreibenRoute: AppBeziehungenIdSchreibenRoute,
   AppBeziehungenIdSpielregelnRoute: AppBeziehungenIdSpielregelnRoute,
+  AppBeziehungenIdGespraechCommitmentIdRoute:
+    AppBeziehungenIdGespraechCommitmentIdRoute,
   AppBeziehungenIdKennzahlenKpiIdRoute: AppBeziehungenIdKennzahlenKpiIdRoute,
 }
 

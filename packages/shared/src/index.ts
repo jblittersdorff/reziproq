@@ -8,6 +8,7 @@ export * from './akte.js';
 export * from './areas.js';
 export * from './audit.js';
 export * from './calendar.js';
+export * from './call-points.js';
 export * from './clock.js';
 export * from './comments.js';
 export * from './commitments.js';

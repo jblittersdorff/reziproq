@@ -68,6 +68,7 @@ import {
   commentListSchema,
   commitmentsSchema,
   composeDraftSchema,
+  callPointsSchema,
   composeOptionsSchema,
   composeSentSchema,
   composeTokenSchema,
@@ -2240,6 +2241,23 @@ export const approveMailDraft = async (accessToken: string, draftId: string) => 
 };
 
 /** K2-d.6b (AK-01): Schreiben aus der Akte: Empfänger und Anlässe */
+/** K2-d.7b (E-K2-16): Blatt „Gesprächspunkte“, warum ein Gespräch und drei Punkte */
+export const callPointsQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  commitmentId: string,
+) =>
+  queryOptions({
+    queryKey: ['gespraech', relationshipId, commitmentId],
+    queryFn: () =>
+      getJson(
+        `/beziehungen/${relationshipId}/gespraech/${commitmentId}`,
+        callPointsSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
+
 export const composeOptionsQueryOptions = (accessToken: string, relationshipId: string) =>
   queryOptions({
     queryKey: ['schreiben', relationshipId],

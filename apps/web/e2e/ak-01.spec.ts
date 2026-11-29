@@ -461,6 +461,44 @@ test('K2-d.6b: „Schreiben“ öffnet das Blatt mit einem Entwurf von Reziproq 
   }
 });
 
+test('K2-d.7b: Als Nächstes „Ruf Nils Ott an“, Blatt Gesprächspunkte, „Doch eine Mail“ an Nils Ott', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await openAkte(page);
+  // Vorlage L-Ueberblick: Gespräch statt Mail, mit Grund und zwei Knöpfen (E-K2-16)
+  const card = page.locator('[data-slot="next-card"]');
+  await expect(card).toContainText('Als Nächstes · Gespräch statt Mail');
+  await expect(card.getByRole('heading')).toHaveText('Ruf Nils Ott an: 8D-Bericht Charge 4711');
+  await expect(card).toContainText(
+    'Seit 05.11. überfällig, 2 Erinnerungen ohne neuen Termin. Mit Nils Ott (Qualität) habt ihr noch nie direkt gesprochen. Drei Gesprächspunkte liegen bereit.',
+  );
+  await expect(card.getByRole('link', { name: 'Doch eine Mail' })).toBeVisible();
+  await card.getByRole('link', { name: 'Gesprächspunkte' }).click();
+  await expect(page).toHaveURL(/\/gespraech\/[0-9a-f-]{36}$/);
+  const sheet = page.getByRole('dialog', { name: 'Ruf Nils Ott an' });
+  await expect(sheet.getByRole('listitem')).toHaveCount(3);
+  await expect(sheet.getByRole('listitem').first()).toHaveText(
+    'Stand klären: „8D-Bericht Charge 4711“ war am 05.11. fällig. Reziproq hat am 09.11. und 16.11. erinnert, ohne neuen Termin.',
+  );
+  await expect(sheet.getByText('Qualität · nils-ott@rheintal.example')).toBeVisible();
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({ path: `${process.env.UX_SHOTS}/ak-01-gespraech-1440.png` });
+  }
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(sheet).toBeVisible();
+  expect(await sideOverflow(page)).toEqual([]);
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({ path: `${process.env.UX_SHOTS}/ak-01-gespraech-390.png` });
+  }
+  // „Doch eine Mail“: Schreiben mit Nils Ott als Empfänger und dem Entwurf zu den Zusagen
+  await sheet.getByRole('link', { name: 'Doch eine Mail' }).click();
+  await expect(page).toHaveURL(/\/schreiben\?an=nils-ott%40rheintal\.example$/);
+  const write = page.getByRole('dialog', { name: 'Mail an Rheintal Elektronik' });
+  await expect(write.getByLabel('An')).toHaveValue('nils-ott@rheintal.example');
+  await expect(write.getByLabel('Text')).toHaveValue(/^Guten Tag Nils Ott,/);
+});
+
 test('T2-I30: Auf dem Telefon: kurze graue Zeile, Sichten mit kurzem Namen, kein seitliches Scrollen', async ({
   page,
 }) => {

@@ -18,7 +18,7 @@ import { useMe } from '@/features/auth/use-me';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
-import { localToday, NextActionCard, shortDate, weekdayTime } from '@/features/start/next-action';
+import { localToday, shortDate, weekdayTime } from '@/features/start/next-action';
 import { currentStepIndex } from '@/features/workspace/phases';
 import { useOverview } from '@/features/workspace/use-overview';
 import {
@@ -36,6 +36,7 @@ import { akteMessages } from './akte-messages';
 import { PrivateView } from './akte-private-view';
 import { sheetHref } from './akte-sheet';
 import { comparison, isNear, measureText, monthOf, oldPage, overdueOf, viewOf } from './akte-view';
+import { AkteNextCard } from './call-sheet';
 
 type Text = (typeof akteMessages)['de'];
 
@@ -198,7 +199,8 @@ function SharedView({
     // Vorlage L-Ueberblick: Arbeit links, Kontext rechts in einer schmalen Spalte (wie die Liste)
     <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="flex min-w-0 flex-col gap-5.5">
-        <NextActionCard next={next.data?.next} />
+        {/* K2-d.7b: „Gespräch statt Mail“ nach Vorlage L-Ueberblick */}
+        <AkteNextCard next={next.data?.next} relationshipId={relationshipId} view="gemeinsam" />
         <Summary akte={akte} name={name} text={text} />
         <Commitments
           akte={akte}

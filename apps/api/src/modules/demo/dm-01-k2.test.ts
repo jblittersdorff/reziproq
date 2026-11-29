@@ -1,12 +1,15 @@
 import { type Database, hollmann, hollmannPeople, sql } from '@reziproq/db';
 import {
+  callPointsSchema,
   doneListSchema,
   mailApprovalTokensSchema,
   mailCommitmentsViewSchema,
+  nextActionSchema,
   todayAllSchema,
   todayPageSchema,
 } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
 
@@ -15,6 +18,8 @@ import { startTestApp } from '../../testing/test-app.js';
 // von Jan-Luka erinnert, ohne neuen Termin: Heute schlägt ein Gespräch vor. Die Mail von Kim Kaiser
 // nennt „bis Freitag“; nach der Freigabe ist der Vorschlag weg und steht in Erledigt mit dem neuen
 // Termin. Die Bestätigung durch Kim Kaiser (Schritte 5 und 6) prüft K2-d.7d im E2E-Test.
+const nextActionResponseSchema = z.object({ next: nextActionSchema.nullable() });
+
 describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)', () => {
   let app: Awaited<ReturnType<typeof startTestApp>>;
   let db: Database;
@@ -67,7 +72,7 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
     await app.close();
   });
 
-  it('Schritt 1: „Ruf Nils Ott an“ ist Als Nächstes, mit Grund, Fakten und Weg zu den Zusagen der Akte', async () => {
+  it('Schritt 1: „Ruf Nils Ott an“ ist Als Nächstes, mit Grund, Fakten und Weg zu den Gesprächspunkten', async () => {
     const page = await today();
     expect(page.next).toMatchObject({
       title: callTitle,
@@ -76,7 +81,7 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
       counterpart: 'Rheintal Elektronik',
       dueDate: '2026-11-05',
       sentence: 'Seit 18 Tagen überfällig, 2 Erinnerungen ohne neuen Termin.',
-      href: `/beziehungen/${eightD.relationship_id}#zusagen`,
+      href: `/beziehungen/${eightD.relationship_id}/gespraech/${eightD.id}`,
     });
     expect(page.next?.facts.map((fact) => [fact.key, fact.value])).toEqual([
       ['overdue_days', 18],
@@ -84,9 +89,73 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
     ]);
   });
 
+  it('Schritt 1 in der Akte (K2-d.7b): Als Nächstes zu Rheintal ist das Gespräch', async () => {
+    const response = await call(
+      janLuka,
+      'GET',
+      `/start/als-naechstes?beziehung=${eightD.relationship_id}`,
+    );
+    const next = nextActionResponseSchema.parse(response.body).next;
+    expect(next?.item).toMatchObject({
+      kind: 'call',
+      person: 'Nils Ott',
+      detail: '8D-Bericht Charge 4711',
+      href: `/beziehungen/${eightD.relationship_id}/gespraech/${eightD.id}`,
+    });
+  });
+
+  it('Blatt Gesprächspunkte (K2-d.7b): warum, mit wem und drei Punkte mit Quellen', async () => {
+    const response = await call(
+      janLuka,
+      'GET',
+      `/beziehungen/${eightD.relationship_id}/gespraech/${eightD.id}`,
+    );
+    expect(response.status).toBe(200);
+    const sheet = callPointsSchema.parse(response.body);
+    expect(sheet).toMatchObject({
+      relationship: { name: 'Rheintal Elektronik' },
+      commitment: { title: '8D-Bericht Charge 4711', dueOn: '2026-11-05' },
+      person: {
+        name: 'Nils Ott',
+        function: 'Qualität',
+        email: 'nils-ott@rheintal.example',
+        direct: false,
+      },
+      open: true,
+      reminders: ['2026-11-09', '2026-11-16'],
+      why: {
+        sentence:
+          'Seit 05.11. überfällig, 2 Erinnerungen ohne neuen Termin. Mit Nils Ott (Qualität) habt ihr noch nie direkt gesprochen.',
+      },
+    });
+    expect(sheet.points.map((point) => point.text)).toEqual([
+      'Stand klären: „8D-Bericht Charge 4711“ war am 05.11. fällig. Reziproq hat am 09.11. und 16.11. erinnert, ohne neuen Termin.',
+      'Einen neuen Termin vereinbaren, der hält, und fragen, was Rheintal Elektronik dafür von euch braucht.',
+      'Gehaltene Zusagen 2026: ihr 90 %, Rheintal Elektronik 78 %. Bleibt „8D-Bericht Charge 4711“ aus, sinkt die Quote von Rheintal Elektronik.',
+    ]);
+    expect(sheet.points.every((point) => point.sources.length > 0)).toBe(true);
+    // Unbekannte Zusage: nicht gefunden
+    expect(
+      (
+        await call(
+          janLuka,
+          'GET',
+          `/beziehungen/${eightD.relationship_id}/gespraech/4e0a0000-0000-7000-8000-00000000ffff`,
+        )
+      ).status,
+    ).toBe(404);
+  });
+
   it('Das Gespräch gehört der Person, in deren Namen erinnert wurde', async () => {
     const other = await today(hollmannPeople.saraOst.id);
     expect(visible(other)).not.toContain(callTitle);
+    const sheet = await call(
+      hollmannPeople.saraOst.id,
+      'GET',
+      `/beziehungen/${eightD.relationship_id}/gespraech/${eightD.id}`,
+    );
+    expect(sheet.status).toBe(200);
+    expect(callPointsSchema.parse(sheet.body)).toMatchObject({ open: false, points: [] });
   });
 
   it('Schritte 2 und 3: Mail von Kim Kaiser, Heute +1; die Mail steht vor dem Gespräch', async () => {
@@ -130,6 +199,29 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
       newDueOn: '2026-11-27',
       counterpart: 'Rheintal Elektronik',
       href: `/beziehungen/${eightD.relationship_id}`,
+    });
+    // Akte (K2-d.7b): Als Nächstes ist nicht mehr das Gespräch; das Blatt nennt den neuen Termin
+    const akteNext = nextActionResponseSchema.parse(
+      (await call(janLuka, 'GET', `/start/als-naechstes?beziehung=${eightD.relationship_id}`))
+        .body,
+    ).next;
+    expect(akteNext?.item.kind).not.toBe('call');
+    const sheet = callPointsSchema.parse(
+      (
+        await call(
+          janLuka,
+          'GET',
+          `/beziehungen/${eightD.relationship_id}/gespraech/${eightD.id}`,
+        )
+      ).body,
+    );
+    expect(sheet).toMatchObject({
+      open: false,
+      points: [],
+      why: {
+        sentence:
+          '„8D-Bericht Charge 4711“ hat einen neuen Termin: 27.11. Ein Gespräch ist nicht mehr nötig.',
+      },
     });
     // Die alte Zusage ist ersetzt und zählt als verfehlt (ZQ-01, überfällig); die neue hat ihren Termin
     const rows = (
