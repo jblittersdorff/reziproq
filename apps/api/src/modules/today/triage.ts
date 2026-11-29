@@ -163,7 +163,7 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
     facts,
     objectType,
     objectId,
-    relationshipId: relationshipOfHref(item.href),
+    relationshipId: item.relationshipId ?? relationshipOfHref(item.href),
     counterpart: item.supplier.trim() || null,
     dueDate: item.dueDate,
     href: item.href.startsWith('/') ? item.href : null,

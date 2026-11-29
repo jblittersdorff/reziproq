@@ -28,7 +28,9 @@ describe('UMB-05: kein Platzhalter für spätere Releases', () => {
   });
 
   it('die Prüfung findet den Platzhalter', () => {
-    expect(texts({ a: 'Kommt mit Release 0.2', b: () => 'Coming after release 1.1' })).toHaveLength(2);
+    expect(texts({ a: 'Kommt mit Release 0.2', b: () => 'Coming after release 1.1' })).toHaveLength(
+      2,
+    );
     expect(
       texts({ a: 'Kommt mit Release 0.2' }).filter((text) => placeholder.some((p) => p.test(text))),
     ).toHaveLength(1);

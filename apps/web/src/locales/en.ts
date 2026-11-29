@@ -85,6 +85,7 @@ export const en: Messages = {
       detail ? `Approve impact · ${detail}` : 'Approve impact',
     dueMention: (name: string | null) => (name ? `Mentioned by ${name}` : 'Mention'),
     dueFeedback: (counterpart: string) => `Give feedback on ${counterpart}`,
+    dueConfirmDeclined: (name: string) => `${name}: Something is not right`,
     dueStrategy: (step: string) => `Material group strategy: ${step}`,
     dueViewAssignment: (view: string) => `Comment on view: ${view}`,
     dueCategoryReview: (group: string) => `Quarterly review: ${group}`,

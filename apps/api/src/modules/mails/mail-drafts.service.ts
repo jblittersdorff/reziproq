@@ -286,7 +286,9 @@ export class MailDraftsService {
           id: row.id,
           kind: 'confirm_declined' as const,
           supplier: row.counterpart,
-          detail: `${row.name}: Etwas stimmt nicht`,
+          // Nur der Name: den Titel bildet die App in ihrer Sprache (dueTitle)
+          detail: row.name,
+          relationshipId: row.relationship_id,
           dueDate: berlinDay.format(new Date(row.used_at)),
           // Ohne Entwurf (etwa nach Löschen) in die Akte der Beziehung
           href: row.draft_id

@@ -55,6 +55,8 @@ export const dueItemSchema = z.object({
   detail: z.string().nullable(),
   dueDate: z.iso.date(),
   href: z.string(),
+  /** Beziehung, wenn das Ziel sie nicht in der Adresse trägt (K2-d.5c: /mappe/mail/<Entwurf>) */
+  relationshipId: z.uuid().optional(),
 });
 
 export const dueListSchema = z.object({ items: z.array(dueItemSchema) });

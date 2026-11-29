@@ -89,6 +89,7 @@ export const de = {
       detail ? `Wirkung freigeben · ${detail}` : 'Wirkung freigeben',
     dueMention: (name: string | null) => (name ? `Erwähnung von ${name}` : 'Erwähnung'),
     dueFeedback: (counterpart: string) => `Feedback zu ${counterpart} geben`,
+    dueConfirmDeclined: (name: string) => `${name}: Etwas stimmt nicht`,
     dueStrategy: (step: string) => `Warengruppenstrategie: ${step}`,
     dueViewAssignment: (view: string) => `Sicht kommentieren: ${view}`,
     dueCategoryReview: (group: string) => `Quartals-Review: ${group}`,

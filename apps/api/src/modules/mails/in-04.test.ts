@@ -1026,9 +1026,17 @@ describe('IN-04 Mails ablegen', () => {
     const topicsOf = async () =>
       todayAllSchema
         .parse((await call(users.anna, 'GET', '/heute/alles')).body)
-        .forYou.filter((topic) => topic.title.includes('Nils Ott: Etwas stimmt nicht'));
+        .forYou.filter((topic) => topic.item?.kind === 'confirm_declined');
     const [topic] = await topicsOf();
-    expect(topic).toMatchObject({ art: 'mail', kind: 'decision', href: `/mappe/mail/${draft.id}` });
+    expect(topic).toMatchObject({
+      title: 'Nils Ott',
+      art: 'mail',
+      kind: 'decision',
+      href: `/mappe/mail/${draft.id}`,
+      // Mit der Beziehung: Wirkung und Segment der Beziehung zählen in der Punktzahl
+      relationshipId: rel.rheintal,
+      counterpart: expect.stringContaining('IN04 Rheintal'),
+    });
     // Die Seite zeigt den Stand jedes Links mit dem Grund
     const path = `/postfach/entwuerfe/${draft.id}`;
     const before = mailCommitmentsViewSchema.parse((await call(users.anna, 'GET', path)).body);
