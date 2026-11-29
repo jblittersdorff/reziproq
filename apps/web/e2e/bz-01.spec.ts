@@ -21,7 +21,8 @@ let apiEnv: { DEMO_SESSIONS: string } | undefined;
 let demoSessionsBefore = 'false';
 
 test.beforeAll(async () => {
-  test.setTimeout(240_000);
+  // Vier Dateien mit Hollmann warten nacheinander auf dieselbe Sperre (hollmann-lock.ts)
+  test.setTimeout(600_000);
   process.env.NODE_ENV = 'test';
   process.env.ZITADEL_ISSUER = 'https://zitadel.test';
   process.env.ZITADEL_PROJECT_ID = 'test-project';
@@ -309,4 +310,47 @@ test('Linse Segmente auf dem Telefon: Matrix 2 × 2 ohne seitliches Scrollen', a
       fullPage: true,
     });
   }
+});
+
+// Zuletzt, weil es den Stand ändert: Kessler ist danach nicht mehr strittig
+test('K2-e.3b: Klären öffnet die Segment-Mappe; „3 festlegen“ mit Begründung, danach ohne gelben Rand (T2-11)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await openSegments(page);
+  const summary = page.getByRole('region', { name: 'Das Wichtigste' });
+  await summary.getByRole('link', { name: /Kessler Präzision: Spanne 3 Stufen bei Qualität/ }).click();
+  await expect(page).toHaveURL(/\/mappe\/segment\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Kessler Präzision: Qualität festlegen',
+  );
+  const card = page.locator('[data-slot="next-card"]');
+  await expect(card.getByRole('heading')).toHaveText('Qualität mit 3 festlegen');
+  await expect(card).toContainText('Mit 3 bleibt Kessler Präzision in „Entwickeln“.');
+  await expect(page.getByText('Ida Roth, Qualität · 2')).toBeVisible();
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({
+      path: `${process.env.UX_SHOTS}/bz-01-segment-mappe-1440.png`,
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await sideOverflow(page)).toEqual([]);
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({
+      path: `${process.env.UX_SHOTS}/bz-01-segment-mappe-390.png`,
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await card.getByRole('link', { name: '3 festlegen' }).click();
+  const form = page.getByRole('region', { name: 'Festlegen' });
+  await form.getByLabel('Begründung').fill('Wie empfohlen; die Reklamationen gehen wir im JBP an.');
+  await form.getByRole('button', { name: 'Qualität 3 festlegen' }).click();
+  await expect(page.getByText('Qualität 3 festgelegt: Entwickeln')).toBeVisible();
+  // Matrix ohne gelben Rand (DM-01, Zusatzfall „Kessler entscheiden“)
+  await page.goto('/beziehungen?linse=segmente');
+  const matrix = page.getByRole('list', { name: 'Matrix der Segmente' });
+  await expect(matrix.getByText('Kessler Präzision')).toBeVisible();
+  await expect(matrix.locator('[data-disputed="true"]')).toHaveCount(0);
 });

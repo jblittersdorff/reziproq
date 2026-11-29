@@ -410,7 +410,8 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
     });
     expect(clarify.textContent).toContain('Klären');
     expect(clarify.getAttribute('href')).toBe(
-      '/lieferanten/00000000-0000-7000-8000-000000000103/strategie/segmentierung',
+      // K2-e.3b: Klären öffnet die Segment-Mappe
+      '/mappe/segment/00000000-0000-7000-8000-000000000103',
     );
     const missing = within(summary).getByRole('link', {
       name: /8 Lieferanten ohne Bewertung, darunter der größte: Pearl River Components/,

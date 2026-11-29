@@ -299,8 +299,9 @@ export class SegmentMappeService {
         current: null,
         recommendation: null,
         options: [],
+        outcomes: [],
         decision: null,
-        canDecide: true,
+        canDecide: false,
       });
       return { view, model: null as unknown as Model, groups: [], segmentFor: () => null as never };
     }
@@ -381,6 +382,7 @@ export class SegmentMappeService {
     const disputedKey = disputedCriterion?.key ?? null;
     let recommendation: SegmentMappe['recommendation'] = null;
     let options: SegmentMappe['options'] = [];
+    let outcomes: SegmentMappe['outcomes'] = [];
     if (disputedCriterion && state === 'open') {
       // E-K2-20: abgerundeter Mittelwert
       const recommended = Math.max(1, Math.floor(disputedCriterion.mean));
@@ -409,6 +411,11 @@ export class SegmentMappeService {
         }
       }
       options = [first, ...others.values()];
+      // „Anders entscheiden“: die Folge für jeden Wert der Skala
+      outcomes = [1, 2, 3, 4, 5].map((value) => {
+        const option = optionFor(value);
+        return { value, segment: option.segment, rulesKept: option.rulesKept };
+      });
       const de = (value: number) => String(value).replace('.', ',');
       const facts: SentenceFact[] = [
         {
@@ -428,9 +435,8 @@ export class SegmentMappeService {
         : `wird ${relationship.name} „${first.segment}“`;
       recommendation = {
         value: recommended,
-        sentence: `${disputedCriterion.label} mit ${recommended} festlegen, abgerundet aus dem Mittel ${de(
-          disputedCriterion.mean,
-        )}. Mit ${recommended} ${outcome}.`,
+        // Den Titel „Qualität mit 3 festlegen“ setzt die Seite; der Satz begründet und nennt die Folge
+        sentence: `Abgerundet aus dem Mittel ${de(disputedCriterion.mean)}. Mit ${recommended} ${outcome}.`,
         facts,
       };
     }
@@ -467,6 +473,7 @@ export class SegmentMappeService {
       current,
       recommendation,
       options,
+      outcomes,
       decision:
         decision && decidedAfter
           ? {

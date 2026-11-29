@@ -82,8 +82,10 @@ export function fixPath(ruleKey: AnyHintRuleKey, relationshipId: string | null, 
     case 'public_event':
       return base || '/beziehungen';
     case 'segment_spend_only':
-    case 'unexplained_deviation':
       return `${base}/strategie/segmentierung`;
+    // K2-e.3b (BZ-01): Eine ungeklärte Abweichung klärt die Segment-Mappe
+    case 'unexplained_deviation':
+      return relationshipId ? `/mappe/segment/${relationshipId}` : '/beziehungen?linse=segmente';
     case 'weak_focus':
       return '/portfolio/fokus';
     case 'too_many_focus':

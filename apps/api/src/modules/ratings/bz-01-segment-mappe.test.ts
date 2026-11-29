@@ -104,8 +104,7 @@ describe('BZ-01 Segment-Mappe Kessler (K2-e.3, T2-11)', () => {
     // E-K2-20: abgerundeter Mittelwert, die Folge rechnet der Code
     expect(mappe.recommendation).toMatchObject({
       value: 3,
-      sentence:
-        'Qualität mit 3 festlegen, abgerundet aus dem Mittel 3,7. Mit 3 bleibt Kessler Präzision in „Entwickeln“.',
+      sentence: 'Abgerundet aus dem Mittel 3,7. Mit 3 bleibt Kessler Präzision in „Entwickeln“.',
     });
     expect(mappe.options).toEqual([
       expect.objectContaining({
@@ -122,6 +121,13 @@ describe('BZ-01 Segment-Mappe Kessler (K2-e.3, T2-11)', () => {
         changesSegment: true,
         recommended: false,
       }),
+    ]);
+    expect(mappe.outcomes.map((entry) => [entry.value, entry.segment])).toEqual([
+      [1, 'Entwickeln'],
+      [2, 'Entwickeln'],
+      [3, 'Entwickeln'],
+      [4, 'Strategisch'],
+      [5, 'Strategisch'],
     ]);
     expect(await disputed()).toContain('Kessler Präzision');
   });

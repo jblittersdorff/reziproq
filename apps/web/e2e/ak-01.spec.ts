@@ -21,7 +21,8 @@ let apiEnv: { DEMO_SESSIONS: string } | undefined;
 let demoSessionsBefore = 'false';
 
 test.beforeAll(async () => {
-  test.setTimeout(240_000);
+  // Vier Dateien mit Hollmann warten nacheinander auf dieselbe Sperre (hollmann-lock.ts)
+  test.setTimeout(600_000);
   process.env.NODE_ENV = 'test';
   process.env.ZITADEL_ISSUER = 'https://zitadel.test';
   process.env.ZITADEL_PROJECT_ID = 'test-project';

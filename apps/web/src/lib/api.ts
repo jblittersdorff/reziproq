@@ -303,6 +303,9 @@ import {
   scorecardViewSchema,
   searchResultsSchema,
   securedResultsSchema,
+  type SegmentDecide,
+  segmentDecideTokenSchema,
+  segmentMappeSchema,
   segmentationSchema,
   segmentModelResponseSchema,
   setAiModeSchema,
@@ -2179,6 +2182,36 @@ export const focusMapQueryOptions = (accessToken: string, id: string) =>
     queryFn: () => getJson(`/mappe/${id}`, focusMapSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+/** BZ-01 (K2-e.3): Segment-Mappe einer Beziehung, nur SRO und Admins */
+export const segmentMappeQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['segment-mappe', relationshipId],
+    queryFn: () => getJson(`/mappe/segment/${relationshipId}`, segmentMappeSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** T2-11: erst ein Token der Person, dann festlegen mit Wert und Begründung */
+export async function decideSegment(
+  accessToken: string,
+  relationshipId: string,
+  input: Omit<SegmentDecide, 'token'>,
+) {
+  const { decide } = await sendJson(
+    'POST',
+    `/mappe/segment/${relationshipId}/freigabe-token`,
+    {},
+    segmentDecideTokenSchema,
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/mappe/segment/${relationshipId}/entscheiden`,
+    { ...input, token: decide },
+    segmentMappeSchema,
+    accessToken,
+  );
+}
 
 /** PO-01 (K2-d.3b): Entwurf „Zusagen aus Mail“ zum Prüfen und Anpassen */
 export const mailDraftQueryOptions = (accessToken: string, draftId: string) =>

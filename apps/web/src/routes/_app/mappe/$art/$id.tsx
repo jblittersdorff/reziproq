@@ -1,12 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { MailDraftPage } from '@/features/postfach/mail-draft-page';
+import { SegmentMappePage } from '@/features/relationships/segment-mappe-page';
 import { MapPage } from '@/features/today/map-page';
 
 // HE-01 Fokus-Mappe (K1-e.4); die Art im Pfad nennt, worum es geht (z. B. freigabe, hinweis).
 // PO-01 (K2-d.3b): Zusagen aus einer Mail haben eine eigene Seite zum Entwurf (/mappe/mail/<Entwurf>)
+// BZ-01 (K2-e.3b): Segment-Mappe einer Beziehung (/mappe/segment/<Beziehung>)
 export const Route = createFileRoute('/_app/mappe/$art/$id')({
   component: function FocusFolder() {
     const { art, id } = Route.useParams();
-    return art === 'mail' ? <MailDraftPage key={id} draftId={id} /> : <MapPage id={id} />;
+    if (art === 'mail') return <MailDraftPage key={id} draftId={id} />;
+    if (art === 'segment') return <SegmentMappePage key={id} relationshipId={id} />;
+    return <MapPage id={id} />;
   },
 });

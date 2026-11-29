@@ -19,7 +19,6 @@ import { useCycleStatus } from '@/features/portfolio/cycle-status-page';
 import { usePortfolio } from '@/features/portfolio/use-portfolio';
 import { useToken } from '@/features/ratings/use-rating';
 import { roundsPath } from '@/features/rounds/use-round';
-import { segmentationPath } from '@/features/segmentation/consolidate-page';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { NextActionCard, shortDate } from '@/features/start/next-action';
@@ -219,8 +218,8 @@ function SegmentsSummary({
         entry.criterion.name,
         entry.decidesSegment,
       ),
-      // Bis zur Segment-Mappe (K2-e) die Segmentierung des Lieferanten mit Konsolidieren (SEG-07)
-      href: segmentationPath(entry.relationshipId),
+      // K2-e.3b: Klären öffnet die Segment-Mappe (BZ-01)
+      href: `/mappe/segment/${entry.relationshipId}`,
     })),
     ...(largest
       ? [

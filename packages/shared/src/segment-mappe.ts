@@ -73,6 +73,8 @@ export const segmentMappeSchema = z.object({
       recommended: z.boolean(),
     }),
   ),
+  /** Folge für jeden Wert 1 bis 5 (Anders entscheiden) */
+  outcomes: z.array(z.object({ value: scale, segment: z.string(), rulesKept: z.boolean() })),
   /** Nach der Entscheidung: Wert, Segment, wer, wann, warum */
   decision: z
     .object({
