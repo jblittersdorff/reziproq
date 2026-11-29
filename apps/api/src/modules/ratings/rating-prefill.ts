@@ -295,8 +295,10 @@ export async function decidePrefill(
   await tx.execute(
     sql`update rating_assignment set status = 'submitted' where id = ${assignment.id}`,
   );
+  // Angepasst zählt in Mein Agent nicht als unverändert übernommen (MA-01 Übernahmequote)
+  const edited = values.some((entry) => entry.changed);
   await tx.execute(sql`
-    update ai_draft set status = 'accepted', decided_by = ${input.userId},
+    update ai_draft set status = 'accepted', edited = ${edited}, decided_by = ${input.userId},
       decided_at = ${now.toISOString()}::timestamptz
     where id = ${draft.id}`);
 }

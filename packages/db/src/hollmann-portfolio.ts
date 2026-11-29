@@ -646,6 +646,7 @@ async function seedRound2027(tx: TenantTransaction, refs: PortfolioRefs, unitId:
       createdBy: people.janLuka.id,
       createdAt: day('2026-11-02'),
       status: 'accepted',
+      edited: Boolean(adjusted),
       decidedBy: people.janLuka.id,
       decidedAt: day(entry.submitted as string),
     });

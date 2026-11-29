@@ -156,6 +156,14 @@ describe('BZ-01 Bewertung vorausfüllen (K2-e.1, T2-10)', () => {
       sources: null,
     });
     expect(rows.filter((row) => row.origin === 'reziproq')).toHaveLength(3);
+    // In Mein Agent zählt die angepasste Bewertung nicht als unverändert übernommen
+    const [draft] = (
+      await db.execute<{ edited: boolean }>(
+        sql`select edited from ai_draft where id = (
+          select source_id from focus_item where id = ${card.id})`,
+      )
+    ).rows;
+    expect(draft?.edited).toBe(true);
   });
 
   it('Verwerfen lässt die Bewertung offen; dann steht sie wieder als Frist in Heute', async () => {
