@@ -313,7 +313,12 @@ function Entry({ item, relationshipId }: { item: ActivityItem; relationshipId: s
             ? history.titles.mailFrom(sender)
             : (subject ?? history.titles.mailFrom(sender))
         }
-        detail={[date, fromOutside ? subject : null, history.filedBy(actor)]
+        // K2-d.6: über Reziproq gesendet statt abgelegt
+        detail={[
+          date,
+          fromOutside ? subject : null,
+          item.mail.source === 'sent' ? history.sentBy(actor) : history.filedBy(actor),
+        ]
           .filter(Boolean)
           .join(' · ')}
         value={chip}

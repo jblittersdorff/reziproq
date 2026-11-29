@@ -5,7 +5,8 @@ import { z } from 'zod';
 
 export const filedMailVisibilities = ['team', 'private'] as const;
 export type FiledMailVisibility = (typeof filedMailVisibilities)[number];
-export const filedMailSources = ['addin', 'forward'] as const;
+/** K2-d.6: sent = über Reziproq im Namen der Person gesendet */
+export const filedMailSources = ['addin', 'forward', 'sent'] as const;
 
 /** Anhänge über dieser Größe werden nicht gespeichert, nur genannt. */
 export const maxAttachmentBytes = 25 * 1024 * 1024;
@@ -176,3 +177,55 @@ export type MailReplyVariant = (typeof mailReplyVariants)[number];
 export const mailReplyVariantSchema = z.object({ variant: z.enum(mailReplyVariants) });
 
 export const mailDiscardSchema = z.object({ reason: z.string().trim().min(1).max(500) });
+
+// K2-d.6 (AK-01, KN-41): „Schreiben“ in der Akte. Reziproq entwirft, ein Mensch gibt frei; gesendet
+// wird nur an Ansprechpartner des Lieferanten, mit Token (mail.send) im Namen der Person (E-K2-15).
+
+export const composePurposes = ['zusagen', 'frei'] as const;
+export type ComposePurpose = (typeof composePurposes)[number];
+
+export const composeOptionsSchema = z.object({
+  relationship: z.object({ id: z.uuid(), name: z.string() }),
+  ownOrganization: z.string(),
+  /** Ansprechpartner des Lieferanten mit Adresse; nur an sie geht eine Mail */
+  recipients: z.array(z.object({ name: z.string(), email: z.string() })),
+  /** Offene Zusagen des Lieferanten, die „Zusagen nachhalten“ nennt */
+  openCommitments: z.number().int().min(0),
+  canSend: z.boolean(),
+});
+export type ComposeOptions = z.infer<typeof composeOptionsSchema>;
+
+export const composeDraftRequestSchema = z.object({
+  purpose: z.enum(composePurposes),
+  to: z.string().trim().max(254).pipe(z.email()),
+});
+export type ComposeDraftRequest = z.infer<typeof composeDraftRequestSchema>;
+
+export const composeDraftSchema = z.object({
+  to: z.string(),
+  toName: z.string(),
+  subject: z.string(),
+  text: z.string(),
+  /** Woraus der Entwurf stammt (KI-03): die Zusagen, die er nennt */
+  sources: z.array(z.object({ key: z.string(), label: z.string() })),
+});
+export type ComposeDraft = z.infer<typeof composeDraftSchema>;
+
+export const composeTokenSchema = z.object({ send: z.uuid() });
+export type ComposeToken = z.infer<typeof composeTokenSchema>;
+
+export const composeSendSchema = z.object({
+  to: z.string().trim().max(254).pipe(z.email()),
+  subject: z.string().trim().min(1).max(140),
+  text: z.string().trim().min(1).max(4000),
+  token: z.uuid().optional(),
+});
+export type ComposeSend = z.input<typeof composeSendSchema>;
+
+export const composeSentSchema = z.object({
+  mailId: z.uuid(),
+  to: z.string(),
+  /** Die gesendete Mail im Verlauf der Akte */
+  href: z.string(),
+});
+export type ComposeSent = z.infer<typeof composeSentSchema>;

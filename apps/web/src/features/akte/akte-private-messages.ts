@@ -59,6 +59,7 @@ export const aktePrivateMessages = defineMessages({
       },
       onlyYou: 'nur du',
       filedBy: (name: string) => `abgelegt von ${name}`,
+      sentBy: (name: string) => `gesendet von ${name}`,
       removeNote: 'Diese Notiz löschen?',
       chips: {
         meeting: 'Termin',
@@ -186,6 +187,7 @@ export const aktePrivateMessages = defineMessages({
       },
       onlyYou: 'only you',
       filedBy: (name: string) => `filed by ${name}`,
+      sentBy: (name: string) => `sent by ${name}`,
       removeNote: 'Delete this note?',
       chips: {
         meeting: 'Meeting',

@@ -4426,7 +4426,11 @@ export const en: Messages = {
     reziproq: 'Reziproq',
     mail: {
       title: (subject: string, from: string) => `Mail “${subject}” from ${from}`,
-      sources: { addin: 'filed with the add-in', forward: 'forwarded' } as Record<string, string>,
+      sources: {
+        addin: 'filed with the add-in',
+        forward: 'forwarded',
+        sent: 'sent via Reziproq',
+      } as Record<string, string>,
       attachmentCount: (count: number) => (count === 1 ? '1 attachment' : `${count} attachments`),
       summaryHeading: 'Summarised by Reziproq',
       sourcesLabel: 'Source',

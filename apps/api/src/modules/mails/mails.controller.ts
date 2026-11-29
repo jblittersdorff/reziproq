@@ -12,6 +12,10 @@ import {
   Res,
 } from '@nestjs/common';
 import {
+  type ComposeDraftRequest,
+  type ComposeSend,
+  composeDraftRequestSchema,
+  composeSendSchema,
   type FileMailRequest,
   fileMailRequestSchema,
   type MailApprove,
@@ -29,6 +33,7 @@ import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
+import { MailComposeService } from './mail-compose.service.js';
 import { MailDraftsService } from './mail-drafts.service.js';
 import { MailsService } from './mails.service.js';
 
@@ -183,5 +188,55 @@ export class MailDraftsController {
     @Body(new ZodValidationPipe(mailApproveSchema)) body: MailApprove,
   ) {
     return this.drafts.approve(auth, draftId, body);
+  }
+}
+
+/**
+ * K2-d.6 (AK-01, KN-41): „Schreiben“ in der Akte. Empfänger und Anlässe, Entwurf von Reziproq,
+ * Token und Senden im Namen der Person (wie die Antwort in PO-01, E-K2-15).
+ */
+@Controller('postfach/schreiben')
+export class MailComposeController {
+  constructor(@Inject(MailComposeService) private readonly compose: MailComposeService) {}
+
+  @Get(':relationshipId')
+  @Requires('aktivitaeten.sehen')
+  options(
+    @CurrentUser() auth: AuthContext,
+    @Param('relationshipId', ParseUUIDPipe) relationshipId: string,
+  ) {
+    return this.compose.options(auth, relationshipId);
+  }
+
+  @Post(':relationshipId/entwurf')
+  @HttpCode(200)
+  @Requires('aktivitaeten.sehen')
+  draft(
+    @CurrentUser() auth: AuthContext,
+    @Param('relationshipId', ParseUUIDPipe) relationshipId: string,
+    @Body(new ZodValidationPipe(composeDraftRequestSchema)) body: ComposeDraftRequest,
+  ) {
+    return this.compose.draft(auth, relationshipId, body);
+  }
+
+  @Post(':relationshipId/freigabe-token')
+  @HttpCode(200)
+  @Requires('aktivitaeten.sehen')
+  token(
+    @CurrentUser() auth: AuthContext,
+    @Param('relationshipId', ParseUUIDPipe) relationshipId: string,
+  ) {
+    return this.compose.token(auth, relationshipId);
+  }
+
+  @Post(':relationshipId/senden')
+  @HttpCode(200)
+  @Requires('aktivitaeten.sehen')
+  send(
+    @CurrentUser() auth: AuthContext,
+    @Param('relationshipId', ParseUUIDPipe) relationshipId: string,
+    @Body(new ZodValidationPipe(composeSendSchema)) body: ComposeSend,
+  ) {
+    return this.compose.send(auth, relationshipId, body);
   }
 }

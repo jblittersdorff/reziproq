@@ -20,7 +20,8 @@ import { relationship } from './relationship.js';
 // HTML, Bilder und Links; Anhänge liegen in der Dateiablage (file_key), mit KI-18 als Dokumente.
 
 export const filedMailVisibilities = ['team', 'private'] as const;
-export const filedMailSources = ['addin', 'forward'] as const;
+// K2-d.6: sent = über Reziproq im Namen der Person gesendet (Schreiben, Antwort aus PO-01)
+export const filedMailSources = ['addin', 'forward', 'sent'] as const;
 export const filedMailAssigners = ['reziproq', 'human'] as const;
 
 export const filedMail = pgTable(
@@ -59,7 +60,7 @@ export const filedMail = pgTable(
   },
   (table) => [
     check('filed_mail_visibility', sql`${table.visibility} in ('team', 'private')`),
-    check('filed_mail_source', sql`${table.source} in ('addin', 'forward')`),
+    check('filed_mail_source', sql`${table.source} in ('addin', 'forward', 'sent')`),
     check('filed_mail_assigned_by', sql`${table.assignedBy} in ('reziproq', 'human')`),
     check(
       'filed_mail_confidence',

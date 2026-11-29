@@ -31,7 +31,6 @@ import { aiDraftAudit } from '../ai-drafts/audit.js';
 import { actorOf } from '../audit/actor.js';
 import { commitmentAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
-import { can } from '../auth/can.js';
 import { retireReplaced } from '../commitments/commitment-rules.js';
 import { EmailService } from '../email/email.service.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
@@ -44,6 +43,7 @@ import {
   replyVariant,
   shortDate,
 } from './mail-commitments.js';
+import { canActForSide, fileSentMail } from './mail-sent.js';
 
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
@@ -107,25 +107,8 @@ export class MailDraftsService {
   }
 
   /** Wie ZQ-01: Recht „massnahmen.bearbeiten“ mit Teamrolle, Admin oder im Team, Beziehung aktiv */
-  private async canDecide(tx: TenantTransaction, auth: AuthContext, relationshipId: string) {
-    const [relationship] = await tx
-      .select({ status: schema.relationship.status })
-      .from(schema.relationship)
-      .where(eq(schema.relationship.id, relationshipId));
-    const [member] = await tx
-      .select({ teamRole: schema.relationshipMember.teamRole })
-      .from(schema.relationshipMember)
-      .where(
-        and(
-          eq(schema.relationshipMember.relationshipId, relationshipId),
-          eq(schema.relationshipMember.userId, auth.userId),
-        ),
-      );
-    return (
-      relationship?.status !== 'ended' &&
-      can(auth, 'massnahmen.bearbeiten', { teamRole: member?.teamRole ?? null }) &&
-      (auth.orgRole === 'admin' || member !== undefined)
-    );
+  private canDecide(tx: TenantTransaction, auth: AuthContext, relationshipId: string) {
+    return canActForSide(tx, auth, relationshipId);
   }
 
   private contentOf(draft: DraftRow): StoredContent {
@@ -530,7 +513,19 @@ export class MailDraftsService {
         });
       }
 
-      // E-K2-15: Die Antwort im Namen der Person, Antworten an ihre Adresse
+      // E-K2-15: Die Antwort im Namen der Person, Antworten an ihre Adresse; sie steht danach im
+      // Verlauf der Akte wie jede über Reziproq gesendete Mail (K2-d.6)
+      await fileSentMail(tx, {
+        orgId: organizationId,
+        relationshipId: draft.relationshipId,
+        userId,
+        fromName: me?.name ?? actor.name,
+        fromEmail: me?.email ?? '',
+        to: content.reply.to,
+        subject: content.reply.subject.slice(0, 140),
+        text: content.reply.text,
+        sentAt: now,
+      });
       const outcome: Outcome = {
         commitmentIds: created.map((item) => item.id),
         replyTo: content.reply.to,

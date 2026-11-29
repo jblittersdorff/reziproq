@@ -4532,7 +4532,11 @@ export const de = {
     // IN-04: abgelegte Mails
     mail: {
       title: (subject: string, from: string) => `Mail „${subject}“ von ${from}`,
-      sources: { addin: 'abgelegt mit dem Add-in', forward: 'weitergeleitet' } as Record<
+      sources: {
+        addin: 'abgelegt mit dem Add-in',
+        forward: 'weitergeleitet',
+        sent: 'über Reziproq gesendet',
+      } as Record<
         string,
         string
       >,

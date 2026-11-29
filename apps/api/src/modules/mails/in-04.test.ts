@@ -2,6 +2,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { type Database, schema, sql, withTenant } from '@reziproq/db';
 import {
   activityFeedSchema,
+  composeDraftSchema,
+  composeOptionsSchema,
+  composeSentSchema,
+  composeTokenSchema,
   confirmRegistrationSchema,
   confirmSessionHeader,
   confirmSessionSchema,
@@ -1060,6 +1064,93 @@ describe('IN-04 Mails ablegen', () => {
     expect((await call(users.anna, 'POST', `${path}/links/${nilsLink?.id}/geklaert`)).status).toBe(
       404,
     );
+  });
+
+  it('K2-d.6: Schreiben aus der Akte: Entwurf mit offenen Zusagen, Senden nur mit Token an Ansprechpartner, danach im Verlauf', async () => {
+    const path = `/postfach/schreiben/${rel.rheintal}`;
+    const options = composeOptionsSchema.parse((await call(users.anna, 'GET', path)).body);
+    expect(options.recipients.map((entry) => entry.name)).toEqual(
+      expect.arrayContaining(['Kim Kaiser', 'Nils Ott']),
+    );
+    expect(options).toMatchObject({ canSend: true, relationship: { id: rel.rheintal } });
+    expect(options.openCommitments).toBeGreaterThan(0);
+    // Entwurf „Zusagen nachhalten“: offene Zusagen des Lieferanten mit Frist und Person, als Quellen
+    const draft = composeDraftSchema.parse(
+      (
+        await call(users.anna, 'POST', `${path}/entwurf`, {
+          purpose: 'zusagen',
+          to: `nils@${domains.rheintal}`,
+        })
+      ).body,
+    );
+    expect(draft.text.startsWith('Guten Tag Nils Ott,')).toBe(true);
+    expect(draft.text).toContain('- 8D-Bericht Charge 4711 bis Fr 27.11. (Nils Ott)');
+    expect(draft.text.endsWith('Viele Grüße\nanna')).toBe(true);
+    expect(draft.sources.length).toBe(options.openCommitments);
+    // Nur an Ansprechpartner der Beziehung
+    expect(
+      (
+        await call(users.anna, 'POST', `${path}/entwurf`, {
+          purpose: 'frei',
+          to: 'fremd@example.org',
+        })
+      ).body,
+    ).toMatchObject({ code: 'empfaenger_unbekannt' });
+    const letter = { to: `nils@${domains.rheintal}`, subject: draft.subject, text: draft.text };
+    // Ohne Token kein Versand; wer nicht für die Seite handeln darf, bekommt kein Token
+    expect(await call(users.anna, 'POST', `${path}/senden`, letter)).toMatchObject({
+      status: 403,
+      body: { code: 'token_fehlt' },
+    });
+    expect((await call(users.bert, 'POST', `${path}/freigabe-token`)).status).toBe(403);
+    const { send } = composeTokenSchema.parse(
+      (await call(users.anna, 'POST', `${path}/freigabe-token`)).body,
+    );
+    expect(
+      (
+        await call(users.anna, 'POST', `${path}/senden`, {
+          ...letter,
+          to: 'fremd@example.org',
+          token: send,
+        })
+      ).body,
+    ).toMatchObject({ code: 'empfaenger_unbekannt' });
+    const sent = composeSentSchema.parse(
+      (await call(users.anna, 'POST', `${path}/senden`, { ...letter, token: send })).body,
+    );
+    expect(sent.href).toBe(`/beziehungen/${rel.rheintal}?sicht=privat#mail-${sent.mailId}`);
+    // Ausgangspost im Namen von Anna, Antworten an sie; die Mail steht im Verlauf (Quelle sent)
+    const [out] = (
+      await db.execute<{ recipient: string; reply_to: string; title: string }>(sql`
+        select email_recipient as recipient, email_reply_to as reply_to, email_title as title
+        from outbox_event where org_id = ${orgs.a} and email_template = 'mail_reply'
+          and email_title = ${draft.subject}`)
+    ).rows;
+    expect(out).toEqual({
+      recipient: `nils@${domains.rheintal}`,
+      reply_to: mail('anna'),
+      title: draft.subject,
+    });
+    const [filed] = (
+      await db.execute<{ source: string; to_emails: string[]; from_name: string }>(sql`
+        select source, to_emails, from_name from filed_mail where id = ${sent.mailId}`)
+    ).rows;
+    expect(filed).toEqual({
+      source: 'sent',
+      to_emails: [`nils@${domains.rheintal}`],
+      from_name: 'anna',
+    });
+    // Auch die Antwort aus der Freigabe (K2-d.4) steht im Verlauf
+    const replies = (
+      await db.execute<{ subject: string }>(sql`
+        select subject from filed_mail where org_id = ${orgs.a} and source = 'sent'
+          and subject like 'AW: %'`)
+    ).rows;
+    expect(replies.length).toBeGreaterThan(0);
+    // Das Token gilt einmal
+    expect(
+      (await call(users.anna, 'POST', `${path}/senden`, { ...letter, token: send })).body,
+    ).toMatchObject({ code: 'token_fehlt' });
   });
 
   it('der Test-Lieferant sieht keine abgelegte Mail', async () => {

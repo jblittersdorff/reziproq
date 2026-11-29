@@ -9,3 +9,10 @@ export const confirmLinkAudit = auditedObject({
   visibility: 'internal',
   fields: ['name', 'object_count'],
 });
+
+/** K2-d.6: Über Reziproq gesendete Mail (Schreiben, Antwort): Verlauf nur der eigenen Seite */
+export const sentMailAudit = auditedObject({
+  type: 'filed_mail',
+  visibility: 'internal',
+  fields: ['subject'],
+});
