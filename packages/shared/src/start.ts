@@ -42,6 +42,9 @@ export const dueKinds = [
   // HE-01 (K1-c): offener Hinweis als Fokus-Thema; nur in „Als Nächstes“, nie in der Liste der
   // Fristen. detail ist die Regel.
   'hint',
+  // BL-01 Regel 6 (K2-d.5c): „Etwas stimmt nicht“ über den Bestätigungslink, beim Absender, bis
+  // er es als geklärt markiert; führt zur Seite der Zusagen aus der Mail
+  'confirm_declined',
 ] as const;
 
 export const dueItemSchema = z.object({

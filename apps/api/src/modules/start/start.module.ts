@@ -6,9 +6,10 @@ import { CustomersModule } from '../customers/customers.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { ImpactModule } from '../impact/impact.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
-import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { JbpModule } from '../jbp/jbp.module.js';
+import { MailsModule } from '../mails/mails.module.js';
 import { MaterialGroupsModule } from '../material-groups/material-groups.module.js';
+import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { OverviewModule } from '../overview/overview.module.js';
 import { PortfolioModule } from '../portfolio/portfolio.module.js';
 import { RatingsModule } from '../ratings/ratings.module.js';
@@ -32,6 +33,8 @@ import { StartService } from './start.service.js';
     MaterialGroupsModule,
     IntegrationsModule,
     OrganizationsModule,
+    // BL-01 Regel 6 (K2-d.5c): abgelehnte Bestätigungen beim Absender
+    MailsModule,
   ],
   controllers: [StartController],
   providers: [StartService],

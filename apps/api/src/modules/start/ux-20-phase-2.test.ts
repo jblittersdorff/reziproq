@@ -12,8 +12,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TenantDatabase } from '../../common/database.module.js';
 import { deleteRelationships, insertRelationships } from '../../testing/relationships.js';
 import { startTestApp } from '../../testing/test-app.js';
-import { doneToday, orgModulesOf, timelineItems } from './my-day-data.js';
 import { insertWorkItems, type LegacyActionRow } from '../../testing/work-items.js';
+import { doneToday, orgModulesOf, timelineItems } from './my-day-data.js';
 
 // NAV-10 1.1 / UX-20 Phase 2: Mein Tag, Terminschiene, „Als Nächstes“ und „Brauchen dich“.
 // Ein Käufer ohne Zugriff auf einen Lieferanten sieht ihn in keiner Zahl, keiner Zeile und keiner

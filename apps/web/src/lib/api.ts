@@ -2234,6 +2234,16 @@ export const approveMailDraft = async (accessToken: string, draftId: string) => 
   );
 };
 
+/** BL-01 Regel 6 (K2-d.5c): „Etwas stimmt nicht“ über einen Link als geklärt markieren */
+export const settleDeclinedLink = (accessToken: string, draftId: string, linkId: string) =>
+  sendJson(
+    'POST',
+    `/postfach/entwuerfe/${draftId}/links/${linkId}/geklaert`,
+    {},
+    mailCommitmentsViewSchema,
+    accessToken,
+  );
+
 /**
  * BL-01 (K2-d.5b): Bestätigungslink ohne Konto. Kein Login: Der Token im Pfad ist der Schlüssel,
  * nach dem Passkey kommt die Sitzung als eigene Kopfzeile mit.

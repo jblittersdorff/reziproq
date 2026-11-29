@@ -2,6 +2,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import { type Database, schema, sql, withTenant } from '@reziproq/db';
 import {
   activityFeedSchema,
+  confirmRegistrationSchema,
+  confirmSessionHeader,
+  confirmSessionSchema,
   doneListSchema,
   filedMailBodySchema,
   fileMailResultSchema,
@@ -9,10 +12,13 @@ import {
   integrationsSchema,
   mailApprovalTokensSchema,
   mailCommitmentsViewSchema,
+  todayAllSchema,
 } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteRelationships, insertRelationships } from '../../testing/relationships.js';
+import { SoftPasskey } from '../../testing/soft-passkey.js';
 import { startTestApp } from '../../testing/test-app.js';
+import { relyingParty } from '../confirm-links/passkeys.js';
 import { FakeGraphClient, type GraphMessage } from '../integrations/graph-client.js';
 import { IntegrationQueue } from '../integrations/integration-queue.js';
 import {
@@ -963,6 +969,89 @@ describe('IN-04 Mails ablegen', () => {
     ).rows;
     expect(used).toEqual([{ used: true }, { used: true }]);
     expect((await call(users.anna, 'POST', `${path}/freigeben`, { tokens })).status).toBe(409);
+  });
+
+  it('BL-01 Regel 6 (K2-d.5c): „Etwas stimmt nicht“ ist ein Fokus-Thema beim Absender, bis er es klärt', async () => {
+    const [draft] = (
+      await db.execute<{ id: string }>(
+        sql`select d.id from ai_draft d join filed_mail m on m.id = d.object_id
+            where d.kind = 'commitment_from_mail' and m.org_id = ${orgs.a}
+              and m.subject = 'Starrflex und 8D, Freigabe'`,
+      )
+    ).rows;
+    if (!draft) throw new Error('kein Entwurf');
+    const nils = `nils@${domains.rheintal}`;
+    const [mailed] = (
+      await db.execute<{ link: string }>(sql`
+        select email_link as link from outbox_event
+        where org_id = ${orgs.a} and email_template = 'confirm_link' and email_recipient = ${nils}
+        order by occurred_at desc, id desc limit 1`)
+    ).rows;
+    const token = mailed?.link.slice('/b/'.length) ?? '';
+    const link = async (method: string, path: string, body?: unknown, session?: string) => {
+      const response = await fetch(`${app.baseUrl}/api/bestaetigen/${token}${path}`, {
+        method,
+        headers: {
+          ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+          ...(session ? { [confirmSessionHeader]: session } : {}),
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+      return { status: response.status, body: (await response.json()) as unknown };
+    };
+    // Nils Ott öffnet seinen Link: Code aus der Mail, Passkey, dann „Etwas stimmt nicht“
+    expect((await link('POST', '/code', {})).status).toBe(200);
+    const [code] = (
+      await db.execute<{ code: string }>(sql`
+        select email_title as code from outbox_event
+        where org_id = ${orgs.a} and email_template = 'confirm_code' and email_recipient = ${nils}
+        order by occurred_at desc, id desc limit 1`)
+    ).rows;
+    const registration = confirmRegistrationSchema.parse(
+      (await link('POST', '/code/pruefen', { code: code?.code })).body,
+    ).registration;
+    const session = confirmSessionSchema.parse(
+      (
+        await link('POST', '/passkey', {
+          response: new SoftPasskey().register(registration, relyingParty().origin),
+        })
+      ).body,
+    ).session;
+    expect(
+      (await link('POST', '/ablehnen', { reason: 'Der 8D-Bericht kommt erst am 4.12.' }, session))
+        .status,
+    ).toBe(200);
+
+    // Bei Anna, die freigegeben hat: Fokus-Thema der Art mail, zur Seite des Entwurfs
+    const topicsOf = async () =>
+      todayAllSchema
+        .parse((await call(users.anna, 'GET', '/heute/alles')).body)
+        .forYou.filter((topic) => topic.title.includes('Nils Ott: Etwas stimmt nicht'));
+    const [topic] = await topicsOf();
+    expect(topic).toMatchObject({ art: 'mail', kind: 'decision', href: `/mappe/mail/${draft.id}` });
+    // Die Seite zeigt den Stand jedes Links mit dem Grund
+    const path = `/postfach/entwuerfe/${draft.id}`;
+    const before = mailCommitmentsViewSchema.parse((await call(users.anna, 'GET', path)).body);
+    expect(
+      before.outcome?.links.map((entry) => [entry.name, entry.status, entry.reason, entry.handled]),
+    ).toEqual([
+      ['Kim Kaiser', 'open', null, false],
+      ['Nils Ott', 'declined', 'Der 8D-Bericht kommt erst am 4.12.', false],
+    ]);
+    // Klären: wer nicht entscheiden darf, nicht; Anna schon, danach kein Fokus-Thema mehr
+    const nilsLink = before.outcome?.links.find((entry) => entry.name === 'Nils Ott');
+    expect((await call(users.bert, 'POST', `${path}/links/${nilsLink?.id}/geklaert`)).status).toBe(
+      403,
+    );
+    const after = mailCommitmentsViewSchema.parse(
+      (await call(users.anna, 'POST', `${path}/links/${nilsLink?.id}/geklaert`)).body,
+    );
+    expect(after.outcome?.links.find((entry) => entry.name === 'Nils Ott')?.handled).toBe(true);
+    expect(await topicsOf()).toEqual([]);
+    // Ein zweites Klären gibt es nicht
+    expect((await call(users.anna, 'POST', `${path}/links/${nilsLink?.id}/geklaert`)).status).toBe(
+      404,
+    );
   });
 
   it('der Test-Lieferant sieht keine abgelegte Mail', async () => {

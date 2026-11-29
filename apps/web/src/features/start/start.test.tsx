@@ -56,6 +56,10 @@ const start = (overrides: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
+  // Feste Uhr an einem Mittwoch: Der Eintrag „Diese Woche“ ist morgen fällig; sonntags läge morgen
+  // schon in der nächsten Woche, und der Test schlug nur sonntags fehl.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 25, 10, 30));
   api.me = { ...anna, orgRole: 'member' };
   api.permissions = actionsFor.member;
   due = items(5);

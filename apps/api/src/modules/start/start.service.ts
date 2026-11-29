@@ -33,6 +33,7 @@ import { IntegrationsService } from '../integrations/integrations.service.js';
 import { JbpApprovalService } from '../jbp/jbp-approval.service.js';
 import { JbpCommitmentsService } from '../jbp/jbp-commitments.service.js';
 import { JbpScorecardService } from '../jbp/jbp-scorecard.service.js';
+import { MailDraftsService } from '../mails/mail-drafts.service.js';
 import { StrategyService } from '../material-groups/strategy.service.js';
 import { nextMeetingOf } from '../meetings/next-meeting.js';
 import { OrganizationService } from '../organizations/organization.service.js';
@@ -109,6 +110,7 @@ export class StartService {
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
     @Inject(OrganizationService) private readonly organizations: OrganizationService,
+    @Inject(MailDraftsService) private readonly mailDrafts: MailDraftsService,
   ) {}
 
   /**
@@ -144,6 +146,8 @@ export class StartService {
     const validations = await this.validations.dueItems(auth);
     // QS-02: Erwähnungen, bis sie geöffnet wurden.
     const mentions = await this.comments.dueItems(auth);
+    // BL-01 Regel 6 (K2-d.5c): „Etwas stimmt nicht“ über den Bestätigungslink, bis es geklärt ist
+    const declined = await this.mailDrafts.dueItems(auth);
     // Feedback in der App: offene Fragebögen, zu denen die Person eingeladen ist (beide Seiten).
     const feedback = await this.feedback.dueItems(auth);
     // WG-04: der nächste offene Schritt jeder Warengruppenstrategie im Entwurf
@@ -210,6 +214,7 @@ export class StartService {
       ...signatures,
       ...validations,
       ...mentions,
+      ...declined,
       ...feedback,
       ...strategies,
     ];

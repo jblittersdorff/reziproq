@@ -138,6 +138,7 @@ export const en: Messages = {
       category_approval: 'Approval of the material group strategy',
       category_conflict: 'Conflict between material groups',
       overall_segment_check: 'Review overall segment',
+      confirm_declined: 'Clear up a note on commitments',
       hint_rule_review: 'Review a hint rule threshold',
       hint: 'Decide on a hint',
       connection_renew: 'Renew a connection',

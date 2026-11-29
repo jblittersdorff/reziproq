@@ -16,6 +16,6 @@ import { MailsService } from './mails.service.js';
   imports: [AiGatewayModule, CalendarModule, EmailModule, IntegrationsModule],
   controllers: [MailAddinController, FiledMailsController, MailDraftsController],
   providers: [MailsService, MailDraftsService],
-  exports: [MailsService],
+  exports: [MailsService, MailDraftsService],
 })
 export class MailsModule {}

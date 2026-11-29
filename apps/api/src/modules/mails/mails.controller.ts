@@ -161,6 +161,18 @@ export class MailDraftsController {
     return this.drafts.tokens(auth, draftId);
   }
 
+  /** BL-01 Regel 6 (K2-d.5c): „Etwas stimmt nicht“ als geklärt markieren */
+  @Post(':draftId/links/:linkId/geklaert')
+  @HttpCode(200)
+  @Requires('aktivitaeten.sehen')
+  settleDeclined(
+    @CurrentUser() auth: AuthContext,
+    @Param('draftId', ParseUUIDPipe) draftId: string,
+    @Param('linkId', ParseUUIDPipe) linkId: string,
+  ) {
+    return this.drafts.settleDeclined(auth, draftId, linkId);
+  }
+
   /** PO-01 Schritt 4 (K2-d.4): Freigeben und senden, nur mit den Tokens */
   @Post(':draftId/freigeben')
   @HttpCode(200)

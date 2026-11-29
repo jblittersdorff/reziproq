@@ -144,6 +144,7 @@ export const de = {
       category_approval: 'Freigabe der Warengruppenstrategie',
       category_conflict: 'Widerspruch zwischen Warengruppen',
       overall_segment_check: 'Gesamtsegment prüfen',
+      confirm_declined: 'Hinweis zu Zusagen klären',
       hint_rule_review: 'Schwelle einer Hinweisregel prüfen',
       hint: 'Hinweis entscheiden',
       connection_renew: 'Verbindung erneuern',

@@ -92,8 +92,24 @@ beforeEach(() => {
           commitments: 2,
           replyTo: 'kim.kaiser@rheintal.example',
           links: [
-            { name: 'Kim Kaiser', count: 1 },
-            { name: 'Nils Ott', count: 1 },
+            {
+              id: '0190a0a0-0000-7000-8000-0000000d0021',
+              name: 'Kim Kaiser',
+              count: 1,
+              status: 'open',
+              at: null,
+              reason: null,
+              handled: false,
+            },
+            {
+              id: '0190a0a0-0000-7000-8000-0000000d0022',
+              name: 'Nils Ott',
+              count: 1,
+              status: 'open',
+              at: null,
+              reason: null,
+              handled: false,
+            },
           ],
           withoutAddress: [],
         },
@@ -235,6 +251,62 @@ describe('PO-01 Zusagen aus Mail (K2-d.3b)', () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Freigeben und senden' })).toBeTruthy();
+  });
+
+  it('K2-d.5c: Stand der Links; „Etwas stimmt nicht“ mit Grund lässt sich als geklärt markieren', async () => {
+    const link = (
+      name: string,
+      extra: {
+        status: 'open' | 'confirmed' | 'declined' | 'expired';
+        reason?: string;
+        handled?: boolean;
+      },
+    ) => ({
+      id:
+        name === 'Kim Kaiser'
+          ? '0190a0a0-0000-7000-8000-0000000d0021'
+          : '0190a0a0-0000-7000-8000-0000000d0022',
+      name,
+      count: 1,
+      at: '2026-11-23T09:30:00.000Z',
+      reason: null,
+      handled: false,
+      ...extra,
+    });
+    const accepted = (handled: boolean): MailCommitmentsView => ({
+      ...view(),
+      status: 'accepted',
+      canDecide: false,
+      outcome: {
+        commitments: 2,
+        replyTo: 'kim.kaiser@rheintal.example',
+        links: [
+          link('Kim Kaiser', { status: 'confirmed' }),
+          link('Nils Ott', {
+            status: 'declined',
+            reason: 'Der 8D-Bericht kommt erst am 4.12.',
+            handled,
+          }),
+        ],
+        withoutAddress: [],
+      },
+    });
+    api.handle = (request) => {
+      if (!request.url.startsWith(`/api/postfach/entwuerfe/${draftId}`)) return undefined;
+      sent.push(request);
+      return Response.json(accepted(request.url.endsWith('/geklaert')));
+    };
+    renderAt(page);
+    const group = await screen.findByRole('region', { name: 'Gesendet' });
+    expect(group.textContent).toContain('bestätigt am Mo 23.11.');
+    expect(group.textContent).toContain('Etwas stimmt nicht: Der 8D-Bericht kommt erst am 4.12.');
+    fireEvent.click(screen.getByRole('button', { name: 'Geklärt' }));
+    expect(await screen.findByText('Als geklärt markiert.')).toBeTruthy();
+    expect(sent.at(-1)?.url).toBe(
+      `/api/postfach/entwuerfe/${draftId}/links/0190a0a0-0000-7000-8000-0000000d0022/geklaert`,
+    );
+    expect(screen.queryByRole('button', { name: 'Geklärt' })).toBeNull();
+    expect(group.textContent).toContain('· geklärt');
   });
 
   it('ein unbekannter Entwurf hat einen eigenen Zustand', async () => {

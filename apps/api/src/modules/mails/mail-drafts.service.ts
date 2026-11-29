@@ -17,6 +17,7 @@ import {
   type TenantTransaction,
 } from '@reziproq/db';
 import {
+  type DueItem,
   type MailApprovalTokens,
   type MailApprove,
   type MailCommitmentsUpdate,
@@ -186,11 +187,115 @@ export class MailDraftsService {
         ? {
             commitments: content.outcome.commitmentIds.length,
             replyTo: content.outcome.replyTo,
-            links: content.outcome.links,
+            links: await this.linksOf(tx, mail.id),
             withoutAddress: content.outcome.withoutAddress,
           }
         : null,
     });
+  }
+
+  /** K2-d.5c: Stand jedes Links aus der Mail, wie die Person beim Lieferanten geantwortet hat */
+  private async linksOf(tx: TenantTransaction, mailId: string) {
+    const rows = (
+      await tx.execute<{
+        id: string;
+        name: string;
+        count: number;
+        used_at: Date | null;
+        result: 'confirmed' | 'declined' | null;
+        reason: string | null;
+        expired: boolean;
+        handled: boolean;
+      }>(sql`
+        select id, name, cardinality(object_ids) as count, used_at, result, reason,
+          expires_at <= app_now() as expired, handled_at is not null as handled
+        from confirm_link where source_mail_id = ${mailId}
+        order by created_at, id`)
+    ).rows;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      count: Number(row.count),
+      status: row.result ?? (row.expired ? ('expired' as const) : ('open' as const)),
+      at: row.used_at ? new Date(row.used_at).toISOString() : null,
+      reason: row.reason,
+      handled: row.handled,
+    }));
+  }
+
+  /**
+   * BL-01 Regel 6 (K2-d.5c): Eine Ablehnung als geklärt markieren. Danach ist sie kein Fokus-Thema
+   * mehr. Darf, wer über den Entwurf entscheiden darf.
+   */
+  settleDeclined(auth: AuthContext, draftId: string, linkId: string): Promise<MailCommitmentsView> {
+    const { userId, organizationId, organization } = this.session(auth);
+    return this.tenant.run({ userId, organizationId }, async (tx) => {
+      const draft = await this.draftIn(tx, organization, draftId);
+      if (!(await this.canDecide(tx, auth, draft.relationshipId))) throw forbidden();
+      const [settled] = await tx
+        .update(schema.confirmLink)
+        .set({ handledAt: currentTime(), handledBy: userId })
+        .where(
+          and(
+            eq(schema.confirmLink.id, linkId),
+            eq(schema.confirmLink.sourceMailId, draft.objectId),
+            eq(schema.confirmLink.result, 'declined'),
+            sql`${schema.confirmLink.handledAt} is null`,
+          ),
+        )
+        .returning({ id: schema.confirmLink.id });
+      if (!settled) throw notFound();
+      return this.viewIn(tx, auth, organization, draft);
+    });
+  }
+
+  /**
+   * BL-01 Regel 6 (K2-d.5c): „Etwas stimmt nicht“ geht als Fokus-Thema an die Person, die
+   * freigegeben hat, bis sie es klärt. Führt zur Seite der Zusagen aus der Mail (Art mail).
+   */
+  async dueItems(auth: AuthContext): Promise<DueItem[]> {
+    const organization = auth.organization;
+    if (!organization?.buyer) return [];
+    return this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      async (tx) => {
+        const rows = (
+          await tx.execute<{
+            id: string;
+            name: string;
+            used_at: Date;
+            draft_id: string | null;
+            relationship_id: string;
+            counterpart: string;
+          }>(sql`
+            select l.id, l.name, l.used_at, d.id as draft_id, l.relationship_id,
+              coalesce(rs.display_name, o.name) as counterpart
+            from confirm_link l
+            join relationship r on r.id = l.relationship_id
+            join organization o on o.id = r.supplier_org_id
+            left join relationship_side rs
+              on rs.relationship_id = r.id and rs.org_id = ${organization.id}
+            left join ai_draft d
+              on d.object_id = l.source_mail_id and d.kind = 'commitment_from_mail'
+              and d.org_id = ${organization.id}
+            where l.org_id = ${organization.id} and l.created_by = ${auth.userId}
+              and l.result = 'declined' and l.handled_at is null
+            order by l.used_at, l.id`)
+        ).rows;
+        return rows.map((row) => ({
+          id: row.id,
+          kind: 'confirm_declined' as const,
+          supplier: row.counterpart,
+          detail: `${row.name}: Etwas stimmt nicht`,
+          dueDate: berlinDay.format(new Date(row.used_at)),
+          // Ohne Entwurf (etwa nach Löschen) in die Akte der Beziehung
+          href: row.draft_id
+            ? `/mappe/mail/${row.draft_id}`
+            : `/beziehungen/${row.relationship_id}`,
+        }));
+      },
+      { readOnly: true },
+    );
   }
 
   view(auth: AuthContext, draftId: string): Promise<MailCommitmentsView> {

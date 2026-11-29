@@ -112,8 +112,22 @@ export const mailCommitmentsViewSchema = z.object({
     .object({
       commitments: z.number().int().min(0),
       replyTo: z.string(),
-      /** Je Person des Lieferanten ein Link mit ihren Zusagen (E-K2-13) */
-      links: z.array(z.object({ name: z.string(), count: z.number().int().min(1) })),
+      /** Je Person des Lieferanten ein Link mit ihren Zusagen (E-K2-13) und seinem Stand */
+      links: z.array(
+        z.object({
+          id: z.uuid(),
+          name: z.string(),
+          count: z.number().int().min(1),
+          /** open: wartet; confirmed; declined („Etwas stimmt nicht“); expired: ungenutzt abgelaufen */
+          status: z.enum(['open', 'confirmed', 'declined', 'expired']),
+          /** Wann bestätigt oder abgelehnt */
+          at: z.string().nullable(),
+          /** Grund bei „Etwas stimmt nicht“ (BL-01 Regel 6) */
+          reason: z.string().nullable(),
+          /** Die Ablehnung ist geklärt; dann kein Fokus-Thema mehr (K2-d.5c) */
+          handled: z.boolean(),
+        }),
+      ),
       /** Personen mit Zusage, aber ohne bekannte Adresse: kein Link */
       withoutAddress: z.array(z.string()),
     })

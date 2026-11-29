@@ -27,6 +27,7 @@ import {
   discardMailDraft,
   mailDraftQueryOptions,
   mailDraftVariant,
+  settleDeclinedLink,
   updateMailDraft,
 } from '@/lib/api';
 import { appNow } from '@/lib/clock';
@@ -172,6 +173,25 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
   const open = data.status === 'draft' && data.canDecide;
   const accepted = data.status === 'accepted';
   const reached = data.outcome ? join(data.outcome.links.map((link) => link.name)) : null;
+  const links = data.outcome?.links ?? [];
+  const allConfirmed = links.length > 0 && links.every((link) => link.status === 'confirmed');
+  // K2-d.5c: Was die Person beim Lieferanten über ihren Link geantwortet hat (BL-01 Regel 6)
+  const settle = useMutation({
+    mutationFn: (linkId: string) => settleDeclinedLink(accessToken, data.draftId, linkId),
+    onSuccess: (view) => done(view, text.settled),
+    onError: () => setMessage(text.approveFailed),
+  });
+  const linkDetail = (link: (typeof links)[number]) => {
+    if (link.status === 'confirmed' && link.at)
+      return text.linkConfirmed(shortDate(locale, link.at.slice(0, 10)));
+    if (link.status === 'declined') {
+      return link.handled
+        ? text.linkDeclinedHandled(link.reason ?? '')
+        : text.linkDeclined(link.reason ?? '');
+    }
+    if (link.status === 'expired') return text.linkExpired;
+    return text.sentLinkDetail(link.count);
+  };
 
   const row = (entry: MailCommitment) => {
     const supplier = entry.side === 'supplier';
@@ -412,10 +432,22 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
                     />
                     {data.outcome.links.map((link) => (
                       <Row
-                        key={link.name}
+                        key={link.id}
                         lead={<Monogram name={link.name} tone="petrol" />}
                         title={text.sentLink(link.name)}
-                        detail={text.sentLinkDetail(link.count)}
+                        detail={linkDetail(link)}
+                        value={
+                          link.status === 'declined' && !link.handled ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              loading={settle.isPending && settle.variables === link.id}
+                              onClick={() => settle.mutate(link.id)}
+                            >
+                              {text.settle}
+                            </Button>
+                          ) : undefined
+                        }
                         wrap
                       />
                     ))}
@@ -459,11 +491,20 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
             />
             <Row
               lead={
-                <StepRing state={accepted ? 'current' : 'open'} number={3} doneLabel="" size="sm" />
+                <StepRing
+                  state={allConfirmed ? 'done' : accepted ? 'current' : 'open'}
+                  number={3}
+                  doneLabel={text.stepConfirm(counterpart)}
+                  size="sm"
+                />
               }
               title={text.stepConfirm(counterpart)}
               detail={
-                reached ? text.stepConfirmSentDetail(reached) : text.stepConfirmDetail(listed)
+                allConfirmed
+                  ? text.stepConfirmedDetail
+                  : reached
+                    ? text.stepConfirmSentDetail(reached)
+                    : text.stepConfirmDetail(listed)
               }
               wrap
             />

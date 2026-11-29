@@ -65,6 +65,9 @@ export const confirmLink = pgTable(
     usedAt: timestamp({ withTimezone: true }),
     result: text({ enum: confirmLinkResults }),
     reason: text(),
+    // BL-01 Regel 6 (K2-d.5c): Eine Ablehnung ist ein Fokus-Thema beim Absender, bis er sie klärt
+    handledAt: timestamp({ withTimezone: true }),
+    handledBy: text().references(() => appUser.id),
   },
   (table) => [
     check('confirm_link_purpose', sql`${table.purpose} in ('commitment')`),
@@ -84,6 +87,10 @@ export const confirmLink = pgTable(
     check('confirm_link_objects', sql`cardinality(${table.objectIds}) between 1 and 20`),
     check('confirm_link_used', sql`(${table.usedAt} is null) = (${table.result} is null)`),
     check('confirm_link_reason', sql`${table.reason} is null or length(${table.reason}) <= 1000`),
+    check(
+      'confirm_link_handled',
+      sql`${table.handledAt} is null or ${table.result} = 'declined'`,
+    ),
     index('confirm_link_relationship').on(table.relationshipId),
   ],
 );

@@ -62,6 +62,7 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   connection_renew: 'aufgabe',
   hint_rule_review: 'hinweis',
   hint: 'hinweis',
+  confirm_declined: 'mail',
 };
 
 /** Art aus der Frist des Moduls; ohne Frist aus der Art des Fokus-Themas */
