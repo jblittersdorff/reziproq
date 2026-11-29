@@ -57,6 +57,8 @@ Je Kriterium ein Test.
 - [ ] Ein Klick auf einen Punkt öffnet die Segmentierungsseite des richtigen Lieferanten.
 - [ ] Jede Gruppe der offenen Entscheidungen enthält mit Testdaten den richtigen Lieferanten.
 - [ ] Der Schwellwert für Abweichungen ist in den Einstellungen änderbar (Admin).
+
+> **Seit K2-e.3 (E-K2-22):** Strittig ist ein Lieferant, wenn bei einem Kriterium die Spanne zwischen niedrigster und höchster Bewertung mindestens 2 Stufen auf der Skala 1 bis 5 beträgt. Der Schwellwert heißt jetzt „Spanne für strittige Bewertungen“ (1 bis 4 Stufen, Standard 2); der frühere Wert „Abweichung vom Mittel in Punkten“ (Standard 30) entfällt (Migration 0157 setzt alle Modelle auf 2). Entschieden wird in der Segment-Mappe (BZ-01).
 - [ ] Ein Nutzer sieht nur Lieferanten, die er sehen darf.
 
 ## Nicht Teil dieser Funktion

@@ -11,7 +11,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteRelationships, insertRelationships } from '../../testing/relationships.js';
 import { startTestApp } from '../../testing/test-app.js';
-import { largestDeviation, openGroups } from './open-decisions.js';
+import { largestSpan, openGroups } from './open-decisions.js';
 
 describe('SEG-07 Portfolio über die API', () => {
   let testApp: Awaited<ReturnType<typeof startTestApp>>;
@@ -229,8 +229,9 @@ describe('SEG-07 Portfolio über die API', () => {
     expect(ids('ratings_open')).toEqual([waiting.id]);
     expect(ids('not_consolidated')).toEqual([calm.id]);
     expect(ids('deviation')).toEqual([split.id]);
-    expect(open.groups.deviation[0]?.deviation).toBe(40);
-    expect(open.deviationThreshold).toBe(30);
+    // E-K2-22: 10 und 90 Punkte sind 1 und 5 auf der Skala, eine Spanne von 4 Stufen
+    expect(open.groups.deviation[0]?.deviation).toBe(4);
+    expect(open.deviationThreshold).toBe(2);
   });
 
   it('die Kacheln zählen Matrix, offene Entscheidungen und laufende Runden', async () => {
@@ -238,13 +239,15 @@ describe('SEG-07 Portfolio über die API', () => {
     expect(tiles).toEqual({ matrixCount: 1, openCount: 3, openRounds: 1, focusCount: 0 });
   });
 
-  it('der Schwellwert für Abweichungen steuert die Gruppe', async () => {
+  it('die Spanne in Stufen steuert die Gruppe (E-K2-22)', async () => {
+    // 40 und 90 Punkte: 3 und 5 auf der Skala, Spanne 2; ab einer Spanne von 3 ist das nicht strittig
+    await db.execute(sql`update rating set ist = 40 where relationship_id = ${split.id} and ist = 10`);
     await db
       .update(schema.segmentModel)
-      .set({ deviationThreshold: 50 })
+      .set({ deviationThreshold: 3 })
       .where(sql`${schema.segmentModel.orgId} = ${orgs.oem}`);
     const open = portfolioOpenSchema.parse((await get(users.admin, '/portfolio/open')).body);
-    expect(open.deviationThreshold).toBe(50);
+    expect(open.deviationThreshold).toBe(3);
     expect(open.groups.deviation).toEqual([]);
     expect(open.groups.not_consolidated.map((item) => item.relationshipId).sort()).toEqual(
       [calm.id, split.id].sort(),
@@ -271,7 +274,7 @@ describe('SEG-07 Portfolio über die API', () => {
   });
 
   it('ohne Eingaben entsteht kein offener Eintrag und keine Abweichung', () => {
-    expect(openGroups([], 30)).toEqual({ ratings_open: [], not_consolidated: [], deviation: [] });
-    expect(largestDeviation([])).toBeNull();
+    expect(openGroups([], 2)).toEqual({ ratings_open: [], not_consolidated: [], deviation: [] });
+    expect(largestSpan([])).toBeNull();
   });
 });

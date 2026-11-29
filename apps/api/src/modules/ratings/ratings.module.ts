@@ -6,10 +6,13 @@ import { RatingPrefillService } from './rating-prefill-run.js';
 import { RatingPrefillWorker } from './rating-prefill.worker.js';
 import { RatingsController } from './ratings.controller.js';
 import { RatingsService } from './ratings.service.js';
+import { SegmentMappeController } from './segment-mappe.controller.js';
+import { SegmentMappeService } from './segment-mappe.js';
 
 @Module({
   imports: [AiDraftsModule],
-  controllers: [RatingsController],
+  // K2-e.3: Segment-Mappe
+  controllers: [RatingsController, SegmentMappeController],
   providers: [
     RatingsService,
     ConsolidationService,
@@ -17,6 +20,7 @@ import { RatingsService } from './ratings.service.js';
     // K2-e.2: Lauf „Bewertung vorausfüllen“, täglich 06:00, im Demo-Mandanten über die Regie
     RatingPrefillService,
     RatingPrefillWorker,
+    SegmentMappeService,
   ],
   exports: [RatingsService, DeviationExplanationsService, RatingPrefillService],
 })

@@ -15,7 +15,7 @@ const model = {
   qualityLabel: 'Beziehungsqualität',
   lowMax: 33,
   midMax: 66,
-  deviationThreshold: 30,
+  deviationThreshold: 2,
   focusSpendShare: 80,
   createdAt: '2026-04-02T10:00:00.000Z',
   activatedAt: '2026-04-02T10:00:00.000Z',

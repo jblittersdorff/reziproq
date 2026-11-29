@@ -71,6 +71,7 @@ export * from './rule-sets.js';
 export * from './scorecard.js';
 export * from './search.js';
 export * from './segment.js';
+export * from './segment-mappe.js';
 export * from './sentence.js';
 export * from './spend.js';
 export * from './start.js';

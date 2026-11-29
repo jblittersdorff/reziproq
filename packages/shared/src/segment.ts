@@ -38,7 +38,8 @@ export const segmentModelSchema = z.object({
   qualityLabel: axisLabel,
   lowMax: z.number().int().min(0).max(99),
   midMax: z.number().int().min(1).max(100),
-  deviationThreshold: z.number().int().min(1).max(100),
+  // E-K2-22: Spanne in Stufen der Skala 1 bis 5, ab der Bewertungen strittig sind
+  deviationThreshold: z.number().int().min(1).max(4),
   focusSpendShare: z.number().int().min(1).max(100),
   createdAt: z.iso.datetime(),
   activatedAt: z.iso.datetime().nullable(),
@@ -81,7 +82,7 @@ export const updateSegmentBoundariesSchema = z
   .object({
     lowMax: z.number().int().min(0).max(99),
     midMax: z.number().int().min(1).max(100),
-    deviationThreshold: z.number().int().min(1).max(100).optional(),
+    deviationThreshold: z.number().int().min(1).max(4).optional(),
     focusSpendShare: z.number().int().min(1).max(100).optional(),
   })
   .refine((value) => value.lowMax < value.midMax, {

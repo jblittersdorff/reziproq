@@ -1100,6 +1100,13 @@
       "when": 1795979401047,
       "tag": "0156_k2e_bewertung",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1795983875212,
+      "tag": "0157_k2e_segment_mappe",
+      "breakpoints": true
     }
   ]
 }

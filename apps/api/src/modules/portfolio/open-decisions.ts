@@ -1,4 +1,4 @@
-import type { OpenItem } from '@reziproq/shared';
+import { type OpenItem, scaleOf } from '@reziproq/shared';
 
 export interface OpenInput {
   relationshipId: string;
@@ -11,24 +11,24 @@ export interface OpenInput {
   decidedAt: Date | null;
 }
 
-const mean = (numbers: number[]) => numbers.reduce((sum, n) => sum + n, 0) / numbers.length;
-
-/** Größte Abweichung eines Ist-Werts vom Mittelwert seines Kriteriums, in Punkten. */
-export function largestDeviation(values: OpenInput['assignments']) {
+/**
+ * E-K2-22 (K2-e.3): größte Spanne zwischen niedrigster und höchster Bewertung eines Kriteriums,
+ * in Stufen der Skala 1 bis 5 (E-K2-19).
+ */
+export function largestSpan(values: OpenInput['assignments']) {
   const byCriterion = new Map<string, number[]>();
   for (const assignment of values) {
     for (const value of assignment.values) {
       if (value.ist === null) continue;
       byCriterion.set(value.criterionKey, [
         ...(byCriterion.get(value.criterionKey) ?? []),
-        value.ist,
+        scaleOf(value.ist),
       ]);
     }
   }
   let largest = 0;
-  for (const ist of byCriterion.values()) {
-    const average = mean(ist);
-    for (const value of ist) largest = Math.max(largest, Math.abs(value - average));
+  for (const steps of byCriterion.values()) {
+    largest = Math.max(largest, Math.max(...steps) - Math.min(...steps));
   }
   return byCriterion.size === 0 ? null : largest;
 }
@@ -51,17 +51,18 @@ export function openGroups(inputs: OpenInput[], threshold: number) {
       input.decidedAt !== null &&
       input.lastSubmittedAt !== null &&
       input.decidedAt >= input.lastSubmittedAt;
-    const deviation = largestDeviation(submitted);
+    const deviation = largestSpan(submitted);
     const item: OpenItem = {
       relationshipId: input.relationshipId,
       name: input.name,
       submitted: submitted.length,
       total: input.assignments.length,
-      deviation: deviation === null ? null : Math.round(deviation * 10) / 10,
+      deviation,
     };
     if (!complete) groups.ratings_open.push(item);
     else if (decided) continue;
-    else if (deviation !== null && deviation > threshold) groups.deviation.push(item);
+    // E-K2-22: strittig ab einer Spanne von threshold Stufen (Standard 2)
+    else if (deviation !== null && deviation >= threshold) groups.deviation.push(item);
     else groups.not_consolidated.push(item);
   }
   return groups;

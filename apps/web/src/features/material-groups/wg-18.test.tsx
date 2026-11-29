@@ -239,7 +239,7 @@ describe('WG-18 Portfolio mit Filter Warengruppe', () => {
     api.handle = ({ url }) =>
       url === '/api/portfolio/open'
         ? Response.json({
-            deviationThreshold: 30,
+            deviationThreshold: 2,
             groups: {
               ratings_open: [],
               not_consolidated: [],

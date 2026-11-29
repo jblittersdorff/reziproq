@@ -305,7 +305,8 @@ export class PortfolioService {
       .select({ threshold: schema.segmentModel.deviationThreshold })
       .from(schema.segmentModel)
       .where(and(eq(schema.segmentModel.orgId, orgId), eq(schema.segmentModel.status, 'active')));
-    const threshold = active?.threshold ?? 30;
+    // E-K2-22: Spanne in Stufen, Standard 2
+    const threshold = active?.threshold ?? 2;
 
     let managed = suppliers;
     if (auth.orgRole !== 'admin') {

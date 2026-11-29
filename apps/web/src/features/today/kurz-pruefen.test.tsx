@@ -226,9 +226,13 @@ describe('HE-01 Kurz prüfen', () => {
     fireEvent.change(field, { target: { value: 'Angepasster Text' } });
     fireEvent.click(screen.getByRole('button', { name: 'Angepasst übernehmen' }));
     await screen.findByText('Entwurf 2 von 4');
-    // die übrigen drei: verwerfen, später, später
-    fireEvent.keyDown(window, { key: 'v' });
-    fireEvent.change(await screen.findByLabelText('Warum passt der Entwurf nicht?'), {
+    // die übrigen drei: verwerfen, später, später. V wirkt, sobald die neue Karte ihre Tasten hört;
+    // unter Last kann das einen Moment dauern, ein zweites V ändert nichts mehr.
+    await waitFor(() => {
+      fireEvent.keyDown(window, { key: 'v' });
+      expect(screen.getByLabelText('Warum passt der Entwurf nicht?')).toBeTruthy();
+    });
+    fireEvent.change(screen.getByLabelText('Warum passt der Entwurf nicht?'), {
       target: { value: 'passt nicht' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));

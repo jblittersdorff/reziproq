@@ -532,21 +532,31 @@ async function seedRound2027(tx: TenantTransaction, refs: PortfolioRefs, unitId:
     submitted?: string;
     /** Aus einem vorausgefüllten Entwurf übernommen; mit Grund, wenn angepasst */
     prefilled?: { adjusted?: { key: keyof Values; reason: string } };
+    /** Begründung zu Qualität (Kessler, K2-e.3) */
+    qualityReason?: string;
   }[] = [
     // Kessler: weit auseinander bei Qualität (2, 4, 5), sonst einig
+    // Begründungen zu Qualität wie in der Vorlage K2-Segment-Mappe
     ...(
       [
-        ['idaRoth', 'quality', 25, '2026-11-12'],
-        ['saraOst', 'purchasing', 75, '2026-11-16'],
-        ['tomBerg', 'engineering', 100, '2026-11-19'],
+        [
+          'idaRoth',
+          'quality',
+          25,
+          '2026-11-12',
+          'Reklamationen 2026 doppelt so hoch wie das Ziel, zwei 8D-Berichte überfällig.',
+        ],
+        ['saraOst', 'purchasing', 75, '2026-11-16', 'Reagiert schnell, wenn es ein Problem gibt.'],
+        ['tomBerg', 'engineering', 100, '2026-11-19', 'Bei Neuteilen kaum Ausfälle, sehr gute Muster.'],
       ] as const
-    ).map(([rater, fn, quality, submitted], index) => ({
+    ).map(([rater, fn, quality, submitted, reason], index) => ({
       id: nid(1410 + index),
       supplier: 'kessler',
       rater,
       fn,
       values: { versorgungsrisiko: 75, wertbeitrag: 50, qualitaet: quality, innovation: 50 },
       submitted,
+      qualityReason: reason,
     })),
     // Rheintal: vier von vier, einig
     {
@@ -685,6 +695,9 @@ async function seedRound2027(tx: TenantTransaction, refs: PortfolioRefs, unitId:
                     rationale: reason,
                     deviationReason: reason,
                   }
+                : {}),
+              ...(entry.qualityReason && criterionKey === 'qualitaet'
+                ? { rationale: entry.qualityReason }
                 : {}),
               updatedAt: day(entry.submitted as string),
               submittedAt: day(entry.submitted as string),
@@ -890,10 +903,11 @@ async function seedTakenHints(tx: TenantTransaction, refs: PortfolioRefs) {
       relationshipId: kessler.relationshipId,
       ruleKey: 'unexplained_deviation',
       // Größte Abweichung vom Mittel: Qualität 25 gegen 66,7 Punkte
-      fingerprint: '41.7',
+      // E-K2-22: Spanne in Stufen (Qualität 2 bis 5), strittig ab 2
+      fingerprint: '3',
       severity: 'medium',
       score: 3189,
-      detail: { deviation: 41.7, threshold: 30 },
+      detail: { deviation: 3, threshold: 2 },
       suggestedAction: 'Annehmen',
       status: 'in_progress',
       ownerUserId: people.janLuka.id,

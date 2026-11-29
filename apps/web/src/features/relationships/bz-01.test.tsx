@@ -406,7 +406,7 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
     expect(within(summary).getByText('Bewertungsrunde')).toBeTruthy();
     expect(within(summary).getByText('Segmentmodell')).toBeTruthy();
     const clarify = within(summary).getByRole('link', {
-      name: /Kessler Präzision: Spanne 75 Punkte bei Qualität, entscheidet über das Segment/,
+      name: /Kessler Präzision: Spanne 3 Stufen bei Qualität, entscheidet über das Segment/,
     });
     expect(clarify.textContent).toContain('Klären');
     expect(clarify.getAttribute('href')).toBe(

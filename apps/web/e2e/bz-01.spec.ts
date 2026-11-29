@@ -245,7 +245,7 @@ test('T2-03: Linse Segmente: Felder 9, 8, 9, 12; Kessler mit gelbem Rand; „Ohn
     /8 Lieferanten im Segment „Strategisch“ tragen 18,4\sMio\.\s€, fast die Hälfte des bewerteten Spend\./,
   );
   await expect(
-    summary.getByRole('link', { name: /Kessler Präzision: Spanne 75 Punkte bei Qualität/ }),
+    summary.getByRole('link', { name: /Kessler Präzision: Spanne 3 Stufen bei Qualität/ }),
   ).toBeVisible();
   await expect(
     summary.getByRole('link', {

@@ -56,16 +56,16 @@ beforeEach(() => {
     points: Array.from({ length: 50 }, (_, n) => point(n + 1)),
   };
   open = {
-    deviationThreshold: 30,
+    deviationThreshold: 2,
     groups: {
       ratings_open: [
         { relationshipId: id(1), name: 'Alpha GmbH', submitted: 1, total: 3, deviation: null },
       ],
       not_consolidated: [
-        { relationshipId: id(2), name: 'Beta AG', submitted: 3, total: 3, deviation: 5 },
+        { relationshipId: id(2), name: 'Beta AG', submitted: 3, total: 3, deviation: 1 },
       ],
       deviation: [
-        { relationshipId: id(3), name: 'Gamma KG', submitted: 3, total: 3, deviation: 42 },
+        { relationshipId: id(3), name: 'Gamma KG', submitted: 3, total: 3, deviation: 3 },
       ],
     },
   };
@@ -139,7 +139,8 @@ describe('SEG-07 Portfolio', () => {
     expect(await screen.findByText('Alpha GmbH')).toBeTruthy();
     expect(screen.getByText('1 von 3 Bewertungen')).toBeTruthy();
     expect(screen.getByText('Beta AG')).toBeTruthy();
-    expect(screen.getByText('Abweichung 42 Punkte')).toBeTruthy();
+    // E-K2-22: Spanne in Stufen
+    expect(screen.getByText('Spanne 3 Stufen')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Gamma KG' }).getAttribute('href')).toBe(
       `/lieferanten/${id(3)}/strategie/segmentierung`,
     );
@@ -147,7 +148,7 @@ describe('SEG-07 Portfolio', () => {
 
   it('ohne offene Einträge steht „Nichts offen“', async () => {
     open = {
-      deviationThreshold: 30,
+      deviationThreshold: 2,
       groups: { ratings_open: [], not_consolidated: [], deviation: [] },
     };
     renderAt('/portfolio/offen');

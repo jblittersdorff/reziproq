@@ -68,11 +68,11 @@ async function setUp(page: Page) {
   await page.route('**/api/portfolio/open', (route) =>
     route.fulfill({
       json: {
-        deviationThreshold: 30,
+        deviationThreshold: 2,
         groups: {
           ratings_open: [item(1, 1, null), item(2, 2, null)],
           not_consolidated: [item(3, 3, 12)],
-          deviation: [item(4, 3, 42), item(5, 3, 55)],
+          deviation: [item(4, 3, 2), item(5, 3, 3)],
         },
       },
     }),
@@ -130,6 +130,7 @@ test('SEG-07 Matrix mit 50 Lieferanten', async ({ page }, testInfo) => {
 test('SEG-07 Offene Entscheidungen', async ({ page }, testInfo) => {
   await setUp(page);
   await page.goto('/portfolio/offen');
-  await expect(page.getByText('Abweichung 55 Punkte')).toBeVisible();
+  // E-K2-22: Spanne in Stufen
+  await expect(page.getByText('Spanne 3 Stufen')).toBeVisible();
   await shoot(page, testInfo, 'offen');
 });

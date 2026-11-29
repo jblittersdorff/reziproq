@@ -1,4 +1,4 @@
-import { displayNameOf, type Money, type RelationshipSegments } from '@reziproq/shared';
+import { displayNameOf, type Money, type RelationshipSegments, scaleOf } from '@reziproq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { FactoryIcon, Grid2x2Icon, LockIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -215,7 +215,7 @@ function SegmentsSummary({
       tone: 'warning' as const,
       text: text.summary.clarify(
         displayNameOf(entry.name).name,
-        Math.round(entry.max - entry.min),
+        scaleOf(entry.max) - scaleOf(entry.min),
         entry.criterion.name,
         entry.decidesSegment,
       ),

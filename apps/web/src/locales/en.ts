@@ -334,10 +334,10 @@ export const en: Messages = {
           'A category decided later than the overall view. Please review the overall decision.',
         ratings_open: 'Ratings of the latest round are missing.',
         not_consolidated: 'All ratings are in, the decision is missing.',
-        deviation: (limit: number) => `A rating deviates by more than ${limit} points.`,
+        deviation: (limit: number) => `The ratings of a criterion are ${limit} steps or more apart.`,
       },
       progress: (done: number, total: number) => `${done} of ${total} ratings`,
-      deviation: (points: string) => `Deviation ${points} points`,
+      deviation: (steps: string) => `Span ${steps} steps`,
       categoryNewer: (group: string) => `Decided more recently in ${group}`,
     },
   },
@@ -1971,7 +1971,7 @@ export const en: Messages = {
         'The type is consolidated, but no criterion other than spend is rated.',
       weak_focus: () => 'The focus is justified only by spend or very briefly.',
       unexplained_deviation: (d: { deviation?: number; threshold?: number }) =>
-        `Ratings deviate by ${d.deviation ?? '–'} points (limit ${d.threshold ?? '–'}), and there is no consolidation yet.`,
+        `Ratings are ${d.deviation ?? '–'} steps apart (disputed from ${d.threshold ?? '–'}), and there is no consolidation yet.`,
       too_many_focus: (d: { person?: string; count?: number; limit?: number }) =>
         `${d.person ?? 'An SRO'} looks after ${d.count ?? '–'} focus suppliers; at most ${d.limit ?? '–'} are set.`,
       no_operational_function: () =>
@@ -5035,11 +5035,12 @@ export const en: Messages = {
     weight: 'Weight in percent',
     lowMax: 'Low level through',
     midMax: 'Medium level through',
-    deviationThreshold: 'Deviation threshold',
+    deviationThreshold: 'Span for disputed ratings',
     focusSpendShare: 'Spend share for focus suggestions',
     focusSpendShareHint:
       'Percent (1 to 100) of spend that the suggested focus suppliers make up together.',
-    deviationHint: 'Points (1 to 100) above which a deviation between ratings stays open.',
+    deviationHint:
+      'Steps on the scale 1 to 5 (1 to 4): if the ratings of a criterion are this far apart, the supplier is disputed and needs a decision in the segment folder.',
     highFrom: (score: number) => `High level from ${score}`,
     typeMatrix: (impact: string, quality: string) => `Rows: ${impact} · columns: ${quality}`,
     save: 'Save',

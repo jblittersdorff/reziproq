@@ -1,0 +1,37 @@
+import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { type SegmentDecide, segmentDecideSchema } from '@reziproq/shared';
+import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
+import type { AuthContext } from '../auth/auth.guard.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { Requires } from '../auth/requires.decorator.js';
+import { SegmentMappeService } from './segment-mappe.js';
+
+/** BZ-01 (K2-e.3): Segment-Mappe einer Beziehung, nur Käufer; entscheiden nur mit Token (T2-11) */
+@Controller('mappe/segment')
+export class SegmentMappeController {
+  constructor(@Inject(SegmentMappeService) private readonly mappe: SegmentMappeService) {}
+
+  @Get(':id')
+  @Requires('lieferanten.sehen')
+  view(@CurrentUser() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.mappe.view(auth, id);
+  }
+
+  @Post(':id/freigabe-token')
+  @HttpCode(200)
+  @Requires('lieferanten.sehen')
+  token(@CurrentUser() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.mappe.token(auth, id);
+  }
+
+  @Post(':id/entscheiden')
+  @HttpCode(200)
+  @Requires('lieferanten.sehen')
+  decide(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(segmentDecideSchema)) body: SegmentDecide,
+  ) {
+    return this.mappe.decide(auth, id, body);
+  }
+}

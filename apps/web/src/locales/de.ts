@@ -345,10 +345,11 @@ export const de = {
           'In einer Warengruppe wurde später entschieden als im Gesamtbild. Bitte die Gesamtentscheidung prüfen.',
         ratings_open: 'Es fehlen Bewertungen der letzten Runde.',
         not_consolidated: 'Alle Bewertungen liegen vor, die Entscheidung fehlt.',
-        deviation: (limit: number) => `Eine Bewertung weicht um mehr als ${limit} Punkte ab.`,
+        deviation: (limit: number) =>
+          `Die Bewertungen eines Kriteriums liegen ${limit} Stufen oder mehr auseinander.`,
       },
       progress: (done: number, total: number) => `${done} von ${total} Bewertungen`,
-      deviation: (points: string) => `Abweichung ${points} Punkte`,
+      deviation: (steps: string) => `Spanne ${steps} Stufen`,
       categoryNewer: (group: string) => `Jünger entschieden in ${group}`,
     },
   },
@@ -2005,8 +2006,9 @@ export const de = {
       segment_spend_only: () =>
         'Der Typ ist konsolidiert, aber außer dem Spend ist kein Kriterium bewertet.',
       weak_focus: () => 'Der Fokus ist nur mit dem Spend oder sehr knapp begründet.',
+      // E-K2-22: Spanne in Stufen der Skala 1 bis 5
       unexplained_deviation: (d: { deviation?: number; threshold?: number }) =>
-        `Die Bewertungen weichen um ${d.deviation ?? '–'} Punkte ab (Grenze ${d.threshold ?? '–'}), und es gibt noch keine Konsolidierung.`,
+        `Die Bewertungen liegen ${d.deviation ?? '–'} Stufen auseinander (strittig ab ${d.threshold ?? '–'}), und es gibt noch keine Konsolidierung.`,
       too_many_focus: (d: { person?: string; count?: number; limit?: number }) =>
         `${d.person ?? 'Ein SRO'} betreut ${d.count ?? '–'} Fokuslieferanten, eingestellt sind höchstens ${d.limit ?? '–'}.`,
       no_operational_function: () =>
@@ -5160,11 +5162,12 @@ export const de = {
     weight: 'Gewichtung in Prozent',
     lowMax: 'Niedrige Stufe bis',
     midMax: 'Mittlere Stufe bis',
-    deviationThreshold: 'Schwellwert für Abweichungen',
+    deviationThreshold: 'Spanne für strittige Bewertungen',
     focusSpendShare: 'Spend-Anteil für Fokus-Vorschläge',
     focusSpendShareHint:
       'Prozent (1 bis 100) des Spend, den die vorgeschlagenen Fokuslieferanten zusammen ausmachen.',
-    deviationHint: 'Punkte (1 bis 100), ab denen eine Abweichung in den Bewertungen offen bleibt.',
+    deviationHint:
+      'Stufen auf der Skala 1 bis 5 (1 bis 4): Liegen die Bewertungen eines Kriteriums so weit auseinander, ist der Lieferant strittig und braucht eine Entscheidung in der Segment-Mappe.',
     highFrom: (score: number) => `Hohe Stufe ab ${score}`,
     typeMatrix: (impact: string, quality: string) => `Zeilen: ${impact} · Spalten: ${quality}`,
     save: 'Speichern',

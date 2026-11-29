@@ -946,8 +946,9 @@ function BoundariesForm({ model, accessToken }: { model: SegmentModel; accessTok
           <Input
             {...field}
             type="number"
+            // E-K2-22: Spanne in Stufen der Skala 1 bis 5
             min="1"
-            max="100"
+            max="4"
             step="1"
             value={deviation}
             onChange={(event) => {

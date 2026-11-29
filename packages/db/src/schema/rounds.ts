@@ -166,6 +166,8 @@ export const segmentDecision = pgTable(
     sollImpactLevel: smallint('soll_impact_level').notNull(),
     sollQualityLevel: smallint('soll_quality_level').notNull(),
     reason: text().notNull(),
+    // BZ-01 (K2-e.3): in der Segment-Mappe festgelegte Werte strittiger Kriterien, Skala 1 bis 5
+    consolidated: jsonb().$type<Record<string, number>>(),
     modelVersion: smallint('model_version').notNull(),
     decidedBy: text('decided_by')
       .notNull()

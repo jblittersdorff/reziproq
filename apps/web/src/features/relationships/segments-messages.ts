@@ -40,8 +40,9 @@ export const segmentsMessages = defineMessages({
         over: (words: string) => `gut ${words}`,
       },
       percent: (share: number) => `${share} %`,
-      clarify: (name: string, points: number, criterion: string, decides: boolean) =>
-        `${name}: Spanne ${points} Punkte bei ${criterion}, ${
+      // E-K2-22: Spanne in Stufen der Skala 1 bis 5
+      clarify: (name: string, steps: number, criterion: string, decides: boolean) =>
+        `${name}: Spanne ${steps} Stufen bei ${criterion}, ${
           decides ? 'entscheidet über das Segment' : 'ändert das Segment nicht'
         }`,
       missing: (count: number, name: string, largest: boolean) =>
@@ -149,8 +150,8 @@ export const segmentsMessages = defineMessages({
         over: (words: string) => `just over ${words}`,
       },
       percent: (share: number) => `${share} %`,
-      clarify: (name: string, points: number, criterion: string, decides: boolean) =>
-        `${name}: spread of ${points} points on ${criterion}, ${
+      clarify: (name: string, steps: number, criterion: string, decides: boolean) =>
+        `${name}: spread of ${steps} steps on ${criterion}, ${
           decides ? 'decides the segment' : 'does not change the segment'
         }`,
       missing: (count: number, name: string, largest: boolean) =>

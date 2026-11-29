@@ -25,7 +25,8 @@ export const segmentModel = pgTable(
     lowMax: smallint('low_max').notNull(),
     midMax: smallint('mid_max').notNull(),
     // SEG-07: Ab dieser Abweichung (Punkte von 100) gilt sie im Portfolio als ungeklärt.
-    deviationThreshold: smallint('deviation_threshold').notNull().default(30),
+    // E-K2-22 (K2-e.3): Spanne in Stufen der Skala 1 bis 5, ab der Bewertungen strittig sind
+    deviationThreshold: smallint('deviation_threshold').notNull().default(2),
     // SEG-02: Fokus-Vorschlag, wenn die größten Lieferanten zusammen diesen Prozentsatz des Spends ausmachen.
     focusSpendShare: smallint('focus_spend_share').notNull().default(80),
     // E-K0-33 (K2-b.1): Größe der Matrix je Modell, 2 × 2 oder 3 × 3. Bei 2 × 2 trennt lowMax die
@@ -43,7 +44,7 @@ export const segmentModel = pgTable(
       'segment_model_boundaries',
       sql`${table.lowMax} >= 0 and ${table.lowMax} < ${table.midMax} and ${table.midMax} <= 100`,
     ),
-    check('segment_model_deviation', sql`${table.deviationThreshold} between 1 and 100`),
+    check('segment_model_deviation', sql`${table.deviationThreshold} between 1 and 4`),
     check('segment_model_focus_share', sql`${table.focusSpendShare} between 1 and 100`),
     check('segment_model_version', sql`${table.version} > 0`),
     check('segment_model_grid_size', sql`${table.gridSize} in (2, 3)`),
