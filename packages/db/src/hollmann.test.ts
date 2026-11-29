@@ -272,7 +272,10 @@ describe('demo:hollmann', () => {
     const segments = await query<{ name: string; count: number; spend: number }>(sql`
       select t.name, count(*)::int as count, sum(s.amount_cents)::bigint as spend
       from relationship r
+      -- Je Beziehung die jüngste Entscheidung (Rheintal: 2026 und 2027, K2-e.1)
       join segment_decision d on d.relationship_id = r.id and d.scope = 'total'
+        and d.version = (select max(x.version) from segment_decision x
+          where x.relationship_id = r.id and x.scope = 'total')
       join segment_model m on m.org_id = r.buyer_org_id and m.status = 'active'
       join segment_type t on t.model_id = m.id
         and t.impact_level = d.ist_impact_level and t.quality_level = d.ist_quality_level

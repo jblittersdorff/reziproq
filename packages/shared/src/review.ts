@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reviewRatingSchema } from './ratings.js';
 
 // HE-01 Kurz prüfen (K1-e.2): ein Entwurf von Reziproq nach dem anderen, mit Kontext, Text und
 // Quellen; Übernehmen, Anpassen, Verwerfen mit Grund, Später. Nie in Kurz prüfen: Zusagen im Namen
@@ -8,8 +9,9 @@ import { z } from 'zod';
 /**
  * Was „Anpassen“ heißt: den Text ändern und dann übernehmen, nur den Titel ändern (Ergebnis aus
  * einem Termin) oder am Ort des Entwurfs weiterarbeiten (Teile mit Aufbau, z. B. ein Briefing).
+ * K2-e.1: Eine vorausgefüllte Bewertung passt man je Kriterium an, mit Grund (rating).
  */
-export const reviewAdjustKinds = ['text', 'title', 'place'] as const;
+export const reviewAdjustKinds = ['text', 'title', 'place', 'rating'] as const;
 export type ReviewAdjust = (typeof reviewAdjustKinds)[number];
 
 /** Herkunft eines Eintrags in Kurz prüfen: ein Entwurf (ai_draft) oder ein Eingang zum Zuordnen */
@@ -56,6 +58,8 @@ export const reviewItemSchema = z.object({
       options: z.array(z.object({ relationshipId: z.uuid(), name: z.string() })),
     })
     .nullable(),
+  /** K2-e.1 (BZ-01): vorausgefüllte Bewertung (Vorlage K2-Bewertung); sonst fehlt das Feld */
+  rating: reviewRatingSchema.optional(),
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 
@@ -75,6 +79,14 @@ export const reviewDecisionSchema = z.discriminatedUnion('decision', [
       relationshipIds: z.array(z.uuid()).min(1).max(5).optional(),
       /** Zuordnen (Eingang): als Ereignis ohne Lieferant speichern */
       asEvent: z.literal(true).optional(),
+      /** K2-e.1 (T2-10): angepasste Werte 1 bis 5 je Kriterium einer vorausgefüllten Bewertung */
+      ratings: z
+        .array(z.object({ key: z.string().min(1).max(60), value: z.number().int().min(1).max(5) }))
+        .min(1)
+        .max(12)
+        .optional(),
+      /** K2-e.1: Grund der Anpassung (Pflicht, sobald ein Wert vom Entwurf abweicht) */
+      reason: z.string().trim().min(3).max(1000).optional(),
     })
     .strict(),
   z

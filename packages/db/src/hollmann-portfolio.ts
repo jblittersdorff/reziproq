@@ -1,5 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import {
+  aiDraft,
+  aiSource,
   businessUnit,
   commitment,
   hint,
@@ -44,7 +46,10 @@ type Segment = 'strategisch' | 'entwickeln' | 'absichern' | 'hebeln';
 export interface PortfolioRefs {
   nid: (n: number) => string;
   hollmannOrgId: string;
-  people: Record<'janLuka' | 'saraOst' | 'idaRoth' | 'jonasFeld', Person>;
+  people: Record<
+    'janLuka' | 'saraOst' | 'idaRoth' | 'jonasFeld' | 'tomBerg' | 'maxKlein' | 'paulHahn',
+    Person
+  >;
   /** Organisation, Beziehung und SRO eines der 16 aktiven Lieferanten */
   supplier: (key: string) => { orgId: string; relationshipId: string; name: string; sro: string };
 }
@@ -403,59 +408,7 @@ export async function seedPortfolio(tx: TenantTransaction, refs: PortfolioRefs) 
 
   await seedRound2026(tx, refs, unitId);
 
-  // ——— Offene Runde 2027: Kessler mit drei Bewertungen, bei Qualität 2, 4 und 5 (SEG-07)
-  const roundId = nid(1400);
-  await tx.insert(segmentationRound).values({
-    id: roundId,
-    orgId: hollmannOrgId,
-    name: 'Bewertungsrunde 2027',
-    dueDate: '2026-12-19',
-    status: 'open',
-    scope: 'portfolio',
-    modelVersion: 1,
-    createdBy: people.saraOst.id,
-    createdAt: day('2026-11-02'),
-    startedAt: day('2026-11-02'),
-  });
-  const kessler = refs.supplier('kessler').relationshipId;
-  const raters = [
-    { user: people.janLuka, fn: 'purchasing' as const, quality: 25, submitted: '2026-11-12' },
-    { user: people.idaRoth, fn: 'quality' as const, quality: 75, submitted: '2026-11-16' },
-    { user: people.jonasFeld, fn: 'engineering' as const, quality: 100, submitted: '2026-11-19' },
-  ];
-  await tx.insert(ratingAssignment).values(
-    raters.map((rater, index) => ({
-      id: nid(1410 + index),
-      roundId,
-      relationshipId: kessler,
-      businessUnitId: unitId,
-      function: rater.fn,
-      raterUserId: rater.user.id,
-      status: 'submitted' as const,
-      createdAt: day('2026-11-02'),
-    })),
-  );
-  await tx.insert(rating).values(
-    raters.flatMap((rater, index) =>
-      (
-        [
-          ['versorgungsrisiko', 75],
-          ['wertbeitrag', 50],
-          ['qualitaet', rater.quality],
-          ['innovation', 50],
-        ] as const
-      ).map(([criterionKey, value]) => ({
-        assignmentId: nid(1410 + index),
-        relationshipId: kessler,
-        criterionKey,
-        modelVersion: 1,
-        ist: value,
-        soll: value,
-        updatedAt: day(rater.submitted),
-        submittedAt: day(rater.submitted),
-      })),
-    ),
-  );
+  await seedRound2027(tx, refs, unitId);
 
   // ——— Zusagen 2026 je Seite (Quoten der Vorlage) und offene Zusagen bei 11 Beziehungen
   let next = 1500;
@@ -534,6 +487,309 @@ const values2026: Record<Segment, Record<string, number>> = {
   absichern: { versorgungsrisiko: 25, wertbeitrag: 75, qualitaet: 75, innovation: 50 },
   hebeln: { versorgungsrisiko: 25, wertbeitrag: 25, qualitaet: 50, innovation: 25 },
 };
+
+type Values = Record<'versorgungsrisiko' | 'wertbeitrag' | 'qualitaet' | 'innovation', number>;
+type Rater = keyof PortfolioRefs['people'];
+type UserFunction =
+  | 'purchasing'
+  | 'quality'
+  | 'engineering'
+  | 'logistics'
+  | 'programs'
+  | 'after_sales';
+
+/**
+ * K2-e.1 (BZ-01, DM-01, Vorlagen K2-Segmente, K2-Bewertung, K2-Segment-Mappe): offene Runde 2027,
+ * 18 Bewertungen bei sieben Lieferanten, 12 abgegeben. Kessler mit Qualität 2, 4 und 5 von Ida
+ * Roth, Sara Ost und Tom Berg (strittig, E-K2-20). Jan-Luka hat Rheintal, Silesia, Nordwerk und
+ * Lombardia aus vorausgefüllten Entwürfen abgegeben (drei unverändert, bei Nordwerk die Qualität); für
+ * Baltic liegt seine vorausgefüllte Bewertung in Kurz prüfen (E-K2-21). Werte 1 bis 5 als 0 bis
+ * 100 in Schritten von 25 (E-K2-19). Außer Kessler ist kein Lieferant strittig.
+ */
+async function seedRound2027(tx: TenantTransaction, refs: PortfolioRefs, unitId: string) {
+  const { nid, hollmannOrgId, people } = refs;
+  const roundId = nid(1400);
+  await tx.insert(segmentationRound).values({
+    id: roundId,
+    orgId: hollmannOrgId,
+    name: 'Bewertungsrunde 2027',
+    dueDate: '2026-12-19',
+    status: 'open',
+    scope: 'portfolio',
+    modelVersion: 1,
+    createdBy: people.saraOst.id,
+    createdAt: day('2026-11-02'),
+    startedAt: day('2026-11-02'),
+  });
+  const strategic = values2026.strategisch as Values;
+  const secure = values2026.absichern as Values;
+  const entries: {
+    id: string;
+    supplier: string;
+    rater: Rater;
+    fn: UserFunction;
+    values?: Values;
+    submitted?: string;
+    /** Aus einem vorausgefüllten Entwurf übernommen; mit Grund, wenn angepasst */
+    prefilled?: { adjusted?: { key: keyof Values; reason: string } };
+  }[] = [
+    // Kessler: weit auseinander bei Qualität (2, 4, 5), sonst einig
+    ...(
+      [
+        ['idaRoth', 'quality', 25, '2026-11-12'],
+        ['saraOst', 'purchasing', 75, '2026-11-16'],
+        ['tomBerg', 'engineering', 100, '2026-11-19'],
+      ] as const
+    ).map(([rater, fn, quality, submitted], index) => ({
+      id: nid(1410 + index),
+      supplier: 'kessler',
+      rater,
+      fn,
+      values: { versorgungsrisiko: 75, wertbeitrag: 50, qualitaet: quality, innovation: 50 },
+      submitted,
+    })),
+    // Rheintal: vier von vier, einig
+    {
+      id: nid(1450),
+      supplier: 'rheintal',
+      rater: 'janLuka',
+      fn: 'purchasing',
+      values: strategic,
+      submitted: '2026-11-09',
+      prefilled: {},
+    },
+    { id: nid(1451), supplier: 'rheintal', rater: 'saraOst', fn: 'programs', values: strategic, submitted: '2026-11-10' },
+    { id: nid(1452), supplier: 'rheintal', rater: 'idaRoth', fn: 'quality', values: strategic, submitted: '2026-11-11' },
+    { id: nid(1453), supplier: 'rheintal', rater: 'tomBerg', fn: 'engineering', values: strategic, submitted: '2026-11-13' },
+    // Silesia, Nordwerk, Lombardia: Jan-Luka fertig, Paul Hahn offen
+    {
+      id: nid(1454),
+      supplier: 'silesia',
+      rater: 'janLuka',
+      fn: 'purchasing',
+      values: strategic,
+      submitted: '2026-11-18',
+      prefilled: {},
+    },
+    { id: nid(1455), supplier: 'silesia', rater: 'paulHahn', fn: 'programs' },
+    {
+      id: nid(1456),
+      supplier: 'nordwerk',
+      rater: 'janLuka',
+      fn: 'purchasing',
+      values: strategic,
+      submitted: '2026-11-18',
+      prefilled: {
+        adjusted: {
+          key: 'qualitaet',
+          reason: 'Nordwerk hat die Gussfehler seit dem Sommer im Griff.',
+        },
+      },
+    },
+    { id: nid(1457), supplier: 'nordwerk', rater: 'paulHahn', fn: 'programs' },
+    {
+      id: nid(1458),
+      supplier: 'lombardia',
+      rater: 'janLuka',
+      fn: 'purchasing',
+      values: { versorgungsrisiko: 25, wertbeitrag: 25, qualitaet: 50, innovation: 25 },
+      submitted: '2026-11-19',
+      prefilled: {},
+    },
+    { id: nid(1459), supplier: 'lombardia', rater: 'paulHahn', fn: 'programs' },
+    // Baltic: zwei von drei, Jan-Lukas Bewertung liegt vorausgefüllt in Kurz prüfen
+    { id: nid(1460), supplier: 'baltic', rater: 'maxKlein', fn: 'logistics', values: secure, submitted: '2026-11-12' },
+    { id: nid(1461), supplier: 'baltic', rater: 'idaRoth', fn: 'quality', values: secure, submitted: '2026-11-16' },
+    { id: nid(1462), supplier: 'baltic', rater: 'janLuka', fn: 'purchasing' },
+    // Hanse: null von zwei
+    { id: nid(1463), supplier: 'hanse', rater: 'maxKlein', fn: 'logistics' },
+    { id: nid(1464), supplier: 'hanse', rater: 'saraOst', fn: 'purchasing' },
+  ];
+  await tx.insert(ratingAssignment).values(
+    entries.map((entry) => ({
+      id: entry.id,
+      roundId,
+      relationshipId: refs.supplier(entry.supplier).relationshipId,
+      businessUnitId: unitId,
+      function: entry.fn,
+      raterUserId: people[entry.rater].id,
+      status: entry.submitted ? ('submitted' as const) : ('open' as const),
+      createdAt: day('2026-11-02'),
+    })),
+  );
+  // Vorausgefüllte Entwürfe, die Jan-Luka übernommen hat (Warum nicht leer: 3 von 4 unverändert)
+  const history = { key: 'runde-2026', label: 'Bewertungsrunde 2026' };
+  const prefilled = entries.filter((entry) => entry.prefilled);
+  for (const [index, entry] of prefilled.entries()) {
+    const values = entry.values as Values;
+    const adjusted = entry.prefilled?.adjusted;
+    const proposed = adjusted ? { ...values, [adjusted.key]: values[adjusted.key] - 25 } : values;
+    await tx.insert(aiDraft).values({
+      id: nid(1470 + index),
+      orgId: hollmannOrgId,
+      relationshipId: refs.supplier(entry.supplier).relationshipId,
+      kind: 'rating_prefill',
+      objectType: 'rating_assignment',
+      objectId: entry.id,
+      subject: `Deine Bewertung von ${refs.supplier(entry.supplier).name}, vorausgefüllt`,
+      content: JSON.stringify({
+        assignmentId: entry.id,
+        criteria: Object.entries(proposed).map(([key, value]) => ({
+          key,
+          value: value / 25 + 1,
+          reason: null,
+          sources: [history],
+        })),
+      }),
+      claims: [{ key: '1', text: 'Werte wie in der Bewertungsrunde 2026' }],
+      model: 'rating_prefill',
+      createdBy: people.janLuka.id,
+      createdAt: day('2026-11-02'),
+      status: 'accepted',
+      decidedBy: people.janLuka.id,
+      decidedAt: day(entry.submitted as string),
+    });
+    await tx.insert(aiSource).values({
+      id: nid(1490 + index),
+      orgId: hollmannOrgId,
+      draftId: nid(1470 + index),
+      claimKey: '1',
+      objectType: 'segmentation_round',
+      objectId: nid(1420),
+      excerpt: null,
+      targetType: 'relationship',
+      targetId: refs.supplier(entry.supplier).relationshipId,
+      kind: 'own_data',
+      title: history.label,
+    });
+  }
+  await tx.insert(rating).values(
+    entries.flatMap((entry) =>
+      entry.values && entry.submitted
+        ? Object.entries(entry.values).map(([criterionKey, value]) => {
+            const adjusted = entry.prefilled?.adjusted?.key === criterionKey;
+            const reason = adjusted ? (entry.prefilled?.adjusted?.reason ?? null) : null;
+            return {
+              assignmentId: entry.id,
+              relationshipId: refs.supplier(entry.supplier).relationshipId,
+              criterionKey,
+              modelVersion: 1,
+              ist: value,
+              soll: value,
+              ...(entry.prefilled
+                ? {
+                    origin: adjusted ? ('human' as const) : ('reziproq' as const),
+                    originUserId: people.janLuka.id,
+                    sources: adjusted ? null : [history],
+                    rationale: reason,
+                    deviationReason: reason,
+                  }
+                : {}),
+              updatedAt: day(entry.submitted as string),
+              submittedAt: day(entry.submitted as string),
+            };
+          })
+        : [],
+    ),
+  );
+
+  // Baltic: Jan-Lukas Bewertung vorausgefüllt (Vorlage K2-Bewertung), heute 06:14 in Kurz prüfen
+  const baltic = refs.supplier('baltic');
+  const balticDraft = nid(1478);
+  const criteria = [
+    {
+      key: 'versorgungsrisiko',
+      label: 'Versorgungsrisiko',
+      value: 2,
+      reason: 'Zwei weitere Spediteure mit Rahmenvertrag, Wechsel in etwa 6 Wochen.',
+      sources: [{ key: 'vertraege', label: 'Verträge' }],
+    },
+    {
+      key: 'wertbeitrag',
+      label: 'Wertbeitrag',
+      value: 3,
+      reason: 'Kosten im Plan, 2026 keine Einsparidee von Baltic.',
+      sources: [
+        { key: 'spend', label: 'Spend' },
+        { key: 'ziele-logistik', label: 'Ziele Logistik' },
+      ],
+    },
+    {
+      key: 'qualitaet',
+      label: 'Qualität',
+      value: 4,
+      reason: 'Termintreue 96 %, 2 Transportschäden in 12 Monaten.',
+      sources: [
+        { key: 'wareneingang', label: 'Wareneingang' },
+        { key: 'reklamationen', label: 'Reklamationen' },
+      ],
+    },
+    {
+      key: 'innovation',
+      label: 'Innovation',
+      value: 2,
+      reason: 'Keine Vorschläge 2026, kein Termin außer der Preisrunde.',
+      sources: [{ key: 'verlauf', label: 'Verlauf' }],
+    },
+  ];
+  await tx.insert(aiDraft).values({
+    id: balticDraft,
+    orgId: hollmannOrgId,
+    relationshipId: baltic.relationshipId,
+    kind: 'rating_prefill',
+    objectType: 'rating_assignment',
+    objectId: nid(1462),
+    subject: 'Deine Bewertung von Baltic Logistics, vorausgefüllt',
+    content: JSON.stringify({
+      assignmentId: nid(1462),
+      criteria: criteria.map(({ label: _label, ...entry }) => entry),
+    }),
+    claims: criteria.map((entry, index) => ({
+      key: String(index + 1),
+      text: `${entry.label} ${entry.value}${entry.reason ? `: ${entry.reason}` : ''}`,
+    })),
+    model: 'rating_prefill',
+    createdBy: people.janLuka.id,
+    createdAt: new Date('2026-11-23T05:14:00.000Z'),
+    reviewOrder: 5,
+    reviewSeconds: 60,
+  });
+  // Jede Aussage mit Quelle (KI-03)
+  await tx.insert(aiSource).values(
+    criteria.flatMap((entry, index) =>
+      entry.sources.map((source, position) => ({
+        id: nid(1480 + index * 2 + position),
+        orgId: hollmannOrgId,
+        draftId: balticDraft,
+        claimKey: String(index + 1),
+        objectType: 'relationship',
+        objectId: baltic.relationshipId,
+        excerpt: null,
+        targetType: 'relationship',
+        targetId: baltic.relationshipId,
+        kind: 'own_data' as const,
+        title: source.label,
+      })),
+    ),
+  );
+
+  // Rheintal: vier von vier, entschieden: strategisch (bleibt)
+  await tx.insert(segmentDecision).values({
+    id: nid(1448),
+    relationshipId: refs.supplier('rheintal').relationshipId,
+    scope: 'total' as const,
+    istImpactLevel: cells.strategisch.impact,
+    istQualityLevel: cells.strategisch.quality,
+    sollImpactLevel: cells.strategisch.impact,
+    sollQualityLevel: cells.strategisch.quality,
+    reason: 'Bewertungsrunde 2027',
+    modelVersion: 1,
+    decidedBy: people.janLuka.id,
+    decidedAt: day('2026-11-20'),
+    version: 2,
+    origin: 'round' as const,
+  });
+}
 
 /**
  * K2-b.3: Die Segmente der 15 bewerteten aktiven Beziehungen stammen aus der Bewertungsrunde

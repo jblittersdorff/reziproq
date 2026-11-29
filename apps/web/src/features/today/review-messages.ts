@@ -118,6 +118,43 @@ export const reviewMessages = defineMessages({
       adjust: 'Du änderst den Text, dann gilt er als übernommen.',
       discard: 'Mit Grund. Reziproq merkt sich, was nicht passt.',
     },
+    // BZ-01 (K2-e.1): vorausgefüllte Bewertung, Vorlage K2-Bewertung
+    rating: {
+      context: (round: string, open: number) =>
+        open <= 1
+          ? `${round} · deine letzte offene Bewertung`
+          : `${round} · noch ${open} offene Bewertungen`,
+      supplier: (parts: string[]) => join(...parts, 'nur eure Einschätzung'),
+      criteria: 'Kriterien, Skala 1 bis 5',
+      criterion: (label: string, value: number) => `${label} · ${value}`,
+      of: (value: number) => `${value} von 5`,
+      rationale: (needed: boolean): string =>
+        needed
+          ? 'Bei 1 oder 5 verlangt die Runde eine Begründung. Sie steht beim Wert.'
+          : 'Bei 1 oder 5 verlangt die Runde eine Begründung. Hier ist keine nötig.',
+      reasonLabel: 'Warum weichst du ab?',
+      reasonHint:
+        'Der Grund liegt bei der Konsolidierung vor. Bei 1 oder 5 ist er zugleich die Begründung.',
+      acceptAdjusted: 'Angepasst übernehmen',
+      reasonMissing: 'Ohne Grund geht eine Abweichung nicht. Schreib kurz, warum.',
+      whyLabel: 'Warum nicht leer?',
+      whyTitle: 'Die Daten sagen meist dasselbe wie du.',
+      whyText: (total: number, unchanged: number) =>
+        total === 0
+          ? 'Reziproq füllt vor, die Bewertung bleibt deine. Weichst du ab, fragt Reziproq nach dem Grund, damit er bei der Konsolidierung vorliegt.'
+          : `Von deinen ${total} vorausgefüllten ${plural(total, 'Bewertung', 'Bewertungen')} in dieser Runde hast du ${unchanged} unverändert übernommen.`,
+      mineLabel: 'Deine Bewertungen in der Runde',
+      submitted: (date: string, changed: string[]) =>
+        join(
+          `abgegeben ${date}`,
+          changed.length > 0 ? `${changed.join(', ')} geändert` : null,
+        ),
+      now: 'jetzt',
+      states: { done: 'fertig', draft: 'Entwurf', open: 'offen' },
+      privateTitle: 'Nur für euch',
+      privateChip: 'privat',
+      privateText: (name: string) => `${name} sieht die Bewertung nie.`,
+    },
     never: {
       title: 'Nie aus Kurz prüfen',
       text: 'Zusagen im Namen deiner Seite, Freigaben, Wertbestätigungen und alles, was an das Gegenüber geht. Sie kommen als Fokus-Thema.',
@@ -184,6 +221,36 @@ export const reviewMessages = defineMessages({
       accept: 'The draft becomes your entry. The line “Draft by Reziproq” disappears.',
       adjust: 'You change the text; then it counts as accepted.',
       discard: 'With a reason. Reziproq remembers what does not fit.',
+    },
+    rating: {
+      context: (round: string, open: number) =>
+        open <= 1 ? `${round} · your last open rating` : `${round} · ${open} open ratings left`,
+      supplier: (parts: string[]) => join(...parts, 'only your assessment'),
+      criteria: 'Criteria, scale 1 to 5',
+      criterion: (label: string, value: number) => `${label} · ${value}`,
+      of: (value: number) => `${value} of 5`,
+      rationale: (needed: boolean) =>
+        needed
+          ? 'At 1 or 5 the round asks for a reason. It is shown with the value.'
+          : 'At 1 or 5 the round asks for a reason. None is needed here.',
+      reasonLabel: 'Why do you deviate?',
+      reasonHint: 'The reason is available for the consolidation. At 1 or 5 it is also the rationale.',
+      acceptAdjusted: 'Accept as adjusted',
+      reasonMissing: 'A deviation needs a reason. Briefly say why.',
+      whyLabel: 'Why not empty?',
+      whyTitle: 'The data usually says what you would say.',
+      whyText: (total: number, unchanged: number) =>
+        total === 0
+          ? 'Reziproq prefills, the rating stays yours. If you deviate, Reziproq asks for the reason so it is there for the consolidation.'
+          : `Of your ${total} prefilled ${plural(total, 'rating', 'ratings')} in this round you accepted ${unchanged} unchanged.`,
+      mineLabel: 'Your ratings in the round',
+      submitted: (date: string, changed: string[]) =>
+        join(`submitted ${date}`, changed.length > 0 ? `${changed.join(', ')} changed` : null),
+      now: 'now',
+      states: { done: 'done', draft: 'draft', open: 'open' },
+      privateTitle: 'Only for you',
+      privateChip: 'private',
+      privateText: (name: string) => `${name} never sees the rating.`,
     },
     never: {
       title: 'Never in quick review',

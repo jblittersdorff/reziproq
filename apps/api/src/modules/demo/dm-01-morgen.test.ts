@@ -12,9 +12,9 @@ import { startTestApp } from '../../testing/test-app.js';
 
 // DM-01, Drehbuch K1 „Morgen mit Reziproq“ (K1-g.3): Der Seed von Hollmann ergibt um Mo 23.11.,
 // 07:30 über die echten Dienste genau den Stand für Jan-Luka: vier Fokus-Themen (seit K2-d.7 mit
-// „Ruf Nils Ott an“, E-K2-16), vier Entwürfe in
+// „Ruf Nils Ott an“, E-K2-16), fünf Entwürfe (seit K2-e.1 mit der Bewertung von Baltic) in
 // Kurz prüfen, 14 Vorgänge in Erledigt (zwölf Mails mit Zurücknehmen, ein Termin, ein Briefing).
-// Nach dem Zurücknehmen der Mail (Schritt 3) stehen fünf Einträge in Kurz prüfen: „4 von 5“.
+// Nach dem Zurücknehmen der Mail (Schritt 3) stehen sechs Einträge in Kurz prüfen: „5 von 6“.
 // Schritte 5 bis 7 (Wertpotenzial, Eilabrufe) und die Scorecard mit Herkunft folgen mit K4.
 describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
   let app: Awaited<ReturnType<typeof startTestApp>>;
@@ -47,7 +47,7 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     await app.close();
   });
 
-  it('Schritt 1: Heute zeigt vier Fokus-Themen, vier Entwürfe und 14 Vorgänge im Hintergrund', async () => {
+  it('Schritt 1: Heute zeigt vier Fokus-Themen, fünf Entwürfe und 14 Vorgänge im Hintergrund', async () => {
     const page = await today();
     expect(page.today).toBe('2026-11-23');
     // E-K2-16 (K2-d.7): Seit K2 steht „Ruf Nils Ott an“ als viertes Fokus-Thema vorn (Drehbuch K2)
@@ -57,7 +57,8 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
       art: 'gespraech',
       kind: 'conversation',
     });
-    expect(page.review.count).toBe(4);
+    // E-K2-21 (K2-e.1): dazu Jan-Lukas vorausgefüllte Bewertung von Baltic Logistics
+    expect(page.review.count).toBe(5);
     expect(page.done.count).toBe(14);
   });
 
@@ -82,7 +83,7 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     expect((await done()).rows.find((row) => row.id === mail?.id)?.status).toBe('undone');
   });
 
-  it('Schritt 4: Kurz prüfen mit den vier Entwürfen und der Mail, vier übernehmen, einen verwerfen', async () => {
+  it('Schritt 4: Kurz prüfen mit den fünf Entwürfen und der Mail, fünf übernehmen, einen verwerfen', async () => {
     const stack = reviewStackSchema.parse((await call('GET', '/kurz-pruefen')).body);
     expect(stack.items.map((item) => item.title)).toEqual(
       expect.arrayContaining([
@@ -90,10 +91,13 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
         'Prognose ab Januar monatlich an Rheintal teilen',
       ]),
     );
-    expect(stack.items.filter((item) => item.source === 'ai_draft')).toHaveLength(4);
+    expect(stack.items.filter((item) => item.source === 'ai_draft')).toHaveLength(5);
+    expect(stack.items.find((item) => item.kind === 'rating_prefill')?.title).toBe(
+      'Deine Bewertung von Baltic Logistics, vorausgefüllt',
+    );
     expect(stack.items.filter((item) => item.source === 'inbound')).toHaveLength(1);
-    // Wie im Drehbuch-Test (K1-g.5): übernommen werden das Briefing, beide anderen Entwürfe und die
-    // Mail; verworfen wird die Entscheidung zur Prognose
+    // Wie im Drehbuch-Test (K1-g.5): übernommen werden das Briefing, die anderen Entwürfe samt der
+    // Bewertung von Baltic und die Mail; verworfen wird die Entscheidung zur Prognose
     const discard = stack.items.find((item) => item.title.startsWith('Prognose ab Januar'));
     expect(stack.items.find((item) => item.title === 'Briefing JBP: 3 Ziele')).toBeDefined();
     for (const item of stack.items.filter((entry) => entry.id !== discard?.id)) {
@@ -187,7 +191,7 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     expect((await call('POST', '/demo/regie/zuruecksetzen')).status).toBe(200);
     const page = await today();
     expect(page.openFocus).toBe(4);
-    expect(page.review.count).toBe(4);
+    expect(page.review.count).toBe(5);
     expect(page.done.count).toBe(14);
   });
 });

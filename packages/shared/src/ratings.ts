@@ -190,3 +190,70 @@ export const segmentationSchema = z.object({
 export type SegmentationGroup = z.infer<typeof segmentationGroupSchema>;
 export type SegmentationRow = z.infer<typeof segmentationRowSchema>;
 export type Segmentation = z.infer<typeof segmentationSchema>;
+
+// ——— BZ-01 (K2-e.1): Bewertung vorausfüllen, Skala nach E-K2-19
+
+/** E-K2-19: ein Wert 1 bis 5 je Kriterium; gespeichert 0 bis 100 in Schritten von 25 */
+export const ratingScaleMin = 1;
+export const ratingScaleMax = 5;
+/** 0 → 1, 25 → 2 … 100 → 5; Zwischenwerte älterer Runden runden auf die nächste Stufe */
+export const scaleOf = (points: number) => Math.min(5, Math.max(1, Math.round(points / 25) + 1));
+export const pointsOf = (value: number) => (value - 1) * 25;
+/** Bei 1 oder 5 verlangt die Runde eine Begründung (T2-I17) */
+export const needsRationale = (value: number) => value === 1 || value === 5;
+
+const scaleValueSchema = z.number().int().min(ratingScaleMin).max(ratingScaleMax);
+const draftSourceSchema = z.object({ key: z.string().min(1), label: z.string().min(1) });
+
+/** Inhalt eines Entwurfs „Bewertung vorausfüllen“ (ai_draft rating_prefill, object rating_assignment) */
+export const ratingPrefillContentSchema = z.object({
+  assignmentId: z.uuid(),
+  criteria: z
+    .array(
+      z.object({
+        key: z.string().min(1).max(60),
+        value: scaleValueSchema,
+        reason: z.string().trim().max(1000).nullable(),
+        sources: z.array(draftSourceSchema),
+      }),
+    )
+    .min(1)
+    .max(12),
+});
+export type RatingPrefillContent = z.infer<typeof ratingPrefillContentSchema>;
+
+/** Karte in Kurz prüfen (Vorlage K2-Bewertung) */
+export const reviewRatingSchema = z.object({
+  round: z.object({ id: z.uuid(), name: z.string(), dueDate: z.iso.date() }),
+  /** Offene Bewertungen der Person in der Runde, diese mitgezählt */
+  openCount: z.number().int().min(0),
+  supplier: z.object({
+    name: z.string(),
+    groups: z.array(z.string()),
+    country: z.string().nullable(),
+    spend: z.object({ amountCents: z.number().int(), currency: z.string() }).nullable(),
+  }),
+  criteria: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      question: z.string(),
+      value: scaleValueSchema,
+      reason: z.string().nullable(),
+      sources: z.array(z.string()),
+    }),
+  ),
+  /** Deine Bewertungen in der Runde, mit Tag der Abgabe und den Kriterien, die du geändert hast */
+  mine: z.array(
+    z.object({
+      supplier: z.string(),
+      state: z.enum(['done', 'draft', 'open']),
+      current: z.boolean(),
+      submittedOn: z.iso.date().nullable(),
+      changed: z.array(z.string()),
+    }),
+  ),
+  /** Warum nicht leer? Vorausgefüllte Bewertungen der Person in dieser Runde, wie viele unverändert */
+  prefilled: z.object({ total: z.number().int().min(0), unchanged: z.number().int().min(0) }),
+});
+export type ReviewRating = z.infer<typeof reviewRatingSchema>;

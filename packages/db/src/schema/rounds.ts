@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   smallint,
   text,
@@ -12,6 +13,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { appUser, userFunctions } from './app-user.js';
+import { originColumns, originConstraint } from './columns.js';
 import { businessUnit, materialGroup } from './master-data.js';
 import { organization } from './organization.js';
 import { relationship } from './relationship.js';
@@ -118,12 +120,24 @@ export const rating = pgTable(
     ist: integer(),
     soll: integer(),
     comment: text(),
+    // BZ-01 (K2-e.1): Herkunft (übernommener Entwurf von Reziproq: reziproq), Begründung je
+    // Kriterium (Pflicht bei 1 oder 5, E-K2-19), Quellen des Entwurfs und Grund einer Anpassung
+    ...originColumns(),
+    rationale: text(),
+    sources: jsonb().$type<{ key: string; label: string }[]>(),
+    deviationReason: text('deviation_reason'),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`app_now()`),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
   },
   (table) => [
     check('rating_ist', sql`${table.ist} is null or ${table.ist} between 0 and 100`),
     check('rating_soll', sql`${table.soll} is null or ${table.soll} between 0 and 100`),
+    originConstraint('rating', table.origin),
+    check('rating_rationale', sql`${table.rationale} is null or length(${table.rationale}) <= 1000`),
+    check(
+      'rating_deviation_reason',
+      sql`${table.deviationReason} is null or length(${table.deviationReason}) <= 1000`,
+    ),
     uniqueIndex('rating_once').on(table.assignmentId, table.criterionKey),
     index('rating_relationship').on(table.relationshipId),
   ],

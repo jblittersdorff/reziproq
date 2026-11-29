@@ -35,6 +35,7 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import type { OverviewMetricSource } from '../overview/overview-metric.js';
 import { readDecisions } from './consolidation.js';
+import { decidePrefill, type PrefillDecision, prefilledAssignments } from './rating-prefill.js';
 import { aggregateSegmentation } from './segmentation.js';
 
 const notFound = () =>
@@ -277,8 +278,13 @@ export class RatingsService implements OverviewMetricSource {
         organization.id,
         eq(schema.ratingAssignment.raterUserId, auth.userId),
       );
+      // K2-e.1: Liegt die Bewertung vorausgefüllt in Kurz prüfen, ist dort ihr Ort, nicht im Fokus
+      const prefilled = await prefilledAssignments(tx, organization.id, auth.userId);
       return rows
-        .filter((row) => row.roundStatus === 'open' && row.status !== 'submitted')
+        .filter(
+          (row) =>
+            row.roundStatus === 'open' && row.status !== 'submitted' && !prefilled.has(row.id),
+        )
         .map((row) => ({
           id: row.id,
           kind: 'rating' as const,
@@ -502,6 +508,13 @@ export class RatingsService implements OverviewMetricSource {
       ist: this.outcome(model, values, 'ist'),
       soll: this.outcome(model, values, 'soll'),
     });
+  }
+
+  /** BZ-01 (K2-e.1, T2-10): vorausgefüllte Bewertung übernehmen, anpassen oder verwerfen */
+  decidePrefill(auth: AuthContext, draftId: string, decision: PrefillDecision): Promise<void> {
+    return this.run(auth, (tx, organization) =>
+      decidePrefill(tx, { orgId: organization.id, userId: auth.userId, draftId, ...decision }),
+    );
   }
 
   /** Nur die bewertende Person ändert, und nur solange die Runde läuft. */

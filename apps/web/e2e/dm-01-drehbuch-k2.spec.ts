@@ -79,12 +79,17 @@ async function useRealApi(context: BrowserContext, page: Page) {
     if (!testApp) throw new Error('Die API für den Test läuft nicht.');
     const url = new URL(route.request().url());
     const postData = route.request().postDataBuffer();
-    const response = await route.fetch({
-      url: `${testApp.baseUrl}${url.pathname}${url.search}`,
-      ...(postData ? { postData } : {}),
-      headers: await route.request().allHeaders(),
-    });
-    await route.fulfill({ response });
+    try {
+      const response = await route.fetch({
+        url: `${testApp.baseUrl}${url.pathname}${url.search}`,
+        ...(postData ? { postData } : {}),
+        headers: await route.request().allHeaders(),
+      });
+      await route.fulfill({ response });
+    } catch {
+      // Eine Anfrage, die noch unterwegs ist, wenn der Test endet (etwa die Karte der Akte)
+      await route.abort().catch(() => undefined);
+    }
   });
 }
 
@@ -301,6 +306,7 @@ test('Drehbuch K2 „Mail rein, Zusage raus“: Schritte 1 bis 7 mit Kim Kaiser 
     shots = round === 1;
     await test.step(`Durchlauf ${round}`, () => script(page, context));
   }
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test.fixme('Drehbuch K2, Schritt 8 (optional): „Neuer Tag“ bis Sa 28.11. ohne 8D-Bericht', () => {

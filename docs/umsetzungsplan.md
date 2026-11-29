@@ -98,6 +98,13 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
 - K1-g: Umfang am 26.11.2026 mit dem Gründer geklärt. Die Schritte 5 bis 7 des Drehbuchs K1 brauchen Wert-Engine und Reibung (K4-a, K4-d) und stehen im Test als „folgt mit K4“. Die Mail in Erledigt mit Zurücknehmen baut K1-g mit.
 - Demo-Mandant umbenannt am 26.11.2026 (Wunsch des Gründers): Hollmann Antriebe statt Nordwind, überall in Code, IDs, Adressen, Befehl (`pnpm demo:hollmann`), Doku und Bildvorlagen. Die Einträge oben nennen deshalb schon den neuen Namen.
 - Nur ein `pnpm dev` zur Zeit, seit 26.11.2026: `scripts/dev-guard.mjs` bricht bei belegtem Port ab, und `pnpm dev:stop` beendet alle Dev-Prozesse des Projekts.
+- K2-e: Umfang am 29.11.2026 (Go des Gründers, E-K2-19 bis E-K2-21). Schritte:
+  - K2-e.1 Bewertung vorausfüllen in Kurz prüfen (T2-10, T2-I17).
+  - K2-e.2 Lauf „Bewertung vorausfüllen“.
+  - K2-e.3 Segment-Mappe (T2-11, T2-I18).
+  - K2-e.4 Linse Segmente mit Rundenkarte und „Segment vorschlagen“ (T2-I15, T2-I16).
+  - K2-e.5 Gewichte änderbar, Weiterleitungen der alten Seiten, T2-S04 und die Zusatzfälle des Drehbuchs.
+- K2-e.1 fertig am 29.11.2026: Jan-Lukas Bewertung von Baltic Logistics liegt vorausgefüllt in Kurz prüfen (Vorlage K2-Bewertung): vier Werte 1 bis 5 mit Grund und Quellen, rechts „Warum nicht leer?“ und die eigenen Bewertungen der Runde. Übernehmen speichert mit Herkunft Reziproq und gibt ab, Anpassen braucht einen Grund (Migration 0156). Der Seed hat die Runde 2027 mit 12 von 18 Bewertungen; Kurz prüfen zählt am Mo 23.11. fünf Entwürfe, Drehbuch K1 ist angepasst (BZ-01, DM-01).
 - K2-d.7d fertig am 29.11.2026, damit ist K2-d abgeschlossen: Drehbuch K2 läuft als E2E-Test (`apps/web/e2e/dm-01-drehbuch-k2.spec.ts`), Schritte 1 bis 7 zweimal hintereinander. Kim Kaiser bestätigt im zweiten Fenster mit Code und Passkey. Schritt 8 (optional) steht als `test.fixme`. Widersprüche des Drehbuchs zu E-K2-2, E-K2-13 und E-K2-16 stehen in C-20 (`docs/k0-abweichungen.md`).
 - K2-d.7c fertig am 29.11.2026:
   - „Im Hintergrund“ nennt nach E-K2-17 auch das zuletzt Erledigte, noch 10 Minuten lang, etwa „Mail Rheintal Elektronik zugeordnet“ (NAV-10).

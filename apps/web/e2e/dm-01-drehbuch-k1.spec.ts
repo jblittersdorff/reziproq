@@ -116,11 +116,12 @@ async function signInAs(page: Page, person: string) {
 
 async function startState(page: Page) {
   // Schritt 1 und 10: Heute mit vier Fokus-Themen (seit K2-d.7a mit „Ruf Nils Ott an“, E-K2-16),
-  // vier Entwürfen, 14 Vorgängen im Hintergrund
+  // fünf Entwürfen (seit K2-e.1 mit Baltic), 14 Vorgängen im Hintergrund
   await expect(page).toHaveURL(/\/heute$/);
   await expect(page.getByText(/^Montag, 23\. November · /)).toBeVisible();
   await expect(page.getByRole('link', { name: /^Heute/ }).first()).toContainText('4');
-  await expect(page.getByText('Kurz prüfen · 4 Entwürfe', { exact: false })).toBeVisible();
+  // E-K2-21 (K2-e.1): dazu die vorausgefüllte Bewertung von Baltic Logistics
+  await expect(page.getByText('Kurz prüfen · 5 Entwürfe', { exact: false })).toBeVisible();
   await expect(page.getByText('Erledigt im Hintergrund · 14')).toBeVisible();
 }
 
@@ -152,13 +153,13 @@ async function morning(page: Page) {
   await assign.scrollIntoViewIfNeeded();
   await shot(page, '3-alles');
 
-  // Schritt 4: Kurz prüfen, Durchgehen: vier übernehmen, einen mit Grund verwerfen
+  // Schritt 4: Kurz prüfen, Durchgehen: fünf übernehmen, einen mit Grund verwerfen
   await page.goto('/heute');
   await page.getByRole('link', { name: 'Durchgehen' }).click();
-  await expect(page.getByText('Entwurf 1 von 5')).toBeVisible();
+  await expect(page.getByText('Entwurf 1 von 6')).toBeVisible();
   const titles: string[] = [];
-  for (let index = 1; index <= 5; index += 1) {
-    await expect(page.getByText(`Entwurf ${index} von 5`)).toBeVisible();
+  for (let index = 1; index <= 6; index += 1) {
+    await expect(page.getByText(`Entwurf ${index} von 6`)).toBeVisible();
     const title = (await page.getByRole('heading', { level: 2 }).first().textContent()) ?? '';
     titles.push(title);
     await shot(page, `4-karte-${index}`);
@@ -170,15 +171,16 @@ async function morning(page: Page) {
       await page.getByRole('button', { name: 'Übernehmen' }).click();
     }
   }
-  await expect(page.getByText('Alles geprüft. 4 von 5 übernommen.')).toBeVisible();
-  // Die vier Entwürfe aus dem Seed und die zurückgenommene Mail von Nils Ott
-  expect(titles.slice(0, 4)).toEqual([
+  await expect(page.getByText('Alles geprüft. 5 von 6 übernommen.')).toBeVisible();
+  // Die fünf Entwürfe aus dem Seed und die zurückgenommene Mail von Nils Ott
+  expect(titles.slice(0, 5)).toEqual([
     'Briefing JBP: 3 Ziele',
     'Liefertreue Oktober: 94 % übernehmen',
     'Prognose ab Januar monatlich an Rheintal teilen',
     'Zusage zur Lücke Transparenz: Kostenaufschlüsselung bis 11.12.',
+    'Deine Bewertung von Baltic Logistics, vorausgefüllt',
   ]);
-  expect(titles[4]).toMatch(/^Mail zuordnen/);
+  expect(titles[5]).toMatch(/^Mail zuordnen/);
   await shot(page, '4-geprueft');
 
   // Schritte 5 bis 7 folgen mit K4 (siehe test.fixme unten)

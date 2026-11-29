@@ -21,6 +21,7 @@ import {
   type ReviewAdjust,
   type ReviewDecision,
   type ReviewItem,
+  type ReviewRating,
   type ReviewResult,
   type ReviewStack,
   reviewStackSchema,
@@ -33,6 +34,8 @@ import { MeetingBriefService } from '../meetings/meeting-brief.service.js';
 import { MeetingCaptureService } from '../meetings/meeting-capture.service.js';
 import { PreReadDraftService } from '../meetings/pre-read-draft.service.js';
 import { DeviationExplanationsService } from '../ratings/deviation-explanations.service.js';
+import { prefillReview } from '../ratings/rating-prefill.js';
+import { RatingsService } from '../ratings/ratings.service.js';
 import { visibleRelationships } from '../start/my-day-data.js';
 import { PlanSummaryDraftService } from '../supplier-plans/plan-summary-draft.service.js';
 import { nextMorning } from '../today/berlin.js';
@@ -100,6 +103,8 @@ interface DraftRecord {
 
 /** Was „Anpassen“ je Art heißt (siehe reviewAdjustKinds) */
 function adjustOf(kind: string): ReviewAdjust {
+  // K2-e.1: vorausgefüllte Bewertung, je Kriterium mit Grund anpassbar
+  if (kind === 'rating_prefill') return 'rating';
   if (['plan_summary', 'deviation_explanation', 'pre_read', 'feedback_themes'].includes(kind)) {
     return 'text';
   }
@@ -129,6 +134,7 @@ export class ReviewService {
     @Inject(DeviationExplanationsService)
     private readonly deviations: DeviationExplanationsService,
     @Inject(CalendarIntakeService) private readonly intake: CalendarIntakeService,
+    @Inject(RatingsService) private readonly ratings: RatingsService,
   ) {}
 
   private session(auth: AuthContext): TenantSession | null {
@@ -186,6 +192,13 @@ export class ReviewService {
               admin: auth.orgRole === 'admin',
             })
           : new Map<string, string>();
+        // K2-e.1: vorausgefüllte Bewertungen mit Kriterien, Runde und eigenen Bewertungen
+        const ratings = new Map<string, ReviewRating>();
+        for (const row of rows.rows) {
+          if (row.kind !== 'rating_prefill') continue;
+          const rating = await prefillReview(tx, organization.id, auth.userId, row);
+          if (rating) ratings.set(row.id, rating);
+        }
         let seconds = 0;
         const items: ReviewItem[] = rows.rows.flatMap((row): ReviewItem[] => {
           const createdAt = new Date(
@@ -242,6 +255,8 @@ export class ReviewService {
             ];
           }
           if (!row.kind || neverHere.has(row.kind)) return [];
+          const rating = ratings.get(row.id);
+          if (row.kind === 'rating_prefill' && !rating) return [];
           const reviewSeconds = row.review_seconds ?? defaultReviewSeconds;
           seconds += reviewSeconds;
           const adjust = adjustOf(row.kind);
@@ -276,6 +291,7 @@ export class ReviewService {
               href: row.href,
               canAccept: true,
               inbound: null,
+              ...(rating ? { rating } : {}),
             },
           ];
         });
@@ -485,6 +501,15 @@ export class ReviewService {
           reason,
           text,
         );
+        return;
+      case 'rating_prefill':
+        // K2-e.1 (T2-10): Werte mit Herkunft reziproq; Anpassen braucht einen Grund
+        await this.ratings.decidePrefill(auth, draftId, {
+          accept: accepted,
+          ratings: decision.decision === 'uebernehmen' ? decision.ratings : undefined,
+          reason: decision.decision === 'uebernehmen' ? decision.reason : undefined,
+          discardReason: reason,
+        });
         return;
       case 'deviation_explanation':
         await this.deviations.decide(

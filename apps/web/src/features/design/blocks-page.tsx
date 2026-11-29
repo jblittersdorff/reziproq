@@ -32,6 +32,7 @@ import { PrivateNote } from '@/components/ui/private-note';
 import { type ChainState, ProcessChain } from '@/components/ui/process-chain';
 import { DisclosureRow, Row, RowGroup, RowHead, RowHeads } from '@/components/ui/row-group';
 import { SectionCard } from '@/components/ui/section-card';
+import { ScaleDots } from '@/components/ui/scale-dots';
 import { SegmentMatrix } from '@/components/ui/segment-matrix';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Sheet } from '@/components/ui/sheet';
@@ -401,6 +402,14 @@ export function BlocksPage() {
             names: names.map(([label, disputed]) => ({ key: label, label, disputed })),
           }))}
         />
+
+        {section('scale', t.sections.scale)}
+        {/* BZ-01 (K2-e.1): Wert 1 bis 5 je Kriterium, Vorlage K2-Bewertung (E-K2-19) */}
+        <div className="flex flex-wrap items-center gap-5">
+          {[1, 2, 3, 4, 5].map((value) => (
+            <ScaleDots key={value} value={value} label={t.scale.label(value)} />
+          ))}
+        </div>
 
         {section('akte', t.sections.akte)}
         {/* AK-01 (K2-c.2): Kopf der Akte mit Sichten, Spiegel und Gruppe „geteilt“ */}

@@ -43,8 +43,10 @@ export const blocksMessages = defineMessages({
       filterChips: 'FilterChips · Filter als Pillen',
       mirror: 'MiniMirror · Mini-Spiegel mit Spaltenköpfen',
       matrix: 'SegmentMatrix · Matrix der Segmente',
+      scale: 'ScaleDots · Wert auf der Skala 1 bis 5',
       akte: 'AkteHead, Mirror, RowGroup geteilt · Kopf der Akte, Spiegel, Geteiltes',
     },
+    scale: { label: (value: number) => `${value} von 5` },
     filterChips: {
       label: 'Filter',
       options: [
@@ -388,8 +390,10 @@ export const blocksMessages = defineMessages({
       filterChips: 'FilterChips · filters as pills',
       mirror: 'MiniMirror · mini mirror with column heads',
       matrix: 'SegmentMatrix · segment matrix',
+      scale: 'ScaleDots · value on the scale 1 to 5',
       akte: 'AkteHead, Mirror, shared RowGroup · file head, mirror, shared',
     },
+    scale: { label: (value: number) => `${value} of 5` },
     filterChips: {
       label: 'Filters',
       options: [

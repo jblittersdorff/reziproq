@@ -252,7 +252,8 @@ test('Nur für dich (K2-c.3): Das Wichtigste, Segment, Verlauf mit neuer Notiz u
     segment.getByRole('link', { name: /Strategisch · 25 Punkte über der Grenze/ }),
   ).toBeVisible();
   await expect(segment).toContainText(
-    'Bewertungsrunde 2026, eine Bewertung · festgelegt 20.03.2026',
+    // K2-e.1: Rheintal ist in der Runde 2027 mit vier Bewertungen entschieden (strategisch)
+    'Bewertungsrunde 2027, 4 Bewertungen · festgelegt 20.11.2026',
   );
   const network = page.getByRole('region', { name: 'Beziehungsnetz' });
   await expect(network.getByRole('link')).toHaveCount(4);

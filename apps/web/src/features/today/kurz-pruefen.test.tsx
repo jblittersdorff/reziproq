@@ -298,6 +298,131 @@ describe('HE-01 Kurz prüfen', () => {
     );
   });
 
+  it('T2-I17, T2-10 (K2-e.1): vorausgefüllte Bewertung mit Kreisen, Grund und Quellen; Anpassen nur mit Grund', async () => {
+    const rating = item(9, {
+      kind: 'rating_prefill',
+      objectType: 'rating_assignment',
+      counterpart: 'Baltic Logistics',
+      title: 'Deine Bewertung von Baltic Logistics, vorausgefüllt',
+      lines: [],
+      sources: ['Verträge', 'Spend'],
+      adjust: 'rating',
+      text: null,
+      href: null,
+      rating: {
+        round: { id: uuid(70), name: 'Bewertungsrunde 2027', dueDate: '2026-12-19' },
+        openCount: 1,
+        supplier: {
+          name: 'Baltic Logistics',
+          groups: ['Logistik'],
+          country: 'LT',
+          spend: { amountCents: 110_000_000, currency: 'EUR' },
+        },
+        criteria: [
+          {
+            key: 'versorgungsrisiko',
+            label: 'Versorgungsrisiko',
+            question: 'Wie leicht ist der Lieferant zu ersetzen?',
+            value: 2,
+            reason: 'Zwei weitere Spediteure mit Rahmenvertrag, Wechsel in etwa 6 Wochen.',
+            sources: ['Verträge'],
+          },
+          {
+            key: 'wertbeitrag',
+            label: 'Wertbeitrag',
+            question: 'Was trägt er bei?',
+            value: 3,
+            reason: 'Kosten im Plan, 2026 keine Einsparidee von Baltic.',
+            sources: ['Spend'],
+          },
+        ],
+        mine: [
+          {
+            supplier: 'Rheintal Elektronik',
+            state: 'done',
+            current: false,
+            submittedOn: '2026-11-09',
+            changed: [],
+          },
+          {
+            supplier: 'Nordwerk Guss',
+            state: 'done',
+            current: false,
+            submittedOn: '2026-11-18',
+            changed: ['Qualität'],
+          },
+          {
+            supplier: 'Baltic Logistics',
+            state: 'draft',
+            current: true,
+            submittedOn: null,
+            changed: [],
+          },
+        ],
+        prefilled: { total: 4, unchanged: 3 },
+      },
+    });
+    api.handle = (request) => {
+      if (/^\/api\/kurz-pruefen(\?|$)/.test(request.url)) {
+        return Response.json({ items: [rating], minutes: 1 });
+      }
+      if (request.method === 'POST' && request.url.startsWith('/api/kurz-pruefen/')) {
+        decisions.push({ url: request.url, body: request.body });
+        return Response.json({ state: 'accepted' });
+      }
+      return undefined;
+    };
+    renderAt('/kurz-pruefen');
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Deine Bewertung von Baltic Logistics, vorausgefüllt',
+      }),
+    ).toBeTruthy();
+    expect(
+      within(card()).getByText('Bewertungsrunde 2027 · deine letzte offene Bewertung'),
+    ).toBeTruthy();
+    expect(
+      within(card()).getByText('Baltic Logistics · Logistik · Litauen · 1,1 Mio. € · nur eure Einschätzung'),
+    ).toBeTruthy();
+    expect(within(card()).getByText('Versorgungsrisiko · 2')).toBeTruthy();
+    expect(within(card()).getByRole('img', { name: '2 von 5' })).toBeTruthy();
+    expect(within(card()).getByRole('img', { name: '3 von 5' })).toBeTruthy();
+    expect(
+      within(card()).getByText('Bei 1 oder 5 verlangt die Runde eine Begründung. Hier ist keine nötig.'),
+    ).toBeTruthy();
+    // Vorlage: Übernehmen, Anpassen, Später; kein Verwerfen
+    expect(within(card()).queryByRole('button', { name: 'Verwerfen' })).toBeNull();
+    // Rechte Spalte: Warum nicht leer, eigene Bewertungen, privat
+    expect(
+      screen.getByText('Von deinen 4 vorausgefüllten Bewertungen in dieser Runde hast du 3 unverändert übernommen.'),
+    ).toBeTruthy();
+    expect(screen.getByText('abgegeben 18.11. · Qualität geändert')).toBeTruthy();
+    expect(screen.getByText('Baltic Logistics sieht die Bewertung nie.')).toBeTruthy();
+
+    // Anpassen: ein Wert anders, ohne Grund geht es nicht
+    fireEvent.click(within(card()).getByRole('button', { name: 'Anpassen' }));
+    const value = within(card()).getByRole('group', { name: 'Wertbeitrag' });
+    fireEvent.click(within(value).getByRole('radio', { name: '4' }));
+    const submit = within(card()).getByRole('button', { name: 'Angepasst übernehmen' });
+    expect(submit.hasAttribute('disabled')).toBe(true);
+    expect(
+      within(card()).getByText('Ohne Grund geht eine Abweichung nicht. Schreib kurz, warum.'),
+    ).toBeTruthy();
+    fireEvent.change(within(card()).getByLabelText('Warum weichst du ab?'), {
+      target: { value: 'Baltic hat die Kosten 2026 gesenkt.' },
+    });
+    fireEvent.click(submit);
+    await waitFor(() => expect(decisions).toHaveLength(1));
+    expect(decisions[0]?.body).toEqual({
+      decision: 'uebernehmen',
+      ratings: [
+        { key: 'versorgungsrisiko', value: 2 },
+        { key: 'wertbeitrag', value: 4 },
+      ],
+      reason: 'Baltic hat die Kosten 2026 gesenkt.',
+    });
+  });
+
   it('Ohne Entwürfe: nichts zu prüfen, zurück zu Heute', async () => {
     api.handle = (request) =>
       /^\/api\/kurz-pruefen(\?|$)/.test(request.url)

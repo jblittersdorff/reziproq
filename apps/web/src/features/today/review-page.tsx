@@ -1,8 +1,8 @@
-import type { ReviewDecision, ReviewItem } from '@reziproq/shared';
+import type { ReviewDecision, ReviewItem, ReviewRating } from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useAuth } from 'react-oidc-context';
-import { AiDraft } from '@/components/ui/ai-draft';
+import { AiDraft, SourcePill } from '@/components/ui/ai-draft';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
@@ -11,13 +11,16 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { PageTitle } from '@/components/ui/page-title';
 import { PrivateNote } from '@/components/ui/private-note';
 import { Row, RowGroup } from '@/components/ui/row-group';
+import { ScaleDots } from '@/components/ui/scale-dots';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { shortDate } from '@/features/start/next-action';
 import { ApiError, decideReview, reviewStackQueryOptions } from '@/lib/api';
 import { appNow } from '@/lib/clock';
-import { useLocale, useMessages, useT } from '@/lib/i18n';
+import { type Locale, useLocale, useMessages, useT } from '@/lib/i18n';
+import { formatMoney, localeTags } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { reviewMessages } from './review-messages';
 
@@ -90,6 +93,8 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
   // Der Stapel bleibt, wie er beim Öffnen war; Neuladen nach einer Entscheidung ordnet nichts um.
   const [items, setItems] = useState<ReviewItem[] | null>(null);
   const [minutes, setMinutes] = useState(0);
+  // K2-e.1: Die rechte Spalte gehört zur Karte, die gerade offen ist (Vorlage K2-Bewertung)
+  const [current, setCurrent] = useState<ReviewItem | null>(null);
   useEffect(() => {
     if (items || !query.data) return;
     const all = query.data.items;
@@ -138,23 +143,35 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
               <Row title={text.empty} href="/heute" renderLink={routerLink} />
             </RowGroup>
           ) : (
-            <Stack items={items} />
+            <Stack items={items} onCurrent={setCurrent} />
           )}
         </div>
         <aside className="flex min-w-0 flex-col gap-5.5">
-          <RowGroup label={text.effects.label}>
-            <Row title={text.accept} detail={text.effects.accept} wrap />
-            <Row title={text.adjust} detail={text.effects.adjust} wrap />
-            <Row title={text.discard} detail={text.effects.discard} wrap />
-          </RowGroup>
-          <PrivateNote title={text.never.title}>{text.never.text}</PrivateNote>
+          {current?.rating ? (
+            <RatingAside rating={current.rating} />
+          ) : (
+            <>
+              <RowGroup label={text.effects.label}>
+                <Row title={text.accept} detail={text.effects.accept} wrap />
+                <Row title={text.adjust} detail={text.effects.adjust} wrap />
+                <Row title={text.discard} detail={text.effects.discard} wrap />
+              </RowGroup>
+              <PrivateNote title={text.never.title}>{text.never.text}</PrivateNote>
+            </>
+          )}
         </aside>
       </div>
     </div>
   );
 }
 
-function Stack({ items }: { items: ReviewItem[] }) {
+function Stack({
+  items,
+  onCurrent,
+}: {
+  items: ReviewItem[];
+  onCurrent?: (item: ReviewItem | null) => void;
+}) {
   const text = useMessages(reviewMessages);
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<('accepted' | 'discarded' | 'snoozed')[]>([]);
@@ -162,6 +179,7 @@ function Stack({ items }: { items: ReviewItem[] }) {
   const done = index >= total;
   const accepted = results.filter((result) => result === 'accepted').length;
   const current = items[index];
+  useEffect(() => onCurrent?.(current ?? null), [current, onCurrent]);
   return (
     <>
       <div className="flex items-center gap-3">
@@ -261,7 +279,11 @@ function DraftCard({
     if (!item.canAccept || decide.isPending) return;
     decide.mutate({ decision: 'uebernehmen' });
   };
-  const openDiscard = () => setMode('discard');
+  const rating = item.rating;
+  // Vorlage K2-Bewertung: Übernehmen, Anpassen, Später; verwerfen gibt es bei der Bewertung nicht
+  const openDiscard = () => {
+    if (!rating) setMode('discard');
+  };
 
   // Tastatur (Vorlage): Enter übernimmt, V öffnet Verwerfen; nicht beim Schreiben in einem Feld.
   const keys = useRef({ accept, openDiscard, mode });
@@ -286,13 +308,15 @@ function DraftCard({
   // Wischen auf dem Telefon: nach rechts übernimmt, nach links öffnet Verwerfen (Vorlage mobil).
   const swipe = useRef<{ x: number; id: number } | null>(null);
   const lines = inboundLines(text, t.meetings.types as Record<string, string>, locale, item);
-  const context = [
-    item.counterpart,
-    (inbound?.kind === 'mail' ? text.kinds.inbound_mail : text.kinds[item.kind]) ?? null,
-    item.subject,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const context = rating
+    ? text.rating.context(rating.round.name, rating.openCount)
+    : [
+        item.counterpart,
+        (inbound?.kind === 'mail' ? text.kinds.inbound_mail : text.kinds[item.kind]) ?? null,
+        item.subject,
+      ]
+        .filter(Boolean)
+        .join(' · ');
   const reasonValid = reason.trim().length >= 3;
 
   return (
@@ -408,7 +432,21 @@ function DraftCard({
                 </div>
               </form>
             )}
-            {mode === 'adjust' && item.adjust !== 'place' && (
+            {mode === 'adjust' && rating && (
+              <RatingAdjust
+                rating={rating}
+                pending={decide.isPending}
+                onCancel={() => setMode('view')}
+                onSubmit={(ratings, reason) =>
+                  decide.mutate({
+                    decision: 'uebernehmen',
+                    ratings,
+                    ...(reason ? { reason } : {}),
+                  })
+                }
+              />
+            )}
+            {mode === 'adjust' && item.adjust !== 'place' && item.adjust !== 'rating' && (
               <form
                 className="flex flex-col gap-2 rounded-md bg-paper p-4"
                 onSubmit={(event) => {
@@ -441,13 +479,15 @@ function DraftCard({
               <>
                 {/* Telefon: Verwerfen und Übernehmen nebeneinander, mit einer Hand erreichbar */}
                 <div className="grid grid-cols-2 gap-2.5 shell:flex shell:flex-wrap shell:items-center">
-                  <Button
-                    className="h-13 shell:order-2 shell:h-11"
-                    variant="secondary"
-                    onClick={openDiscard}
-                  >
-                    {text.discard}
-                  </Button>
+                  {!rating && (
+                    <Button
+                      className="h-13 shell:order-2 shell:h-11"
+                      variant="secondary"
+                      onClick={openDiscard}
+                    >
+                      {text.discard}
+                    </Button>
+                  )}
                   <Button
                     className="h-13 shell:order-first shell:h-11"
                     disabled={!item.canAccept}
@@ -513,16 +553,199 @@ function DraftCard({
               {item.title}
             </h2>
           </div>
-          {lines.length > 0 && (
+          {rating ? (
+            <RatingCriteria rating={rating} />
+          ) : (
+            lines.length > 0 && (
             <ul className="flex flex-col gap-1.5 rounded-md bg-paper px-4.5 py-4 text-base leading-relaxed">
               {/* Gleiche Aussagen zählen einmal; die Aussage ist der Schlüssel. */}
               {[...new Set(lines)].map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
+            )
           )}
         </div>
       </AiDraft>
     </div>
+  );
+}
+
+/** „18.11.“ wie in der Vorlage, ohne Wochentag */
+function dayMonth(locale: Locale, date: string) {
+  return new Intl.DateTimeFormat(localeTags[locale], {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`));
+}
+
+/** Land als Name in der Sprache der Seite, z. B. „Litauen“ */
+function countryName(locale: Locale, code: string | null) {
+  if (!code) return null;
+  try {
+    return new Intl.DisplayNames([localeTags[locale]], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * BZ-01 (K2-e.1, Vorlage K2-Bewertung): Lieferant mit Warengruppe, Land und Spend, dann je Kriterium
+ * Wert 1 bis 5 als Kreise, Grund und Quellen (E-K2-19).
+ */
+function RatingCriteria({ rating }: { rating: ReviewRating }) {
+  const text = useMessages(reviewMessages);
+  const { locale } = useLocale();
+  const { supplier } = rating;
+  const facts = [
+    supplier.name,
+    supplier.groups[0] ?? null,
+    countryName(locale, supplier.country),
+    supplier.spend ? formatMoney(supplier.spend, locale, { compact: true }) : null,
+  ].filter((part): part is string => Boolean(part));
+  const extreme = rating.criteria.some((entry) => entry.value === 1 || entry.value === 5);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-detail text-muted-foreground">{text.rating.supplier(facts)}</p>
+      <RowGroup label={text.rating.criteria}>
+        {rating.criteria.map((entry) => (
+          <Row
+            key={entry.key}
+            title={text.rating.criterion(entry.label, entry.value)}
+            detail={
+              <span className="flex flex-col gap-1.5">
+                {entry.reason && <span>{entry.reason}</span>}
+                {entry.sources.length > 0 && (
+                  <span className="flex flex-wrap gap-1.5">
+                    {entry.sources.map((source) => (
+                      <SourcePill key={source} source={{ key: source, label: source }} />
+                    ))}
+                  </span>
+                )}
+              </span>
+            }
+            value={<ScaleDots value={entry.value} label={text.rating.of(entry.value)} />}
+            wrap
+          />
+        ))}
+      </RowGroup>
+      <p className="text-muted-foreground text-sm">{text.rating.rationale(extreme)}</p>
+    </div>
+  );
+}
+
+/** Anpassen: Wert 1 bis 5 je Kriterium; weicht einer ab, braucht es einen Grund (T2-10) */
+function RatingAdjust({
+  rating,
+  pending,
+  onCancel,
+  onSubmit,
+}: {
+  rating: ReviewRating;
+  pending: boolean;
+  onCancel: () => void;
+  onSubmit: (ratings: { key: string; value: number }[], reason: string | null) => void;
+}) {
+  const text = useMessages(reviewMessages);
+  const reviewText = text;
+  const fieldId = useId();
+  const [values, setValues] = useState<Record<string, number>>(
+    Object.fromEntries(rating.criteria.map((entry) => [entry.key, entry.value])),
+  );
+  const [reason, setReason] = useState('');
+  const changed = rating.criteria.some((entry) => values[entry.key] !== entry.value);
+  const reasonValid = reason.trim().length >= 3;
+  const ready = !changed || reasonValid;
+  return (
+    <form
+      className="flex flex-col gap-4 rounded-md bg-paper p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!ready) return;
+        onSubmit(
+          rating.criteria.map((entry) => ({ key: entry.key, value: values[entry.key] ?? entry.value })),
+          changed ? reason.trim() : null,
+        );
+      }}
+    >
+      {rating.criteria.map((entry) => (
+        <div key={entry.key} className="flex flex-col gap-1.5">
+          {/* Sichtbarer Name; Screenreader lesen ihn aus der Legende des Schalters */}
+          <span aria-hidden className="font-semibold text-sm">
+            {entry.label}
+          </span>
+          <SegmentedControl
+            label={entry.label}
+            value={String(values[entry.key] ?? entry.value)}
+            onChange={(next) =>
+              setValues((previous) => ({ ...previous, [entry.key]: Number(next) }))
+            }
+            options={['1', '2', '3', '4', '5'].map((value) => ({ value, label: value }))}
+          />
+        </div>
+      ))}
+      <div className="flex flex-col gap-2">
+        <label htmlFor={fieldId} className="font-semibold text-sm">
+          {text.rating.reasonLabel}
+        </label>
+        <Textarea
+          id={fieldId}
+          value={reason}
+          rows={2}
+          onChange={(event) => setReason(event.target.value)}
+          aria-describedby={`${fieldId}-hint`}
+        />
+        <p id={`${fieldId}-hint`} className="text-muted-foreground text-sm">
+          {changed && !reasonValid ? text.rating.reasonMissing : text.rating.reasonHint}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={!ready} loading={pending}>
+          {changed ? text.rating.acceptAdjusted : reviewText.accept}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          {text.cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Rechte Spalte der Bewertung: Warum nicht leer, eigene Bewertungen der Runde, privat */
+function RatingAside({ rating }: { rating: ReviewRating }) {
+  const text = useMessages(reviewMessages);
+  const { locale } = useLocale();
+  return (
+    <>
+      <RowGroup label={text.rating.whyLabel}>
+        <Row
+          title={text.rating.whyTitle}
+          detail={text.rating.whyText(rating.prefilled.total, rating.prefilled.unchanged)}
+          wrap
+        />
+      </RowGroup>
+      <RowGroup label={text.rating.mineLabel}>
+        {rating.mine.map((entry) => (
+          <Row
+            key={entry.supplier}
+            title={entry.supplier}
+            detail={
+              entry.current
+                ? text.rating.now
+                : entry.submittedOn
+                  ? text.rating.submitted(dayMonth(locale, entry.submittedOn), entry.changed)
+                  : undefined
+            }
+            value={text.rating.states[entry.state]}
+            valueTone={entry.current ? 'accent' : 'muted'}
+            wrap
+          />
+        ))}
+      </RowGroup>
+      <PrivateNote title={text.rating.privateTitle} chip={text.rating.privateChip}>
+        {text.rating.privateText(rating.supplier.name)}
+      </PrivateNote>
+    </>
   );
 }

@@ -693,7 +693,7 @@ export async function seedHollmann(
         'Hohes Versorgungsrisiko und hoher Wertbeitrag: gemeinsam planen und entwickeln.',
     });
     // Portfolio für die Seite Lieferanten (K2-b.2): Segmentmodell 2 × 2, 46 Lieferanten,
-    // Segmente, Fokus, Runde 2027 mit Kessler, Zusagequoten und offene Zusagen
+    // Segmente, Fokus, Runde 2027 (K2-e.1), Zusagequoten und offene Zusagen
     await seedPortfolio(tx, {
       nid,
       hollmannOrgId: hollmann.org.id,
@@ -702,6 +702,9 @@ export async function seedHollmann(
         saraOst: person(hollmannPeople.saraOst),
         idaRoth: person(hollmannPeople.idaRoth),
         jonasFeld: person(hollmannPeople.jonasFeld),
+        tomBerg: person(hollmannPeople.tomBerg),
+        maxKlein: person(hollmannPeople.maxKlein),
+        paulHahn: person(hollmannPeople.paulHahn),
       },
       supplier: (key) => {
         const found = byKey(key);
