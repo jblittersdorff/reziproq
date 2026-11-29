@@ -62,6 +62,8 @@ import {
   weekAndWaiting,
 } from './today-page.js';
 import {
+  callBehindMail,
+  callWaitsForMail,
   type DraftRow,
   fromDraft,
   fromDue,
@@ -191,18 +193,22 @@ export class TriageService {
       const weights = organization.buyer
         ? await segmentWeights(tx, organization.id, ids)
         : new Map<string, number>();
+      const replaced = new Set(
+        candidates.flatMap((candidate) => candidate.replacesCommitmentId ?? []),
+      );
       const rows = candidates.map((candidate) => ({
         ...candidate,
         // G-6: Auch gespeichert wird nur ein belegter Satz.
         sentence: shownSentence(candidate.sentence, candidate.facts, candidate.kind, locale),
-        score: triageScore(
-          impactOf({
-            cents: spend.get(candidate.relationshipId ?? ''),
-            severity: candidate.severity,
-          }),
-          urgencyOf(candidate.dueDate, today),
-          weights.get(candidate.relationshipId ?? '') ?? 1,
-        ),
+        score:
+          triageScore(
+            impactOf({
+              cents: spend.get(candidate.relationshipId ?? ''),
+              severity: candidate.severity,
+            }),
+            urgencyOf(candidate.dueDate, today),
+            weights.get(candidate.relationshipId ?? '') ?? 1,
+          ) * (callWaitsForMail(candidate, replaced) ? callBehindMail : 1),
       }));
       // In der Betreiber-Ansicht (PLT-13) entsteht nichts im Mandanten des Kunden.
       if (!auth.supportOrganization) await store(tx, session, rows);

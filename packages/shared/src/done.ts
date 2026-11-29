@@ -55,11 +55,21 @@ export const undoPayloadSchema = z.discriminatedUnion('kind', [
     /** Name der Person beim Lieferanten, die die Erinnerung bekam */
     recipient: z.string(),
   }),
+  // T2-09 (K2-d.7, E-K2-16): Der Vorschlag „Ruf <Person> an“ ist erledigt, weil die überfällige
+  // Zusage einen neuen Termin hat (Ersatz, etwa aus einer Mail). Nichts zum Zurücknehmen.
+  z.object({
+    kind: z.literal('call_resolved'),
+    commitmentId: z.uuid(),
+    title: z.string(),
+    person: z.string(),
+    relationshipId: z.uuid(),
+    newDueOn: z.iso.date(),
+  }),
 ]);
 export type UndoPayload = z.infer<typeof undoPayloadSchema>;
 
 /** Arten, die sich nicht zurücknehmen lassen; Erledigt nennt sie ohne Knopf (Grund „ohne“) */
-export const doneWithoutUndo: readonly UndoPayload['kind'][] = ['commitment_remind'];
+export const doneWithoutUndo: readonly UndoPayload['kind'][] = ['commitment_remind', 'call_resolved'];
 
 /** Warum eine Rücknahme nicht (mehr) geht */
 export const undoBlockers = ['geaendert', 'abgelaufen', 'zurueckgenommen', 'ohne'] as const;
@@ -78,13 +88,23 @@ export const doneRowSchema = z.object({
    * Was getan wurde: Zuordnung von Termin oder Mail, Erinnerung an eine Zusage des Lieferanten,
    * vorbereiteter Entwurf oder ein anderer Lauf
    */
-  action: z.enum(['inbound_assign', 'mail_assign', 'commitment_remind', 'prepared', 'run']),
+  action: z.enum([
+    'inbound_assign',
+    'mail_assign',
+    'commitment_remind',
+    'call_resolved',
+    'prepared',
+    'run',
+  ]),
   /** Titel des Objekts, z. B. Betreff des Termins */
   subject: z.string().nullable(),
   /** Absender einer zugeordneten Mail (K1-g.2) */
   sender: z.string().nullable().optional(),
   /** Wer beim Lieferanten an seine Zusage erinnert wurde (K2-b.6) */
   recipient: z.string().nullable().optional(),
+  /** K2-d.7 (T2-09): wen Reziproq anzurufen vorschlug, und der neue Termin, der es erledigt hat */
+  person: z.string().nullable().optional(),
+  newDueOn: z.iso.date().nullable().optional(),
   counterpart: z.string().nullable(),
   /** Ort zum Ansehen: Objekt oder Kurz prüfen; null ohne Ziel */
   href: z.string().nullable(),

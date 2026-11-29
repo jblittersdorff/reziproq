@@ -236,7 +236,7 @@ Weitere Punkte:
 - **B-37 „Wartet auf andere“ in Heute zählt Kolleginnen mit (gefunden am 27.11.2026 mit dem Seed aus K2-a.5, offen).**
   - **Befund:** Am Mo 23.11. zeigt Heute für Jan-Luka „Wartet auf andere · 6“. Darin stehen auch Zusagen von Ida Roth, einer Kollegin bei Hollmann, und Zusagen, die erst im Dezember oder Februar fällig sind. Die Vorlage Main zeigt „Wartet auf andere · 2“: den Beitrag von Tom Weber und die Bestätigung der Musterteile durch Rheintal. Der überfällige 8D-Bericht steht dort als Fokus-Thema „Ruf Nils Ott an“.
   - **Grund:** HE-01 legt nicht fest, wer „andere“ sind. Die Umsetzung aus K1-e nimmt alle offenen Einträge anderer Personen in den sichtbaren Beziehungen. Bis K2-a.5 gab es im Seed keine Zusagen, deshalb fiel es nicht auf.
-  - **Vorschlag:** Nur die Gegenseite und ausstehende Bestätigungen zählen, mit Frist in den nächsten 14 Tagen. Das Fokus-Thema „Ruf Nils Ott an“ kommt mit Akte und Postfach (K2-c, K2-d).
+  - **Vorschlag:** Nur die Gegenseite und ausstehende Bestätigungen zählen, mit Frist in den nächsten 14 Tagen. Das Fokus-Thema „Ruf Nils Ott an“ steht seit K2-d.7a in Heute (E-K2-16).
   - **Übergangsseite:** Auch die alte Maßnahmen-Seite zeigt weder „Rheintal bestätigt noch“ noch „aus dem Gemeinsamen Plan“; beides bringt die Akte (K2-c).
 - **B-38 Triage scheitert einmal beim Speichern der Fokus-Themen (beobachtet am 27.11.2026 im Drehbuch K1, nicht wiederholbar).**
   - **Befund:** In einem Lauf des Drehbuchs K1 brach ein Aufruf mit `insert into focus_item … on conflict … do update` ab (ExceptionsHandler). Der Test blieb grün, in zwei weiteren Läufen trat es nicht auf.

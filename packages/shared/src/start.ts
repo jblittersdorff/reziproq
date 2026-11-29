@@ -45,6 +45,9 @@ export const dueKinds = [
   // BL-01 Regel 6 (K2-d.5c): „Etwas stimmt nicht“ über den Bestätigungslink, beim Absender, bis
   // er es als geklärt markiert; führt zur Seite der Zusagen aus der Mail
   'confirm_declined',
+  // E-K2-16 (K2-d.7): „Ruf <Person> an“, wenn eine Zusage des Lieferanten seit mehr als 7 Tagen
+  // überfällig ist und zwei Erinnerungen ohne neuen Termin blieben; Gespräch statt Mail
+  'call',
 ] as const;
 
 export const dueItemSchema = z.object({
@@ -57,6 +60,10 @@ export const dueItemSchema = z.object({
   href: z.string(),
   /** Beziehung, wenn das Ziel sie nicht in der Adresse trägt (K2-d.5c: /mappe/mail/<Entwurf>) */
   relationshipId: z.uuid().optional(),
+  /** Person beim Gegenüber (K2-d.7: „Ruf <Person> an“) */
+  person: z.string().optional(),
+  /** K2-d.7 (E-K2-16): Erinnerungen von Reziproq zur selben Frist, ohne neuen Termin */
+  reminders: z.number().int().min(0).optional(),
 });
 
 export const dueListSchema = z.object({ items: z.array(dueItemSchema) });

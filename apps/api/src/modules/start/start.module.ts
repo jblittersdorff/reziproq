@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ActionsModule } from '../actions/actions.module.js';
 import { AiGatewayModule } from '../ai-gateway/ai-gateway.module.js';
 import { CommentsModule } from '../comments/comments.module.js';
+import { CommitmentsModule } from '../commitments/commitments.module.js';
 import { CustomersModule } from '../customers/customers.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { ImpactModule } from '../impact/impact.module.js';
@@ -29,6 +30,7 @@ import { StartService } from './start.service.js';
     JbpModule,
     ImpactModule,
     CommentsModule,
+    CommitmentsModule,
     FeedbackModule,
     MaterialGroupsModule,
     IntegrationsModule,

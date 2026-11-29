@@ -177,6 +177,27 @@ export class DoneService {
             });
             continue;
           }
+          // T2-09 (K2-d.7): Vorschlag „Ruf <Person> an“ erledigt, weil die Zusage einen neuen
+          // Termin hat; ansehen in der Akte, ohne Rücknahme
+          if (payload.success && payload.data.kind === 'call_resolved') {
+            const call = payload.data;
+            result.push({
+              id: row.id,
+              at: at.toISOString(),
+              task: row.task,
+              taskName: row.task_name,
+              status: row.status === 'failed' ? 'failed' : 'done',
+              action: 'call_resolved',
+              subject: call.title,
+              person: call.person,
+              newDueOn: call.newDueOn,
+              counterpart: names.get(call.relationshipId) ?? counterpart,
+              href: `/beziehungen/${call.relationshipId}`,
+              openDrafts: 0,
+              undo: { possible: false, blocker: 'ohne' },
+            });
+            continue;
+          }
           const meetingHref =
             row.context_type === 'meeting' && relationshipId && row.context_id
               ? `/lieferanten/${relationshipId}/umsetzung/termine/${row.context_id}`

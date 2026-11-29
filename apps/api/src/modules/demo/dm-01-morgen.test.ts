@@ -11,7 +11,8 @@ import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.j
 import { startTestApp } from '../../testing/test-app.js';
 
 // DM-01, Drehbuch K1 „Morgen mit Reziproq“ (K1-g.3): Der Seed von Hollmann ergibt um Mo 23.11.,
-// 07:30 über die echten Dienste genau den Stand für Jan-Luka: drei Fokus-Themen, vier Entwürfe in
+// 07:30 über die echten Dienste genau den Stand für Jan-Luka: vier Fokus-Themen (seit K2-d.7 mit
+// „Ruf Nils Ott an“, E-K2-16), vier Entwürfe in
 // Kurz prüfen, 14 Vorgänge in Erledigt (zwölf Mails mit Zurücknehmen, ein Termin, ein Briefing).
 // Nach dem Zurücknehmen der Mail (Schritt 3) stehen fünf Einträge in Kurz prüfen: „4 von 5“.
 // Schritte 5 bis 7 (Wertpotenzial, Eilabrufe) und die Scorecard mit Herkunft folgen mit K4.
@@ -46,10 +47,16 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     await app.close();
   });
 
-  it('Schritt 1: Heute zeigt drei Fokus-Themen, vier Entwürfe und 14 Vorgänge im Hintergrund', async () => {
+  it('Schritt 1: Heute zeigt vier Fokus-Themen, vier Entwürfe und 14 Vorgänge im Hintergrund', async () => {
     const page = await today();
     expect(page.today).toBe('2026-11-23');
-    expect(page.openFocus).toBe(3);
+    // E-K2-16 (K2-d.7): Seit K2 steht „Ruf Nils Ott an“ als viertes Fokus-Thema vorn (Drehbuch K2)
+    expect(page.openFocus).toBe(4);
+    expect(page.next).toMatchObject({
+      title: 'Ruf Nils Ott an: 8D-Bericht Charge 4711',
+      art: 'gespraech',
+      kind: 'conversation',
+    });
     expect(page.review.count).toBe(4);
     expect(page.done.count).toBe(14);
   });
@@ -179,7 +186,7 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
   it('Schritt 10: Zurücksetzen stellt den Stand von Schritt 1 wieder her', async () => {
     expect((await call('POST', '/demo/regie/zuruecksetzen')).status).toBe(200);
     const page = await today();
-    expect(page.openFocus).toBe(3);
+    expect(page.openFocus).toBe(4);
     expect(page.review.count).toBe(4);
     expect(page.done.count).toBe(14);
   });

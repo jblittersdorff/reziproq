@@ -31,6 +31,8 @@ export const myDayMessages = defineMessages({
       mention: 'Kommentar lesen',
       strategy: 'Weiterarbeiten',
       hint: 'Hinweis ansehen',
+      // E-K2-16 (K2-d.7): Gespräch statt Mail
+      call: 'Gesprächspunkte',
       fallback: 'Öffnen',
     },
     today: 'Heute',
@@ -111,6 +113,7 @@ export const myDayMessages = defineMessages({
       mention: 'Read comment',
       strategy: 'Continue',
       hint: 'View hint',
+      call: 'Talking points',
       fallback: 'Open',
     },
     today: 'Today',

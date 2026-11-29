@@ -102,7 +102,7 @@ async function openAkte(page: Page) {
   await expect(page).toHaveURL(/\/beziehungen\/[0-9a-f-]{36}$/);
   await expect(page.locator('#inhalt h1')).toHaveText('Rheintal Elektronik');
   await expect(page.getByRole('region', { name: 'Das Wichtigste' })).toBeVisible();
-  // Als Nächstes zu Rheintal (am 23.11. die Erwähnung von Nils Ott)
+  // Als Nächstes zu Rheintal (am 23.11. „Ruf Nils Ott an“, E-K2-16)
   await expect(page.locator('[data-slot="next-card"]')).toBeVisible();
 }
 

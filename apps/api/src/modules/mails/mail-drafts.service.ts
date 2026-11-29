@@ -31,6 +31,7 @@ import { aiDraftAudit } from '../ai-drafts/audit.js';
 import { actorOf } from '../audit/actor.js';
 import { commitmentAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
+import { resolveCallSuggestion } from '../commitments/call-suggestion.js';
 import { retireReplaced } from '../commitments/commitment-rules.js';
 import { EmailService } from '../email/email.service.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
@@ -631,7 +632,17 @@ export class MailDraftsService {
           })
           .returning({ id: schema.commitment.id });
         if (!row) throw new Error('Zusage nicht angelegt');
-        if (old) await retireReplaced(tx, old);
+        if (old) {
+        // T2-09 (K2-d.7): Stand für die alte Zusage ein Gespräch an, ist es mit dem neuen Termin
+        // erledigt und steht so in Erledigt; danach erst verliert sie ihren Status
+        await resolveCallSuggestion(tx, {
+          orgId: input.organizationId,
+          commitmentId: old.id,
+          newDueOn: entry.dueOn ?? '',
+          workerKey: 'inbox',
+        });
+        await retireReplaced(tx, old);
+      }
         return {
           objectId: row.id,
           relationshipId: input.relationshipId,

@@ -231,6 +231,35 @@ describe('HE-01 Erledigt im Hintergrund', () => {
     );
   });
 
+  it('T2-09 (K2-d.7, E-K2-16): der Vorschlag „Ruf Nils Ott an“ steht mit dem neuen Termin als Grund da', async () => {
+    current = {
+      ...list(),
+      recent: 1,
+      rows: [
+        row(8, {
+          action: 'call_resolved',
+          subject: '8D-Bericht Charge 4711',
+          person: 'Nils Ott',
+          newDueOn: '2026-11-27',
+          href: `/beziehungen/${rheintal}`,
+          undo: { possible: false, blocker: 'ohne' },
+        }),
+      ],
+    };
+    renderAt('/erledigt');
+    expect(
+      await screen.findByText(
+        'Anruf bei Nils Ott nicht mehr nötig: „8D-Bericht Charge 4711“ hat einen neuen Termin (27.11.)',
+      ),
+    ).toBeTruthy();
+    const summary = screen.getByRole('region', { name: 'Zusammengefasst von Reziproq' });
+    expect(within(summary).getByText('1 Gespräch nicht mehr nötig')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Zurücknehmen' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ansehen' }).getAttribute('href')).toBe(
+      `/beziehungen/${rheintal}`,
+    );
+  });
+
   it('Vorbereitetes führt nach Kurz prüfen; Fehlgeschlagenes steht mit Status als Text', async () => {
     renderAt('/erledigt');
     expect(await screen.findByText('JBP Rheintal vorbereitet, wartet in Kurz prüfen')).toBeTruthy();

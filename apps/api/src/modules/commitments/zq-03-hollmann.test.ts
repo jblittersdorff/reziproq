@@ -60,7 +60,13 @@ describe('T2-ZQ3 im Demo-Mandanten Hollmann', () => {
 
     const done = doneListSchema.parse((await call('/erledigt')).body);
     const reminders = done.rows.filter((row) => row.action === 'commitment_remind');
-    expect(reminders).toHaveLength(1);
+    // Dazu die zwei Erinnerungen aus dem Seed vom Mo 09.11. und Mo 16.11. (K2-d.7, E-K2-16); die
+    // vom 16.11. liegt genau sieben Tage zurück und hält die heutige nicht auf
+    expect(reminders).toHaveLength(3);
+    expect(reminders.slice(1).map((row) => row.at.slice(0, 10))).toEqual([
+      '2026-11-16',
+      '2026-11-09',
+    ]);
     expect(reminders[0]).toMatchObject({
       taskName: 'Zusagen nachhalten',
       subject: '8D-Bericht Charge 4711',

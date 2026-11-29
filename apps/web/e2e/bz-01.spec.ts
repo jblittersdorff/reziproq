@@ -207,7 +207,7 @@ async function openSegments(page: Page) {
   await expect(page).toHaveURL(/\/beziehungen\?linse=segmente$/);
   await expect(page.locator('#inhalt h1')).toHaveText('Lieferanten');
   await expect(page.getByRole('list', { name: 'Matrix der Segmente' })).toBeVisible();
-  // Als Nächstes über alle Beziehungen, wie in der Liste (am 23.11. die Erwähnung von Nils Ott)
+  // Als Nächstes über alle Beziehungen, wie in der Liste (am 23.11. „Ruf Nils Ott an“, E-K2-16)
   await expect(page.locator('[data-slot="next-card"]')).toBeVisible();
 }
 

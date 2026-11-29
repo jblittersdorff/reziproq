@@ -32,3 +32,23 @@ describe('„Als Nächstes“ mit einem Hinweis (HE-01)', () => {
     expect(actionLabel(myDayMessages.en, next.item)).toBe('View hint');
   });
 });
+
+describe('„Als Nächstes“ mit einem Gespräch (E-K2-16, K2-d.7)', () => {
+  const call: NextAction['item'] = {
+    id: '0190a0a0-0000-7000-8000-000000000840',
+    kind: 'call',
+    supplier: 'Rheintal Elektronik',
+    detail: '8D-Bericht Charge 4711',
+    person: 'Nils Ott',
+    reminders: 2,
+    dueDate: '2026-11-05',
+    href: '/beziehungen/0190a0a0-0000-7000-8000-000000000301#zusagen',
+  };
+
+  it('nennt die Person und die Zusage; der Knopf führt zu den Gesprächspunkten', () => {
+    expect(dueTitle(de, call)).toBe('Ruf Nils Ott an: 8D-Bericht Charge 4711');
+    expect(dueTitle(en, call)).toBe('Call Nils Ott: 8D-Bericht Charge 4711');
+    expect(actionLabel(myDayMessages.de, call)).toBe('Gesprächspunkte');
+    expect(actionLabel(myDayMessages.en, call)).toBe('Talking points');
+  });
+});

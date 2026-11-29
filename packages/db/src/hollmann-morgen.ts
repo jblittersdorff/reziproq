@@ -13,6 +13,7 @@ import {
   meeting,
   meetingCapture,
   meetingParticipant,
+  reminderSent,
   scorecard,
   scorecardKpi,
   task,
@@ -410,6 +411,72 @@ export async function seedMorning(tx: TenantTransaction, refs: MorningRefs) {
         subject,
         sender: entry.from.name,
         relationshipId: target.relationshipId,
+      },
+    });
+  }
+
+  // ——— K2-d.7 (E-K2-16): zwei Erinnerungen von Reziproq an den 8D-Bericht (seit 05.11. überfällig),
+  // beide zur selben Frist, also ohne neuen Termin. Daraus wird das Fokus-Thema „Ruf Nils Ott an“.
+  // Die Aufgabe heißt wie in der API (workerVersion).
+  await tx.insert(agent).values({
+    id: nid(634),
+    orgId,
+    key: 'commitment_followup',
+    name: 'Zusagen nachhalten',
+    description: 'Erinnert Lieferanten an fällige Zusagen, als Nachricht von Reziproq.',
+    kind: 'system',
+    status: 'active',
+  });
+  await tx.insert(agentVersion).values({
+    id: nid(635),
+    orgId,
+    agentId: nid(634),
+    version: 1,
+    instructions: 'Erinnert Lieferanten an fällige Zusagen, als Nachricht von Reziproq.',
+    tools: toolsOf('commitment_followup'),
+    trigger: 'event' as const,
+    eventKey: 'commitment_followup',
+    outputTarget: 'erledigt' as const,
+    reviewerRule: 'none' as const,
+    modelClass: 'small' as const,
+    budgetCents: 1,
+    maxSteps: 1,
+  });
+  // Mo 09.11. und Mo 16.11.: höchstens eine Erinnerung in sieben Tagen (ZQ-01 Regel 5), so bleibt
+  // die nächste am Di 24.11. möglich. reminder_sent hält die Frist wie ein echter Lauf.
+  for (const [index, date] of ['2026-11-09', '2026-11-16'].entries()) {
+    const at = berlin(date, '07:30');
+    await tx.insert(reminderSent).values({
+      id: nid(638 + index),
+      objectType: 'commitment',
+      objectId: nid(840),
+      relationshipId: rheintal.relationshipId,
+      orgId: rheintal.orgId,
+      kind: 'followup',
+      dueDate: date,
+      sentAt: at,
+    });
+    await tx.insert(agentRun).values({
+      id: nid(636 + index),
+      orgId,
+      agentVersionId: nid(635),
+      actingUserId: janLuka.id,
+      startedBy: 'system:commitment_followup',
+      trigger: 'event',
+      contextRelationshipId: rheintal.relationshipId,
+      contextType: 'commitment',
+      contextId: nid(840),
+      status: 'done',
+      startedAt: at,
+      finishedAt: at,
+      createdAt: at,
+      undoPayload: {
+        kind: 'commitment_remind',
+        commitmentId: nid(840),
+        title: '8D-Bericht Charge 4711',
+        relationshipId: rheintal.relationshipId,
+        dueOn: '2026-11-05',
+        recipient: refs.rheintalPeople.nilsOtt.name,
       },
     });
   }

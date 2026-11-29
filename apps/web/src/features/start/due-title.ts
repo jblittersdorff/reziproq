@@ -45,6 +45,7 @@ export function dueTitle(t: ReturnType<typeof useT>, item: DueItem) {
   if (item.kind === 'mention') return t.start.dueMention(item.detail);
   if (item.kind === 'feedback') return t.start.dueFeedback(item.supplier);
   if (item.kind === 'confirm_declined') return t.start.dueConfirmDeclined(item.detail ?? '');
+  if (item.kind === 'call') return t.start.dueCall(item.person ?? item.supplier, item.detail ?? '');
   if (item.kind === 'strategy') {
     const step = Number(item.detail);
     return t.start.dueStrategy(t.strategy.stepName(step));

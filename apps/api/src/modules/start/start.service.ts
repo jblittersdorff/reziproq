@@ -33,6 +33,7 @@ import { IntegrationsService } from '../integrations/integrations.service.js';
 import { JbpApprovalService } from '../jbp/jbp-approval.service.js';
 import { JbpCommitmentsService } from '../jbp/jbp-commitments.service.js';
 import { JbpScorecardService } from '../jbp/jbp-scorecard.service.js';
+import { CallSuggestionService } from '../commitments/call-suggestion.js';
 import { MailDraftsService } from '../mails/mail-drafts.service.js';
 import { StrategyService } from '../material-groups/strategy.service.js';
 import { nextMeetingOf } from '../meetings/next-meeting.js';
@@ -111,6 +112,7 @@ export class StartService {
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
     @Inject(OrganizationService) private readonly organizations: OrganizationService,
     @Inject(MailDraftsService) private readonly mailDrafts: MailDraftsService,
+    @Inject(CallSuggestionService) private readonly calls: CallSuggestionService,
   ) {}
 
   /**
@@ -148,6 +150,8 @@ export class StartService {
     const mentions = await this.comments.dueItems(auth);
     // BL-01 Regel 6 (K2-d.5c): „Etwas stimmt nicht“ über den Bestätigungslink, bis es geklärt ist
     const declined = await this.mailDrafts.dueItems(auth);
+    // E-K2-16 (K2-d.7): „Ruf <Person> an“, wenn Erinnerungen ohne neuen Termin blieben
+    const calls = await this.calls.dueItems(auth);
     // Feedback in der App: offene Fragebögen, zu denen die Person eingeladen ist (beide Seiten).
     const feedback = await this.feedback.dueItems(auth);
     // WG-04: der nächste offene Schritt jeder Warengruppenstrategie im Entwurf
@@ -215,6 +219,7 @@ export class StartService {
       ...validations,
       ...mentions,
       ...declined,
+      ...calls,
       ...feedback,
       ...strategies,
     ];

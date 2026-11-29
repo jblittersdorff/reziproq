@@ -42,6 +42,8 @@ export interface TriageCandidate {
   reviewSeconds: number | null;
   /** „Als Nächstes“ im Format von Start und Mein Tag, bis K1-e sie ablöst */
   dueItem: DueItem | null;
+  /** K2-d.7: Zusage, die ein Entwurf „Zusagen aus Mail“ ersetzt */
+  replacesCommitmentId?: string | null;
 }
 
 export const keyOf = (candidate: { sourceType: string; sourceId: string }) =>
@@ -107,7 +109,8 @@ const approvalDue = new Set<DueItem['kind']>([
 ]);
 
 export function kindOfDue(kind: DueItem['kind']): FocusTopicKind {
-  if (kind === 'mention') return 'conversation';
+  // Erwähnung und „Ruf <Person> an“ (K2-d.7) sind Gespräche
+  if (kind === 'mention' || kind === 'call') return 'conversation';
   return approvalDue.has(kind) ? 'approval' : 'decision';
 }
 
@@ -146,19 +149,64 @@ export function dueSentence(
   return { sentence, facts: [fact] };
 }
 
+/** E-K2-16 (K2-d.7): „Ruf Nils Ott an: 8D-Bericht Charge 4711“ */
+function callTitle(locale: Locale, item: DueItem): string {
+  const person = item.person ?? item.supplier;
+  const what = item.detail ?? '';
+  return locale === 'de' ? `Ruf ${person} an: ${what}` : `Call ${person}: ${what}`;
+}
+
+/**
+ * E-K2-16: Warum ein Gespräch. Tage und Erinnerungen stehen als Fakten mit der Zusage als Quelle
+ * (G-6); ohne Zahl der Erinnerungen bleibt der Satz zur Frist.
+ */
+function callSentence(
+  locale: Locale,
+  item: DueItem,
+  today: string,
+  objectId: string | null,
+): { sentence: string; facts: SentenceFact[] } {
+  const due = dueSentence(locale, item.dueDate, today, { objectType: 'commitment', objectId });
+  const reminders = item.reminders;
+  if (!reminders) return due;
+  const de = locale === 'de';
+  const fact: SentenceFact = {
+    key: 'reminders',
+    value: reminders,
+    source: {
+      objectType: 'commitment',
+      ...(objectId ? { objectId } : {}),
+      label: de ? 'Erinnerungen' : 'Reminders',
+    },
+  };
+  return {
+    // Wie die Vorlage Main: „5 Tage überfällig, zwei Mails ohne Antwort“
+    sentence: de
+      ? `${due.sentence.replace(/\.$/, '')}, ${reminders} Erinnerungen ohne neuen Termin.`
+      : `${due.sentence.replace(/\.$/, '')}, ${reminders} reminders without a new date.`,
+    facts: [...due.facts, fact],
+  };
+}
+
 /** Frist, Freigabe oder Gespräch aus einem Modul (DueItem) */
 export function fromDue(item: DueItem, today: string, locale: Locale): TriageCandidate {
   const objectId = firstUuid(item.id);
   // ZQ-01 (K2-a.3): DueItem kind action ist eine Aufgabe. Die Quell-ID bleibt bei action, damit
   // vorhandene Fokus-Themen dieselben bleiben (Migration 0143 hat ihre Objektart umgestellt).
   const objectType = item.kind === 'action' ? 'task' : item.kind;
-  const { sentence, facts } = dueSentence(locale, item.dueDate, today, { objectType, objectId });
+  const { sentence, facts } =
+    item.kind === 'call'
+      ? callSentence(locale, item, today, objectId)
+      : dueSentence(locale, item.dueDate, today, { objectType, objectId });
   return {
     sourceType: 'due',
     sourceId: sourceIdOf('due', `${item.kind}:${item.id}`),
     level: 'focus',
     kind: kindOfDue(item.kind),
-    title: titleOf(item.detail, item.supplier, item.kind),
+    title:
+      item.kind === 'call'
+        ? callTitle(locale, item)
+        : titleOf(item.detail, item.supplier, item.kind),
     sentence,
     facts,
     objectType,
@@ -361,6 +409,7 @@ export function fromDraft(draft: DraftRow, locale: Locale, today?: string): Tria
     level,
     kind,
     dueDate: binding?.due?.date ?? null,
+    replacesCommitmentId: binding?.due?.replacedId ?? null,
     ...(replaced ?? {}),
     title: titleOf(
       binding?.title,
@@ -514,4 +563,18 @@ export function fromRun(run: RunRow, locale: Locale): TriageCandidate {
     reviewSeconds: null,
     dueItem: null,
   };
+}
+
+/**
+ * E-K2-16 (K2-d.7): Wartet eine Mail, die die Zusage ersetzt, auf Entscheidung, steht das Gespräch
+ * dahinter; die Mail kann den neuen Termin bringen. Beide bleiben Fokus-Themen.
+ */
+export const callBehindMail = 0.9;
+
+export function callWaitsForMail(candidate: TriageCandidate, replaced: ReadonlySet<string>) {
+  return (
+    candidate.dueItem?.kind === 'call' &&
+    candidate.objectId !== null &&
+    replaced.has(candidate.objectId)
+  );
 }

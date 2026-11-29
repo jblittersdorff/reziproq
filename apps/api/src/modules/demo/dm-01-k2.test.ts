@@ -1,0 +1,151 @@
+import { type Database, hollmann, hollmannPeople, sql } from '@reziproq/db';
+import {
+  doneListSchema,
+  mailApprovalTokensSchema,
+  mailCommitmentsViewSchema,
+  todayAllSchema,
+  todayPageSchema,
+} from '@reziproq/shared';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
+import { startTestApp } from '../../testing/test-app.js';
+
+// DM-01, Drehbuch K2 „Mail rein, Zusage raus“ (K2-d.7a): „Ruf Nils Ott an“ nach E-K2-16 und T2-09.
+// Der 8D-Bericht von Rheintal ist seit dem 05.11. überfällig, Reziproq hat Nils Ott zweimal im Namen
+// von Jan-Luka erinnert, ohne neuen Termin: Heute schlägt ein Gespräch vor. Die Mail von Kim Kaiser
+// nennt „bis Freitag“; nach der Freigabe ist der Vorschlag weg und steht in Erledigt mit dem neuen
+// Termin. Die Bestätigung durch Kim Kaiser (Schritte 5 und 6) prüft K2-d.7d im E2E-Test.
+describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)', () => {
+  let app: Awaited<ReturnType<typeof startTestApp>>;
+  let db: Database;
+  let release: (() => Promise<void>) | undefined;
+  let eightD: { id: string; relationship_id: string };
+  const callTitle = 'Ruf Nils Ott an: 8D-Bericht Charge 4711';
+
+  async function call(subject: string, method: string, path: string, body?: unknown) {
+    const response = await fetch(`${app.baseUrl}/api${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${await app.signToken({ subject })}`,
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, body: (await response.json().catch(() => null)) as unknown };
+  }
+  const janLuka = hollmannPeople.janLuka.id;
+  const today = async (subject = janLuka) =>
+    todayPageSchema.parse((await call(subject, 'GET', '/heute')).body);
+  const visible = (page: Awaited<ReturnType<typeof today>>) =>
+    [page.next, ...page.more].flatMap((topic) => (topic ? [topic.title] : []));
+  /** Ansicht Alles: die offenen Fokus-Themen der Person in ihrer Reihenfolge */
+  const open = async () =>
+    todayAllSchema
+      .parse((await call(janLuka, 'GET', '/heute/alles')).body)
+      .forYou.filter((topic) => !topic.snoozed)
+      .map((topic) => topic.title);
+
+  beforeAll(async () => {
+    app = await startTestApp();
+    db = app.adminDb;
+    release = await seedHollmannExclusive(db);
+    const [row] = (
+      await db.execute<{ id: string; relationship_id: string }>(
+        sql`select c.id, c.relationship_id from commitment c
+              join relationship r on r.id = c.relationship_id
+             where r.buyer_org_id = ${hollmann.org.id} and c.title = '8D-Bericht Charge 4711'
+               and c.status = 'open'`,
+      )
+    ).rows;
+    if (!row) throw new Error('8D-Bericht fehlt im Seed');
+    eightD = row;
+  }, hollmannTimeout);
+
+  afterAll(async () => {
+    await call(janLuka, 'POST', '/demo/regie/zuruecksetzen');
+    await release?.();
+    await app.close();
+  });
+
+  it('Schritt 1: „Ruf Nils Ott an“ ist Als Nächstes, mit Grund, Fakten und Weg zu den Zusagen der Akte', async () => {
+    const page = await today();
+    expect(page.next).toMatchObject({
+      title: callTitle,
+      art: 'gespraech',
+      kind: 'conversation',
+      counterpart: 'Rheintal Elektronik',
+      dueDate: '2026-11-05',
+      sentence: 'Seit 18 Tagen überfällig, 2 Erinnerungen ohne neuen Termin.',
+      href: `/beziehungen/${eightD.relationship_id}#zusagen`,
+    });
+    expect(page.next?.facts.map((fact) => [fact.key, fact.value])).toEqual([
+      ['overdue_days', 18],
+      ['reminders', 2],
+    ]);
+  });
+
+  it('Das Gespräch gehört der Person, in deren Namen erinnert wurde', async () => {
+    const other = await today(hollmannPeople.saraOst.id);
+    expect(visible(other)).not.toContain(callTitle);
+  });
+
+  it('Schritte 2 und 3: Mail von Kim Kaiser, Heute +1; die Mail steht vor dem Gespräch', async () => {
+    const before = (await today()).openFocus;
+    const signal = await call(janLuka, 'POST', '/demo/regie/signal', { key: 'mail_kim_kaiser' });
+    expect(signal.body).toMatchObject({ status: 'applied', objectType: 'filed_mail' });
+    const page = await today();
+    expect(page.openFocus).toBe(before + 1);
+    // Die Mail kann den neuen Termin bringen; das Gespräch wartet dahinter (E-K2-16)
+    expect(page.next?.title).toBe('Zusagen aus der Mail von Kim Kaiser');
+    const titles = await open();
+    expect(titles.indexOf(callTitle)).toBeGreaterThan(
+      titles.indexOf('Zusagen aus der Mail von Kim Kaiser'),
+    );
+  });
+
+  it('Schritte 4 und 7 (T2-09): Freigabe mit Token; das Gespräch ist weg und steht mit neuem Termin in Erledigt', async () => {
+    const before = await today();
+    const draftId = before.next?.href?.match(/^\/mappe\/mail\/([0-9a-f-]{36})$/)?.[1];
+    if (!draftId) throw new Error('kein Entwurf aus der Mail');
+    const path = `/postfach/entwuerfe/${draftId}`;
+    const tokens = mailApprovalTokensSchema.parse(
+      (await call(janLuka, 'POST', `${path}/freigabe-token`)).body,
+    );
+    const approved = mailCommitmentsViewSchema.parse(
+      (await call(janLuka, 'POST', `${path}/freigeben`, { tokens })).body,
+    );
+    expect(approved.status).toBe('accepted');
+
+    // Gespräch und Mail sind erledigt; neu ist die Zusage der eigenen Seite aus der Mail
+    const after = await today();
+    const titles = await open();
+    expect(titles).not.toContain(callTitle);
+    expect(titles).not.toContain('Zusagen aus der Mail von Kim Kaiser');
+    expect(titles).toContain('Zeichnung Rev. C');
+    expect(after.openFocus).toBe(before.openFocus - 1);
+    const done = doneListSchema.parse((await call(janLuka, 'GET', '/erledigt')).body);
+    expect(done.rows.find((row) => row.action === 'call_resolved')).toMatchObject({
+      subject: '8D-Bericht Charge 4711',
+      person: 'Nils Ott',
+      newDueOn: '2026-11-27',
+      counterpart: 'Rheintal Elektronik',
+      href: `/beziehungen/${eightD.relationship_id}`,
+    });
+    // Die alte Zusage ist ersetzt und zählt als verfehlt (ZQ-01, überfällig); die neue hat ihren Termin
+    const rows = (
+      await db.execute<{ status: string; due_on: string }>(
+        sql`select status, due_on::text from commitment
+             where id = ${eightD.id} or supersedes_id = ${eightD.id} order by created_at`,
+      )
+    ).rows;
+    expect(rows).toEqual([
+      { status: 'missed', due_on: '2026-11-05' },
+      { status: 'open', due_on: '2026-11-27' },
+    ]);
+  });
+
+  it('Zurücksetzen: der Vorschlag ist wieder da', async () => {
+    expect((await call(janLuka, 'POST', '/demo/regie/zuruecksetzen')).status).toBe(200);
+    expect((await today()).next?.title).toBe(callTitle);
+  });
+});

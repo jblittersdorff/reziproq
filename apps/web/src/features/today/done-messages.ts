@@ -56,6 +56,7 @@ export const doneMessages = defineMessages({
       mail_assign: (n: number) => `${n} ${plural(n, 'Mail', 'Mails')} zugeordnet`,
       commitment_remind: (n: number) =>
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Zusagen`,
+      call_resolved: (n: number) => `${n} ${plural(n, 'Gespräch', 'Gespräche')} nicht mehr nötig`,
       prepared: (n: number) => `${n} ${plural(n, 'Entwurf', 'Entwürfe')} vorbereitet`,
       run: (n: number) => `${n} ${plural(n, 'Lauf', 'Läufe')}`,
       failed: (n: number) => `${n} fehlgeschlagen`,
@@ -78,6 +79,11 @@ export const doneMessages = defineMessages({
       // ZQ-01 Regel 5 (K2-b.6, E-K1-5): Die Erinnerung trägt die Kennzeichnung von Reziproq
       commitment_remind: (title: string | null, recipient: string | null) =>
         `${recipient ?? 'Lieferant'} an die Zusage „${title ?? ''}“ erinnert, als Nachricht von Reziproq`,
+      // T2-09 (K2-d.7): Der Vorschlag „Ruf … an“ ist mit dem neuen Termin erledigt
+      call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
+        `Anruf bei ${person ?? 'Lieferant'} nicht mehr nötig: „${title ?? ''}“ hat einen neuen Termin${
+          newDueOn ? ` (${newDueOn.slice(8, 10)}.${newDueOn.slice(5, 7)}.)` : ''
+        }`,
       prepared: (what: string, open: boolean) =>
         open ? `${what} vorbereitet, wartet in Kurz prüfen` : `${what} vorbereitet`,
       run: (what: string) => `${what} ausgeführt`,
@@ -129,6 +135,7 @@ export const doneMessages = defineMessages({
       inbound_assign: (n: number) => `${n} ${plural(n, 'meeting', 'meetings')} assigned`,
       mail_assign: (n: number) => `${n} ${plural(n, 'mail', 'mails')} assigned`,
       commitment_remind: (n: number) => `${n} commitment ${plural(n, 'reminder', 'reminders')}`,
+      call_resolved: (n: number) => `${n} ${plural(n, 'call', 'calls')} no longer needed`,
       prepared: (n: number) => `${n} ${plural(n, 'draft', 'drafts')} prepared`,
       run: (n: number) => `${n} ${plural(n, 'run', 'runs')}`,
       failed: (n: number) => `${n} failed`,
@@ -149,6 +156,10 @@ export const doneMessages = defineMessages({
         }`,
       commitment_remind: (title: string | null, recipient: string | null) =>
         `Reminded ${recipient ?? 'the supplier'} of the commitment “${title ?? ''}”, as a message from Reziproq`,
+      call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
+        `Call with ${person ?? 'supplier'} no longer needed: “${title ?? ''}” has a new due date${
+          newDueOn ? ` (${newDueOn.slice(8, 10)}/${newDueOn.slice(5, 7)})` : ''
+        }`,
       prepared: (what: string, open: boolean) =>
         open ? `${what} prepared, waiting in quick review` : `${what} prepared`,
       run: (what: string) => `${what} completed`,
