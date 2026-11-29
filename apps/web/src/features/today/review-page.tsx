@@ -530,11 +530,11 @@ function DraftCard({
                     {text.later}
                   </Button>
                   <span className="col-span-2 hidden text-muted-foreground text-sm shell:order-4 shell:ml-auto shell:inline">
-                    {text.keys}
+                    {rating ? text.keysAccept : text.keys}
                   </span>
                 </div>
                 <p className="text-center text-muted-foreground text-sm shell:hidden">
-                  {text.swipe}
+                  {rating ? text.swipeAccept : text.swipe}
                 </p>
               </>
             )}

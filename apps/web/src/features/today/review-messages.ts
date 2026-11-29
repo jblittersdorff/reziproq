@@ -82,6 +82,9 @@ export const reviewMessages = defineMessages({
     later: 'Später',
     keys: 'Enter übernimmt · V verwirft',
     swipe: 'Nach rechts wischen übernimmt, nach links verwirft',
+    // K2-e.1: Bei der Bewertung gibt es kein Verwerfen
+    keysAccept: 'Enter übernimmt',
+    swipeAccept: 'Nach rechts wischen übernimmt',
     reasonLabel: 'Warum passt der Entwurf nicht?',
     reasonHint: 'Mindestens drei Zeichen. Reziproq merkt sich, was nicht passt.',
     discardNow: 'Verwerfen',
@@ -187,6 +190,8 @@ export const reviewMessages = defineMessages({
     later: 'Later',
     keys: 'Enter accepts · V discards',
     swipe: 'Swipe right to accept, left to discard',
+    keysAccept: 'Enter accepts',
+    swipeAccept: 'Swipe right to accept',
     reasonLabel: 'Why does the draft not fit?',
     reasonHint: 'At least three characters. Reziproq remembers what does not fit.',
     discardNow: 'Discard',

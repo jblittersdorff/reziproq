@@ -392,6 +392,8 @@ describe('HE-01 Kurz prüfen', () => {
     ).toBeTruthy();
     // Vorlage: Übernehmen, Anpassen, Später; kein Verwerfen
     expect(within(card()).queryByRole('button', { name: 'Verwerfen' })).toBeNull();
+    expect(within(card()).getByText('Enter übernimmt')).toBeTruthy();
+    expect(within(card()).getByText('Nach rechts wischen übernimmt')).toBeTruthy();
     // Rechte Spalte: Warum nicht leer, eigene Bewertungen, privat
     expect(
       screen.getByText('Von deinen 4 vorausgefüllten Bewertungen in dieser Runde hast du 3 unverändert übernommen.'),
