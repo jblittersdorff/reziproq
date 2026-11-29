@@ -20,6 +20,11 @@ const workerNames: Record<string, { name: string; description: string }> = {
     name: 'Bewertung vorausfüllen',
     description: 'Füllt offene Bewertungen einer Runde aus vorhandenen Bewertungen vor.',
   },
+  // K2-e.4b (E-K2-23): Qualität aus Zusagen, Wertbeitrag aus Spend, Rest aus der letzten Entscheidung
+  segment_suggest: {
+    name: 'Segment vorschlagen',
+    description: 'Schlägt vierteljährlich ein anderes Segment vor, wenn Zusagen und Spend es ergeben.',
+  },
 };
 
 /** Version des Systemagenten einer Aufgabe; legt Agent und Version beim ersten Mal an */

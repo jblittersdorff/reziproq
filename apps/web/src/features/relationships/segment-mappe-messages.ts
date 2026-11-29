@@ -82,6 +82,53 @@ export const segmentMappeMessages = defineMessages({
       `Noch nicht alle Bewertungen da: ${submitted} von ${total}. Festlegen geht danach.`,
     agreed: 'Die Bewertungen liegen nah beieinander. Es gibt nichts festzulegen.',
     none: 'Noch keine abgegebene Bewertung in einer Runde.',
+    // K2-e.4b (E-K2-23, E-K2-24): Vorschlag „Segment vorschlagen“
+    proposal: {
+      title: (name: string, segment: string) => `${name}: Segment „${segment}“ prüfen`,
+      kicker: 'Als Nächstes · Vorschlag von Reziproq',
+      nextTitle: (segment: string) => `„${segment}“ festlegen`,
+      change: (label: string, from: number, to: number) => `${label} ${to} statt ${from}`,
+      commitments: (kept: number, due: number) =>
+        `${kept} von ${due} Zusagen in 12 Monaten gehalten`,
+      spend: (change: number) => `Spend ${change > 0 ? '+' : ''}${change} % zum Vorjahr`,
+      outcome: (name: string, to: string, rulesKept: boolean) =>
+        `Damit wird ${name} „${to}“; die Spielregeln ${rulesKept ? 'bleiben' : 'ändern sich'}.`,
+      accept: (segment: string) => `„${segment}“ festlegen`,
+      keep: (segment: string) => `Bleibt „${segment}“`,
+      statement: (name: string, from: string, to: string) =>
+        `Die Daten seit der letzten Entscheidung sprechen bei ${name} für „${to}“ statt „${from}“.`,
+      chips: { proposal: 'Vorschlag', consequence: 'Folge', rules: 'Spielregeln' },
+      rulesKept: 'bleiben; das Versorgungsrisiko ändert sich nicht',
+      consequence: (from: string, to: string, description: string) =>
+        `„${from}“ wird „${to}“: ${description}`,
+      sources: { commitments: 'Zusagen', spend: 'Spend', model: 'Segmentmodell' },
+      valuesLabel: 'Werte je Kriterium · Skala 1 bis 5',
+      valueChanged: (from: number, to: number, basis: 'commitments' | 'spend') =>
+        `${from} → ${to} · aus ${basis === 'commitments' ? 'Zusagen' : 'Spend'}`,
+      valueKept: (value: number) => `${value} · wie entschieden`,
+      choiceLabel: 'Segment',
+      choiceProposed: (segment: string) => `${segment} (Vorschlag)`,
+      choiceKeep: (segment: string) => `Bleibt ${segment}`,
+      keepOutcome: (name: string, from: string) =>
+        `${name} bleibt „${from}“. Reziproq schlägt erst nach der nächsten Entscheidung wieder etwas vor.`,
+      submitAccept: (segment: string) => `„${segment}“ festlegen`,
+      submitKeep: 'Vorschlag verwerfen',
+      keepHint: 'Verwerfen ändert nichts am Segment; die Begründung steht am Vorschlag.',
+      evidenceLabel: 'Herleitung und Quellen',
+      evidenceCommitments: 'Zusagen des Lieferanten',
+      evidenceCommitmentsDetail: (kept: number, due: number) =>
+        `${kept} von ${due} gehalten, fällig in den letzten 12 Monaten, beidseitig bestätigt`,
+      evidenceSpend: 'Spend zum Vorjahr',
+      evidenceRule: 'Regel von Reziproq',
+      evidenceRuleDetail:
+        'Qualität aus der Zusagequote ab 8 fälligen Zusagen, Wertbeitrag eine Stufe bei ±25 % Spend, sonst die Werte der letzten Entscheidung',
+      stepSuggested: 'Reziproq schlägt vor',
+      stepSuggestedDetail: (date: string) => `${date} · vierteljährlich`,
+      stepDecide: 'Du entscheidest',
+      stepDecideDetail: 'festlegen oder verwerfen, mit Begründung',
+      stepRulesKept: 'Spielregeln bleiben',
+      stepRulesKeptDetail: 'das Versorgungsrisiko ändert sich nicht',
+    },
   },
   en: {
     documentTitle: 'Segment folder',
@@ -153,5 +200,51 @@ export const segmentMappeMessages = defineMessages({
       `Not all ratings are in yet: ${submitted} of ${total}. You can set it afterwards.`,
     agreed: 'The ratings are close together. There is nothing to set.',
     none: 'No submitted rating in a round yet.',
+    // K2-e.4b (E-K2-23, E-K2-24): proposal "Suggest segment"
+    proposal: {
+      title: (name: string, segment: string) => `${name}: review segment “${segment}”`,
+      kicker: 'Up next · Proposal by Reziproq',
+      nextTitle: (segment: string) => `Set “${segment}”`,
+      change: (label: string, from: number, to: number) => `${label} ${to} instead of ${from}`,
+      commitments: (kept: number, due: number) => `${kept} of ${due} commitments kept in 12 months`,
+      spend: (change: number) => `Spend ${change > 0 ? '+' : ''}${change} % on last year`,
+      outcome: (name: string, to: string, rulesKept: boolean) =>
+        `${name} becomes “${to}”; the rules ${rulesKept ? 'stay' : 'change'}.`,
+      accept: (segment: string) => `Set “${segment}”`,
+      keep: (segment: string) => `Stays “${segment}”`,
+      statement: (name: string, from: string, to: string) =>
+        `Since the last decision, the data for ${name} point to “${to}” instead of “${from}”.`,
+      chips: { proposal: 'Proposal', consequence: 'Consequence', rules: 'Rules' },
+      rulesKept: 'stay; the supply risk does not change',
+      consequence: (from: string, to: string, description: string) =>
+        `“${from}” becomes “${to}”: ${description}`,
+      sources: { commitments: 'Commitments', spend: 'Spend', model: 'Segment model' },
+      valuesLabel: 'Values per criterion · scale 1 to 5',
+      valueChanged: (from: number, to: number, basis: 'commitments' | 'spend') =>
+        `${from} → ${to} · from ${basis === 'commitments' ? 'commitments' : 'spend'}`,
+      valueKept: (value: number) => `${value} · as decided`,
+      choiceLabel: 'Segment',
+      choiceProposed: (segment: string) => `${segment} (proposal)`,
+      choiceKeep: (segment: string) => `Stays ${segment}`,
+      keepOutcome: (name: string, from: string) =>
+        `${name} stays “${from}”. Reziproq only proposes again after the next decision.`,
+      submitAccept: (segment: string) => `Set “${segment}”`,
+      submitKeep: 'Discard proposal',
+      keepHint: 'Discarding leaves the segment as it is; the reason is kept with the proposal.',
+      evidenceLabel: 'Derivation and sources',
+      evidenceCommitments: 'Supplier commitments',
+      evidenceCommitmentsDetail: (kept: number, due: number) =>
+        `${kept} of ${due} kept, due in the last 12 months, confirmed by both sides`,
+      evidenceSpend: 'Spend on last year',
+      evidenceRule: 'Rule used by Reziproq',
+      evidenceRuleDetail:
+        'Quality from the commitment rate with at least 8 due, value contribution one step at ±25 % spend, otherwise the values of the last decision',
+      stepSuggested: 'Reziproq proposes',
+      stepSuggestedDetail: (date: string) => `${date} · quarterly`,
+      stepDecide: 'You decide',
+      stepDecideDetail: 'set or discard, with a reason',
+      stepRulesKept: 'Rules stay',
+      stepRulesKeptDetail: 'the supply risk does not change',
+    },
   },
 });

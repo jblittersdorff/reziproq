@@ -33,6 +33,8 @@ export const relationshipsMessages = defineMessages({
         `${what} · ${inProgress ? 'Hinweis in Arbeit' : 'Hinweis offen'}`,
       noHint: 'gehaltene Zusagen des Lieferanten in diesem Jahr',
       unratedRow: (name: string) => `${name} ohne Segment`,
+      // E-K2-25: ab 300 T€ für die Runde vorgeschlagen
+      unratedProposed: 'Reziproq hat ihn für die Bewertungsrunde vorgeschlagen',
       quotaGap: (name: string, own: number, counterpart: number) =>
         `${name}: ${own} zu ${counterpart} % gehaltene Zusagen`,
       overdue: (count: number, title: string) =>
@@ -68,6 +70,8 @@ export const relationshipsMessages = defineMessages({
       overdue: (n: number) => (n === 1 ? '1 Zusage überfällig' : `${n} Zusagen überfällig`),
       disputed: 'Segment strittig',
       unrated: 'ohne Bewertung',
+      // K2-e.4b: Segment vorschlagen (E-K2-23)
+      proposal: (segment: string) => `Vorschlag: ${segment}`,
       draft: 'ohne Anbindung',
       ended: 'beendet',
       chipDisputed: 'strittig',
@@ -100,6 +104,18 @@ export const relationshipsMessages = defineMessages({
       add: 'Lieferant hinzufügen',
       addSub: 'von Hand anlegen',
       tools: 'Lieferanten pflegen',
+      // K2-e.4b (Vorlage Lieferanten): Vorschläge von Reziproq
+      proposals: (n: number) => `Vorschläge von Reziproq · ${n}`,
+      proposalChip: 'Vorschlag',
+      proposalSegment: (name: string, to: string) => `${name} wird „${to}“`,
+      proposalChange: (label: string, from: number, to: number) => `${label} ${to} statt ${from}`,
+      proposalCommitments: (kept: number, due: number) => `${kept} von ${due} Zusagen gehalten`,
+      proposalSpend: (change: number) => `Spend ${change > 0 ? '+' : ''}${change} % zum Vorjahr`,
+      proposalRound: (name: string) => `${name} bewerten lassen`,
+      proposalRoundSub: (count: number) =>
+        count > 1
+          ? `größter ohne Segment · ${count} für die Runde vorgeschlagen`
+          : 'größter ohne Segment · für die Runde vorgeschlagen',
     },
     noMatch: 'Kein Lieferant passt zu diesen Filtern.',
   },
@@ -132,6 +148,7 @@ export const relationshipsMessages = defineMessages({
         `${what} · ${inProgress ? 'hint in progress' : 'hint open'}`,
       noHint: 'commitments kept by the supplier this year',
       unratedRow: (name: string) => `${name} without a segment`,
+      unratedProposed: 'Reziproq has proposed it for the rating round',
       quotaGap: (name: string, own: number, counterpart: number) =>
         `${name}: ${own} to ${counterpart} % of commitments kept`,
       overdue: (count: number, title: string) =>
@@ -167,6 +184,7 @@ export const relationshipsMessages = defineMessages({
       overdue: (n: number) => (n === 1 ? '1 commitment overdue' : `${n} commitments overdue`),
       disputed: 'segment disputed',
       unrated: 'not rated',
+      proposal: (segment: string) => `Proposal: ${segment}`,
       draft: 'no connection',
       ended: 'ended',
       chipDisputed: 'disputed',
@@ -199,6 +217,18 @@ export const relationshipsMessages = defineMessages({
       add: 'Add supplier',
       addSub: 'create by hand',
       tools: 'Maintain suppliers',
+      proposals: (n: number) => `Proposals by Reziproq · ${n}`,
+      proposalChip: 'Proposal',
+      proposalSegment: (name: string, to: string) => `${name} becomes “${to}”`,
+      proposalChange: (label: string, from: number, to: number) =>
+        `${label} ${to} instead of ${from}`,
+      proposalCommitments: (kept: number, due: number) => `${kept} of ${due} commitments kept`,
+      proposalSpend: (change: number) => `Spend ${change > 0 ? '+' : ''}${change} % on last year`,
+      proposalRound: (name: string) => `Have ${name} rated`,
+      proposalRoundSub: (count: number) =>
+        count > 1
+          ? `largest without a segment · ${count} proposed for the round`
+          : 'largest without a segment · proposed for the round',
     },
     noMatch: 'No supplier matches these filters.',
   },

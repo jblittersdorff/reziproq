@@ -93,6 +93,53 @@ const openMappe = (): SegmentMappe => ({
     rulesKept: true,
   })),
   decision: null,
+  proposal: null,
+  canDecide: true,
+});
+
+/** K2-e.4b (E-K2-23): Vorschlag für Alpen Kunststofftechnik, Qualität 5 statt 3 aus Zusagen */
+const proposalMappe = (): SegmentMappe => ({
+  ...openMappe(),
+  relationship: {
+    id,
+    name: 'Alpen Kunststofftechnik',
+    groups: ['Kunststoff'],
+    spend: { amountCents: 130_000_000, currency: 'EUR' },
+  },
+  round: {
+    id: '0190a0a0-0000-7000-8000-000000001420',
+    name: 'Bewertungsrunde 2026',
+    dueDate: '2026-03-13',
+  },
+  state: 'proposal',
+  disputed: null,
+  current: { segment: 'Entwickeln', impactLevel: 2 },
+  recommendation: null,
+  options: [],
+  outcomes: [],
+  decision: {
+    value: null,
+    segment: 'Entwickeln',
+    by: 'Sara Ost',
+    at: '2026-03-20T11:00:00.000Z',
+    reason: 'Bewertungsrunde 2026',
+  },
+  proposal: {
+    draftId: '0190a0a0-0000-7000-8000-000000001500',
+    createdOn: '2026-10-01',
+    from: 'Entwickeln',
+    to: 'Strategisch',
+    toDescription: 'Gemeinsam planen und entwickeln.',
+    rulesKept: true,
+    criteria: [
+      { key: 'versorgungsrisiko', label: 'Versorgungsrisiko', from: 4, to: 4, basis: 'decision' },
+      { key: 'wertbeitrag', label: 'Wertbeitrag', from: 2, to: 2, basis: 'decision' },
+      { key: 'qualitaet', label: 'Qualität', from: 3, to: 5, basis: 'commitments' },
+      { key: 'innovation', label: 'Innovation', from: 2, to: 2, basis: 'decision' },
+    ],
+    commitments: { kept: 11, due: 12 },
+    spendChange: null,
+  },
   canDecide: true,
 });
 
@@ -111,6 +158,24 @@ beforeEach(() => {
     }
     sent.push({ url: request.url, body: request.body });
     if (request.url.endsWith('/freigabe-token')) return Response.json({ decide: token });
+    if (request.url.endsWith('/vorschlag')) {
+      const body = request.body as { decision: string; reason: string };
+      const accepted = body.decision === 'uebernehmen';
+      mappe = {
+        ...mappe,
+        state: 'decided',
+        canDecide: false,
+        proposal: null,
+        decision: {
+          value: null,
+          segment: accepted ? 'Strategisch' : 'Entwickeln',
+          by: 'Jan-Luka von Blittersdorff',
+          at: '2026-11-23T08:30:00.000Z',
+          reason: accepted ? body.reason : 'Bewertungsrunde 2026',
+        },
+      };
+      return Response.json(mappe);
+    }
     if (request.url.endsWith('/entscheiden')) {
       const body = request.body as { value: number; reason: string };
       // Wie die API: danach liefert auch das Lesen den entschiedenen Stand
@@ -223,5 +288,73 @@ describe('BZ-01 Segment-Mappe (K2-e.3b)', () => {
         'Die Segment-Mappe sehen die verantwortliche Person (SRO) und Admins.',
       ),
     ).toBeTruthy();
+  });
+  it('K2-e.4b: Vorschlag „Strategisch“ mit Grund in Zahlen; Festlegen holt ein Token (E-K2-24)', async () => {
+    mappe = proposalMappe();
+    renderAt(`/mappe/segment/${id}`);
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Alpen Kunststofftechnik: Segment „Strategisch“ prüfen',
+      }),
+    ).toBeTruthy();
+    const card = document.querySelector('[data-slot="next-card"]') as HTMLElement;
+    expect(within(card).getByText('Als Nächstes · Vorschlag von Reziproq')).toBeTruthy();
+    expect(within(card).getByRole('heading', { name: '„Strategisch“ festlegen' })).toBeTruthy();
+    expect(
+      within(card).getByText(
+        'Qualität 5 statt 3: 11 von 12 Zusagen in 12 Monaten gehalten. Damit wird Alpen Kunststofftechnik „Strategisch“; die Spielregeln bleiben.',
+      ),
+    ).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'Bleibt „Entwickeln“' })).toBeTruthy();
+    expect(screen.getByText('3 → 5 · aus Zusagen')).toBeTruthy();
+    expect(screen.getByText('4 · wie entschieden')).toBeTruthy();
+    expect(
+      screen.getByText('„Entwickeln“ wird „Strategisch“: Gemeinsam planen und entwickeln.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('11 von 12 gehalten, fällig in den letzten 12 Monaten, beidseitig bestätigt'),
+    ).toBeTruthy();
+    const form = screen.getByRole('region', { name: 'Festlegen' });
+    const submit = within(form).getByRole('button', { name: '„Strategisch“ festlegen' });
+    expect(submit.hasAttribute('disabled')).toBe(true);
+    fireEvent.change(within(form).getByLabelText('Begründung'), {
+      target: { value: 'Alpen hält seine Zusagen; wir planen die Baureihe gemeinsam.' },
+    });
+    fireEvent.click(submit);
+    expect(await screen.findByText('Festgelegt: Strategisch')).toBeTruthy();
+    expect(sent.map((entry) => entry.url.split('/').at(-1))).toEqual(['freigabe-token', 'vorschlag']);
+    expect(sent[1]?.body).toEqual({
+      decision: 'uebernehmen',
+      reason: 'Alpen hält seine Zusagen; wir planen die Baureihe gemeinsam.',
+      token,
+    });
+  });
+
+  it('K2-e.4b: „Bleibt Entwickeln“ verwirft den Vorschlag mit Begründung, ohne Token', async () => {
+    mappe = proposalMappe();
+    renderAt(`/mappe/segment/${id}`);
+    const form = (await screen.findByRole('region', { name: 'Festlegen' })) as HTMLElement;
+    fireEvent.click(
+      within(within(form).getByRole('group', { name: 'Segment' })).getByRole('radio', {
+        name: 'Bleibt Entwickeln',
+      }),
+    );
+    expect(
+      within(form).getByText(
+        'Alpen Kunststofftechnik bleibt „Entwickeln“. Reziproq schlägt erst nach der nächsten Entscheidung wieder etwas vor.',
+      ),
+    ).toBeTruthy();
+    fireEvent.change(within(form).getByLabelText('Begründung'), {
+      target: { value: 'Die neue Baureihe läuft erst 2028 an.' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Vorschlag verwerfen' }));
+    expect(await screen.findByText('Festgelegt: Entwickeln')).toBeTruthy();
+    expect(sent).toEqual([
+      {
+        url: `/api/mappe/segment/${id}/vorschlag`,
+        body: { decision: 'verwerfen', reason: 'Die neue Baureihe läuft erst 2028 an.' },
+      },
+    ]);
   });
 });

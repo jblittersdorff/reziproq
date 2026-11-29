@@ -194,7 +194,8 @@ export const workers: readonly Worker[] = [
     chapter: 2,
     allowedLevels: ['suggest'],
     defaultLevel: 'suggest',
-    liveLevels: [],
+    // K2-e.4b (E-K2-23): vierteljährlich, der Vorschlag liegt in Linse und Segment-Mappe
+    liveLevels: ['suggest'],
     enabledByDefault: true,
     reviewSeconds: 30,
     tools: [free('segment.suggest'), bindsInternally('segment.decide')],

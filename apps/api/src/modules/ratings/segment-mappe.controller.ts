@@ -1,5 +1,10 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { type SegmentDecide, segmentDecideSchema } from '@reziproq/shared';
+import {
+  type SegmentDecide,
+  type SegmentProposalDecision,
+  segmentDecideSchema,
+  segmentProposalDecisionSchema,
+} from '@reziproq/shared';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -33,5 +38,17 @@ export class SegmentMappeController {
     @Body(new ZodValidationPipe(segmentDecideSchema)) body: SegmentDecide,
   ) {
     return this.mappe.decide(auth, id, body);
+  }
+
+  /** K2-e.4b (E-K2-24): Vorschlag „Segment vorschlagen“ übernehmen (mit Token) oder verwerfen */
+  @Post(':id/vorschlag')
+  @HttpCode(200)
+  @Requires('lieferanten.sehen')
+  decideProposal(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(segmentProposalDecisionSchema)) body: SegmentProposalDecision,
+  ) {
+    return this.mappe.decideProposal(auth, id, body);
   }
 }

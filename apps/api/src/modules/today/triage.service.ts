@@ -889,7 +889,8 @@ async function draftsOf(tx: TenantTransaction, auth: AuthContext): Promise<Draft
       and (d.kind in ('share_request', 'binding_request') or d.claims is not null)
       -- Die Begründung eines Hinweises gehört zum Hinweis (Warum), nicht in Kurz prüfen (K1-e.2).
       -- Ergebnisse eigener Agenten: KI-09 ist aus (E-K0-13, K1-f.5).
-      and d.kind not in ('hint_explanation', 'agent_result')
+      -- K2-e.4b: Ein Segment-Vorschlag (Stufe Vorschlagen) gehört in Linse und Segment-Mappe (E-K2-24)
+      and d.kind not in ('hint_explanation', 'agent_result', 'segment_proposal')
       -- K2-e.1: Eine vorausgefüllte Bewertung gehört dem Bewerter, nicht der Beziehung
       and (${admin} or d.kind in ('binding_request', 'rating_prefill') or exists (
         select 1 from relationship_member m

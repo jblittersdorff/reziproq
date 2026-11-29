@@ -194,7 +194,7 @@ export function SegmentsPage() {
 /**
  * Das Wichtigste (Vorlage K2-Segmente): ein Satz zum Feld mit beiden höchsten Stufen aus belegten
  * Zahlen (G-6), darunter Klären je strittigem Lieferanten und Fehlt für die ohne Bewertung,
- * höchstens drei Zeilen. „Vorschlag“ (Segment vorschlagen) kommt mit K2-e.
+ * dazu „Vorschlag“ (Segment vorschlagen, K2-e.4b), höchstens drei Zeilen.
  */
 function SegmentsSummary({
   data,
@@ -247,7 +247,15 @@ function SegmentsSummary({
           },
         ]
       : []),
-  ];
+    // K2-e.4b (E-K2-23, E-K2-24): Vorschlag von Reziproq, angenommen in der Segment-Mappe
+    ...data.summary.proposals.map((proposal) => ({
+      key: `vorschlag-${proposal.relationshipId}`,
+      status: text.summary.chips.proposal,
+      tone: 'shared' as const,
+      text: text.summary.proposal(displayNameOf(proposal.name).name, proposal.from, proposal.to),
+      href: `/mappe/segment/${proposal.relationshipId}`,
+    })),
+  ].slice(0, 3);
   if (!statement && points.length === 0) return null;
   const sources = [
     clarify.length > 0 ? text.summary.sources.round : null,
@@ -330,10 +338,15 @@ function MatrixCard({
           <Row
             href={segmentListHref('ohne')}
             title={text.matrix.unrated(data.unrated.count)}
-            detail={text.matrix.unratedDetail(
-              displayNameOf(largest.name).name,
-              spendOf(format, largest.spend),
-            )}
+            detail={[
+              text.matrix.unratedDetail(
+                displayNameOf(largest.name).name,
+                spendOf(format, largest.spend),
+              ),
+              data.unrated.proposed > 0 ? text.matrix.unratedProposed(data.unrated.proposed) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             value={<Badge variant="warning">{text.matrix.unratedChip}</Badge>}
             wrap
             renderLink={routerLink}

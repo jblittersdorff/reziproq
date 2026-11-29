@@ -48,6 +48,11 @@ export const myAgentMessages = defineMessages({
         name: 'Bewertung vorausfüllen',
         does: 'offene Bewertungen einer Runde aus vorhandenen Bewertungen',
       },
+      // K2-e.4b (BZ-01, E-K2-23): Vorlage Mein-Agent
+      segment_suggest: {
+        name: 'Segment vorschlagen',
+        does: 'vierteljährlich aus Spend und Zusagen',
+      },
       early_warning: {
         name: 'Frühwarnung',
         does: 'Hinweise mit Begründung, hohe Wirkung kommt in den Fokus',
@@ -121,6 +126,10 @@ export const myAgentMessages = defineMessages({
       rating_prefill: {
         name: 'Prefill ratings',
         does: 'open ratings of a round from existing ratings',
+      },
+      segment_suggest: {
+        name: 'Suggest segment',
+        does: 'quarterly from spend and commitments',
       },
       early_warning: {
         name: 'Early warning',

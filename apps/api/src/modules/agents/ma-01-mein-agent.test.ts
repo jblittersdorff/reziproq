@@ -138,6 +138,8 @@ describe('MA-01 Mein Agent', () => {
       'import_assign',
       // K2-e.2: Bewertung vorausfüllen wirkt auf Vorbereiten
       'rating_prefill',
+      // K2-e.4b: Segment vorschlagen wirkt auf Vorschlagen (E-K2-23)
+      'segment_suggest',
       'early_warning',
       'value_finder',
       'market_signals',
@@ -200,8 +202,15 @@ describe('MA-01 Mein Agent', () => {
       400,
     );
     expect(
-      (await call(users.anna, 'PUT', '/mein-agent/segment_suggest', { level: 'suggest' })).status,
+      (await call(users.anna, 'PUT', '/mein-agent/feedback', { level: 'prepare' })).status,
     ).toBe(404);
+    // K2-e.4b: Segment vorschlagen gibt es, nur auf Vorschlagen
+    expect(
+      (await call(users.anna, 'PUT', '/mein-agent/segment_suggest', { level: 'suggest' })).status,
+    ).toBe(200);
+    expect(
+      await call(users.anna, 'PUT', '/mein-agent/segment_suggest', { level: 'prepare' }),
+    ).toMatchObject({ status: 400 });
     // K2-e.2: Bewertung vorausfüllen gibt es, aber nur Vorbereiten wirkt schon
     expect(
       await call(users.anna, 'PUT', '/mein-agent/rating_prefill', { level: 'suggest' }),

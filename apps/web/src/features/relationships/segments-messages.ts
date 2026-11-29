@@ -51,7 +51,9 @@ export const segmentsMessages = defineMessages({
           : largest
             ? `${count} Lieferanten ohne Bewertung, darunter der größte: ${name}`
             : `${count} Lieferanten ohne Bewertung, der größte davon: ${name}`,
-      chips: { clarify: 'Klären', missing: 'Fehlt' },
+      chips: { clarify: 'Klären', missing: 'Fehlt', proposal: 'Vorschlag' },
+      // K2-e.4b (E-K2-23): Segment vorschlagen
+      proposal: (name: string, from: string, to: string) => `${name} von „${from}“ nach „${to}“`,
     },
     matrix: {
       label: 'Portfolio · nur eure Seite',
@@ -70,6 +72,9 @@ export const segmentsMessages = defineMessages({
       unrated: (n: number) => `Ohne Bewertung · ${n}`,
       unratedDetail: (name: string, spend: string | null) =>
         spend ? `darunter ${name}, ${spend}` : `darunter ${name}`,
+      // E-K2-25: ab 300 T€ für die Runde vorgeschlagen
+      unratedProposed: (n: number) =>
+        n === 1 ? '1 davon ist für die Runde vorgeschlagen' : `${n} davon sind für die Runde vorgeschlagen`,
       unratedChip: 'Fehlt',
     },
     spend: {
@@ -160,7 +165,8 @@ export const segmentsMessages = defineMessages({
           : largest
             ? `${count} suppliers without a rating, including the largest: ${name}`
             : `${count} suppliers without a rating, the largest of them: ${name}`,
-      chips: { clarify: 'Clarify', missing: 'Missing' },
+      chips: { clarify: 'Clarify', missing: 'Missing', proposal: 'Proposal' },
+      proposal: (name: string, from: string, to: string) => `${name} from “${from}” to “${to}”`,
     },
     matrix: {
       label: 'Portfolio · your side only',
@@ -179,6 +185,8 @@ export const segmentsMessages = defineMessages({
       unrated: (n: number) => `Without a rating · ${n}`,
       unratedDetail: (name: string, spend: string | null) =>
         spend ? `including ${name}, ${spend}` : `including ${name}`,
+      unratedProposed: (n: number) =>
+        n === 1 ? '1 of them is proposed for the round' : `${n} of them are proposed for the round`,
       unratedChip: 'Missing',
     },
     spend: {

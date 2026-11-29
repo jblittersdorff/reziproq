@@ -5,7 +5,8 @@ import { Badge } from './badge';
 import { BrandMark } from './brand-mark';
 import { defaultRenderLink, type RenderLink } from './nav-link';
 
-export type SoWhatTone = 'success' | 'danger' | 'warning' | 'neutral';
+// shared (Mint): Vorschlag von Reziproq (K2-e.4b, Vorlage K2-Segmente)
+export type SoWhatTone = 'success' | 'danger' | 'warning' | 'neutral' | 'shared';
 
 export interface SoWhatPoint {
   key: string;

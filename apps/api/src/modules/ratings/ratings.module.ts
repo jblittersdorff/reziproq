@@ -10,6 +10,8 @@ import { SegmentMappeController } from './segment-mappe.controller.js';
 import { SegmentMappeService } from './segment-mappe.js';
 import { SegmentRoundController } from './segment-round.controller.js';
 import { SegmentRoundService } from './segment-round.js';
+import { SegmentSuggestService } from './segment-suggest.js';
+import { SegmentSuggestWorker } from './segment-suggest.worker.js';
 
 @Module({
   imports: [AiDraftsModule],
@@ -24,6 +26,9 @@ import { SegmentRoundService } from './segment-round.js';
     RatingPrefillWorker,
     SegmentMappeService,
     SegmentRoundService,
+    // K2-e.4b: Lauf „Segment vorschlagen“, vierteljährlich (E-K2-23)
+    SegmentSuggestService,
+    SegmentSuggestWorker,
   ],
   exports: [RatingsService, DeviationExplanationsService, RatingPrefillService],
 })

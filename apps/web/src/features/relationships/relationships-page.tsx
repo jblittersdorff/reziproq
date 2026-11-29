@@ -217,6 +217,7 @@ export function RelationshipsPage() {
           </p>
         </div>
         <aside className="flex min-w-0 flex-col gap-5.5">
+          <Proposals proposals={data.proposals} text={text} format={format} />
           {round.data && <RoundAside data={round.data} />}
           {mails > 0 && (
             <RowGroup label={text.aside.background}>
@@ -232,6 +233,63 @@ export function RelationshipsPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/**
+ * Vorschläge von Reziproq (K2-e.4b, Vorlage Lieferanten): ein anderes Segment aus Zusagen und Spend
+ * (E-K2-23), angenommen in der Segment-Mappe (E-K2-24), und der größte Lieferant ohne Bewertung,
+ * der für die Runde vorgeschlagen ist (E-K2-25).
+ */
+function Proposals({
+  proposals,
+  text,
+  format,
+}: {
+  proposals: RelationshipsResponse['proposals'];
+  text: Text;
+  format: Format;
+}) {
+  const round = proposals.round.largest;
+  const count = proposals.segments.length + (round ? 1 : 0);
+  if (count === 0) return null;
+  const chip = <Badge variant="shared">{text.aside.proposalChip}</Badge>;
+  return (
+    <RowGroup label={text.aside.proposals(count)}>
+      {proposals.segments.map((proposal) => (
+        <Row
+          key={proposal.relationshipId}
+          href={`/mappe/segment/${proposal.relationshipId}`}
+          title={text.aside.proposalSegment(displayNameOf(proposal.name).name, proposal.to)}
+          detail={[
+            ...proposal.changes.map((change) =>
+              text.aside.proposalChange(change.label, change.from, change.to),
+            ),
+            proposal.commitments
+              ? text.aside.proposalCommitments(proposal.commitments.kept, proposal.commitments.due)
+              : null,
+            proposal.spendChange !== null ? text.aside.proposalSpend(proposal.spendChange) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          value={chip}
+          wrap
+          renderLink={routerLink}
+        />
+      ))}
+      {round && (
+        <Row
+          href="/beziehungen?segment=ohne&portfolio=1"
+          title={text.aside.proposalRound(displayNameOf(round.name).name)}
+          detail={[spendOf(format, round.spend), text.aside.proposalRoundSub(proposals.round.count)]
+            .filter(Boolean)
+            .join(' · ')}
+          value={chip}
+          wrap
+          renderLink={routerLink}
+        />
+      )}
+    </RowGroup>
   );
 }
 
@@ -333,7 +391,18 @@ function ListSummary({
                       key={row.kind}
                       href={segmentsHref}
                       title={text.summary.unratedRow(displayNameOf(row.name).name)}
-                      detail={spendOf(format, row.spend) ?? undefined}
+                      detail={
+                        [
+                          spendOf(format, row.spend),
+                          // E-K2-25: ab 300 T€ für die Runde vorgeschlagen
+                          summary.unrated?.relationshipId === row.relationshipId &&
+                          summary.unrated.proposed
+                            ? text.summary.unratedProposed
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') || undefined
+                      }
                       value={<Badge variant="warning">{text.summary.chips.unrated}</Badge>}
                       renderLink={routerLink}
                     />
@@ -756,6 +825,8 @@ function reasonText(row: RelationshipRow, text: Text, t: Messages): string | nul
       return text.row.disputed;
     case 'unrated':
       return text.row.unrated;
+    case 'proposal':
+      return text.row.proposal(reason.segment);
     case 'hint': {
       const { metric, value, ruleKey, title } = reason.hint;
       if (metric && value) return `${metric} ${value}`;

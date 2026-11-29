@@ -77,14 +77,19 @@ describe('BZ-01 Lieferanten im Demo-Mandanten Hollmann (K2-b.3)', () => {
     });
     expect(kessler).toMatchObject({ reason: { kind: 'disputed' }, disputed: true, attention: 3 });
     expect(pearl).toMatchObject({ reason: { kind: 'unrated' }, segment: null, attention: 2 });
-    // Danach nach Spend, ohne Grund (der Vorschlag für Alpen Kunststofftechnik kommt mit K2-e)
-    expect(page.rows.slice(4, 8).map((row) => row.name)).toEqual([
+    // K2-e.4b: der Vorschlag „Strategisch“ hebt Alpen Kunststofftechnik hinter Pearl River (Vorlage)
+    expect(page.rows[4]).toMatchObject({
+      name: 'Alpen Kunststofftechnik',
+      reason: { kind: 'proposal', segment: 'Strategisch' },
+      attention: 1,
+    });
+    // Danach nach Spend, ohne Grund
+    expect(page.rows.slice(5, 8).map((row) => row.name)).toEqual([
       'Lombardia Fonderie',
       'Alpen Sensorik',
       'Moravia Plast',
-      'Nordwerk Guss',
     ]);
-    expect(page.rows.slice(4).every((row) => row.attention === 0)).toBe(true);
+    expect(page.rows.slice(5).every((row) => row.attention === 0)).toBe(true);
   });
 
   it('T2-02: Mini-Spiegel Rheintal 90 und 78 %; Pearl River „noch keine Zusagen“', async () => {

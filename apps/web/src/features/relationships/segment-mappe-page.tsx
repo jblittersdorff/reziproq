@@ -19,7 +19,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { shortDate } from '@/features/start/next-action';
-import { ApiError, decideSegment, segmentMappeQueryOptions } from '@/lib/api';
+import {
+  ApiError,
+  decideSegment,
+  decideSegmentProposal,
+  segmentMappeQueryOptions,
+} from '@/lib/api';
 import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { segmentMappeMessages } from './segment-mappe-messages';
@@ -75,6 +80,17 @@ export function SegmentMappePage({ relationshipId }: { relationshipId: string })
         <PageTitle title={text.documentTitle} back={back} />
         <LoadingState label={text.loading} />
       </div>
+    );
+  }
+  // K2-e.4b (E-K2-24): Ein Vorschlag „Segment vorschlagen“ wird hier festgelegt oder verworfen
+  if (query.data.state === 'proposal' && query.data.proposal) {
+    return (
+      <ProposalMappe
+        data={query.data}
+        proposal={query.data.proposal}
+        relationshipId={relationshipId}
+        back={back}
+      />
     );
   }
   return <Mappe data={query.data} relationshipId={relationshipId} back={back} />;
@@ -413,6 +429,271 @@ function Mappe({
               />
             </RowGroup>
           )}
+          <PrivateNote title={text.privateTitle} chip={text.privateChip}>
+            {text.privateText(name)}
+          </PrivateNote>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+type Proposal = NonNullable<SegmentMappe['proposal']>;
+
+/**
+ * Vorschlag „Segment vorschlagen“ (K2-e.4b, E-K2-23, E-K2-24) im Aufbau der Vorlage
+ * K2-Segment-Mappe: Als Nächstes der Vorschlag mit seinem Grund in Zahlen, Zusammengefasst, Werte je
+ * Kriterium, Festlegen oder Verwerfen mit Begründung (Token im Hintergrund), Herleitung; rechts
+ * „So geht es weiter“ und privat. Eine eigene Vorlage für den Vorschlag gibt es nicht (nach Regeln).
+ */
+function ProposalMappe({
+  data,
+  proposal,
+  relationshipId,
+  back,
+}: {
+  data: SegmentMappe;
+  proposal: Proposal;
+  relationshipId: string;
+  back: React.ReactNode;
+}) {
+  const text = useMessages(segmentMappeMessages);
+  const words = text.proposal;
+  const { locale } = useLocale();
+  const client = useQueryClient();
+  const auth = useAuth();
+  const accessToken = auth.user?.access_token ?? '';
+  const fieldId = useId();
+  const [choice, setChoice] = useState<'accept' | 'keep'>('accept');
+  const [reason, setReason] = useState('');
+  const decide = useMutation({
+    mutationFn: () =>
+      decideSegmentProposal(accessToken, relationshipId, {
+        decision: choice === 'accept' ? 'uebernehmen' : 'verwerfen',
+        reason: reason.trim(),
+      }),
+    onSuccess: (next) => {
+      client.setQueryData(segmentMappeQueryOptions(accessToken, relationshipId).queryKey, next);
+      // Linse, Liste und Akte zeigen das neue Segment
+      void client.invalidateQueries();
+    },
+  });
+  const name = data.relationship.name;
+  const changes = proposal.criteria.filter((entry) => entry.basis !== 'decision');
+  const why = changes.map((entry) =>
+    [
+      words.change(entry.label, entry.from, entry.to),
+      entry.basis === 'commitments' && proposal.commitments
+        ? words.commitments(proposal.commitments.kept, proposal.commitments.due)
+        : entry.basis === 'spend' && proposal.spendChange !== null
+          ? words.spend(proposal.spendChange)
+          : null,
+    ]
+      .filter(Boolean)
+      .join(': '),
+  );
+  const sentence = [
+    ...why.map((line) => `${line}.`),
+    words.outcome(name, proposal.to, proposal.rulesKept),
+  ].join(' ');
+  const where = text.where(
+    data.relationship.groups[0],
+    data.relationship.spend
+      ? formatMoney(data.relationship.spend, locale, { compact: true })
+      : null,
+  );
+  const reasonValid = reason.trim().length >= 3;
+  const sources = [
+    changes.some((entry) => entry.basis === 'commitments') ? words.sources.commitments : null,
+    changes.some((entry) => entry.basis === 'spend') ? words.sources.spend : null,
+    words.sources.model,
+  ].filter((entry): entry is string => entry !== null);
+
+  return (
+    <div className="flex flex-col gap-5.5">
+      <PageTitle title={words.title(name, proposal.to)} where={where} back={back} />
+      <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5.5">
+          <NextCard
+            kicker={words.kicker}
+            title={words.nextTitle(proposal.to)}
+            text={sentence}
+            action={{ label: words.accept(proposal.to), href: '#festlegen' }}
+            secondary={
+              <Button
+                variant="dark"
+                size="lg"
+                className="w-full shell:w-auto"
+                onClick={() => {
+                  setChoice('keep');
+                  document.getElementById(`${fieldId}-wahl`)?.scrollIntoView({ block: 'center' });
+                }}
+              >
+                {words.keep(proposal.from)}
+              </Button>
+            }
+            renderLink={routerLink}
+          />
+
+          <section aria-label={text.aboutHeading}>
+            <SoWhat
+              heading={text.aboutHeading}
+              statement={words.statement(name, proposal.from, proposal.to)}
+              sources={sources}
+              points={[
+                {
+                  key: 'vorschlag',
+                  status: words.chips.proposal,
+                  tone: 'shared',
+                  text: why.join(' · '),
+                },
+                {
+                  key: 'folge',
+                  status: words.chips.consequence,
+                  tone: 'neutral',
+                  text: words.consequence(proposal.from, proposal.to, proposal.toDescription),
+                },
+                {
+                  key: 'spielregeln',
+                  status: words.chips.rules,
+                  tone: 'neutral',
+                  text: proposal.rulesKept ? words.rulesKept : text.rulesChange,
+                },
+              ]}
+            />
+          </section>
+
+          <RowGroup label={words.valuesLabel}>
+            {proposal.criteria.map((entry) => (
+              <Row
+                key={entry.key}
+                title={entry.label}
+                value={
+                  entry.basis === 'decision'
+                    ? words.valueKept(entry.from)
+                    : words.valueChanged(entry.from, entry.to, entry.basis)
+                }
+                valueTone={entry.basis === 'decision' ? 'muted' : 'accent'}
+              />
+            ))}
+          </RowGroup>
+
+          <section
+            id="festlegen"
+            aria-labelledby={`${fieldId}-titel`}
+            className="flex scroll-mt-6 flex-col gap-4 rounded-lg bg-card p-5"
+          >
+            <h2
+              id={`${fieldId}-titel`}
+              className="font-display font-semibold text-section tracking-section"
+            >
+              {text.decideLabel}
+            </h2>
+            <div id={`${fieldId}-wahl`} className="flex flex-col gap-2">
+              <span aria-hidden className="font-semibold text-sm">
+                {words.choiceLabel}
+              </span>
+              <SegmentedControl
+                label={words.choiceLabel}
+                value={choice}
+                onChange={(next) => setChoice(next === 'keep' ? 'keep' : 'accept')}
+                options={[
+                  { value: 'accept', label: words.choiceProposed(proposal.to) },
+                  { value: 'keep', label: words.choiceKeep(proposal.from) },
+                ]}
+              />
+              <p className="text-muted-foreground text-sm">
+                {choice === 'accept'
+                  ? words.outcome(name, proposal.to, proposal.rulesKept)
+                  : words.keepOutcome(name, proposal.from)}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor={`${fieldId}-grund`} className="font-semibold text-sm">
+                {text.reasonLabel}
+              </label>
+              <Textarea
+                id={`${fieldId}-grund`}
+                value={reason}
+                rows={3}
+                onChange={(event) => setReason(event.target.value)}
+                aria-describedby={`${fieldId}-hinweis`}
+              />
+              <p id={`${fieldId}-hinweis`} className="text-muted-foreground text-sm">
+                {reasonValid ? text.reasonHint : text.reasonMissing}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <div>
+                <Button
+                  variant={choice === 'accept' ? 'default' : 'secondary'}
+                  disabled={!reasonValid}
+                  loading={decide.isPending}
+                  onClick={() => decide.mutate()}
+                >
+                  {choice === 'accept' ? words.submitAccept(proposal.to) : words.submitKeep}
+                </Button>
+              </div>
+              <p className="text-muted-foreground text-sm">
+                {choice === 'accept' ? text.bindingHint : words.keepHint}
+              </p>
+              {decide.isError && (
+                <p role="alert" className="text-destructive text-sm">
+                  {text.decideFailed}
+                </p>
+              )}
+            </div>
+          </section>
+
+          <RowGroup label={words.evidenceLabel}>
+            {proposal.commitments && (
+              <Row
+                title={words.evidenceCommitments}
+                detail={words.evidenceCommitmentsDetail(
+                  proposal.commitments.kept,
+                  proposal.commitments.due,
+                )}
+                wrap
+              />
+            )}
+            {proposal.spendChange !== null && (
+              <Row title={words.evidenceSpend} detail={words.spend(proposal.spendChange)} wrap />
+            )}
+            <Row title={words.evidenceRule} detail={words.evidenceRuleDetail} wrap />
+          </RowGroup>
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-5.5">
+          <RowGroup label={text.nextLabel}>
+            <Row
+              lead={<StepRing state="done" number={1} doneLabel={words.stepSuggested} size="sm" />}
+              title={words.stepSuggested}
+              detail={words.stepSuggestedDetail(shortDate(locale, proposal.createdOn))}
+            />
+            <Row
+              lead={<StepRing state="current" number={2} doneLabel={words.stepDecide} size="sm" />}
+              title={words.stepDecide}
+              detail={words.stepDecideDetail}
+              wrap
+            />
+            <Row
+              lead={<StepRing state="open" number={3} doneLabel={text.stepSegment} size="sm" />}
+              title={text.stepSegment}
+            />
+            <Row
+              lead={
+                <StepRing
+                  state="open"
+                  number={4}
+                  doneLabel={proposal.rulesKept ? words.stepRulesKept : text.stepRules}
+                  size="sm"
+                />
+              }
+              title={proposal.rulesKept ? words.stepRulesKept : text.stepRules}
+              detail={proposal.rulesKept ? words.stepRulesKeptDetail : text.stepRulesDetail}
+              wrap
+            />
+          </RowGroup>
           <PrivateNote title={text.privateTitle} chip={text.privateChip}>
             {text.privateText(name)}
           </PrivateNote>

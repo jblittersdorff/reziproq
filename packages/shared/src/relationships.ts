@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { hintSeverities } from './hints.js';
 import { moneySchema } from './money.js';
 import { relationshipStatuses } from './suppliers.js';
+import { segmentSuggestionSchema } from './segment-proposal.js';
 
 // BZ-01 (K2-b): Seite Lieferanten `/beziehungen` mit den Linsen Liste und Segmente. Die Liste zeigt
 // die aktiven Beziehungen, mit „Mehr Filter: Portfolio“ auch die importierten ohne Anbindung (Entwurf,
@@ -38,6 +39,8 @@ export const attentionWeights = {
   hint: { high: 4, medium: 3, low: 0 },
   disputed: 3,
   unrated: 2,
+  /** K2-e.4b: Reziproq schlägt ein anderes Segment vor (Vorlage Lieferanten: hinter Pearl River) */
+  proposal: 1,
 } as const;
 
 /** Gehaltene je fällige Zusagen einer Seite im Jahr (ZQ-01 Regel 2, Sicht commitment_rate) */
@@ -74,6 +77,8 @@ export const relationshipReasonSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('hint'), hint: relationshipHintSchema }),
   z.object({ kind: z.literal('disputed') }),
   z.object({ kind: z.literal('unrated') }),
+  /** K2-e.4b: „Vorschlag: Strategisch“ (Segment vorschlagen, E-K2-23) */
+  z.object({ kind: z.literal('proposal'), segment: z.string() }),
 ]);
 export type RelationshipReason = z.infer<typeof relationshipReasonSchema>;
 
@@ -168,6 +173,8 @@ export const relationshipsSummarySchema = z.object({
       name: z.string(),
       spend: moneySchema.nullable(),
       largest: z.boolean(),
+      /** Ab 300 T€ Spend für die Runde vorgeschlagen (E-K2-25) */
+      proposed: z.boolean(),
     })
     .nullable(),
   rows: z.array(relationshipsSummaryRowSchema).max(3),
@@ -194,6 +201,17 @@ export const relationshipsResponseSchema = z.object({
   rows: z.array(relationshipRowSchema),
   summary: relationshipsSummarySchema,
   filters: relationshipFiltersSchema,
+  /** K2-e.4b (Vorlage Lieferanten, rechts „Vorschläge von Reziproq“): Segment und Runde */
+  proposals: z.object({
+    segments: z.array(segmentSuggestionSchema),
+    /** Lieferanten im Portfolio ohne Bewertung ab 300 T€ (E-K2-25), der größte zuerst */
+    round: z.object({
+      count: z.number().int().min(0),
+      largest: z
+        .object({ relationshipId: z.uuid(), name: z.string(), spend: moneySchema.nullable() })
+        .nullable(),
+    }),
+  }),
 });
 export type RelationshipsResponse = z.infer<typeof relationshipsResponseSchema>;
 
@@ -257,6 +275,8 @@ export const relationshipSegmentsSchema = z.object({
     spend: z.array(moneySchema),
     /** Größter zuerst */
     suppliers: z.array(segmentSupplierSchema),
+    /** Davon ab 300 T€ Spend für die Runde vorgeschlagen (E-K2-25) */
+    proposed: z.number().int().min(0),
   }),
   summary: z.object({
     /** Feld mit beiden höchsten Stufen, mit Anteil am bewerteten Spend in Prozent */
@@ -270,6 +290,8 @@ export const relationshipSegmentsSchema = z.object({
       })
       .nullable(),
     disputed: z.array(disputedSegmentSchema),
+    /** K2-e.4b: offene Vorschläge „Segment vorschlagen“ (E-K2-23) */
+    proposals: z.array(segmentSuggestionSchema),
   }),
 });
 export type RelationshipSegments = z.infer<typeof relationshipSegmentsSchema>;

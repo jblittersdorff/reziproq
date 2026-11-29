@@ -12,7 +12,9 @@ import {
   type RelationshipsResponse,
   relationshipSegmentsSchema,
   relationshipsResponseSchema,
+  type SegmentSuggestion,
   type SideQuote,
+  segmentProposalContentSchema,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import type { AuthContext } from '../auth/auth.guard.js';
@@ -23,6 +25,7 @@ import { readFilters } from '../suppliers/suppliers.service.js';
 import { berlinDate } from '../today/berlin.js';
 import {
   type PortfolioEntry,
+  proposedForRound,
   type RowInput,
   rankRows,
   segmentFields,
@@ -208,6 +211,42 @@ async function readCommitments(tx: TenantTransaction, orgId: string, today: stri
   return new Map(rows.rows.map((row) => [row.relationship_id, row]));
 }
 
+/**
+ * K2-e.4b (E-K2-23): offene Vorschläge „Segment vorschlagen“ je Beziehung, mit den geänderten
+ * Kriterien und dem Grund in Zahlen. Der Entwurf gehört der Käuferorganisation (org_private).
+ */
+async function readSuggestions(
+  tx: TenantTransaction,
+  orgId: string,
+  names: Map<string, string>,
+): Promise<Map<string, SegmentSuggestion>> {
+  const rows = await tx.execute<{ object_id: string; content: string }>(sql`
+    select object_id, content from ai_draft
+    where org_id = ${orgId} and kind = 'segment_proposal' and status = 'draft'
+    order by created_at`);
+  const suggestions = new Map<string, SegmentSuggestion>();
+  for (const row of rows.rows) {
+    const name = names.get(row.object_id);
+    const parsed = segmentProposalContentSchema.safeParse(JSON.parse(row.content));
+    if (!name || !parsed.success) continue;
+    const content = parsed.data;
+    suggestions.set(row.object_id, {
+      relationshipId: row.object_id,
+      name,
+      from: content.from.segment,
+      to: content.to.segment,
+      changes: content.criteria.flatMap((entry) =>
+        entry.basis === 'decision'
+          ? []
+          : [{ label: entry.label, from: entry.from, to: entry.to, basis: entry.basis }],
+      ),
+      commitments: content.commitments,
+      spendChange: content.spendChange,
+    });
+  }
+  return suggestions;
+}
+
 /** Mini-Spiegel (ZQ-01 Regel 2): Quote je Seite im Jahr, nur beidseitig bestätigte Zusagen */
 async function readQuotas(tx: TenantTransaction, orgId: string, year: number) {
   const rows = await tx.execute<{
@@ -279,6 +318,15 @@ export class RelationshipsService {
       const commitments = await readCommitments(tx, orgId, today);
       const quotas = await readQuotas(tx, orgId, year);
       const disputed = await this.disputedIn(tx, orgId);
+      const suggestions = await readSuggestions(
+        tx,
+        orgId,
+        new Map(
+          base
+            .filter((entry) => entry.status !== 'ended')
+            .map((entry) => [entry.relationshipId, entry.name]),
+        ),
+      );
       const hints = can(auth, 'hinweise.sehen')
         ? strongestHints(
             (await this.hints.activeIn(tx, auth, orgId)).map((row) => {
@@ -317,9 +365,17 @@ export class RelationshipsService {
               ? { count: open.overdue, title: open.overdue_title ?? '' }
               : null,
           hint: hints.get(entry.relationshipId) ?? null,
+          proposal: suggestions.has(entry.relationshipId)
+            ? { segment: suggestions.get(entry.relationshipId)?.to ?? '' }
+            : null,
         };
       });
       const active = inputs.filter((input) => input.status === 'active');
+      // E-K2-25: im ganzen Portfolio ohne Bewertung ab 300 T€, der größte zuerst
+      const forRound = inputs
+        .filter((input) => input.status !== 'ended' && !input.segment)
+        .filter((input) => proposedForRound(input.spend))
+        .sort((a, b) => (b.spend?.amountCents ?? 0) - (a.spend?.amountCents ?? 0));
       // E-K2-10: die Liste zeigt aktive Beziehungen, mit „Portfolio“ auch die Entwürfe; beendete
       // nur mit „Beendete zeigen“ (PLT-03)
       const shown = inputs.filter(
@@ -345,6 +401,19 @@ export class RelationshipsService {
         // Das Wichtigste spricht über die laufenden Beziehungen, nicht über beendete
         summary: summaryOf(shown.filter((input) => input.status !== 'ended')),
         filters: await readFilters(tx),
+        proposals: {
+          segments: [...suggestions.values()],
+          round: {
+            count: forRound.length,
+            largest: forRound[0]
+              ? {
+                  relationshipId: forRound[0].relationshipId,
+                  name: forRound[0].name,
+                  spend: forRound[0].spend,
+                }
+              : null,
+          },
+        },
       });
     });
   }
@@ -396,6 +465,11 @@ export class RelationshipsService {
           segmentKey: segments.get(entry.relationshipId)?.ist.key ?? null,
         }));
       const { fields, unrated } = segmentFields(types, entries);
+      const suggestions = await readSuggestions(
+        tx,
+        orgId,
+        new Map(entries.map((entry) => [entry.relationshipId, entry.name])),
+      );
       const ratedSpend = totalsOf(fields.flatMap((field) => field.suppliers.map((s) => s.spend)));
       const size = model?.gridSize ?? 3;
       const top = fields.find((field) => field.impactLevel === size && field.qualityLevel === size);
@@ -436,6 +510,7 @@ export class RelationshipsService {
           count: unrated.length,
           spend: totalsOf(unrated.map((supplier) => supplier.spend)),
           suppliers: unrated,
+          proposed: unrated.filter((supplier) => proposedForRound(supplier.spend)).length,
         },
         summary: {
           top: top
@@ -454,6 +529,7 @@ export class RelationshipsService {
                 entries.filter((entry) => entry.disputed),
               )
             : [],
+          proposals: [...suggestions.values()],
         },
       });
     });

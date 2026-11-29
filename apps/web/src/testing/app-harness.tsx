@@ -13,6 +13,7 @@ import type {
   RelationshipSegments,
   RelationshipsResponse,
   SegmentRound,
+  SegmentSuggestion,
   SegmentSupplier,
   Supplier,
   SuppliersResponse,
@@ -220,6 +221,19 @@ const quote = (kept: number, due: number) => ({
  * Seite Lieferanten (BZ-01), wie GET /api/beziehungen sie liefert: vier aktive Beziehungen nach
  * Aufmerksamkeit. Mit `portfolio=1` kommt der Entwurf dazu, mit `beendet=1` die beendete.
  */
+/** K2-e.4b (E-K2-23): Vorschlag „Segment vorschlagen“ für Alpen Kunststofftechnik */
+function sampleSuggestion(): SegmentSuggestion {
+  return {
+    relationshipId: relationshipId(105),
+    name: 'Alpen Kunststofftechnik GmbH (Demo)',
+    from: 'Entwickeln',
+    to: 'Strategisch',
+    changes: [{ label: 'Qualität', from: 3, to: 5, basis: 'commitments' }],
+    commitments: { kept: 11, due: 12 },
+    spendChange: null,
+  };
+}
+
 export const sampleRelationships: RelationshipsResponse = {
   year: 2026,
   head: { active: 4, spend: [eur(11.83)], portfolio: 5 },
@@ -303,6 +317,7 @@ export const sampleRelationships: RelationshipsResponse = {
       name: 'Alpen Sensorik GmbH (Demo)',
       spend: eur(2.26),
       largest: false,
+      proposed: true,
     },
     rows: [
       {
@@ -355,6 +370,18 @@ export const sampleRelationships: RelationshipsResponse = {
       { key: '1-3', name: 'Absichern' },
       { key: '1-1', name: 'Hebeln' },
     ],
+  },
+  // K2-e.4b: Vorschlag „Strategisch“ für Alpen Kunststofftechnik, drei für die Runde vorgeschlagen
+  proposals: {
+    segments: [sampleSuggestion()],
+    round: {
+      count: 3,
+      largest: {
+        relationshipId: relationshipId(104),
+        name: 'Pearl River Components Ltd. (Demo)',
+        spend: eur(5.64),
+      },
+    },
   },
 };
 
@@ -486,6 +513,8 @@ export const sampleSegments: RelationshipSegments = {
       segmentSupplier(104, 'Pearl River Components Ltd. (Demo)', 5.64),
       ...importedSuppliers(240, 'Ohne', 7, 0.18),
     ],
+    // E-K2-25: drei ab 300 T€ für die Runde vorgeschlagen
+    proposed: 3,
   },
   summary: {
     top: { key: '2-2', name: 'Strategisch', count: 8, spend: [eur(18.4)], share: 48 },
@@ -499,6 +528,7 @@ export const sampleSegments: RelationshipSegments = {
         decidesSegment: true,
       },
     ],
+    proposals: [sampleSuggestion()],
   },
 };
 

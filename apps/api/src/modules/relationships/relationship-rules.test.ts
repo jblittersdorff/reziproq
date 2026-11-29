@@ -46,6 +46,7 @@ const row = (overrides: Partial<RowInput> = {}): RowInput => ({
   openCommitments: 0,
   overdue: null,
   hint: null,
+  proposal: null,
   businessUnitIds: [],
   materialGroupIds: [],
   targetType: null,
@@ -83,6 +84,17 @@ describe('BZ-01 Aufmerksamkeit: der stärkste Grund zählt', () => {
     });
     // Ohne Segment zählt „ohne Bewertung“ mehr als der Hinweis
     expect(reasonOf(row({ hint: hint('low'), segment: null }))).toMatchObject({
+      reason: { kind: 'unrated' },
+      attention: 2,
+    });
+  });
+
+  it('K2-e.4b: ein Vorschlag „Segment vorschlagen“ steht hinter „ohne Bewertung“ und vor einem Hinweis geringer Schwere', () => {
+    expect(reasonOf(row({ proposal: { segment: 'Strategisch' }, hint: hint('low') }))).toEqual({
+      reason: { kind: 'proposal', segment: 'Strategisch' },
+      attention: 1,
+    });
+    expect(reasonOf(row({ proposal: { segment: 'Strategisch' }, segment: null }))).toEqual({
       reason: { kind: 'unrated' },
       attention: 2,
     });
@@ -160,6 +172,8 @@ describe('BZ-01 Das Wichtigste der Liste', () => {
       name: 'Pearl River',
       spend: eur(5.64),
       largest: true,
+      // E-K2-25: ab 300 T€ für die Runde vorgeschlagen
+      proposed: true,
     });
     expect(summary.rows).toEqual([
       {

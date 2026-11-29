@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { segmentProposalContentSchema } from './segment-proposal.js';
 import { sentenceFactSchema } from './sentence.js';
 
 // BZ-01 (K2-e.3, E-K2-20, E-K2-22): Segment-Mappe `/mappe/segment/<Beziehung>`. Liegen die
@@ -8,7 +9,14 @@ import { sentenceFactSchema } from './sentence.js';
 
 const scale = z.number().int().min(1).max(5);
 
-export const segmentMappeStates = ['open', 'decided', 'waiting', 'agreed', 'none'] as const;
+export const segmentMappeStates = [
+  'open',
+  'decided',
+  'waiting',
+  'agreed',
+  'none',
+  'proposal',
+] as const;
 
 export const segmentMappeSchema = z.object({
   relationship: z.object({
@@ -20,7 +28,8 @@ export const segmentMappeSchema = z.object({
   round: z.object({ id: z.uuid(), name: z.string(), dueDate: z.iso.date() }).nullable(),
   /**
    * open: strittig, zu entscheiden; decided: nach der letzten Abgabe entschieden; waiting:
-   * Bewertungen fehlen noch; agreed: einig, keine Mappe nötig; none: keine Bewertungen
+   * Bewertungen fehlen noch; agreed: einig, keine Mappe nötig; none: keine Bewertungen; proposal:
+   * Reziproq schlägt ein anderes Segment vor (K2-e.4b, E-K2-24)
    */
   state: z.enum(segmentMappeStates),
   /** Spanne in Stufen, ab der Bewertungen strittig sind (E-K2-22) */
@@ -83,6 +92,21 @@ export const segmentMappeSchema = z.object({
       by: z.string(),
       at: z.iso.datetime({ offset: true }),
       reason: z.string(),
+    })
+    .nullable(),
+  /** K2-e.4b: offener Vorschlag „Segment vorschlagen“, aus Zusagen und Spend gerechnet (E-K2-23) */
+  proposal: z
+    .object({
+      draftId: z.uuid(),
+      createdOn: z.iso.date(),
+      from: z.string(),
+      to: z.string(),
+      toDescription: z.string(),
+      /** Spielregeln hängen am Versorgungsrisiko; bleibt dessen Stufe, bleiben sie */
+      rulesKept: z.boolean(),
+      criteria: segmentProposalContentSchema.shape.criteria,
+      commitments: segmentProposalContentSchema.shape.commitments,
+      spendChange: segmentProposalContentSchema.shape.spendChange,
     })
     .nullable(),
   canDecide: z.boolean(),

@@ -410,6 +410,8 @@ export async function seedPortfolio(tx: TenantTransaction, refs: PortfolioRefs) 
 
   await seedRound2027(tx, refs, unitId);
 
+  await seedSegmentProposal(tx, refs);
+
   // ——— Zusagen 2026 je Seite (Quoten der Vorlage) und offene Zusagen bei 11 Beziehungen
   let next = 1500;
   const rows: (typeof commitment.$inferInsert)[] = [];
@@ -1067,4 +1069,74 @@ async function seedSilesiaHint(tx: TenantTransaction, refs: PortfolioRefs) {
     firstSeenAt: day('2026-11-04'),
     lastSeenAt: new Date('2026-11-23T05:30:00.000Z'),
   });
+}
+
+/**
+ * K2-e.4b (BZ-01, E-K2-23, Vorlagen K2-Segmente und Lieferanten): Vorschlag „Segment vorschlagen“
+ * aus dem Lauf vom Do 01.10. Alpen Kunststofftechnik hält 11 von 12 Zusagen; Qualität 5 statt 3
+ * ergibt „Strategisch“ statt „Entwickeln“. Der Inhalt ist genau das, was der Lauf aus dem Seed
+ * rechnet (Test bz-01-vorschlag). Er gehört Jan-Luka als SRO und liegt nicht in Kurz prüfen.
+ */
+async function seedSegmentProposal(tx: TenantTransaction, refs: PortfolioRefs) {
+  const { nid, hollmannOrgId, people } = refs;
+  const alpen = refs.supplier('alpenKunststoff').relationshipId;
+  const decisionId = nid(1300 + Object.keys(activeSegments).indexOf('alpenKunststoff'));
+  const createdAt = new Date('2026-10-01T04:00:00.000Z');
+  const draftId = nid(1500);
+  await tx.insert(aiDraft).values({
+    id: draftId,
+    orgId: hollmannOrgId,
+    relationshipId: alpen,
+    kind: 'segment_proposal',
+    objectType: 'relationship',
+    objectId: alpen,
+    subject: 'Alpen Kunststofftechnik: Segment „Strategisch“ vorgeschlagen',
+    content: JSON.stringify({
+      relationshipId: alpen,
+      from: { segment: 'Entwickeln', impactLevel: 2, qualityLevel: 1 },
+      to: { segment: 'Strategisch', impactLevel: 2, qualityLevel: 2 },
+      criteria: [
+        { key: 'versorgungsrisiko', label: 'Versorgungsrisiko', from: 4, to: 4, basis: 'decision' },
+        { key: 'wertbeitrag', label: 'Wertbeitrag', from: 2, to: 2, basis: 'decision' },
+        { key: 'qualitaet', label: 'Qualität', from: 3, to: 5, basis: 'commitments' },
+        { key: 'innovation', label: 'Innovation', from: 2, to: 2, basis: 'decision' },
+      ],
+      commitments: { kept: 11, due: 12 },
+      spendChange: null,
+    }),
+    claims: [
+      { key: 'qualitaet', text: 'Qualität 5 statt 3: 11 von 12 Zusagen in 12 Monaten gehalten' },
+      { key: 'segment', text: 'Segment „Strategisch“ statt „Entwickeln“' },
+    ],
+    model: 'segment_suggest',
+    createdBy: people.janLuka.id,
+    createdAt,
+    reviewSeconds: 30,
+  });
+  await tx.insert(aiSource).values([
+    {
+      id: nid(1501),
+      orgId: hollmannOrgId,
+      draftId,
+      claimKey: 'qualitaet',
+      objectType: 'relationship',
+      objectId: alpen,
+      targetType: 'relationship',
+      targetId: alpen,
+      kind: 'own_data',
+      title: 'Zusagen',
+    },
+    {
+      id: nid(1502),
+      orgId: hollmannOrgId,
+      draftId,
+      claimKey: 'segment',
+      objectType: 'segment_decision',
+      objectId: decisionId,
+      targetType: 'relationship',
+      targetId: alpen,
+      kind: 'own_data',
+      title: 'Segmentmodell',
+    },
+  ]);
 }

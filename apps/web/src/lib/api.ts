@@ -2214,6 +2214,39 @@ export async function decideSegment(
   );
 }
 
+/**
+ * K2-e.4b (E-K2-24): Vorschlag „Segment vorschlagen“ übernehmen (erst ein Token der Person) oder
+ * verwerfen, beides mit Begründung
+ */
+export async function decideSegmentProposal(
+  accessToken: string,
+  relationshipId: string,
+  input: { decision: 'uebernehmen' | 'verwerfen'; reason: string },
+) {
+  const body =
+    input.decision === 'uebernehmen'
+      ? {
+          ...input,
+          token: (
+            await sendJson(
+              'POST',
+              `/mappe/segment/${relationshipId}/freigabe-token`,
+              {},
+              segmentDecideTokenSchema,
+              accessToken,
+            )
+          ).decide,
+        }
+      : input;
+  return sendJson(
+    'POST',
+    `/mappe/segment/${relationshipId}/vorschlag`,
+    body,
+    segmentMappeSchema,
+    accessToken,
+  );
+}
+
 /** PO-01 (K2-d.3b): Entwurf „Zusagen aus Mail“ zum Prüfen und Anpassen */
 export const mailDraftQueryOptions = (accessToken: string, draftId: string) =>
   queryOptions({

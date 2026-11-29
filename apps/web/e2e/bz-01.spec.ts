@@ -378,3 +378,52 @@ test('K2-e.3b: Klären öffnet die Segment-Mappe; „3 festlegen“ mit Begründ
   await expect(page.locator('#runde').getByText('3 weitere', { exact: true })).toBeVisible();
   await expect(page.locator('#runde').getByText('davon 1 vollständig')).toBeVisible();
 });
+
+test('K2-e.4b: Vorschlag „Strategisch“ für Alpen Kunststofftechnik aus der Liste in die Segment-Mappe, festlegen mit Begründung (E-K2-23, E-K2-24)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await openList(page);
+  // Die graue Zeile und rechts „Vorschläge von Reziproq“ (Vorlage Lieferanten)
+  await expect(
+    relationshipList(page).getByRole('link', { name: /Alpen Kunststofftechnik/ }),
+  ).toContainText('Vorschlag: Strategisch');
+  await expect(page.getByText('Vorschläge von Reziproq · 2')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Pearl River Components bewerten lassen/ })).toContainText(
+    '3 für die Runde vorgeschlagen',
+  );
+  await page.getByRole('link', { name: /Alpen Kunststofftechnik wird „Strategisch“/ }).click();
+  await expect(page).toHaveURL(/\/mappe\/segment\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Alpen Kunststofftechnik: Segment „Strategisch“ prüfen',
+  );
+  const card = page.locator('[data-slot="next-card"]');
+  await expect(card).toContainText('Qualität 5 statt 3: 11 von 12 Zusagen in 12 Monaten gehalten.');
+  await expect(page.getByText('3 → 5 · aus Zusagen')).toBeVisible();
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({
+      path: `${process.env.UX_SHOTS}/bz-01-segment-vorschlag-1440.png`,
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await sideOverflow(page)).toEqual([]);
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({
+      path: `${process.env.UX_SHOTS}/bz-01-segment-vorschlag-390.png`,
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  const form = page.getByRole('region', { name: 'Festlegen' });
+  await form.getByLabel('Begründung').fill('Alpen hält seine Zusagen; wir planen die Baureihe gemeinsam.');
+  await form.getByRole('button', { name: '„Strategisch“ festlegen' }).click();
+  await expect(page.getByText('Festgelegt: Strategisch')).toBeVisible();
+  // Die Linse zeigt Alpen im Feld „Strategisch“, ohne Vorschlag
+  await page.goto('/beziehungen?linse=segmente');
+  const matrix = page.getByRole('list', { name: 'Matrix der Segmente' });
+  await expect(matrix.locator('li').nth(1)).toContainText('Strategisch · 9');
+  await expect(
+    page.getByRole('region', { name: 'Das Wichtigste' }).getByText(/von „Entwickeln“ nach „Strategisch“/),
+  ).toHaveCount(0);
+});

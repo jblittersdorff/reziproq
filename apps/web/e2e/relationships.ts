@@ -61,6 +61,8 @@ export function relationshipsResponse(
     rows: active,
     summary: { keptBetter: 0, unrated: null, rows: [] },
     filters: { businessUnits: [], materialGroups: [], targetTypes: [] },
+    // K2-e.4b: ohne Vorschläge
+    proposals: { segments: [], round: { count: 0, largest: null } },
     ...overrides,
   };
 }
@@ -160,10 +162,12 @@ export function segmentsResponse(
       count: 1,
       spend: [mio(0.5)],
       suppliers: [segmentSupplier(5, 'Lieferant 5', 0.5, 'draft')],
+      proposed: 1,
     },
     summary: {
       top: { key: '2-2', name: 'Strategisch', count: 1, spend: [mio(5)], share: 50 },
       disputed: [],
+      proposals: [],
     },
     ...overrides,
   };

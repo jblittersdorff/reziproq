@@ -72,6 +72,7 @@ export * from './scorecard.js';
 export * from './search.js';
 export * from './segment.js';
 export * from './segment-mappe.js';
+export * from './segment-proposal.js';
 export * from './segment-round.js';
 export * from './sentence.js';
 export * from './spend.js';

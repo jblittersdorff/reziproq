@@ -8,6 +8,7 @@ import {
   type RelationshipStatus,
   type RelationshipsSummary,
   type RelationshipsSummaryRow,
+  roundProposalSpendCents,
   type SegmentField,
   type SegmentSupplier,
   type SideQuote,
@@ -34,6 +35,8 @@ export interface RowInput {
   overdue: { count: number; title: string } | null;
   /** Stärkster sichtbarer Hinweis */
   hint: RelationshipHint | null;
+  /** K2-e.4b: offener Vorschlag „Segment vorschlagen“ (E-K2-23) */
+  proposal: { segment: string } | null;
   /** Für „Mehr Filter“ (NAV-12) */
   businessUnitIds: string[];
   materialGroupIds: string[];
@@ -70,6 +73,12 @@ export function reasonOf(input: RowInput): {
   if (!input.segment && !input.disputed) {
     candidates.push({ reason: { kind: 'unrated' }, points: attentionWeights.unrated });
   }
+  if (input.proposal) {
+    candidates.push({
+      reason: { kind: 'proposal', segment: input.proposal.segment },
+      points: attentionWeights.proposal,
+    });
+  }
   let best: { reason: RelationshipReason; points: number } | undefined;
   for (const candidate of candidates) {
     if (!best || candidate.points > best.points) best = candidate;
@@ -78,6 +87,10 @@ export function reasonOf(input: RowInput): {
 }
 
 const cents = (spend: Money | null) => spend?.amountCents ?? -1;
+
+/** E-K2-25: Ohne Bewertung ab 300 T€ Spend gilt ein Lieferant als für die Runde vorgeschlagen */
+export const proposedForRound = (spend: Money | null) =>
+  (spend?.amountCents ?? 0) >= roundProposalSpendCents;
 
 /** Stärkster Hinweis je Beziehung: erst nach Punkten der Schwere, dann nach score */
 export function strongestHints(
@@ -193,6 +206,7 @@ export function summaryOf(inputs: RowInput[]): RelationshipsSummary {
           name: unrated.name,
           spend: unrated.spend,
           largest: largest?.relationshipId === unrated.relationshipId,
+          proposed: proposedForRound(unrated.spend),
         }
       : null,
     rows,

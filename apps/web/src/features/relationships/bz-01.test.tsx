@@ -294,6 +294,34 @@ describe('BZ-01 Linse Liste', () => {
     expect(requested('/api/beziehungen/segmente/runde')).toEqual([]);
   });
 
+  it('K2-e.4b: rechts „Vorschläge von Reziproq“ (Vorlage Lieferanten); Fehlt nennt den Vorschlag für die Runde', async () => {
+    renderAt('/beziehungen');
+    expect(await screen.findByText('Vorschläge von Reziproq · 2')).toBeTruthy();
+    const alpen = screen.getByRole('link', { name: /Alpen Kunststofftechnik wird „Strategisch“/ });
+    expect(alpen.getAttribute('href')).toBe('/mappe/segment/00000000-0000-7000-8000-000000000105');
+    expect(alpen.textContent).toContain('Qualität 5 statt 3 · 11 von 12 Zusagen gehalten');
+    expect(alpen.textContent).toContain('Vorschlag');
+    const pearl = screen.getByRole('link', { name: /Pearl River Components bewerten lassen/ });
+    expect(plain(pearl.textContent)).toContain(
+      '5,64 Mio. € · größter ohne Segment · 3 für die Runde vorgeschlagen',
+    );
+    const summary = screen.getByRole('region', { name: 'Das Wichtigste' });
+    expect(
+      within(summary).getByRole('link', { name: /Alpen Sensorik ohne Segment/ }).textContent,
+    ).toContain('Reziproq hat ihn für die Bewertungsrunde vorgeschlagen');
+  });
+
+  it('K2-e.4b: die graue Zeile nennt den Vorschlag', async () => {
+    const body = structuredClone(sampleRelationships);
+    const row = body.rows.find((entry) => entry.segment?.name !== 'Strategisch' && entry.segment);
+    if (!row) throw new Error('Zeile mit Segment fehlt');
+    row.reason = { kind: 'proposal', segment: 'Strategisch' };
+    api.relationships = { ...api.relationships, body };
+    renderAt('/beziehungen');
+    await screen.findByText('Rheintal Elektronik');
+    expect(plain(list().textContent)).toContain('Vorschlag: Strategisch');
+  });
+
   it('T2-I01: Pflege: Importieren immer, Hinzufügen nur mit Recht (PLT-03b)', async () => {
     renderAt('/beziehungen');
     expect(
@@ -452,6 +480,22 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
     });
     expect(missing.textContent).toContain('Fehlt');
     expect(missing.getAttribute('href')).toBe('/beziehungen?segment=ohne&portfolio=1');
+    // K2-e.4b (E-K2-23, E-K2-24): Vorschlag von Reziproq, angenommen in der Segment-Mappe
+    const proposal = within(summary).getByRole('link', {
+      name: /Alpen Kunststofftechnik von „Entwickeln“ nach „Strategisch“/,
+    });
+    expect(proposal.textContent).toContain('Vorschlag');
+    expect(proposal.getAttribute('href')).toBe(
+      '/mappe/segment/00000000-0000-7000-8000-000000000105',
+    );
+  });
+
+  it('E-K2-25: Ohne Bewertung nennt, wie viele für die Runde vorgeschlagen sind', async () => {
+    renderAt(segmentsAt);
+    const unrated = await screen.findByRole('link', { name: /Ohne Bewertung · 8/ });
+    expect(plain(unrated.textContent)).toContain(
+      'darunter Pearl River Components, 5,64 Mio. € · 3 davon sind für die Runde vorgeschlagen',
+    );
   });
 
   it('Spend nach Segment: Balken der Größe nach, Wert rechts', async () => {
@@ -658,7 +702,7 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
         portfolio: 0,
         rated: 0,
         fields: [],
-        unrated: { count: 0, spend: [], suppliers: [] },
+        unrated: { count: 0, spend: [], suppliers: [], proposed: 0 },
       },
     };
     renderAt(segmentsAt);

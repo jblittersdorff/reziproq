@@ -12,6 +12,8 @@ import {
   type SegmentDecide,
   type SegmentDecideToken,
   type SegmentMappe,
+  type SegmentProposalDecision,
+  segmentProposalContentSchema,
   type SentenceFact,
   scaleOf,
   segmentMappeSchema,
@@ -49,6 +51,7 @@ interface Assignment {
 }
 
 interface Model {
+  id: string;
   version: number;
   gridSize: 2 | 3;
   lowMax: number;
@@ -69,7 +72,12 @@ const mean = (numbers: number[]) => numbers.reduce((sum, n) => sum + n, 0) / num
 const oneDecimal = (value: number) => Math.round(value * 10) / 10;
 const dayOf = (value: Date | string) => berlinDate(new Date(value));
 
-async function modelOf(tx: TenantTransaction, orgId: string, version: number): Promise<Model> {
+/** Segmentmodell einer Version (auch für „Segment vorschlagen“) */
+export async function modelOf(
+  tx: TenantTransaction,
+  orgId: string,
+  version: number,
+): Promise<Model> {
   const [header] = (
     await tx.execute<{
       id: string;
@@ -98,6 +106,7 @@ async function modelOf(tx: TenantTransaction, orgId: string, version: number): P
       where model_id = ${header.id}`)
   ).rows;
   return {
+    id: header.id,
     version,
     gridSize: header.grid_size === 2 ? 2 : 3,
     lowMax: header.low_max,
@@ -215,6 +224,93 @@ export class SegmentMappeService {
     });
   }
 
+  /**
+   * E-K2-24: Einen Vorschlag „Segment vorschlagen“ übernehmen (nur mit Token und Begründung) oder
+   * verwerfen (mit Begründung). Übernehmen legt die Entscheidung mit dem vorgeschlagenen Segment und
+   * den geänderten Werten an, für das Ganze und dieselben Gruppen wie zuletzt.
+   */
+  decideProposal(
+    auth: AuthContext,
+    relationshipId: string,
+    input: SegmentProposalDecision,
+  ): Promise<SegmentMappe> {
+    const organization = this.organization(auth);
+    return this.tenant.run({ userId: auth.userId, organizationId: organization.id }, async (tx) => {
+      await this.allowed(tx, auth, organization, relationshipId);
+      const read = await this.read(tx, organization.id, relationshipId);
+      const proposal = read.view.proposal;
+      if (read.view.state !== 'proposal' || !proposal) {
+        throw new ConflictException({ statusCode: 409, code: 'kein_vorschlag' });
+      }
+      const now = currentTime();
+      if (input.decision === 'verwerfen') {
+        await tx
+          .update(schema.aiDraft)
+          .set({
+            status: 'discarded',
+            dismissReason: input.reason,
+            decidedBy: auth.userId,
+            decidedAt: now,
+          })
+          .where(sql`${schema.aiDraft.id} = ${proposal.draftId}`);
+        return (await this.read(tx, organization.id, relationshipId)).view;
+      }
+      if (
+        !(await consumeConfirmToken(tx, input.token, decideTool, 'relationship', relationshipId))
+      ) {
+        throw tokenMissing();
+      }
+      const [draft] = (
+        await tx.execute<{ content: string }>(sql`
+          select content from ai_draft where id = ${proposal.draftId}`)
+      ).rows;
+      const content = segmentProposalContentSchema.parse(JSON.parse(draft?.content ?? '{}'));
+      const [latest] = (
+        await tx.execute<{ version: number }>(sql`
+          select coalesce(max(version), 0)::int as version from segment_decision
+          where relationship_id = ${relationshipId} and scope <> 'category'`)
+      ).rows;
+      const groups = (
+        await tx.execute<{ business_unit_id: string | null; material_group_id: string | null }>(sql`
+          select business_unit_id, material_group_id from segment_decision
+          where relationship_id = ${relationshipId} and scope = 'bu_mg'
+            and version = ${latest?.version ?? 0}`)
+      ).rows;
+      const base = {
+        relationshipId,
+        modelVersion: read.model.version,
+        decidedBy: auth.userId,
+        decidedAt: now,
+        version: (latest?.version ?? 0) + 1,
+        origin: 'manual' as const,
+        reason: input.reason,
+        consolidated: Object.fromEntries(
+          content.criteria
+            .filter((entry) => entry.basis !== 'decision')
+            .map((entry) => [entry.key, entry.to]),
+        ),
+        istImpactLevel: content.to.impactLevel,
+        istQualityLevel: content.to.qualityLevel,
+        sollImpactLevel: content.to.impactLevel,
+        sollQualityLevel: content.to.qualityLevel,
+      };
+      await tx.insert(schema.segmentDecision).values([
+        { ...base, scope: 'total' as const },
+        ...groups.map((group) => ({
+          ...base,
+          scope: 'bu_mg' as const,
+          businessUnitId: group.business_unit_id,
+          materialGroupId: group.material_group_id,
+        })),
+      ]);
+      await tx
+        .update(schema.aiDraft)
+        .set({ status: 'accepted', decidedBy: auth.userId, decidedAt: now })
+        .where(sql`${schema.aiDraft.id} = ${proposal.draftId}`);
+      return (await this.read(tx, organization.id, relationshipId)).view;
+    });
+  }
+
   /** Lesen und rechnen: Runde, Bewertungen, Mittel und Spanne, Empfehlung und Optionen (auch für die Rundenkarte, ohne Rechteprüfung) */
   async read(tx: TenantTransaction, orgId: string, relationshipId: string) {
     const [facts] = (
@@ -301,6 +397,7 @@ export class SegmentMappeService {
         options: [],
         outcomes: [],
         decision: null,
+        proposal: null,
         canDecide: false,
       });
       return { view, model: null as unknown as Model, groups: [], segmentFor: () => null as never };
@@ -349,7 +446,7 @@ export class SegmentMappeService {
       decision && lastSubmitted ? new Date(decision.decided_at) >= lastSubmitted : false;
     const widest = [...criteria].sort((a, b) => b.span - a.span)[0];
     const disputedCriterion = widest && widest.span >= model.threshold && complete ? widest : null;
-    const state: SegmentMappe['state'] =
+    const roundState: SegmentMappe['state'] =
       submitted.length === 0
         ? 'none'
         : !complete
@@ -359,6 +456,13 @@ export class SegmentMappeService {
             : disputedCriterion
               ? 'open'
               : 'agreed';
+    // K2-e.4b (E-K2-24): Ein offener Vorschlag „Segment vorschlagen“ wird hier entschieden, solange
+    // die Runde nichts offen hat
+    const proposal =
+      roundState === 'decided' || roundState === 'agreed'
+        ? await openProposal(tx, orgId, relationshipId, model)
+        : null;
+    const state: SegmentMappe['state'] = proposal ? 'proposal' : roundState;
     // Feld der Matrix, wenn das strittige Kriterium den Wert value bekommt (Mittel in Punkten sonst)
     const segmentFor = (key: string, value: number) => {
       const scores = Object.fromEntries(
@@ -484,7 +588,8 @@ export class SegmentMappeService {
               reason: decision.reason,
             }
           : null,
-      canDecide: state === 'open',
+      proposal,
+      canDecide: state === 'open' || state === 'proposal',
     });
     const groups = [
       ...new Map(
@@ -496,4 +601,39 @@ export class SegmentMappeService {
     ];
     return { view, model, groups, segmentFor };
   }
+}
+
+/** Der offene Vorschlag „Segment vorschlagen“ einer Beziehung (K2-e.4b), sonst null */
+async function openProposal(
+  tx: TenantTransaction,
+  orgId: string,
+  relationshipId: string,
+  model: Model,
+): Promise<SegmentMappe['proposal']> {
+  const [draft] = (
+    await tx.execute<{ id: string; content: string; created_at: Date | string }>(sql`
+      select id, content, created_at from ai_draft
+      where org_id = ${orgId} and kind = 'segment_proposal' and object_id = ${relationshipId}
+        and status = 'draft'
+      order by created_at desc limit 1`)
+  ).rows;
+  if (!draft) return null;
+  const parsed = segmentProposalContentSchema.safeParse(JSON.parse(draft.content));
+  if (!parsed.success) return null;
+  const content = parsed.data;
+  const target = model.types.find(
+    (type) =>
+      type.impactLevel === content.to.impactLevel && type.qualityLevel === content.to.qualityLevel,
+  );
+  return {
+    draftId: draft.id,
+    createdOn: dayOf(draft.created_at),
+    from: content.from.segment,
+    to: content.to.segment,
+    toDescription: target?.description ?? '',
+    rulesKept: content.to.impactLevel === content.from.impactLevel,
+    criteria: content.criteria,
+    commitments: content.commitments,
+    spendChange: content.spendChange,
+  };
 }
