@@ -18,6 +18,8 @@ const dailyRuns: DailyRun[] = [
   { key: 'wertfinder', hour: 5, minute: 0, monthly: true },
   // K2-b.6: Zusagen nachhalten um 06:00 wie im Betrieb, vor der Triage (Reihenfolge demoRunKeys)
   { key: 'nachhalten', hour: 6, minute: 0 },
+  // K2-e.2: Bewertung vorausfüllen um 06:00 wie im Betrieb, vor der Triage
+  { key: 'bewertung', hour: 6, minute: 0 },
   { key: 'triage', hour: 6, minute: 0 },
   { key: 'hinweise', hour: 7, minute: 30 },
 ];

@@ -15,6 +15,11 @@ const workerNames: Record<string, { name: string; description: string }> = {
     description: 'Erinnert Lieferanten an fällige Zusagen, als Nachricht von Reziproq.',
   },
   import_assign: { name: 'Import zuordnen', description: 'Ordnet Zeilen eines Imports zu.' },
+  // K2-e.2 (BZ-01): Werte aus der eigenen früheren Bewertung oder den anderen der Runde
+  rating_prefill: {
+    name: 'Bewertung vorausfüllen',
+    description: 'Füllt offene Bewertungen einer Runde aus vorhandenen Bewertungen vor.',
+  },
 };
 
 /** Version des Systemagenten einer Aufgabe; legt Agent und Version beim ersten Mal an */

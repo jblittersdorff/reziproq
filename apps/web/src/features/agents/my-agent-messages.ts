@@ -43,6 +43,11 @@ export const myAgentMessages = defineMessages({
         does: 'Zusagen, Aufgaben und Fragen aus den Notizen',
       },
       import_assign: { name: 'Import', does: 'Spend und Lieferanten zuordnen' },
+      // K2-e.2 (BZ-01): Werte aus eigener früherer Bewertung oder den anderen der Runde
+      rating_prefill: {
+        name: 'Bewertung vorausfüllen',
+        does: 'offene Bewertungen einer Runde aus vorhandenen Bewertungen',
+      },
       early_warning: {
         name: 'Frühwarnung',
         does: 'Hinweise mit Begründung, hohe Wirkung kommt in den Fokus',
@@ -113,6 +118,10 @@ export const myAgentMessages = defineMessages({
         does: 'Commitments, tasks and questions from the notes',
       },
       import_assign: { name: 'Import', does: 'Assign spend and suppliers' },
+      rating_prefill: {
+        name: 'Prefill ratings',
+        does: 'open ratings of a round from existing ratings',
+      },
       early_warning: {
         name: 'Early warning',
         does: 'Hints with reasons; high impact comes into focus',

@@ -136,6 +136,8 @@ describe('MA-01 Mein Agent', () => {
       'meeting_brief',
       'meeting_capture',
       'import_assign',
+      // K2-e.2: Bewertung vorausfüllen wirkt auf Vorbereiten
+      'rating_prefill',
       'early_warning',
       'value_finder',
       'market_signals',
@@ -198,8 +200,12 @@ describe('MA-01 Mein Agent', () => {
       400,
     );
     expect(
-      (await call(users.anna, 'PUT', '/mein-agent/rating_prefill', { level: 'prepare' })).status,
+      (await call(users.anna, 'PUT', '/mein-agent/segment_suggest', { level: 'suggest' })).status,
     ).toBe(404);
+    // K2-e.2: Bewertung vorausfüllen gibt es, aber nur Vorbereiten wirkt schon
+    expect(
+      await call(users.anna, 'PUT', '/mein-agent/rating_prefill', { level: 'suggest' }),
+    ).toMatchObject({ status: 400, body: { code: 'stufe_nicht_waehlbar' } });
     // K2-b.6: Zusagen nachhalten gibt es, aber nur Erledigen wirkt schon
     expect(
       await call(users.anna, 'PUT', '/mein-agent/commitment_followup', { level: 'prepare' }),

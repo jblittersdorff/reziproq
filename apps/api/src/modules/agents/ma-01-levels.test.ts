@@ -34,6 +34,8 @@ describe('MA-01 Stufen je Aufgabe', () => {
       'meeting_brief',
       'meeting_capture',
       'import_assign',
+      // K2-e.2: Bewertung vorausfüllen wirkt auf Vorbereiten
+      'rating_prefill',
       'early_warning',
       'value_finder',
       'market_signals',

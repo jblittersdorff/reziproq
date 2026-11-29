@@ -21,7 +21,14 @@ describe('Zeitplan der Demo-Uhr', () => {
     expect(times(runs, 'nachhalten')).toEqual(times(runs, 'triage'));
     // Das Briefing an jedem Haltepunkt, vor Zusagen nachhalten und der Triage
     expect(times(runs, 'briefing')).toHaveLength(23);
-    expect(runs.slice(0, 3).map((run) => run.key)).toEqual(['briefing', 'nachhalten', 'triage']);
+    // K2-e.2: Bewertung vorausfüllen um 06:00 nach dem Nachhalten, vor der Triage
+    expect(times(runs, 'bewertung')).toEqual(times(runs, 'triage'));
+    expect(runs.slice(0, 4).map((run) => run.key)).toEqual([
+      'briefing',
+      'nachhalten',
+      'bewertung',
+      'triage',
+    ]);
     const ordered = runs.map((run) => run.at.getTime());
     expect(ordered).toEqual([...ordered].sort((a, b) => a - b));
   });

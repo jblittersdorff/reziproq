@@ -116,6 +116,8 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
       runs: [
         { key: 'briefing', at: '2026-11-24T05:00:00.000Z' },
         { key: 'nachhalten', at: '2026-11-24T05:00:00.000Z' },
+        // K2-e.2: Bewertung vorausfüllen vor der Triage
+        { key: 'bewertung', at: '2026-11-24T05:00:00.000Z' },
         { key: 'triage', at: '2026-11-24T05:00:00.000Z' },
       ],
     });
@@ -143,6 +145,7 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
     ]);
     expect(jump.runs.filter((entry) => entry.key === 'triage')).toHaveLength(9);
     expect(jump.runs.filter((entry) => entry.key === 'nachhalten')).toHaveLength(9);
+    expect(jump.runs.filter((entry) => entry.key === 'bewertung')).toHaveLength(9);
     expect(jump.runs.filter((entry) => entry.key === 'hinweise')).toHaveLength(10);
 
     // Nur vorwärts

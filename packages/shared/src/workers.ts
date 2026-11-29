@@ -168,7 +168,9 @@ export const workers: readonly Worker[] = [
     chapter: 2,
     allowedLevels: ['suggest', 'prepare'],
     defaultLevel: 'prepare',
-    liveLevels: [],
+    // K2-e.2: Vorbereiten legt den Entwurf in Kurz prüfen; Vorschlagen kommt mit eigenem Schritt
+    liveLevels: ['prepare'],
+    draftKinds: ['rating_prefill'],
     enabledByDefault: true,
     reviewSeconds: 60,
     tools: [free('rating.prefill')],

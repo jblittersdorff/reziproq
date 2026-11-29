@@ -29,6 +29,7 @@ import { hashLinkSecret } from '../confirm-links/confirm-links.service.js';
 import { HintsWorker } from '../hints/hints.worker.js';
 import { ItemHandlers } from '../integrations/item-handlers.js';
 import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
+import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
 import { berlinTime } from '../today/berlin.js';
 import { TriageWorker } from '../today/triage.worker.js';
 import { dueRuns, nextMorningRun } from './demo-clock.js';
@@ -60,6 +61,7 @@ export class DemoRegieService {
     @Inject(MeetingBriefWorker) private readonly brief: MeetingBriefWorker,
     @Inject(OpportunitiesWorker) private readonly opportunities: OpportunitiesWorker,
     @Inject(ItemHandlers) private readonly handlers: ItemHandlers,
+    @Inject(RatingPrefillService) private readonly prefill: RatingPrefillService,
   ) {}
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
@@ -245,6 +247,7 @@ export class DemoRegieService {
       }
       if (key === 'nachhalten') await this.followup.runDaily(orgs);
       if (key === 'triage') await this.triage.runDue(orgs);
+      if (key === 'bewertung') await this.prefill.runDaily(orgs);
       if (key === 'hinweise') await this.hints.runDaily(orgs);
     } catch (error) {
       this.logger.warn(

@@ -51,7 +51,15 @@ export const demoStations = [
 
 /** Läufe, die die Regie beim Vorrücken der Uhr ausführt, in dieser Reihenfolge je Zeitpunkt */
 // K2-b.6: nachhalten (Zusagen nachhalten, ZQ-01 Regel 5) läuft um 06:00 vor der Triage
-export const demoRunKeys = ['wertfinder', 'briefing', 'nachhalten', 'triage', 'hinweise'] as const;
+export const demoRunKeys = [
+  'wertfinder',
+  'briefing',
+  'nachhalten',
+  // K2-e.2: Bewertung vorausfüllen um 06:00, vor der Triage
+  'bewertung',
+  'triage',
+  'hinweise',
+] as const;
 export type DemoRunKey = (typeof demoRunKeys)[number];
 
 export const demoTimeRequestSchema = z.discriminatedUnion('aktion', [
