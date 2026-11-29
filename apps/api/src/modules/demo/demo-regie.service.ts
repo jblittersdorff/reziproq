@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -10,12 +10,14 @@ import {
 import { currentTime, schema, sql } from '@reziproq/db';
 import {
   type AiMode,
+  type DemoLink,
   type DemoRegie,
   type DemoRun,
   type DemoRunKey,
   type DemoSignalKey,
   type DemoSignalResult,
   type DemoTimeRequest,
+  demoLinkSchema,
   demoRegieSchema,
   demoSignalResultSchema,
 } from '@reziproq/shared';
@@ -23,6 +25,7 @@ import { AccountStore, TenantDatabase } from '../../common/database.module.js';
 import { MeetingBriefWorker } from '../agents/meeting-brief.worker.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CommitmentFollowupService } from '../commitments/commitment-followup.service.js';
+import { hashLinkSecret } from '../confirm-links/confirm-links.service.js';
 import { HintsWorker } from '../hints/hints.worker.js';
 import { ItemHandlers } from '../integrations/item-handlers.js';
 import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
@@ -184,6 +187,42 @@ export class DemoRegieService {
   }
 
   /** Nur im Demo-Mandanten; sonst gibt es die Regie nicht (T1-DM2) */
+  /**
+   * E-K2-18 (K2-d.7c): neues Token für den offenen Bestätigungslink einer Person des Gegenübers,
+   * damit die Regie ihre Link-Seite im zweiten Fenster öffnet. Gespeichert ist nur der Hash; das
+   * alte Token aus der Mail gilt danach nicht mehr. Code und Passkey bleiben wie im Betrieb. Nur
+   * Links der eigenen Organisation, nur im Demo-Mandanten.
+   */
+  async openLink(auth: AuthContext, personId: string): Promise<DemoLink> {
+    const session = await this.session(auth);
+    const person = (await this.accounts.demoPersons()).find((entry) => entry.id === personId);
+    if (!person) throw notFound();
+    const token = randomBytes(32).toString('base64url');
+    const now = currentTime();
+    const link = await this.tenant.run(session, async (tx) => {
+      const [row] = (
+        await tx.execute<{ id: string; name: string; count: number }>(sql`
+          select l.id, l.name, cardinality(l.object_ids)::int as count
+          from confirm_link l
+          join relationship r on r.id = l.relationship_id
+          where l.org_id = ${session.organizationId} and r.supplier_org_id = ${person.orgId}
+            and lower(l.name) = lower(${person.name})
+            and l.used_at is null and l.expires_at > ${now.toISOString()}::timestamptz
+          order by l.created_at desc
+          limit 1
+          for update`)
+      ).rows;
+      if (!row) return null;
+      await tx.execute(
+        sql`update confirm_link set token_hash = ${hashLinkSecret(token)} where id = ${row.id}`,
+      );
+      return row;
+    });
+    if (!link) throw new NotFoundException({ statusCode: 404, code: 'kein_link' });
+    await this.log(session, 'link.neues_token', { linkId: link.id, person: person.id }, now);
+    return demoLinkSchema.parse({ href: `/b/${token}`, name: link.name, count: link.count });
+  }
+
   private async session(auth: AuthContext): Promise<Session> {
     const orgId = auth.organization?.id;
     if (!orgId || !(await this.accounts.isDemoOrganization(orgId))) throw notFound();

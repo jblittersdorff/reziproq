@@ -35,6 +35,21 @@ export const de = {
     ask: 'Frag',
     myAgent: 'Mein Agent',
     background: (task: string) => `Im Hintergrund: ${task}`,
+    // E-K2-17 (K2-d.7c): das zuletzt Erledigte, noch 10 Minuten lang
+    backgroundDone: {
+      mail_assign: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Mail ${counterpart} zugeordnet` : 'Mail zugeordnet',
+      inbound_assign: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Termin ${counterpart} zugeordnet` : 'Termin zugeordnet',
+      commitment_remind: (_counterpart: string | null, _task: string, person: string | null) =>
+        person ? `${person} an Zusage erinnert` : 'An Zusage erinnert',
+      call_resolved: (_counterpart: string | null, _task: string, person: string | null) =>
+        person ? `Anruf bei ${person} nicht mehr nötig` : 'Anruf nicht mehr nötig',
+      prepared: (_counterpart: string | null, task: string, _person: string | null) =>
+        `${task} vorbereitet`,
+      run: (_counterpart: string | null, task: string, _person: string | null) =>
+        `${task} erledigt`,
+    },
   },
 
   menu: {

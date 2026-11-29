@@ -26,6 +26,9 @@ import {
   type Hint,
   impactOf,
   maxVisibleFocus,
+  backgroundDoneMinutes,
+  type DoneAction,
+  undoPayloadSchema,
   type NextAction,
   nextActionSchema,
   relationshipOfHref,
@@ -517,8 +520,15 @@ export class TriageService {
       waiting,
       commitments,
       background: running
-        ? { runId: running.id, task: running.task, counterpart: running.counterpart }
-        : null,
+        ? {
+            runId: running.id,
+            task: running.task,
+            counterpart: running.counterpart,
+            state: 'running' as const,
+            action: null,
+            person: null,
+          }
+        : await lastDone(tx, orgId, session.userId),
     };
   }
 
@@ -743,6 +753,67 @@ function unique(candidates: TriageCandidate[]): TriageCandidate[] {
     if (!seen.has(keyOf(candidate))) seen.set(keyOf(candidate), candidate);
   }
   return [...seen.values()];
+}
+
+/**
+ * E-K2-17 (K2-d.7c): Läuft nichts, nennt „Im Hintergrund“ das zuletzt Erledigte der Person, noch
+ * `backgroundDoneMinutes` lang nach der Uhr des Mandanten. Zurückgenommenes zählt nicht.
+ */
+async function lastDone(tx: TenantTransaction, orgId: string, userId: string) {
+  const now = currentTime();
+  const since = new Date(now.getTime() - backgroundDoneMinutes * 60_000);
+  const [row] = (
+    await tx.execute<{
+      id: string;
+      task: string;
+      counterpart: string | null;
+      undo_payload: unknown;
+      drafts: number;
+    }>(sql`
+      select r.id, a.name as task, coalesce(side.display_name, o.name) as counterpart,
+        r.undo_payload,
+        (select count(*)::int from ai_draft d where d.org_id = r.org_id and d.run_id = r.id) as drafts
+      from agent_run r
+      join agent_version v on v.org_id = r.org_id and v.id = r.agent_version_id
+      join agent a on a.org_id = v.org_id and a.id = v.agent_id
+      left join relationship rel on rel.id = r.context_relationship_id
+      left join organization o on o.id = case
+        when rel.buyer_org_id = r.org_id then rel.supplier_org_id else rel.buyer_org_id end
+      left join relationship_side side
+        on side.relationship_id = rel.id and side.org_id = r.org_id
+      where r.org_id = ${orgId} and r.acting_user_id = ${userId}
+        and r.status = 'done' and not r.is_test and r.undone_at is null
+        and coalesce(r.finished_at, r.created_at) > ${since.toISOString()}::timestamptz
+        and coalesce(r.finished_at, r.created_at) <= ${now.toISOString()}::timestamptz
+      order by coalesce(r.finished_at, r.created_at) desc, r.id desc
+      limit 1`)
+  ).rows;
+  if (!row) return null;
+  const payload = undoPayloadSchema.safeParse(row.undo_payload);
+  const data = payload.success ? payload.data : null;
+  const action: DoneAction =
+    data?.kind === 'mail_assign' ||
+    data?.kind === 'inbound_assign' ||
+    data?.kind === 'commitment_remind' ||
+    data?.kind === 'call_resolved'
+      ? data.kind
+      : row.drafts > 0
+        ? 'prepared'
+        : 'run';
+  const person =
+    data?.kind === 'commitment_remind'
+      ? data.recipient
+      : data?.kind === 'call_resolved'
+        ? data.person
+        : null;
+  return {
+    runId: row.id,
+    task: row.task,
+    counterpart: row.counterpart,
+    state: 'done' as const,
+    action,
+    person,
+  };
 }
 
 async function localeOf(tx: TenantTransaction, userId: string): Promise<Locale> {

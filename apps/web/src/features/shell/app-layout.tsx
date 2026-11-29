@@ -121,9 +121,16 @@ function Shell() {
               ? {
                   background: {
                     label: t.nav.background(
-                      running.counterpart
-                        ? `${running.task} · ${running.counterpart}`
-                        : running.task,
+                      // E-K2-17: läuft nichts, das zuletzt Erledigte (noch 10 Minuten)
+                      running.state === 'done' && running.action
+                        ? t.nav.backgroundDone[running.action](
+                            running.counterpart,
+                            running.task,
+                            running.person,
+                          )
+                        : running.counterpart
+                          ? `${running.task} · ${running.counterpart}`
+                          : running.task,
                     ),
                     // NAV-10 2.0: „Im Hintergrund“ führt seit K1-e.3 zu Erledigt
                     href: '/erledigt',

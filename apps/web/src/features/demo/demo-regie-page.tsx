@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmButton } from '@/components/ui/confirm-button';
 import { ErrorState } from '@/components/ui/error-state';
 import { ListRow, ListRowText } from '@/components/ui/list-card';
@@ -25,6 +25,7 @@ import {
   ApiError,
   advanceDemoClock,
   demoRegieQueryOptions,
+  openDemoLink,
   playDemoSignal,
   resetDemo,
   setDemoMode,
@@ -120,6 +121,36 @@ export function DemoRegiePage() {
         tone: 'warning',
       }),
   });
+  // E-K2-18 (K2-d.7c): Link-Seite von Kim Kaiser im zweiten Fenster. Ein eigenes Fenster des
+  // Browsers, keine Überlagerung (Designsprache, Regel 6). Es öffnet sich im Klick, sonst hielte der
+  // Browser es auf; die Adresse mit dem neuen Token folgt, sobald die API sie nennt.
+  const [manualLink, setManualLink] = useState<string | null>(null);
+  const link = useMutation({ mutationFn: () => openDemoLink(accessToken, 'rheintal-kim-kaiser') });
+  const openLink = () => {
+    const target = window.open('', '_blank');
+    setManualLink(null);
+    link.mutate(undefined, {
+      onSuccess: (result) => {
+        setStatus({ message: text.role.linkOpened(result.name, result.count), tone: 'success' });
+        if (target) {
+          target.opener = null;
+          target.location.href = result.href;
+        } else {
+          setManualLink(result.href);
+        }
+      },
+      onError: (error) => {
+        target?.close();
+        setStatus({
+          message:
+            error instanceof ApiError && error.status === 404
+              ? text.role.noLink
+              : text.role.linkFailed,
+          tone: 'warning',
+        });
+      },
+    });
+  };
 
   if (query.isError) {
     // Außerhalb des Demo-Mandanten gibt es die Regie nicht (T1-DM2, die API antwortet mit 404)
@@ -255,6 +286,22 @@ export function DemoRegiePage() {
               ))}
             </div>
             <p className="text-detail text-muted-foreground">{text.role.note}</p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button variant="secondary" loading={link.isPending} onClick={openLink}>
+                {text.role.openLink}
+              </Button>
+              {manualLink && (
+                <a
+                  href={manualLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: 'secondary' })}
+                >
+                  {text.role.linkManual}
+                </a>
+              )}
+            </div>
+            <p className="text-detail text-muted-foreground">{text.role.linkNote}</p>
           </SectionCard>
 
           <SectionCard label={text.counterpart.label}>

@@ -1,6 +1,8 @@
 import { type Database, hollmann, hollmannPeople, sql } from '@reziproq/db';
 import {
   callPointsSchema,
+  confirmLinkViewSchema,
+  demoLinkSchema,
   doneListSchema,
   mailApprovalTokensSchema,
   mailCommitmentsViewSchema,
@@ -146,6 +148,12 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
     ).toBe(404);
   });
 
+  it('E-K2-18: ohne offenen Link von Kim Kaiser gibt die Regie keinen Link', async () => {
+    expect(
+      await call(janLuka, 'POST', '/demo/regie/link', { person: 'rheintal-kim-kaiser' }),
+    ).toMatchObject({ status: 404, body: { code: 'kein_link' } });
+  });
+
   it('Das Gespräch gehört der Person, in deren Namen erinnert wurde', async () => {
     const other = await today(hollmannPeople.saraOst.id);
     expect(visible(other)).not.toContain(callTitle);
@@ -164,6 +172,12 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
     expect(signal.body).toMatchObject({ status: 'applied', objectType: 'filed_mail' });
     const page = await today();
     expect(page.openFocus).toBe(before + 1);
+    // E-K2-17: Seitenleiste „Im Hintergrund: Mail Rheintal Elektronik zugeordnet“
+    expect(page.background).toMatchObject({
+      state: 'done',
+      action: 'mail_assign',
+      counterpart: 'Rheintal Elektronik',
+    });
     // Die Mail kann den neuen Termin bringen; das Gespräch wartet dahinter (E-K2-16)
     expect(page.next?.title).toBe('Zusagen aus der Mail von Kim Kaiser');
     const titles = await open();
@@ -192,6 +206,12 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
     expect(titles).not.toContain('Zusagen aus der Mail von Kim Kaiser');
     expect(titles).toContain('Zeichnung Rev. C');
     expect(after.openFocus).toBe(before.openFocus - 1);
+    // Zuletzt erledigt ist jetzt der Anruf-Vorschlag
+    expect(after.background).toMatchObject({
+      state: 'done',
+      action: 'call_resolved',
+      person: 'Nils Ott',
+    });
     const done = doneListSchema.parse((await call(janLuka, 'GET', '/erledigt')).body);
     expect(done.rows.find((row) => row.action === 'call_resolved')).toMatchObject({
       subject: '8D-Bericht Charge 4711',
@@ -234,6 +254,44 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
       { status: 'missed', due_on: '2026-11-05' },
       { status: 'open', due_on: '2026-11-27' },
     ]);
+  });
+
+  it('Schritt 5 (E-K2-18): die Regie öffnet Kims Link mit neuem Token; der Link aus der Mail gilt nicht mehr', async () => {
+    const [mail] = (
+      await db.execute<{ link: string }>(sql`
+        select email_link as link from outbox_event
+        where email_template = 'confirm_link' and org_id = ${hollmann.org.id}
+          and email_recipient like 'kim%'
+        order by id desc limit 1`)
+    ).rows;
+    const old = mail?.link.split('/b/')[1] ?? '';
+    expect(old).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const view = async (token: string) => fetch(`${app.baseUrl}/api/bestaetigen/${token}`);
+    expect((await view(old)).status).toBe(200);
+
+    const response = await call(janLuka, 'POST', '/demo/regie/link', {
+      person: 'rheintal-kim-kaiser',
+    });
+    expect(response.status).toBe(200);
+    // E-K2-13: Kim Kaiser bestätigt die Musterteile und die Zeichnung, um die sie gebeten hat
+    const link = demoLinkSchema.parse(response.body);
+    expect(link).toMatchObject({ name: 'Kim Kaiser', count: 2 });
+    const fresh = await view(link.href.slice('/b/'.length));
+    expect(fresh.status).toBe(200);
+    expect(confirmLinkViewSchema.parse(await fresh.json())).toMatchObject({
+      name: 'Kim Kaiser',
+      supplier: 'Rheintal Elektronik',
+      usedAt: null,
+    });
+    expect((await view(old)).status).toBe(404);
+  });
+
+  it('E-K2-17: eine Stunde später nennt „Im Hintergrund“ nichts mehr', async () => {
+    expect(
+      (await call(janLuka, 'POST', '/demo/regie/zeit', { aktion: 'stunde' })).status,
+    ).toBe(200);
+    // Die Regie stößt dabei Briefings an; ein laufender Lauf geht vor, Erledigtes steht nicht mehr da
+    expect((await today()).background?.state ?? null).not.toBe('done');
   });
 
   it('Zurücksetzen: der Vorschlag ist wieder da', async () => {

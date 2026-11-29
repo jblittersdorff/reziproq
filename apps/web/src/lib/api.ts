@@ -102,6 +102,7 @@ import {
   decisionHistorySchema,
   demoRegieSchema,
   demoSessionSchema,
+  demoLinkSchema,
   demoSignalResultSchema,
   deviationExplanationsSchema,
   doneListSchema,
@@ -2425,6 +2426,10 @@ export const resetDemo = (accessToken: string) =>
 /** Signal einspielen; läuft durch dieselben Dienste wie im Betrieb */
 export const playDemoSignal = (accessToken: string, key: DemoSignalKey) =>
   sendJson('POST', '/demo/regie/signal', { key }, demoSignalResultSchema, accessToken);
+
+/** E-K2-18 (K2-d.7c): neues Token für den offenen Link einer Person, für das zweite Fenster */
+export const openDemoLink = (accessToken: string, person: string) =>
+  sendJson('POST', '/demo/regie/link', { person }, demoLinkSchema, accessToken);
 
 /** Antworten der KI für alle Organisationen der Demo */
 export const setDemoMode = (accessToken: string, mode: AiMode) =>

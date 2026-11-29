@@ -33,6 +33,7 @@ const session: DemoSession = {
 const start: DemoRegie = { demoNow: '2026-11-23T06:30:00.000Z', mode: 'replay', runs: [] };
 let requests: { method: string; url: string; body: unknown }[];
 let state: DemoRegie | 'none';
+let linkOpen: boolean;
 
 beforeEach(() => {
   auth.state = signedIn;
@@ -41,6 +42,7 @@ beforeEach(() => {
   saveDemoSession(session);
   requests = [];
   state = start;
+  linkOpen = true;
   api.handle = (request) => {
     if (!request.url.startsWith('/api/demo/regie')) return undefined;
     requests.push({ method: request.method, url: request.url, body: request.body });
@@ -61,6 +63,11 @@ beforeEach(() => {
         status: 'applied',
         objectType: 'inbound_item',
       });
+    }
+    if (request.url === '/api/demo/regie/link') {
+      return linkOpen
+        ? Response.json({ href: `/b/${'k'.repeat(43)}`, name: 'Kim Kaiser', count: 2 })
+        : Response.json({ statusCode: 404, code: 'kein_link' }, { status: 404 });
     }
     if (request.url === '/api/demo/regie/modus') {
       return Response.json({ ...start, mode: (request.body as { mode: DemoRegie['mode'] }).mode });
@@ -114,6 +121,34 @@ describe('DM-01 Demo-Regie', () => {
       url: '/api/demo/regie/zeit',
       body: { aktion: 'neuer_tag' },
     });
+  });
+
+  it('E-K2-18: „Link von Kim Kaiser öffnen“ holt ein neues Token und öffnet ihre Link-Seite im zweiten Fenster', async () => {
+    const target = { opener: {} as unknown, location: { href: '' }, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(target as unknown as Window);
+    renderAt('/demo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Link von Kim Kaiser öffnen' }));
+    expect(
+      await screen.findByText('Die Link-Seite von Kim Kaiser ist im zweiten Fenster offen: 2 Zusagen.'),
+    ).toBeTruthy();
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    expect(target.location.href).toBe(`/b/${'k'.repeat(43)}`);
+    expect(target.opener).toBeNull();
+    expect(requests.at(-1)).toMatchObject({
+      method: 'POST',
+      url: '/api/demo/regie/link',
+      body: { person: 'rheintal-kim-kaiser' },
+    });
+    // Ohne offenen Link: Hinweis, das leere Fenster schließt sich
+    linkOpen = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Link von Kim Kaiser öffnen' }));
+    expect(
+      await screen.findByText(
+        'Kim Kaiser hat noch keinen offenen Link. Erst die Zusagen aus ihrer Mail freigeben und senden (Drehbuch K2, Schritt 4).',
+      ),
+    ).toBeTruthy();
+    expect(target.close).toHaveBeenCalled();
+    open.mockRestore();
   });
 
   it('Zurücksetzen fragt nach und meldet die Uhr', async () => {

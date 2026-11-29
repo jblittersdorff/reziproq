@@ -1,11 +1,14 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Put, Res } from '@nestjs/common';
 import {
   businessTimeHeader,
+  type DemoLink,
+  type DemoLinkRequest,
   type DemoModeRequest,
   type DemoRegie,
   type DemoSignalRequest,
   type DemoSignalResult,
   type DemoTimeRequest,
+  demoLinkRequestSchema,
   demoModeRequestSchema,
   demoSignalRequestSchema,
   demoTimeRequestSchema,
@@ -47,6 +50,17 @@ export class DemoRegieController {
     @Body(new ZodValidationPipe(demoSignalRequestSchema)) body: DemoSignalRequest,
   ): Promise<DemoSignalResult> {
     return this.regie.signal(auth, body.key);
+  }
+
+  /** E-K2-18 (K2-d.7c): Link-Seite einer Person des Gegenübers im zweiten Fenster */
+  @Post('link')
+  @HttpCode(200)
+  @Requires('demo.regie')
+  link(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(demoLinkRequestSchema)) body: DemoLinkRequest,
+  ): Promise<DemoLink> {
+    return this.regie.openLink(auth, body.person);
   }
 
   @Put('modus')

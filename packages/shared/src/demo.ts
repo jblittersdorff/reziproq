@@ -104,3 +104,20 @@ export const demoRoles = [
   { id: 'rheintal-kim-kaiser', key: 'kimKaiser' },
 ] as const;
 export type DemoRoleKey = (typeof demoRoles)[number]['key'];
+
+/**
+ * E-K2-18 (K2-d.7c): Die Regie öffnet den offenen Bestätigungslink einer Person des Gegenübers im
+ * zweiten Fenster. Weil nur der Hash des Tokens gespeichert ist, gibt es dafür ein neues Token; der
+ * Link aus der Mail gilt danach nicht mehr. Code und Passkey bleiben wie im Betrieb.
+ */
+export const demoLinkRequestSchema = z.object({ person: z.string().min(1).max(100) }).strict();
+export type DemoLinkRequest = z.infer<typeof demoLinkRequestSchema>;
+
+export const demoLinkSchema = z.object({
+  /** /b/<Token> */
+  href: z.string().regex(/^\/b\/[A-Za-z0-9_-]{43}$/),
+  name: z.string(),
+  /** Zusagen auf dem Link */
+  count: z.number().int().min(1),
+});
+export type DemoLink = z.infer<typeof demoLinkSchema>;

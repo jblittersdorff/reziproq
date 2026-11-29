@@ -75,6 +75,20 @@ export const doneWithoutUndo: readonly UndoPayload['kind'][] = ['commitment_remi
 export const undoBlockers = ['geaendert', 'abgelaufen', 'zurueckgenommen', 'ohne'] as const;
 export type UndoBlocker = (typeof undoBlockers)[number];
 
+/**
+ * Was getan wurde: Zuordnung von Termin oder Mail, Erinnerung an eine Zusage des Lieferanten,
+ * erledigter Anruf-Vorschlag, vorbereiteter Entwurf oder ein anderer Lauf
+ */
+export const doneActions = [
+  'inbound_assign',
+  'mail_assign',
+  'commitment_remind',
+  'call_resolved',
+  'prepared',
+  'run',
+] as const;
+export type DoneAction = (typeof doneActions)[number];
+
 export const doneRowSchema = z.object({
   /** Lauf (agent_run) */
   id: z.uuid(),
@@ -84,18 +98,7 @@ export const doneRowSchema = z.object({
   /** Name der Aufgabe, wie der Lauf ihn führt */
   taskName: z.string(),
   status: z.enum(['done', 'failed', 'undone']),
-  /**
-   * Was getan wurde: Zuordnung von Termin oder Mail, Erinnerung an eine Zusage des Lieferanten,
-   * vorbereiteter Entwurf oder ein anderer Lauf
-   */
-  action: z.enum([
-    'inbound_assign',
-    'mail_assign',
-    'commitment_remind',
-    'call_resolved',
-    'prepared',
-    'run',
-  ]),
+  action: z.enum(doneActions),
   /** Titel des Objekts, z. B. Betreff des Termins */
   subject: z.string().nullable(),
   /** Absender einer zugeordneten Mail (K1-g.2) */

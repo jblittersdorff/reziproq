@@ -118,6 +118,16 @@ export const demoRegieMessages = defineMessages({
       kimKaiser: 'Kim Kaiser · Rheintal',
       active: 'aktiv',
       note: 'Kim Kaiser hat eine eigene Akte mit eigener Seite. Die Rolle wechselt das Fenster, nicht die Daten.',
+      // E-K2-18 (K2-d.7c): Link-Seite von Kim Kaiser im zweiten Fenster
+      openLink: 'Link von Kim Kaiser öffnen',
+      linkNote:
+        'Öffnet ihre Link-Seite im zweiten Fenster, mit Code und Passkey wie im Betrieb. Dafür gibt es ein neues Token; der Link aus der Mail gilt danach nicht mehr.',
+      linkOpened: (name: string, count: number) =>
+        `Die Link-Seite von ${name} ist im zweiten Fenster offen: ${count === 1 ? '1 Zusage' : `${count} Zusagen`}.`,
+      linkManual: 'Link-Seite öffnen',
+      noLink:
+        'Kim Kaiser hat noch keinen offenen Link. Erst die Zusagen aus ihrer Mail freigeben und senden (Drehbuch K2, Schritt 4).',
+      linkFailed: 'Der Link ließ sich nicht öffnen.',
     },
     counterpart: {
       label: 'Gegenüber',
@@ -223,6 +233,15 @@ export const demoRegieMessages = defineMessages({
       kimKaiser: 'Kim Kaiser · Rheintal',
       active: 'active',
       note: 'Kim Kaiser has her own file with her own page. The role changes the window, not the data.',
+      openLink: 'Open Kim Kaiser’s link',
+      linkNote:
+        'Opens her link page in a second window, with code and passkey as in production. This issues a new token; the link from the mail no longer works.',
+      linkOpened: (name: string, count: number) =>
+        `${name}’s link page is open in a second window: ${count === 1 ? '1 commitment' : `${count} commitments`}.`,
+      linkManual: 'Open link page',
+      noLink:
+        'Kim Kaiser has no open link yet. First approve and send the commitments from her mail (script K2, step 4).',
+      linkFailed: 'The link could not be opened.',
     },
     counterpart: {
       label: 'Counterpart',

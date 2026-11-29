@@ -368,6 +368,9 @@ describe('NAV-10 2.0: Seitenleiste und Tab-Leiste (TN-01, TN-02)', () => {
         runId: '550e8400-e29b-41d4-a716-446655440099',
         task: 'Termin-Briefing',
         counterpart: 'Rheintal Elektronik',
+        state: 'running',
+        action: null,
+        person: null,
       },
     });
     renderAt('/heute');
@@ -379,6 +382,26 @@ describe('NAV-10 2.0: Seitenleiste und Tab-Leiste (TN-01, TN-02)', () => {
     });
     // NAV-10 2.0: seit K1-e.3 führt „Im Hintergrund“ zu Erledigt
     expect(running.getAttribute('href')).toBe('/erledigt');
+  });
+
+  it('E-K2-17: läuft nichts, nennt „Im Hintergrund“ das zuletzt Erledigte (Drehbuch K2, Schritt 2)', async () => {
+    api.today = todayResponse({
+      openFocus: 5,
+      background: {
+        runId: '550e8400-e29b-41d4-a716-446655440098',
+        task: 'Postfach',
+        counterpart: 'Rheintal Elektronik',
+        state: 'done',
+        action: 'mail_assign',
+        person: null,
+      },
+    });
+    renderAt('/heute');
+    await screen.findByRole('heading', { level: 1, name: 'Heute' });
+    const done = await within(bar()).findByRole('link', {
+      name: 'Im Hintergrund: Mail Rheintal Elektronik zugeordnet',
+    });
+    expect(done.getAttribute('href')).toBe('/erledigt');
   });
 
   it('ohne offene Fokus-Themen keine Zahl, ohne Lauf keine Zeile „Im Hintergrund“', async () => {

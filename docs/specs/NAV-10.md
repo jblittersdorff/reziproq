@@ -126,6 +126,7 @@ Phase „Im Termin“ im Vollbild (TE-01); Seiten ohne Anmeldung (Anmeldung, Ein
   - Seitenleiste: Frag Reziproq, Heute, Lieferanten, Warengruppen, Ergebnisse, „Im Hintergrund“, Mein Agent, Einstellungen, Person (Namen seit E-K2-8).
   - Die Zahl an Heute sind die offenen Fokus-Themen aus `GET /api/heute`.
   - „Im Hintergrund“ nennt den jüngsten laufenden Lauf der Person und führt seit K1-e.3 zu Erledigt.
+  - Seit K2-d.7c (E-K2-17): Läuft nichts, nennt die Zeile das zuletzt Erledigte der Person, noch 10 Minuten nach der Uhr des Mandanten, zum Beispiel „Im Hintergrund: Mail Rheintal Elektronik zugeordnet“ oder „Anruf bei Nils Ott nicht mehr nötig“. Zurückgenommenes zählt nicht; ein laufender Lauf geht vor (`apps/api/src/modules/today/he-01.test.ts`, `plt-11.test.tsx`).
   - Tab-Leiste: Käufer Heute, Lieferanten, Frag, Warengruppen, Ergebnisse; Lieferant Heute, Kunden, Frag.
 - **Neue Adressen** `/heute`, `/beziehungen`, `/wert`, `/mein-agent`. Bis zu ihren Paketen zeigen sie die bisherigen Seiten:
   - Heute: Mein Tag, beim Lieferanten den Start (bis K1-e);

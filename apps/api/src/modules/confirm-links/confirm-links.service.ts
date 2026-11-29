@@ -60,7 +60,9 @@ const codeErrors = {
 } as const;
 
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
-const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+/** Hash von Token und Code; die Regie stellt damit in der Demo ein neues Token aus (E-K2-18) */
+export const hashLinkSecret = (value: string) => createHash('sha256').update(value).digest('hex');
+const hash = hashLinkSecret;
 const systemUser = 'system:bestaetigen';
 
 /** k•••@rheintal.example: die Person sieht, wohin der Code geht, ein Fremder nicht die Adresse */

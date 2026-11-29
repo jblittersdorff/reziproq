@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { doneActions } from './done.js';
 import { daysBetween, endOfWeek, waitingItemSchema } from './my-day.js';
 import { sentenceFactSchema } from './sentence.js';
 import { type DueItem, dueItemSchema } from './start.js';
@@ -15,6 +16,9 @@ export type FocusTopicKind = (typeof focusTopicKinds)[number];
 
 /** Höchstens so viele Fokus-Themen zeigt Heute (E-K1-3): „Als Nächstes“ und zwei weitere */
 export const maxVisibleFocus = 3;
+
+/** E-K2-17: So lange nennt „Im Hintergrund“ das zuletzt Erledigte */
+export const backgroundDoneMinutes = 10;
 
 /**
  * Art eines Fokus-Themas für Chip, Unterzeile und Filter „Art“ der Ansicht Alles (K1-e, Inventar
@@ -174,9 +178,21 @@ export const todaySchema = z.object({
   review: z.object({ count: z.number().int().min(0), minutes: z.number().int().min(0) }),
   /** Erledigt im Hintergrund, heute nach der Uhr des Mandanten */
   done: z.object({ count: z.number().int().min(0) }),
-  /** NAV-10: Zeile „Im Hintergrund“ der Seitenleiste; der jüngste laufende Lauf der Person */
+  /**
+   * NAV-10: Zeile „Im Hintergrund“ der Seitenleiste. Der jüngste laufende Lauf der Person; läuft
+   * keiner, das zuletzt Erledigte, noch 10 Minuten lang (E-K2-17, K2-d.7c)
+   */
   background: z
-    .object({ runId: z.uuid(), task: z.string(), counterpart: z.string().nullable() })
+    .object({
+      runId: z.uuid(),
+      task: z.string(),
+      counterpart: z.string().nullable(),
+      state: z.enum(['running', 'done']).default('running'),
+      /** Bei `done`: was getan wurde, wie in Erledigt */
+      action: z.enum(doneActions).nullable().default(null),
+      /** Bei `done`: erinnerte oder anzurufende Person */
+      person: z.string().nullable().default(null),
+    })
     .nullable(),
 });
 export type Today = z.infer<typeof todaySchema>;

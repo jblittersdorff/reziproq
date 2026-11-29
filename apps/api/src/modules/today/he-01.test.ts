@@ -392,7 +392,7 @@ describe('HE-01 Triage über die API', () => {
     expect((await today(users.member)).openFocus).toBe(7);
   });
 
-  it('NAV-10: „Im Hintergrund“ nennt den laufenden Lauf der Person, sonst nichts', async () => {
+  it('NAV-10: „Im Hintergrund“ nennt den laufenden Lauf der Person, dann 10 Minuten das Erledigte (E-K2-17)', async () => {
     expect((await today(users.member)).background).toBeNull();
     const [agent] = await db
       .insert(schema.agent)
@@ -436,7 +436,20 @@ describe('HE-01 Triage über die API', () => {
       counterpart: `HE1-Strategisch ${run}`,
     });
     expect((await today(users.other)).background).toBeNull();
-    await db.execute(sql`update agent_run set status = 'done' where org_id = ${orgs.oem}`);
+    await db.execute(
+      sql`update agent_run set status = 'done', finished_at = now() where org_id = ${orgs.oem}`,
+    );
+    // E-K2-17: fertig, noch 10 Minuten als zuletzt Erledigtes
+    expect((await today(users.member)).background).toMatchObject({
+      state: 'done',
+      action: 'run',
+      task: 'Termin-Briefing',
+      counterpart: `HE1-Strategisch ${run}`,
+    });
+    expect((await today(users.other)).background).toBeNull();
+    await db.execute(
+      sql`update agent_run set finished_at = now() - interval '11 minutes' where org_id = ${orgs.oem}`,
+    );
     expect((await today(users.member)).background).toBeNull();
   });
 

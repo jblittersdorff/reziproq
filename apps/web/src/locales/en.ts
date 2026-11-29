@@ -32,6 +32,19 @@ export const en: Messages = {
     ask: 'Ask',
     myAgent: 'My agent',
     background: (task: string) => `In the background: ${task}`,
+    backgroundDone: {
+      mail_assign: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Mail assigned to ${counterpart}` : 'Mail assigned',
+      inbound_assign: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Meeting assigned to ${counterpart}` : 'Meeting assigned',
+      commitment_remind: (_counterpart: string | null, _task: string, person: string | null) =>
+        person ? `${person} reminded of a commitment` : 'Reminded of a commitment',
+      call_resolved: (_counterpart: string | null, _task: string, person: string | null) =>
+        person ? `Call with ${person} no longer needed` : 'Call no longer needed',
+      prepared: (_counterpart: string | null, task: string, _person: string | null) =>
+        `${task} prepared`,
+      run: (_counterpart: string | null, task: string, _person: string | null) => `${task} done`,
+    },
   },
 
   menu: {
