@@ -331,6 +331,12 @@ Widersprüche zu CLAUDE.md und früheren Festlegungen:
   - AK-01 „Weiterleitungen“: Überblick, Segmentierung, Warengruppen, Aktivitäten, Lieferantenplan, Zusagen, Scorecard, Team, Netz, Spielregeln teilen und Feedback leiten in die Akte. Die Tabelle nennt Adressen der Bildvorlagen (`/beziehungen/<id>/ueberblick`), nicht die bisherigen unter `/lieferanten/<id>`.
   - E-K2-12: Weiter leitet nur, was samt Funktionen in der Akte steht; Termine, Plan, Wirkung, Segmentierung, Feedback und die Pflege von Spend, Scorecard und Lieferantenplan bleiben bis zu ihrem Paket.
   - Gilt: E-K2-12. Seit K2-c.7 leiten die Aktivitäten in den Verlauf. Überblick (Zielkarte „Ziel vorschlagen“ und „Ziel freigeben“, AW-01) und Spielregeln (interne Freigabe, abgewählte Punkte) fehlen der Akte noch Funktionen und bleiben bis K4-c bzw. K2-f, obwohl E-K2-12 sie nicht unter den bleibenden Seiten nennt. Team, Kontaktpunkte, Profil, Warengruppen und die Liste der Zusagen bleiben als Pflege; der Plan nennt dafür noch kein Paket (`docs/weiterleitungen.md`: „offen“).
+- **C-20 Drehbuch K2 gegen Entscheidungen (gefunden am 29.11.2026 in K2-d.7).**
+  - Schritt 5: Die Tabelle nannte drei Zusagen und „Alle drei bestätigen“. Nach E-K2-13 sieht Kim Kaiser nur die zwei, die sie betreffen (Musterteile, Zeichnung); den 8D-Bericht bestätigt Nils Ott über seinen eigenen Link. Die Tabelle ist korrigiert.
+  - Schritt 7 und 8: Die Tabelle lässt die Quote von Rheintal erst in Schritt 8 sinken. Nach E-K2-2 zählt der ersetzte 8D-Bericht schon bei der Freigabe in Schritt 4 als verfehlt, weil seine Frist (05.11.) verstrichen war. In Schritt 7 steht deshalb 90 zu 70 %.
+  - Schritt 8: Der Anruf-Vorschlag kommt am Sa 28.11. nicht zurück. Nach E-K2-16 braucht er mehr als 7 Tage Verzug und zwei Erinnerungen zur neuen Frist. Der Schritt ist optional und steht im E2E-Test als `test.fixme`.
+  - Schritt 2 nennt „Uhr 09:12“. Der Test stellt die Uhr nicht; das Signal kommt zur laufenden Demo-Uhr.
+  - Gilt: die Entscheidungen. Offen ist, ob du Schritt 8 so willst, wie E-K2-16 ihn ergibt.
 
 ## d) Ist Phase 1 fertig?
 
