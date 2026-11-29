@@ -433,6 +433,34 @@ test('Aktionen (K2-c.6): „Wert finden“ startet den Wertfinder, „Briefing J
   await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('JBP Rheintal 2027');
 });
 
+test('K2-d.6b: „Schreiben“ öffnet das Blatt mit einem Entwurf von Reziproq zu den offenen Zusagen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await openAkte(page);
+  await page
+    .getByRole('navigation', { name: 'Aktionen von Reziproq' })
+    .getByRole('link', { name: 'Schreiben' })
+    .click();
+  await expect(page).toHaveURL(/\/schreiben$/);
+  const sheet = page.getByRole('dialog', { name: 'Mail an Rheintal Elektronik' });
+  // Zusagen nachhalten: der überfällige 8D-Bericht aus dem Seed mit Person und Frist
+  await expect(sheet.getByLabel('Text')).toHaveValue(
+    /- 8D-Bericht Charge 4711 bis Do 05\.11\. \(Nils Ott\), überfällig/,
+  );
+  await expect(sheet.getByText('Entwurf von Reziproq', { exact: true })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Freigeben und senden' })).toBeEnabled();
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({ path: `${process.env.UX_SHOTS}/ak-01-schreiben-1440.png` });
+  }
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(sheet).toBeVisible();
+  expect(await sideOverflow(page)).toEqual([]);
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({ path: `${process.env.UX_SHOTS}/ak-01-schreiben-390.png` });
+  }
+});
+
 test('T2-I30: Auf dem Telefon: kurze graue Zeile, Sichten mit kurzem Namen, kein seitliches Scrollen', async ({
   page,
 }) => {

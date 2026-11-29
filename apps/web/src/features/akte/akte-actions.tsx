@@ -18,7 +18,8 @@ import {
 import { useMessages } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { akteMessages } from './akte-messages';
-import { oldPage } from './akte-view';
+import { sheetHref } from './akte-sheet';
+import { type AkteViewKey, oldPage } from './akte-view';
 
 type ValueResult = { found: number } | 'disabled' | 'failed';
 
@@ -36,15 +37,18 @@ function switchedOff(error: unknown): boolean {
  *   er in Mein Agent aus, sagt die Akte das. Wer ihn nicht starten darf, kommt zu den Wertpotenzialen.
  * - „Briefing …“ startet das Termin-Briefing (KI-07) zum nächsten wichtigen Termin, wenn es fehlt
  *   oder seine Eingaben sich geändert haben, und öffnet es (bis K3 auf der bisherigen Termin-Seite).
+ * - „Schreiben“ öffnet das Blatt mit einem Mail-Entwurf von Reziproq (K2-d.6b).
  */
 export function useAkteActions({
   relationshipId,
   name,
   nextMeeting,
+  view,
 }: {
   relationshipId: string;
   name: string;
   nextMeeting: AkteHead['nextMeeting'];
+  view: AkteViewKey;
 }): { actions: AkteAction[]; status: ReactNode } {
   const text = useMessages(akteMessages).actions;
   const accessToken = useToken();
@@ -122,6 +126,8 @@ export function useAkteActions({
           },
         ]
       : []),
+    // K2-d.6b: Mail-Entwurf von Reziproq im Blatt über der Akte, in der Sicht dahinter
+    { key: 'schreiben', label: text.write, href: sheetHref(relationshipId, 'schreiben', view) },
   ];
 
   const link = (href: string, label: string) =>

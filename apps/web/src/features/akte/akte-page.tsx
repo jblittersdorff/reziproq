@@ -65,6 +65,7 @@ export function AktePage({ relationshipId }: { relationshipId: string }) {
     relationshipId,
     name,
     nextMeeting: head.data?.nextMeeting ?? null,
+    view,
   });
 
   if (me.data && !me.data.organization) return null;

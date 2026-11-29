@@ -43,6 +43,8 @@ export const akteMessages = defineMessages({
       label: 'Aktionen von Reziproq',
       value: 'Wert finden',
       briefing: (type: string) => `Briefing ${meetingTypesDe[type] ?? 'Termin'}`,
+      // K2-d.6b: Mail-Entwurf von Reziproq im Blatt Schreiben
+      write: 'Schreiben',
       more: 'Profil, Team und Mandat',
       // K2-c.6: Läufe mit den Rechten der Person (KN-41)
       valueFound: (n: number, name: string) =>
@@ -186,6 +188,7 @@ export const akteMessages = defineMessages({
       label: 'Actions by Reziproq',
       value: 'Find value',
       briefing: (type: string) => `Briefing ${meetingTypesEn[type] ?? 'meeting'}`,
+      write: 'Write',
       more: 'Profile, team and mandate',
       valueFound: (n: number, name: string) =>
         n === 1

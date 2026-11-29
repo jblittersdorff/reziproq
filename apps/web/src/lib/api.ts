@@ -50,6 +50,7 @@ import {
   type CommentObjectType,
   type CommitmentEvidence,
   type CommitmentStatus,
+  type ComposeDraftRequest,
   type ConsolidateRequest,
   type ContributionObjectiveRequest,
   type CreateAction,
@@ -66,6 +67,10 @@ import {
   categorySegmentationSchema,
   commentListSchema,
   commitmentsSchema,
+  composeDraftSchema,
+  composeOptionsSchema,
+  composeSentSchema,
+  composeTokenSchema,
   confirmAuthenticationSchema,
   confirmCodeSentSchema,
   confirmLinkViewSchema,
@@ -2230,6 +2235,57 @@ export const approveMailDraft = async (accessToken: string, draftId: string) => 
     `/postfach/entwuerfe/${draftId}/freigeben`,
     { tokens },
     mailCommitmentsViewSchema,
+    accessToken,
+  );
+};
+
+/** K2-d.6b (AK-01): Schreiben aus der Akte: Empfänger und Anlässe */
+export const composeOptionsQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['schreiben', relationshipId],
+    queryFn: () =>
+      getJson(`/postfach/schreiben/${relationshipId}`, composeOptionsSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** Entwurf von Reziproq für Anlass und Empfänger; ändert nichts, deshalb als Abfrage */
+export const composeDraftQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  request: ComposeDraftRequest,
+) =>
+  queryOptions({
+    queryKey: ['schreiben', relationshipId, 'entwurf', request.purpose, request.to],
+    queryFn: () =>
+      sendJson(
+        'POST',
+        `/postfach/schreiben/${relationshipId}/entwurf`,
+        request,
+        composeDraftSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+/** Freigeben und senden: erst das Token eines Menschen (mail.send), dann senden (T2-07) */
+export const sendComposedMail = async (
+  accessToken: string,
+  relationshipId: string,
+  letter: { to: string; subject: string; text: string },
+) => {
+  const { send } = await sendJson(
+    'POST',
+    `/postfach/schreiben/${relationshipId}/freigabe-token`,
+    {},
+    composeTokenSchema,
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/postfach/schreiben/${relationshipId}/senden`,
+    { ...letter, token: send },
+    composeSentSchema,
     accessToken,
   );
 };
