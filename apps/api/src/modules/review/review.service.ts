@@ -222,6 +222,7 @@ export class ReviewService {
               {
                 id: row.id,
                 source: 'inbound',
+                sourceId: row.source_id,
                 kind: 'inbound',
                 objectType: 'inbound_item',
                 subject: row.inbound_subject,
@@ -265,6 +266,7 @@ export class ReviewService {
             {
               id: row.id,
               source: 'ai_draft',
+              sourceId: row.source_id,
               kind: row.kind,
               objectType: row.object_type ?? '',
               subject: row.meeting_title ?? null,

@@ -98,7 +98,10 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
   useEffect(() => {
     if (items || !query.data) return;
     const all = query.data.items;
-    const first = start ? all.findIndex((item) => item.id === start) : -1;
+    // ?entwurf= nennt das Fokus-Thema oder den Entwurf selbst (K2-e.4: Karte der Runde)
+    const first = start
+      ? all.findIndex((item) => item.id === start || item.sourceId === start)
+      : -1;
     setItems(first > 0 ? [...all.slice(first), ...all.slice(0, first)] : all);
     setMinutes(query.data.minutes);
   }, [items, query.data, start]);
@@ -557,12 +560,12 @@ function DraftCard({
             <RatingCriteria rating={rating} />
           ) : (
             lines.length > 0 && (
-            <ul className="flex flex-col gap-1.5 rounded-md bg-paper px-4.5 py-4 text-base leading-relaxed">
-              {/* Gleiche Aussagen zählen einmal; die Aussage ist der Schlüssel. */}
-              {[...new Set(lines)].map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
+              <ul className="flex flex-col gap-1.5 rounded-md bg-paper px-4.5 py-4 text-base leading-relaxed">
+                {/* Gleiche Aussagen zählen einmal; die Aussage ist der Schlüssel. */}
+                {[...new Set(lines)].map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
             )
           )}
         </div>
@@ -664,7 +667,10 @@ function RatingAdjust({
         event.preventDefault();
         if (!ready) return;
         onSubmit(
-          rating.criteria.map((entry) => ({ key: entry.key, value: values[entry.key] ?? entry.value })),
+          rating.criteria.map((entry) => ({
+            key: entry.key,
+            value: values[entry.key] ?? entry.value,
+          })),
           changed ? reason.trim() : null,
         );
       }}

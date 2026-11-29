@@ -3,6 +3,7 @@ import {
   type Money,
   type RelationshipSegments,
   type SegmentField,
+  type SegmentRoundSupplier,
   type SegmentSupplier,
 } from '@reziproq/shared';
 
@@ -126,4 +127,30 @@ export function fieldsInReadingOrder(fields: SegmentField[]): SegmentField[] {
   return [...fields].sort(
     (a, b) => b.impactLevel - a.impactLevel || a.qualityLevel - b.qualityLevel,
   );
+}
+
+/**
+ * Zeilen der Karte Bewertungsrunde (K2-e.4, Vorlage K2-Segmente): je Stand der größte Lieferant,
+ * also höchstens fünf, nach Spend wie die API sie liefert; die übrigen zählt „N weitere, davon M
+ * vollständig“. Die Vorlage zeigt vier, weil dort vier Stände vorkommen.
+ */
+export function roundRows(suppliers: SegmentRoundSupplier[]): {
+  shown: SegmentRoundSupplier[];
+  rest: { count: number; complete: number };
+} {
+  const seen = new Set<SegmentRoundSupplier['state']>();
+  const shown: SegmentRoundSupplier[] = [];
+  for (const supplier of suppliers) {
+    if (seen.has(supplier.state)) continue;
+    seen.add(supplier.state);
+    shown.push(supplier);
+  }
+  const others = suppliers.filter((supplier) => !shown.includes(supplier));
+  return {
+    shown,
+    rest: {
+      count: others.length,
+      complete: others.filter((supplier) => supplier.submitted === supplier.total).length,
+    },
+  };
 }

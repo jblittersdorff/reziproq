@@ -2,17 +2,19 @@ import { Module } from '@nestjs/common';
 import { AiDraftsModule } from '../ai-drafts/ai-drafts.module.js';
 import { ConsolidationService } from './consolidation.service.js';
 import { DeviationExplanationsService } from './deviation-explanations.service.js';
-import { RatingPrefillService } from './rating-prefill-run.js';
 import { RatingPrefillWorker } from './rating-prefill.worker.js';
+import { RatingPrefillService } from './rating-prefill-run.js';
 import { RatingsController } from './ratings.controller.js';
 import { RatingsService } from './ratings.service.js';
 import { SegmentMappeController } from './segment-mappe.controller.js';
 import { SegmentMappeService } from './segment-mappe.js';
+import { SegmentRoundController } from './segment-round.controller.js';
+import { SegmentRoundService } from './segment-round.js';
 
 @Module({
   imports: [AiDraftsModule],
-  // K2-e.3: Segment-Mappe
-  controllers: [RatingsController, SegmentMappeController],
+  // K2-e.3: Segment-Mappe; K2-e.4: Karte der laufenden Runde
+  controllers: [RatingsController, SegmentMappeController, SegmentRoundController],
   providers: [
     RatingsService,
     ConsolidationService,
@@ -21,6 +23,7 @@ import { SegmentMappeService } from './segment-mappe.js';
     RatingPrefillService,
     RatingPrefillWorker,
     SegmentMappeService,
+    SegmentRoundService,
   ],
   exports: [RatingsService, DeviationExplanationsService, RatingPrefillService],
 })

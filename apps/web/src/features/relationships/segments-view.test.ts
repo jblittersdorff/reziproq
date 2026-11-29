@@ -1,10 +1,11 @@
-import type { SegmentSupplier } from '@reziproq/shared';
+import type { SegmentRoundSupplier, SegmentSupplier } from '@reziproq/shared';
 import { describe, expect, it } from 'vitest';
 import { sampleSegments } from '@/testing/app-harness';
 import {
   fieldNames,
   fieldsInReadingOrder,
   levelOf,
+  roundRows,
   segmentListHref,
   shareInWords,
   spendBars,
@@ -103,5 +104,51 @@ describe('Matrix, Spend und Liste', () => {
     expect(unratedIsLargest(smaller)).toBe(false);
     expect(segmentListHref('2-2')).toBe('/beziehungen?segment=2-2&portfolio=1');
     expect(segmentListHref('ohne')).toBe('/beziehungen?segment=ohne&portfolio=1');
+  });
+});
+
+describe('roundRows (K2-e.4, Vorlage K2-Segmente)', () => {
+  const supplier = (
+    n: number,
+    state: SegmentRoundSupplier['state'],
+    submitted: number,
+    total: number,
+  ): SegmentRoundSupplier => ({
+    relationshipId: `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`,
+    name: `Lieferant ${n}`,
+    spend: null,
+    state,
+    submitted,
+    total,
+    segment: null,
+    mine: null,
+    draftId: null,
+    canDecide: false,
+  });
+
+  it('je Stand der erste (größte) Lieferant; die übrigen mit vollständigen gezählt', () => {
+    const suppliers = [
+      supplier(1, 'decided', 4, 4),
+      supplier(2, 'open', 1, 2),
+      supplier(3, 'decided', 2, 2),
+      supplier(4, 'decide', 3, 3),
+      supplier(5, 'agreed', 2, 2),
+      supplier(6, 'draft', 2, 3),
+      supplier(7, 'open', 0, 2),
+    ];
+    const { shown, rest } = roundRows(suppliers);
+    expect(shown.map((entry) => entry.name)).toEqual([
+      'Lieferant 1',
+      'Lieferant 2',
+      'Lieferant 4',
+      'Lieferant 5',
+      'Lieferant 6',
+    ]);
+    // 3 (vollständig) und 7 bleiben übrig
+    expect(rest).toEqual({ count: 2, complete: 1 });
+  });
+
+  it('ohne Lieferanten keine Zeilen', () => {
+    expect(roundRows([])).toEqual({ shown: [], rest: { count: 0, complete: 0 } });
   });
 });

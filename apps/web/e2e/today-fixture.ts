@@ -427,6 +427,7 @@ export const reviewStack = () => ({
     .map((entry, index) => ({
       id: id(80 + index),
       source: 'ai_draft',
+      sourceId: id(90 + index),
       kind: entry.kind,
       objectType: entry.objectType,
       subject: entry.subject,
@@ -448,6 +449,7 @@ export const reviewStack = () => ({
       {
         id: id(85),
         source: 'inbound',
+        sourceId: id(95),
         kind: 'inbound',
         objectType: 'inbound_item',
         subject: 'Abstimmung Musterteile Starrflex',

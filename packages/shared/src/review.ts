@@ -21,6 +21,8 @@ export const reviewItemSchema = z.object({
   /** Fokus-Thema der Stufe review */
   id: z.uuid(),
   source: z.enum(reviewSources),
+  /** Entwurf bzw. Eingang; `?entwurf=` nimmt auch ihn (K2-e.4: Weg aus der Karte der Runde) */
+  sourceId: z.uuid(),
   /** Art des Entwurfs (z. B. plan_summary, brief_goals) oder „inbound“ */
   kind: z.string().min(1),
   objectType: z.string(),

@@ -11,8 +11,6 @@ const self = fileURLToPath(import.meta.url);
 
 /** Zeilen, deren neuer Ort erst mit einem späteren Paket entsteht */
 const later: Record<string, string> = {
-  'T2-I15': 'K2-e', // Entwurf „Runde vorschlagen“, „Wie die Runde entstand“
-  'T2-I16': 'K2-e', // Bewertungsrunde in der Linse Segmente, Nachnominieren
   'T2-I28': 'K2-f', // Entwurf „Welle vorbereitet“ in Kurz prüfen
   'T2-I29': 'K2-f', // Feedback als Objekt
 };

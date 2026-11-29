@@ -192,6 +192,7 @@ describe('IN-04 Weitergeleitete Mail in Kurz prüfen (K1-e.3)', () => {
         {
           id: uuid(10),
           source: 'inbound',
+          sourceId: uuid(11),
           kind: 'inbound',
           objectType: 'inbound_item',
           subject: 'Messe Hannover',

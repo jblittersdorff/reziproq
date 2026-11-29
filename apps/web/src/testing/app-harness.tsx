@@ -12,6 +12,7 @@ import type {
   RelationshipRow,
   RelationshipSegments,
   RelationshipsResponse,
+  SegmentRound,
   SegmentSupplier,
   Supplier,
   SuppliersResponse,
@@ -502,6 +503,72 @@ export const sampleSegments: RelationshipSegments = {
 };
 
 /**
+ * Karte der Bewertungsrunde 2027 (BZ-01, K2-e.4), wie GET /api/beziehungen/segmente/runde sie für
+ * Jan-Luka liefert: 12 von 18 Bewertungen, sechs Lieferanten nach Spend, Kessler zu entscheiden,
+ * Baltic als eigener Entwurf; von Reziproq vorgeschlagen, bestätigt von Sara Ost.
+ */
+export const sampleSegmentRound: SegmentRound = {
+  round: {
+    id: '00000000-0000-7000-8000-000000000a02',
+    name: 'Bewertungsrunde 2027',
+    dueDate: '2026-12-19',
+    submitted: 12,
+    total: 18,
+    raters: 6,
+    origin: {
+      kind: 'reziproq',
+      by: 'Sara Ost',
+      reasons: [
+        { key: 'focus', count: 5 },
+        { key: 'added', count: 2 },
+      ],
+    },
+  },
+  suppliers: (
+    [
+      [
+        101,
+        'Rheintal Elektronik GmbH (Demo)',
+        4.2,
+        'decided',
+        4,
+        4,
+        'Strategisch',
+        'submitted',
+        true,
+      ],
+      [102, 'Silesia Guss Sp. z o.o. (Demo)', 3.15, 'open', 1, 2, null, 'submitted', true],
+      [106, 'Lombardia Fonderie S.p.A. (Demo)', 2.71, 'open', 1, 2, null, 'submitted', false],
+      [103, 'Kessler Präzision GmbH (Demo)', 1.6, 'decide', 3, 3, null, null, true],
+      [109, 'Nordwerk Guss GmbH (Demo)', 1.6, 'open', 1, 2, null, 'submitted', true],
+      [110, 'Baltic Logistics (Demo)', 1.1, 'draft', 2, 3, null, 'open', false],
+    ] as const
+  ).map(([n, name, spend, state, submitted, total, segment, mine, canDecide]) => ({
+    relationshipId: relationshipId(n),
+    name,
+    spend: eur(spend),
+    state,
+    submitted,
+    total,
+    segment,
+    mine,
+    draftId: state === 'draft' ? '00000000-0000-7000-8000-000000001478' : null,
+    canDecide,
+  })),
+  next: {
+    kind: 'decide',
+    relationshipId: kesslerId,
+    name: 'Kessler Präzision GmbH (Demo)',
+    criterion: 'Qualität',
+    values: [2, 4, 5],
+    options: [
+      { value: 3, segment: 'Entwickeln', stays: true },
+      { value: 4, segment: 'Strategisch', stays: false },
+    ],
+  },
+};
+
+/**
  * Akte Rheintal (AK-01, K2-c.2), wie GET /api/beziehungen/<id> und …/gemeinsam sie liefern: Kopf,
  * Spiegel 90 zu 78 %, sechs offene Zusagen, Scorecard mit vier Kennzahlen, Nächste Wochen, Plan,
  * Team beider Seiten (Vorlage L-Ueberblick)
@@ -709,6 +776,8 @@ export const api = {
   akteSheets: null as AkteSheetsSample | null,
   /** GET /api/beziehungen/segmente (BZ-01, K2-b.5) */
   relationshipSegments: { status: 200, body: sampleSegments as unknown },
+  /** GET /api/beziehungen/segmente/runde (BZ-01, K2-e.4) */
+  segmentRound: { status: 200, body: sampleSegmentRound as unknown },
   /** Antwort von POST /api/prompt; mit hold bleibt der Strom offen (Ladezustand). */
   prompt: { status: 200, events: [] as PromptEvent[], hold: false },
   /** Alle Anfragen an /api/prompt, z. B. um den mitgeschickten Verlauf zu prüfen. */
@@ -833,6 +902,9 @@ function fakeApi(input: RequestInfo | URL, init?: RequestInit) {
     return Response.json(api.relationshipSegments.body, {
       status: api.relationshipSegments.status,
     });
+  }
+  if (url === '/api/beziehungen/segmente/runde') {
+    return Response.json(api.segmentRound.body, { status: api.segmentRound.status });
   }
   if (url === '/api/beziehungen' || url.startsWith('/api/beziehungen?')) {
     const { status, body, drafts, ended } = api.relationships;
@@ -1050,6 +1122,7 @@ export function setUpApp() {
     ended: [sampleEndedRelationship],
   };
   api.relationshipSegments = { status: 200, body: sampleSegments };
+  api.segmentRound = { status: 200, body: sampleSegmentRound };
   api.akte = { status: 200, head: sampleAkteHead, shared: sampleAkteShared };
   api.aktePrivate = null;
   api.akteCounterpart = null;

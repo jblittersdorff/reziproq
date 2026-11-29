@@ -25,6 +25,10 @@ export const roundStatuses = ['draft', 'open', 'closed'] as const;
 export const assignmentStatuses = ['open', 'in_progress', 'submitted'] as const;
 // WG-18: Eine Runde gilt dem ganzen Portfolio oder einer Warengruppe.
 export const roundScopes = ['portfolio', 'category'] as const;
+// BZ-01 (K2-e.4, T2-I15): Wer die Runde vorgeschlagen hat und warum je Lieferant
+export const roundOrigins = ['human', 'reziproq'] as const;
+export const roundSelectionReasons = ['focus', 'new_spend', 'stale', 'added'] as const;
+export type RoundSelectionReason = (typeof roundSelectionReasons)[number];
 
 export const segmentationRound = pgTable(
   'segmentation_round',
@@ -48,9 +52,14 @@ export const segmentationRound = pgTable(
     closedAt: timestamp('closed_at', { withTimezone: true }),
     // Gesetzt von der Konsolidierung (SEG-06); danach sehen alle Käufer-Nutzer alle Bewertungen.
     consolidatedAt: timestamp('consolidated_at', { withTimezone: true }),
+    // „Wie die Runde entstand“ (K2-e.4): von Reziproq vorgeschlagen, bestätigt hat created_by
+    origin: text({ enum: roundOrigins }).notNull().default('human'),
+    // Auswahl mit Grund je Lieferant, so wie sie bestätigt wurde
+    selection: jsonb().$type<{ relationshipId: string; reason: RoundSelectionReason }[]>(),
   },
   (table) => [
     check('segmentation_round_status', sql`${table.status} in ('draft', 'open', 'closed')`),
+    check('segmentation_round_origin', sql`${table.origin} in ('human', 'reziproq')`),
     check(
       'segmentation_round_model_version',
       sql`(${table.status} = 'draft' and ${table.modelVersion} is null) or
@@ -133,7 +142,10 @@ export const rating = pgTable(
     check('rating_ist', sql`${table.ist} is null or ${table.ist} between 0 and 100`),
     check('rating_soll', sql`${table.soll} is null or ${table.soll} between 0 and 100`),
     originConstraint('rating', table.origin),
-    check('rating_rationale', sql`${table.rationale} is null or length(${table.rationale}) <= 1000`),
+    check(
+      'rating_rationale',
+      sql`${table.rationale} is null or length(${table.rationale}) <= 1000`,
+    ),
     check(
       'rating_deviation_reason',
       sql`${table.deviationReason} is null or length(${table.deviationReason}) <= 1000`,

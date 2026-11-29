@@ -61,6 +61,7 @@ import {
   type CreateSupplierRequest,
   type CustomLeverRequest,
   type CycleStatusQuery,
+  callPointsSchema,
   categoryLabelSchema,
   categoryReviewSchema,
   categoryScorecardSchema,
@@ -68,7 +69,6 @@ import {
   commentListSchema,
   commitmentsSchema,
   composeDraftSchema,
-  callPointsSchema,
   composeOptionsSchema,
   composeSentSchema,
   composeTokenSchema,
@@ -100,9 +100,9 @@ import {
   type DismissHint,
   dataExportListSchema,
   decisionHistorySchema,
+  demoLinkSchema,
   demoRegieSchema,
   demoSessionSchema,
-  demoLinkSchema,
   demoSignalResultSchema,
   deviationExplanationsSchema,
   doneListSchema,
@@ -279,6 +279,7 @@ import {
   type SaveTranscriptSettings,
   type SavingsReference,
   type ScorecardSetting,
+  type SegmentDecide,
   type SendDataRequest,
   type SetFocusRequest,
   type SetRoundSuppliers,
@@ -303,11 +304,11 @@ import {
   scorecardViewSchema,
   searchResultsSchema,
   securedResultsSchema,
-  type SegmentDecide,
+  segmentationSchema,
   segmentDecideTokenSchema,
   segmentMappeSchema,
-  segmentationSchema,
   segmentModelResponseSchema,
+  segmentRoundSchema,
   setAiModeSchema,
   snoozeResultSchema,
   spendOverviewSchema,
@@ -2557,6 +2558,14 @@ export const relationshipSegmentsQueryOptions = (accessToken: string) =>
   queryOptions({
     queryKey: ['beziehungen', 'segmente'],
     queryFn: () => getJson('/beziehungen/segmente', relationshipSegmentsSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** BZ-01 (K2-e.4): Karte der laufenden Bewertungsrunde, in der Linse Segmente und in der Liste */
+export const segmentRoundQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['beziehungen', 'segmente', 'runde'],
+    queryFn: () => getJson('/beziehungen/segmente/runde', segmentRoundSchema, accessToken),
     retry: retryUnlessDenied,
   });
 

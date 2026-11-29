@@ -26,10 +26,12 @@ import {
   ApiError,
   relationshipSegmentsQueryOptions,
   relationshipsNextQueryOptions,
+  segmentRoundQueryOptions,
 } from '@/lib/api';
 import { type Format, useFormat } from '@/lib/format';
 import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { RelationshipLenses } from './lenses';
+import { RoundCard, RoundNextCard, RoundOrigin } from './round-card';
 import { segmentsMessages } from './segments-messages';
 import {
   fieldNames,
@@ -69,6 +71,12 @@ export function SegmentsPage() {
   useDocumentTitle(t.suppliers.title);
   const query = useQuery({ ...relationshipSegmentsQueryOptions(accessToken), enabled });
   const next = useQuery({ ...relationshipsNextQueryOptions(accessToken), enabled });
+  // K2-e.4: Karte der laufenden Runde und Als Nächstes der Linse
+  const roundCard = useQuery({
+    ...segmentRoundQueryOptions(accessToken),
+    enabled: enabled && canSeeRounds,
+  });
+  const roundSettled = !canSeeRounds || roundCard.isSuccess || roundCard.isError;
 
   const header = (where?: ReactNode) => (
     <div className="flex flex-col gap-5.5">
@@ -149,32 +157,35 @@ export function SegmentsPage() {
     // Vorlage K2-Segmente: Arbeit links, Kontext rechts in einer schmalen Spalte (wie die Liste)
     <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="flex min-w-0 flex-col gap-5.5">
-        <NextActionCard next={next.data?.next} />
+        {/* Vorlage K2-Segmente: Als Nächstes ist die offene Mappe oder die eigene Bewertung der
+            Runde; ohne beides das Thema über alle Beziehungen wie in der Liste */}
+        {roundCard.data?.next ? (
+          <RoundNextCard data={roundCard.data} />
+        ) : (
+          roundSettled && <NextActionCard next={next.data?.next} />
+        )}
         <SegmentsSummary data={data} text={text} format={format} />
         <MatrixCard data={data} model={data.model} text={text} format={format} />
         <SpendCard data={data} text={text} format={format} />
       </div>
       <aside className="flex min-w-0 flex-col gap-5.5">
-        {canSeeRounds && <Rounds round={data.round} text={text} locale={locale} />}
+        {roundCard.data && <RoundCard data={roundCard.data} />}
         <PrivateNote title={text.aside.privateTitle} chip={text.aside.privateChip}>
           <p>{text.aside.privateText}</p>
         </PrivateNote>
-        <PortfolioDetail text={text} />
-        {canSeeModel && (
-          <RowGroup label={text.aside.model}>
-            <Row
-              href="/einstellungen/segmentmodell"
-              title={text.aside.criteria}
-              detail={text.aside.criteriaSub(
-                data.model.impactLabel,
-                data.model.qualityLabel,
-                data.model.gridSize,
-              )}
-              wrap
-              renderLink={routerLink}
-            />
-          </RowGroup>
+        {roundCard.data?.round ? (
+          <RoundOrigin
+            round={roundCard.data.round}
+            criteria={canSeeModel && <CriteriaRow model={data.model} text={text} />}
+          />
+        ) : (
+          canSeeModel && (
+            <RowGroup label={text.aside.model}>
+              <CriteriaRow model={data.model} text={text} />
+            </RowGroup>
+          )
         )}
+        <PortfolioDetail text={text} canSeeRounds={canSeeRounds} />
       </aside>
     </div>,
   );
@@ -364,42 +375,22 @@ function SpendCard({
   );
 }
 
-/**
- * Bewertungsrunden (Anker `#runde`, BZ-01 Weiterleitungen): die offene Runde und alle Runden auf
- * ihren bisherigen Seiten. Die Karte mit Fortschritt je Lieferant (Vorlage) kommt mit K2-e.
- */
-function Rounds({
-  round,
+/** „Kriterien und Gewicht“: Achsen und Raster des Modells, die Gewichte in den Einstellungen */
+function CriteriaRow({
+  model,
   text,
-  locale,
 }: {
-  round: RelationshipSegments['round'];
+  model: NonNullable<RelationshipSegments['model']>;
   text: Text;
-  locale: string;
 }) {
   return (
-    <div id="runde" className="scroll-mt-6">
-      <RowGroup label={text.aside.rounds}>
-        {round && (
-          <Row
-            href={`${roundsPath}/${round.id}`}
-            title={round.name}
-            detail={
-              round.dueDate
-                ? text.aside.roundUntil(shortDate(locale, round.dueDate))
-                : text.aside.roundOpen
-            }
-            renderLink={routerLink}
-          />
-        )}
-        <Row
-          href={roundsPath}
-          title={text.aside.allRounds}
-          detail={text.aside.allRoundsSub}
-          renderLink={routerLink}
-        />
-      </RowGroup>
-    </div>
+    <Row
+      href="/einstellungen/segmentmodell"
+      title={text.aside.criteria}
+      detail={text.aside.criteriaSub(model.impactLabel, model.qualityLabel, model.gridSize)}
+      wrap
+      renderLink={routerLink}
+    />
   );
 }
 
@@ -408,12 +399,20 @@ function Rounds({
  * überführt: Matrix mit Filtern (auch nach Warengruppe, WG-18), offene Entscheidungen,
  * Fokuslieferanten und Stand der Zyklen, je mit ihrer Zahl.
  */
-function PortfolioDetail({ text }: { text: Text }) {
+function PortfolioDetail({ text, canSeeRounds }: { text: Text; canSeeRounds: boolean }) {
   const portfolio = usePortfolio();
   const cycles = useCycleStatus();
   const counts = portfolio.data;
   return (
     <RowGroup label={text.aside.detail}>
+      {canSeeRounds && (
+        <Row
+          href={roundsPath}
+          title={text.aside.allRounds}
+          detail={text.aside.allRoundsSub}
+          renderLink={routerLink}
+        />
+      )}
       <Row
         href="/portfolio/matrix"
         title={text.aside.matrix}

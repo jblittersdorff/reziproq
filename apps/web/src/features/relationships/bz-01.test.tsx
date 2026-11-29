@@ -8,6 +8,7 @@ import {
   api,
   renderAt,
   sampleRelationships,
+  sampleSegmentRound,
   sampleSegments,
   setUpApp,
   signedIn,
@@ -45,6 +46,8 @@ const names = () =>
     plain(name.firstChild?.textContent).trim(),
   );
 const line = (name: RegExp) => within(list()).getByRole('link', { name });
+/** Tinte-Karte Als Nächstes */
+const card = () => document.querySelector('[data-slot="next-card"]') as HTMLElement;
 const requested = (prefix: string) =>
   vi
     .mocked(fetch)
@@ -180,7 +183,10 @@ describe('BZ-01 Linse Liste', () => {
     renderAt('/beziehungen?filter=keiner&sortierung=name&portfolio=ja');
     await screen.findByText('Rheintal Elektronik');
     expect(names()).toHaveLength(4);
-    expect(requested('/api/beziehungen')).toEqual(['/api/beziehungen']);
+    // Die Karte der Runde (K2-e.4) kommt aus /api/beziehungen/segmente/runde
+    expect(
+      requested('/api/beziehungen').filter((url) => !url.startsWith('/api/beziehungen/segmente')),
+    ).toEqual(['/api/beziehungen']);
   });
 
   it('Mehr Filter: Portfolio holt die Entwürfe (E-K2-10), „Beendete zeigen“ die beendeten (PLT-03)', async () => {
@@ -258,6 +264,34 @@ describe('BZ-01 Linse Liste', () => {
     );
     fireEvent.click(more);
     await waitFor(() => expect(names()).toHaveLength(12));
+  });
+
+  it('T2-I16: rechts die Bewertungsrunde mit offener Entscheidung und der eigenen vorausgefüllten Bewertung (Vorlage Lieferanten)', async () => {
+    renderAt('/beziehungen');
+    const progress = await screen.findByRole('link', { name: /12 von 18 Bewertungen da/ });
+    expect(progress.getAttribute('href')).toBe('/beziehungen?linse=segmente#runde');
+    expect(progress.textContent).toContain('Frist Sa 19.12. · 1 Entscheidung offen');
+    const mine = screen.getByRole('link', { name: /Deine Bewertung Baltic Logistics/ });
+    expect(mine.getAttribute('href')).toBe(
+      '/kurz-pruefen?entwurf=00000000-0000-7000-8000-000000001478',
+    );
+    expect(mine.textContent).toContain('vorausgefüllt von Reziproq · in Kurz prüfen');
+    expect(mine.textContent).toContain('Entwurf');
+  });
+
+  it('ohne laufende Runde fehlt die Karte', async () => {
+    api.segmentRound = { status: 200, body: { round: null, suppliers: [], next: null } };
+    renderAt('/beziehungen');
+    await screen.findByText('Rheintal Elektronik');
+    expect(screen.queryByText(/12 von 18 Bewertungen/)).toBeNull();
+  });
+
+  it('ohne Recht auf Runden fehlt die Karte, und sie wird nicht geholt', async () => {
+    api.permissions = actionsFor.member.filter((action) => action !== 'runden.sehen');
+    renderAt('/beziehungen');
+    await screen.findByText('Rheintal Elektronik');
+    expect(screen.queryByText(/12 von 18 Bewertungen/)).toBeNull();
+    expect(requested('/api/beziehungen/segmente/runde')).toEqual([]);
   });
 
   it('T2-I01: Pflege: Importieren immer, Hinzufügen nur mit Recht (PLT-03b)', async () => {
@@ -357,10 +391,10 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
     expect(
       within(lenses).getByRole('link', { name: 'Segmente' }).getAttribute('aria-current'),
     ).toBe('page');
-    // Die Linse holt nur die Segmente, nicht die Liste
-    expect(requested('/api/beziehungen').every((url) => url === '/api/beziehungen/segmente')).toBe(
-      true,
-    );
+    // Die Linse holt nur die Segmente und die Karte der Runde (K2-e.4), nicht die Liste
+    expect(
+      requested('/api/beziehungen').every((url) => url.startsWith('/api/beziehungen/segmente')),
+    ).toBe(true);
     expect(document.title).toBe('Lieferanten – Reziproq');
   });
 
@@ -448,20 +482,56 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
     expect(await screen.findByRole('button', { name: 'Mehr Filter · 2' })).toBeTruthy();
   });
 
-  it('rechts: Bewertungsrunden, Nur für euch, Portfolio im Detail und Segmentmodell', async () => {
+  it('T2-I16: rechts die Bewertungsrunde 2027: 12 von 18, je Stand der größte Lieferant, „2 weitere“', async () => {
     renderAt(segmentsAt);
-    const round = await screen.findByRole('link', { name: /Bewertungsrunde 2027/ });
-    expect(round.getAttribute('href')).toBe(
-      '/portfolio/runden/00000000-0000-7000-8000-000000000a02',
+    const card = (await screen.findByText('12 von 18 Bewertungen')).closest(
+      '#runde',
+    ) as HTMLElement;
+    // BZ-01: /portfolio/runden/<id> führt mit K2-e.5 auf diesen Anker
+    expect(card).toBeTruthy();
+    expect(within(card).getByText('Bewertungsrunde 2027')).toBeTruthy();
+    expect(within(card).getByText('6 Bewertende · Frist Sa 19.12.')).toBeTruthy();
+    expect(within(card).getByText('67 %')).toBeTruthy();
+    const row = (name: string) =>
+      within(card).getByText(name).closest('a, [data-slot="row"]') as HTMLElement;
+    // Je Stand der größte, nach Spend: fertig, offen, entscheiden, Entwurf
+    expect(plain(row('Rheintal Elektronik').textContent)).toContain(
+      '4 von 4 · entschieden: Strategisch',
     );
-    expect(round.textContent).toContain('läuft bis Sa 19.12.');
-    // BZ-01: /portfolio/runden/<id> führt mit K2-e auf diesen Anker
-    expect(round.closest('#runde')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Alle Bewertungsrunden/ }).getAttribute('href')).toBe(
-      '/portfolio/runden',
+    expect(row('Rheintal Elektronik').textContent).toContain('fertig');
+    expect(row('Rheintal Elektronik').getAttribute('href')).toBe(
+      '/beziehungen/00000000-0000-7000-8000-000000000101',
+    );
+    expect(row('Silesia Guss').textContent).toContain('1 von 2 · Frist Sa 19.12.');
+    expect(row('Silesia Guss').getAttribute('href')).toBeNull();
+    expect(row('Kessler Präzision').textContent).toContain(
+      '3 von 3 · Bewertungen liegen weit auseinander',
+    );
+    expect(row('Kessler Präzision').textContent).toContain('entscheiden');
+    expect(row('Kessler Präzision').getAttribute('href')).toBe(
+      '/mappe/segment/00000000-0000-7000-8000-000000000103',
+    );
+    expect(row('Baltic Logistics').textContent).toContain('2 von 3 · deine fehlt, vorausgefüllt');
+    expect(row('Baltic Logistics').getAttribute('href')).toBe(
+      '/kurz-pruefen?entwurf=00000000-0000-7000-8000-000000001478',
+    );
+    expect(within(card).queryByText('Lombardia Fonderie')).toBeNull();
+    expect(within(card).getByText('2 weitere')).toBeTruthy();
+    expect(within(card).getByText('noch keiner vollständig')).toBeTruthy();
+  });
+
+  it('T2-I15: Wie die Runde entstand, Nur für euch, Portfolio im Detail mit allen Runden', async () => {
+    renderAt(segmentsAt);
+    expect(await screen.findByText('Vorgeschlagen von Reziproq')).toBeTruthy();
+    expect(
+      screen.getByText('5 Fokuslieferanten, 2 von Hand ergänzt · bestätigt von Sara Ost'),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Kriterien und Gewicht/ }).textContent).toContain(
+      'Versorgungsrisiko × Wertbeitrag · 2 × 2',
     );
     expect(screen.getByText(/Lieferanten sehen weder Bewertung noch Segment/)).toBeTruthy();
     for (const [name, href] of [
+      ['Alle Bewertungsrunden', '/portfolio/runden'],
       ['Matrix mit Filtern', '/portfolio/matrix'],
       ['Offene Entscheidungen', '/portfolio/offen'],
       ['Fokuslieferanten', '/portfolio/fokus'],
@@ -470,9 +540,73 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
     ] as const) {
       expect(screen.getByRole('link', { name: new RegExp(name) }).getAttribute('href')).toBe(href);
     }
-    expect(screen.getByRole('link', { name: /Kriterien und Gewicht/ }).textContent).toContain(
-      'Versorgungsrisiko × Wertbeitrag · 2 × 2',
+  });
+
+  it('Als Nächstes der Linse: Kessler festlegen mit „Mappe öffnen“ (Vorlage K2-Segmente)', async () => {
+    renderAt(segmentsAt);
+    await waitFor(() => expect(card()).not.toBeNull());
+    expect(plain(card().textContent)).toContain(
+      'Als Nächstes · Bewertungsrunde 2027 · bis Sa 19.12.',
     );
+    expect(
+      within(card()).getByRole('heading', {
+        name: 'Kessler Präzision: Qualität festlegen, dann steht das Segment',
+      }),
+    ).toBeTruthy();
+    expect(
+      within(card()).getByText(
+        'Die drei Bewertungen liegen bei 2, 4 und 5. Mit 3 bleibt Kessler Präzision in „Entwickeln“, mit 4 „Strategisch“. Reziproq hat die Begründungen zusammengelegt.',
+      ),
+    ).toBeTruthy();
+    expect(within(card()).getByRole('link', { name: 'Mappe öffnen' }).getAttribute('href')).toBe(
+      '/mappe/segment/00000000-0000-7000-8000-000000000103',
+    );
+  });
+
+  it('Als Nächstes der Linse ohne offene Mappe: die eigene vorausgefüllte Bewertung', async () => {
+    api.segmentRound = {
+      status: 200,
+      body: {
+        ...sampleSegmentRound,
+        next: {
+          kind: 'draft',
+          relationshipId: '00000000-0000-7000-8000-000000000110',
+          name: 'Baltic Logistics (Demo)',
+          draftId: '00000000-0000-7000-8000-000000001478',
+        },
+      },
+    };
+    renderAt(segmentsAt);
+    expect(
+      await screen.findByRole('heading', { name: 'Deine Bewertung von Baltic Logistics prüfen' }),
+    ).toBeTruthy();
+    expect(within(card()).getByRole('link', { name: 'Prüfen' }).getAttribute('href')).toBe(
+      '/kurz-pruefen?entwurf=00000000-0000-7000-8000-000000001478',
+    );
+  });
+
+  it('Als Nächstes der Linse ohne Aufgabe der Runde: das Thema über alle Beziehungen', async () => {
+    api.segmentRound = { status: 200, body: { ...sampleSegmentRound, next: null } };
+    api.handle = ({ url }) =>
+      url === '/api/start/als-naechstes?bereich=beziehungen'
+        ? Response.json({
+            next: {
+              scope: 'relationships',
+              item: {
+                id: 'task-1',
+                kind: 'action',
+                supplier: 'Rheintal Elektronik',
+                detail: null,
+                dueDate: '2026-11-23',
+                href: '/beziehungen/00000000-0000-7000-8000-000000000001',
+              },
+              overdueDays: 0,
+              minutes: 15,
+            },
+          })
+        : undefined;
+    renderAt(segmentsAt);
+    await waitFor(() => expect(card()?.textContent).toContain('Rheintal Elektronik'));
   });
 
   it('ohne Recht auf Runden und Segmentmodell fehlen diese Wege', async () => {

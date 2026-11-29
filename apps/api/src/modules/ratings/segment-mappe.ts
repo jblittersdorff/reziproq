@@ -215,8 +215,8 @@ export class SegmentMappeService {
     });
   }
 
-  /** Lesen und rechnen: Runde, Bewertungen, Mittel und Spanne, Empfehlung und Optionen */
-  private async read(tx: TenantTransaction, orgId: string, relationshipId: string) {
+  /** Lesen und rechnen: Runde, Bewertungen, Mittel und Spanne, Empfehlung und Optionen (auch für die Rundenkarte, ohne Rechteprüfung) */
+  async read(tx: TenantTransaction, orgId: string, relationshipId: string) {
     const [facts] = (
       await tx.execute<{
         name: string;

@@ -208,8 +208,10 @@ async function openSegments(page: Page) {
   await expect(page).toHaveURL(/\/beziehungen\?linse=segmente$/);
   await expect(page.locator('#inhalt h1')).toHaveText('Lieferanten');
   await expect(page.getByRole('list', { name: 'Matrix der Segmente' })).toBeVisible();
-  // Als Nächstes über alle Beziehungen, wie in der Liste (am 23.11. „Ruf Nils Ott an“, E-K2-16)
-  await expect(page.locator('[data-slot="next-card"]')).toBeVisible();
+  // K2-e.4: Als Nächstes der Linse ist die offene Segment-Mappe (Vorlage K2-Segmente)
+  await expect(page.locator('[data-slot="next-card"]').getByRole('heading')).toHaveText(
+    'Kessler Präzision: Qualität festlegen, dann steht das Segment',
+  );
 }
 
 test('T2-03: Linse Segmente: Felder 9, 8, 9, 12; Kessler mit gelbem Rand; „Ohne Bewertung · 8“', async ({
@@ -241,6 +243,20 @@ test('T2-03: Linse Segmente: Felder 9, 8, 9, 12; Kessler mit gelbem Rand; „Ohn
   await expect(page.getByRole('link', { name: /Ohne Bewertung · 8/ })).toContainText(
     /darunter Pearl River Components, 5,64\sMio\.\s€/,
   );
+  // K2-e.4 (T2-I15, T2-I16): Karte der Runde mit Stand je Lieferant und wie die Runde entstand
+  const round = page.locator('#runde');
+  await expect(round).toContainText('12 von 18 Bewertungen');
+  await expect(round).toContainText('6 Bewertende · Frist Sa 19.12.');
+  await expect(round.getByRole('link', { name: /Rheintal Elektronik/ })).toContainText(
+    '4 von 4 · entschieden: Strategisch',
+  );
+  await expect(round.getByRole('link', { name: /Kessler Präzision/ })).toContainText('entscheiden');
+  await expect(round.getByRole('link', { name: /Baltic Logistics/ })).toContainText(
+    '2 von 3 · deine fehlt, vorausgefüllt',
+  );
+  await expect(
+    page.getByText('5 Fokuslieferanten, 2 von Hand ergänzt · bestätigt von Sara Ost'),
+  ).toBeVisible();
   const summary = page.getByRole('region', { name: 'Das Wichtigste' });
   await expect(summary).toContainText(
     /8 Lieferanten im Segment „Strategisch“ tragen 18,4\sMio\.\s€, fast die Hälfte des bewerteten Spend\./,
@@ -319,7 +335,9 @@ test('K2-e.3b: Klären öffnet die Segment-Mappe; „3 festlegen“ mit Begründ
   await page.setViewportSize({ width: 1440, height: 1100 });
   await openSegments(page);
   const summary = page.getByRole('region', { name: 'Das Wichtigste' });
-  await summary.getByRole('link', { name: /Kessler Präzision: Spanne 3 Stufen bei Qualität/ }).click();
+  await summary
+    .getByRole('link', { name: /Kessler Präzision: Spanne 3 Stufen bei Qualität/ })
+    .click();
   await expect(page).toHaveURL(/\/mappe\/segment\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Kessler Präzision: Qualität festlegen',
@@ -353,4 +371,10 @@ test('K2-e.3b: Klären öffnet die Segment-Mappe; „3 festlegen“ mit Begründ
   const matrix = page.getByRole('list', { name: 'Matrix der Segmente' });
   await expect(matrix.getByText('Kessler Präzision')).toBeVisible();
   await expect(matrix.locator('[data-disputed="true"]')).toHaveCount(0);
+  // K2-e.4: Als Nächstes rückt zur eigenen Bewertung; Kessler zählt zu den vollständigen
+  await expect(page.locator('[data-slot="next-card"]').getByRole('heading')).toHaveText(
+    'Deine Bewertung von Baltic Logistics prüfen',
+  );
+  await expect(page.locator('#runde').getByText('3 weitere', { exact: true })).toBeVisible();
+  await expect(page.locator('#runde').getByText('davon 1 vollständig')).toBeVisible();
 });

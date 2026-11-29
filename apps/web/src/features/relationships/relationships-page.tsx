@@ -33,11 +33,13 @@ import {
   doneQueryOptions,
   relationshipsNextQueryOptions,
   relationshipsQueryOptions,
+  segmentRoundQueryOptions,
 } from '@/lib/api';
 import { type Format, useFormat } from '@/lib/format';
 import { useMessages, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Messages } from '@/locales/de';
+import { RelationshipLenses, segmentsHref } from './lenses';
 import {
   type ChipValue,
   chipCounts,
@@ -50,8 +52,8 @@ import {
   spendTotals,
   topSegmentKey,
 } from './relationship-view';
-import { RelationshipLenses, segmentsHref } from './lenses';
 import { relationshipsMessages } from './relationships-messages';
+import { RoundAside } from './round-card';
 
 type Text = (typeof relationshipsMessages)['de'];
 
@@ -89,6 +91,12 @@ export function RelationshipsPage() {
   });
   const next = useQuery({ ...relationshipsNextQueryOptions(accessToken), enabled });
   const done = useQuery({ ...doneQueryOptions(accessToken), enabled });
+  // K2-e.4 (Vorlage Lieferanten): Stand der Bewertungsrunde und die eigene vorausgefüllte Bewertung
+  const canSeeRounds = useCan('runden.sehen');
+  const round = useQuery({
+    ...segmentRoundQueryOptions(accessToken),
+    enabled: enabled && canSeeRounds,
+  });
   // Filter und Sortierung ersetzen den Eintrag im Verlauf, statt für jeden Klick einen anzulegen
   const update = (patch: Partial<RelationshipSearch>) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
@@ -209,6 +217,7 @@ export function RelationshipsPage() {
           </p>
         </div>
         <aside className="flex min-w-0 flex-col gap-5.5">
+          {round.data && <RoundAside data={round.data} />}
           {mails > 0 && (
             <RowGroup label={text.aside.background}>
               <Row

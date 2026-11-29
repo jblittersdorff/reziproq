@@ -32,6 +32,7 @@ const rheintal = uuid(90);
 const item = (n: number, overrides: Partial<ReviewItem> = {}): ReviewItem => ({
   id: uuid(n),
   source: 'ai_draft',
+  sourceId: uuid(n + 40),
   kind: 'plan_summary',
   objectType: 'supplier_plan',
   subject: null,
@@ -193,6 +194,12 @@ describe('HE-01 Kurz prüfen', () => {
       ]),
     );
     expect(await screen.findByText('Entwurf 2 von 4')).toBeTruthy();
+  });
+
+  it('K2-e.4: ?entwurf= nimmt auch den Entwurf selbst (Weg aus der Karte der Runde)', async () => {
+    renderAt(`/kurz-pruefen?entwurf=${uuid(42)}`);
+    expect(await screen.findByText('Entwurf 1 von 4')).toBeTruthy();
+    expect(within(card()).getByRole('heading', { name: /Zwei Themen fürs QBR/ })).toBeTruthy();
   });
 
   it('T1-I10: Eine Zuordnung zeigt Termin, Vorschlag und Begründung; Später stellt sie zurück', async () => {
@@ -386,13 +393,17 @@ describe('HE-01 Kurz prüfen', () => {
       within(card()).getByText('Bewertungsrunde 2027 · deine letzte offene Bewertung'),
     ).toBeTruthy();
     expect(
-      within(card()).getByText('Baltic Logistics · Logistik · Litauen · 1,1 Mio. € · nur eure Einschätzung'),
+      within(card()).getByText(
+        'Baltic Logistics · Logistik · Litauen · 1,1 Mio. € · nur eure Einschätzung',
+      ),
     ).toBeTruthy();
     expect(within(card()).getByText('Versorgungsrisiko · 2')).toBeTruthy();
     expect(within(card()).getByRole('img', { name: '2 von 5' })).toBeTruthy();
     expect(within(card()).getByRole('img', { name: '3 von 5' })).toBeTruthy();
     expect(
-      within(card()).getByText('Bei 1 oder 5 verlangt die Runde eine Begründung. Hier ist keine nötig.'),
+      within(card()).getByText(
+        'Bei 1 oder 5 verlangt die Runde eine Begründung. Hier ist keine nötig.',
+      ),
     ).toBeTruthy();
     // Vorlage: Übernehmen, Anpassen, Später; kein Verwerfen
     expect(within(card()).queryByRole('button', { name: 'Verwerfen' })).toBeNull();
@@ -400,7 +411,9 @@ describe('HE-01 Kurz prüfen', () => {
     expect(within(card()).getByText('Nach rechts wischen übernimmt')).toBeTruthy();
     // Rechte Spalte: Warum nicht leer, eigene Bewertungen, privat
     expect(
-      screen.getByText('Von deinen 4 vorausgefüllten Bewertungen in dieser Runde hast du 3 unverändert übernommen.'),
+      screen.getByText(
+        'Von deinen 4 vorausgefüllten Bewertungen in dieser Runde hast du 3 unverändert übernommen.',
+      ),
     ).toBeTruthy();
     expect(screen.getByText('abgegeben 18.11. · Qualität geändert')).toBeTruthy();
     expect(screen.getByText('Baltic Logistics sieht die Bewertung nie.')).toBeTruthy();

@@ -520,6 +520,20 @@ async function seedRound2027(tx: TenantTransaction, refs: PortfolioRefs, unitId:
     createdBy: people.saraOst.id,
     createdAt: day('2026-11-02'),
     startedAt: day('2026-11-02'),
+    // K2-e.4 (T2-I15): von Reziproq vorgeschlagen, von Sara Ost bestätigt; fünf Fokuslieferanten,
+    // Baltic und Hanse hat sie von Hand ergänzt
+    origin: 'reziproq',
+    selection: (
+      [
+        ['rheintal', 'focus'],
+        ['silesia', 'focus'],
+        ['kessler', 'focus'],
+        ['nordwerk', 'focus'],
+        ['lombardia', 'focus'],
+        ['baltic', 'added'],
+        ['hanse', 'added'],
+      ] as const
+    ).map(([key, reason]) => ({ relationshipId: refs.supplier(key).relationshipId, reason })),
   });
   const strategic = values2026.strategisch as Values;
   const secure = values2026.absichern as Values;
@@ -547,7 +561,13 @@ async function seedRound2027(tx: TenantTransaction, refs: PortfolioRefs, unitId:
           'Reklamationen 2026 doppelt so hoch wie das Ziel, zwei 8D-Berichte überfällig.',
         ],
         ['saraOst', 'purchasing', 75, '2026-11-16', 'Reagiert schnell, wenn es ein Problem gibt.'],
-        ['tomBerg', 'engineering', 100, '2026-11-19', 'Bei Neuteilen kaum Ausfälle, sehr gute Muster.'],
+        [
+          'tomBerg',
+          'engineering',
+          100,
+          '2026-11-19',
+          'Bei Neuteilen kaum Ausfälle, sehr gute Muster.',
+        ],
       ] as const
     ).map(([rater, fn, quality, submitted, reason], index) => ({
       id: nid(1410 + index),
@@ -568,9 +588,30 @@ async function seedRound2027(tx: TenantTransaction, refs: PortfolioRefs, unitId:
       submitted: '2026-11-09',
       prefilled: {},
     },
-    { id: nid(1451), supplier: 'rheintal', rater: 'saraOst', fn: 'programs', values: strategic, submitted: '2026-11-10' },
-    { id: nid(1452), supplier: 'rheintal', rater: 'idaRoth', fn: 'quality', values: strategic, submitted: '2026-11-11' },
-    { id: nid(1453), supplier: 'rheintal', rater: 'tomBerg', fn: 'engineering', values: strategic, submitted: '2026-11-13' },
+    {
+      id: nid(1451),
+      supplier: 'rheintal',
+      rater: 'saraOst',
+      fn: 'programs',
+      values: strategic,
+      submitted: '2026-11-10',
+    },
+    {
+      id: nid(1452),
+      supplier: 'rheintal',
+      rater: 'idaRoth',
+      fn: 'quality',
+      values: strategic,
+      submitted: '2026-11-11',
+    },
+    {
+      id: nid(1453),
+      supplier: 'rheintal',
+      rater: 'tomBerg',
+      fn: 'engineering',
+      values: strategic,
+      submitted: '2026-11-13',
+    },
     // Silesia, Nordwerk, Lombardia: Jan-Luka fertig, Paul Hahn offen
     {
       id: nid(1454),
@@ -608,8 +649,22 @@ async function seedRound2027(tx: TenantTransaction, refs: PortfolioRefs, unitId:
     },
     { id: nid(1459), supplier: 'lombardia', rater: 'paulHahn', fn: 'programs' },
     // Baltic: zwei von drei, Jan-Lukas Bewertung liegt vorausgefüllt in Kurz prüfen
-    { id: nid(1460), supplier: 'baltic', rater: 'maxKlein', fn: 'logistics', values: secure, submitted: '2026-11-12' },
-    { id: nid(1461), supplier: 'baltic', rater: 'idaRoth', fn: 'quality', values: secure, submitted: '2026-11-16' },
+    {
+      id: nid(1460),
+      supplier: 'baltic',
+      rater: 'maxKlein',
+      fn: 'logistics',
+      values: secure,
+      submitted: '2026-11-12',
+    },
+    {
+      id: nid(1461),
+      supplier: 'baltic',
+      rater: 'idaRoth',
+      fn: 'quality',
+      values: secure,
+      submitted: '2026-11-16',
+    },
     { id: nid(1462), supplier: 'baltic', rater: 'janLuka', fn: 'purchasing' },
     // Hanse: null von zwei
     { id: nid(1463), supplier: 'hanse', rater: 'maxKlein', fn: 'logistics' },
