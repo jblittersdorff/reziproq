@@ -1,6 +1,7 @@
 import { displayNameOf } from '@reziproq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -9,6 +10,7 @@ import { Row, RowGroup } from '@/components/ui/row-group';
 import { SoWhat, type SoWhatPoint } from '@/components/ui/so-what';
 import { StatusLine } from '@/components/ui/status-line';
 import { InvitationSend } from '@/features/invitations/invitation-send';
+import { mandateMessages } from '@/features/mandates/mandate-messages';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { useSupplier } from '@/features/suppliers/use-supplier';
@@ -17,6 +19,7 @@ import { useOverview } from '@/features/workspace/use-overview';
 import {
   akteHeadQueryOptions,
   assignmentQueryOptions,
+  mandateQueryOptions,
   relationshipsQueryOptions,
   spendOverviewQueryOptions,
   supplierContactsQueryOptions,
@@ -131,6 +134,8 @@ export function ProfileSheet({ relationshipId }: { relationshipId: string }) {
               <CounterpartPeopleRows relationshipId={relationshipId} name={name} detailed />
             </RowGroup>
           </div>
+          {/* K2-g.2 (MD-01, Vorlage K2-Profil): Mandat-Zeile */}
+          <MandateRow relationshipId={relationshipId} name={name} />
           <div className="flex flex-wrap gap-2">
             {data.permissions.edit &&
               routerLink({
@@ -297,5 +302,36 @@ function OwnTeam({ relationshipId }: { relationshipId: string }) {
       wrap
       renderLink={routerLink}
     />
+  );
+}
+
+/** Zeile „Mandat für <Lieferant>“ (Vorlage K2-Profil): bestätigen, gilt oder fehlt (Pflicht) */
+function MandateRow({ relationshipId, name }: { relationshipId: string; name: string }) {
+  const text = useMessages(mandateMessages);
+  const accessToken = useToken();
+  const mandate = useQuery({
+    ...mandateQueryOptions(accessToken, relationshipId),
+    enabled: accessToken !== '',
+  });
+  const data = mandate.data;
+  if (!data) return null;
+  const badge = data.draft ? (
+    <Badge variant="warning">{text.row.confirm}</Badge>
+  ) : data.current ? (
+    <Badge variant="success">{text.row.valid}</Badge>
+  ) : data.required ? (
+    <Badge variant="warning">{text.row.missing}</Badge>
+  ) : undefined;
+  return (
+    <RowGroup>
+      <Row
+        href={`/beziehungen/${relationshipId}/mandat`}
+        title={text.title(name)}
+        detail={text.row.detail}
+        {...(badge ? { value: badge } : {})}
+        wrap
+        renderLink={routerLink}
+      />
+    </RowGroup>
   );
 }

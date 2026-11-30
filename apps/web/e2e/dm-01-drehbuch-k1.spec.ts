@@ -116,12 +116,13 @@ async function signInAs(page: Page, person: string) {
 }
 
 async function startState(page: Page) {
-  // Schritt 1 und 10: Heute mit fünf Fokus-Themen (seit K2-d.7a mit „Ruf Nils Ott an“, E-K2-16, seit
+  // Schritt 1 und 10: Heute mit sechs Fokus-Themen (seit K2-d.7a mit „Ruf Nils Ott an“, E-K2-16, seit
   // K2-f.1 mit Jan-Lukas offener Antwort zum Puls, E-K2-36), sechs Entwürfen (seit K2-e.1 mit
   // Baltic, seit K2-f.4 mit der Einladung für Nils Ott, E-K2-50), 14 Vorgängen im Hintergrund
   await expect(page).toHaveURL(/\/heute$/);
   await expect(page.getByText(/^Montag, 23\. November · /)).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Heute/ }).first()).toContainText('5');
+  // K2-g.2 (E-K2-51): dazu „Mandat für Rheintal Elektronik bestätigen“, also sechs
+  await expect(page.getByRole('link', { name: /^Heute/ }).first()).toContainText('6');
   // E-K2-21 (K2-e.1): dazu die vorausgefüllte Bewertung von Baltic Logistics
   await expect(page.getByText('Kurz prüfen · 6 Entwürfe', { exact: false })).toBeVisible();
   await expect(page.getByText('Erledigt im Hintergrund · 14')).toBeVisible();

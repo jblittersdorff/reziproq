@@ -69,6 +69,7 @@ import { Route as AppBeziehungenIdProfilRouteImport } from './routes/_app/bezieh
 import { Route as AppBeziehungenIdSchreibenRouteImport } from './routes/_app/beziehungen/$id/schreiben'
 import { Route as AppBeziehungenIdSpielregelnRouteImport } from './routes/_app/beziehungen/$id/spielregeln'
 import { Route as AppBeziehungenIdFeedbackRouteImport } from './routes/_app/beziehungen/$id_/feedback'
+import { Route as AppBeziehungenIdMandatRouteImport } from './routes/_app/beziehungen/$id_/mandat'
 import { Route as AppEinstellungenBusinessUnitsIndexRouteImport } from './routes/_app/einstellungen/business-units/index'
 import { Route as AppEinstellungenBusinessUnitsNeuRouteImport } from './routes/_app/einstellungen/business-units/neu'
 import { Route as AppEinstellungenFragebogenIndexRouteImport } from './routes/_app/einstellungen/fragebogen/index'
@@ -584,6 +585,11 @@ const AppBeziehungenIdFeedbackRoute =
     path: '/beziehungen/$id/feedback',
     getParentRoute: () => AppRoute,
   } as any)
+const AppBeziehungenIdMandatRoute = AppBeziehungenIdMandatRouteImport.update({
+  id: '/beziehungen/$id_/mandat',
+  path: '/beziehungen/$id/mandat',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEinstellungenBusinessUnitsIndexRoute =
   AppEinstellungenBusinessUnitsIndexRouteImport.update({
     id: '/einstellungen/business-units/',
@@ -1860,6 +1866,7 @@ export interface FileRoutesByFullPath {
   '/beziehungen/$id/schreiben': typeof AppBeziehungenIdSchreibenRoute
   '/beziehungen/$id/spielregeln': typeof AppBeziehungenIdSpielregelnRoute
   '/beziehungen/$id/feedback': typeof AppBeziehungenIdFeedbackRoute
+  '/beziehungen/$id/mandat': typeof AppBeziehungenIdMandatRoute
   '/einstellungen/business-units/neu': typeof AppEinstellungenBusinessUnitsNeuRoute
   '/einstellungen/guv-zeilen/neu': typeof AppEinstellungenGuvZeilenNeuRoute
   '/einstellungen/organisation/$nutzer': typeof AppEinstellungenOrganisationNutzerRoute
@@ -2121,6 +2128,7 @@ export interface FileRoutesByTo {
   '/beziehungen/$id/schreiben': typeof AppBeziehungenIdSchreibenRoute
   '/beziehungen/$id/spielregeln': typeof AppBeziehungenIdSpielregelnRoute
   '/beziehungen/$id/feedback': typeof AppBeziehungenIdFeedbackRoute
+  '/beziehungen/$id/mandat': typeof AppBeziehungenIdMandatRoute
   '/einstellungen/business-units/neu': typeof AppEinstellungenBusinessUnitsNeuRoute
   '/einstellungen/guv-zeilen/neu': typeof AppEinstellungenGuvZeilenNeuRoute
   '/einstellungen/organisation/$nutzer': typeof AppEinstellungenOrganisationNutzerRoute
@@ -2386,6 +2394,7 @@ export interface FileRoutesById {
   '/_app/beziehungen/$id/schreiben': typeof AppBeziehungenIdSchreibenRoute
   '/_app/beziehungen/$id/spielregeln': typeof AppBeziehungenIdSpielregelnRoute
   '/_app/beziehungen/$id_/feedback': typeof AppBeziehungenIdFeedbackRoute
+  '/_app/beziehungen/$id_/mandat': typeof AppBeziehungenIdMandatRoute
   '/_app/einstellungen/business-units/neu': typeof AppEinstellungenBusinessUnitsNeuRoute
   '/_app/einstellungen/guv-zeilen/neu': typeof AppEinstellungenGuvZeilenNeuRoute
   '/_app/einstellungen/organisation/$nutzer': typeof AppEinstellungenOrganisationNutzerRoute
@@ -2652,6 +2661,7 @@ export interface FileRouteTypes {
     | '/beziehungen/$id/schreiben'
     | '/beziehungen/$id/spielregeln'
     | '/beziehungen/$id/feedback'
+    | '/beziehungen/$id/mandat'
     | '/einstellungen/business-units/neu'
     | '/einstellungen/guv-zeilen/neu'
     | '/einstellungen/organisation/$nutzer'
@@ -2913,6 +2923,7 @@ export interface FileRouteTypes {
     | '/beziehungen/$id/schreiben'
     | '/beziehungen/$id/spielregeln'
     | '/beziehungen/$id/feedback'
+    | '/beziehungen/$id/mandat'
     | '/einstellungen/business-units/neu'
     | '/einstellungen/guv-zeilen/neu'
     | '/einstellungen/organisation/$nutzer'
@@ -3177,6 +3188,7 @@ export interface FileRouteTypes {
     | '/_app/beziehungen/$id/schreiben'
     | '/_app/beziehungen/$id/spielregeln'
     | '/_app/beziehungen/$id_/feedback'
+    | '/_app/beziehungen/$id_/mandat'
     | '/_app/einstellungen/business-units/neu'
     | '/_app/einstellungen/guv-zeilen/neu'
     | '/_app/einstellungen/organisation/$nutzer'
@@ -3817,6 +3829,13 @@ declare module '@tanstack/react-router' {
       path: '/beziehungen/$id/feedback'
       fullPath: '/beziehungen/$id/feedback'
       preLoaderRoute: typeof AppBeziehungenIdFeedbackRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/beziehungen/$id_/mandat': {
+      id: '/_app/beziehungen/$id_/mandat'
+      path: '/beziehungen/$id/mandat'
+      fullPath: '/beziehungen/$id/mandat'
+      preLoaderRoute: typeof AppBeziehungenIdMandatRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/einstellungen/business-units/': {
@@ -5714,6 +5733,7 @@ interface AppRouteChildren {
   AppBewertungenIdQualitaetRoute: typeof AppBewertungenIdQualitaetRoute
   AppBewertungenIdZusammenfassungRoute: typeof AppBewertungenIdZusammenfassungRoute
   AppBeziehungenIdFeedbackRoute: typeof AppBeziehungenIdFeedbackRoute
+  AppBeziehungenIdMandatRoute: typeof AppBeziehungenIdMandatRoute
   AppEinstellungenBusinessUnitsNeuRoute: typeof AppEinstellungenBusinessUnitsNeuRoute
   AppEinstellungenGuvZeilenNeuRoute: typeof AppEinstellungenGuvZeilenNeuRoute
   AppEinstellungenOrganisationNutzerRoute: typeof AppEinstellungenOrganisationNutzerRoute
@@ -5821,6 +5841,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBewertungenIdQualitaetRoute: AppBewertungenIdQualitaetRoute,
   AppBewertungenIdZusammenfassungRoute: AppBewertungenIdZusammenfassungRoute,
   AppBeziehungenIdFeedbackRoute: AppBeziehungenIdFeedbackRoute,
+  AppBeziehungenIdMandatRoute: AppBeziehungenIdMandatRoute,
   AppEinstellungenBusinessUnitsNeuRoute: AppEinstellungenBusinessUnitsNeuRoute,
   AppEinstellungenGuvZeilenNeuRoute: AppEinstellungenGuvZeilenNeuRoute,
   AppEinstellungenOrganisationNutzerRoute:

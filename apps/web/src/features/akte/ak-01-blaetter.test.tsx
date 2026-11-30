@@ -195,6 +195,42 @@ describe('AK-01 Blatt Profil (Vorlage K2-Profil)', () => {
     expect(calls[2]).toMatch(/^vorbereiten /);
   });
 
+  it('MD-01 (K2-g.2, Vorlage K2-Profil): Zeile „Mandat für …“ mit „bestätigen“ führt zur Seite Mandat', async () => {
+    api.handle = (request) =>
+      request.url === `/api/beziehungen/${id}/mandat`
+        ? Response.json({
+            relationshipId: id,
+            supplier: 'Rheintal Elektronik',
+            required: true,
+            lead: 'Sara Ost',
+            current: null,
+            draft: {
+              id: '0190a0a0-0000-7000-8000-000000000980',
+              version: 1,
+              status: 'draft',
+              goals: [],
+              limits: [],
+              caps: {},
+              sources: [],
+              derivedAt: null,
+              createdBy: 'Reziproq',
+              createdAt: '2026-11-20T05:00:00.000Z',
+              confirmedBy: null,
+              confirmedAt: null,
+            },
+            canConfirm: true,
+            tasks: [],
+          })
+        : undefined;
+    renderAt(`${akte}/profil`);
+    const profile = await sheet('Profil');
+    const row = await within(profile).findByRole('link', {
+      name: /Mandat für Rheintal Elektronik/,
+    });
+    expect(row.textContent).toContain('Ziel, Grenzen und was Reziproq hier selbst tutbestätigen');
+    expect(row.getAttribute('href')).toBe(`/beziehungen/${id}/mandat`);
+  });
+
   it('„···“ öffnet das Profil über derselben Sicht; Schließen und Esc führen in sie zurück', async () => {
     const router = renderAt(`${akte}?sicht=privat`);
     await screen.findByRole('heading', { level: 1, name: 'Rheintal Elektronik' });

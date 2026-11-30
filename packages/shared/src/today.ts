@@ -74,6 +74,8 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   rules_share: 'freigabe',
   // K2-f.4 (E-K2-48): übernommene Einladung senden
   invitation_send: 'freigabe',
+  // K2-g.2 (E-K2-51): Mandat bestätigen
+  mandate_confirm: 'freigabe',
 };
 
 /** Art aus der Frist des Moduls; ohne Frist aus der Art des Fokus-Themas */

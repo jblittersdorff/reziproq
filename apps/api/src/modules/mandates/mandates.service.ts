@@ -10,6 +10,7 @@ import { auditedChange, currentTime, sql, type TenantTransaction } from '@rezipr
 import {
   type ChangeMandate,
   type ConfirmMandate,
+  type DueItem,
   levelsUpTo,
   lowerLevel,
   type MandateCaps,
@@ -33,6 +34,7 @@ import { mandateAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
+import { berlinDate } from '../today/berlin.js';
 
 // MD-01 (K2-g.1, E-K2-51 bis E-K2-54): Mandat je Beziehung, nur für den Käufer. Es gilt die
 // bestätigte Version; ein Entwurf von Reziproq liegt daneben. Bestätigen und Ändern binden intern und
@@ -353,6 +355,60 @@ export class MandatesService {
 
   private async supersede(scope: MandateScope, id: string) {
     await scope.tx.execute(sql`update mandate set status = 'superseded' where id = ${id}`);
+  }
+
+  /**
+   * Heute (MD-01 Pflicht, E-K2-4, E-K2-51): Für Fokuslieferanten mit einem Entwurf steht beim SRO und
+   * beim Lead der Beziehung „Mandat für <Lieferant> bestätigen“. Frist zwei Wochen nach der
+   * Ableitung.
+   */
+  async dueItems(auth: AuthContext): Promise<DueItem[]> {
+    const organization = auth.organization;
+    if (!organization?.buyer || !can(auth, 'mandat.festlegen')) return [];
+    const rows = await this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      async (tx) =>
+        (
+          await tx.execute<{
+            id: string;
+            relationship_id: string;
+            supplier: string;
+            derived_at: Date | string | null;
+            created_at: Date | string;
+          }>(sql`
+            select d.id, d.relationship_id, coalesce(s.display_name, o.name) as supplier,
+              d.derived_at, d.created_at
+            from mandate d
+            join relationship r on r.id = d.relationship_id
+              and r.buyer_org_id = ${organization.id} and r.status = 'active'
+            join organization o on o.id = r.supplier_org_id
+            join relationship_side s on s.relationship_id = r.id and s.org_id = ${organization.id}
+            where d.status = 'draft' and s.is_focus
+              and (exists (
+                  select 1 from relationship_member m
+                  where m.relationship_id = r.id and m.org_id = ${organization.id}
+                    and m.user_id = ${auth.userId} and m.team_role = 'sro')
+                or ${auth.userId} = (
+                  select g.lead_user_id from relationship_material_group rg
+                  join material_group g on g.id = rg.material_group_id
+                  where rg.relationship_id = r.id
+                  order by rg.is_primary desc, g.name limit 1))
+            order by d.created_at, d.id`)
+        ).rows,
+      { readOnly: true },
+    );
+    return rows.map((row) => {
+      const from = new Date(row.derived_at ?? row.created_at);
+      return {
+        id: row.id,
+        kind: 'mandate_confirm' as const,
+        supplier: row.supplier,
+        detail: `Mandat für ${row.supplier} bestätigen`,
+        dueDate: berlinDate(new Date(from.getTime() + 14 * 24 * 60 * 60 * 1000)),
+        href: `/beziehungen/${row.relationship_id}/mandat`,
+        relationshipId: row.relationship_id,
+      };
+    });
   }
 
   /** T2-14: Eine Obergrenze darf nicht über der Stufe aus Mein Agent liegen. */

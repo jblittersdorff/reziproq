@@ -8,6 +8,7 @@ import { FeedbackModule } from '../feedback/feedback.module.js';
 import { ImpactModule } from '../impact/impact.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
 import { InvitationsModule } from '../invitations/invitations.module.js';
+import { MandatesModule } from '../mandates/mandates.module.js';
 import { JbpModule } from '../jbp/jbp.module.js';
 import { MailsModule } from '../mails/mails.module.js';
 import { MaterialGroupsModule } from '../material-groups/material-groups.module.js';
@@ -37,6 +38,8 @@ import { StartService } from './start.service.js';
     FeedbackModule,
     // K2-f.4 (E-K2-48): „Einladung an <Person> senden“
     InvitationsModule,
+    // K2-g.2 (E-K2-51): „Mandat für <Lieferant> bestätigen“
+    MandatesModule,
     MaterialGroupsModule,
     IntegrationsModule,
     OrganizationsModule,

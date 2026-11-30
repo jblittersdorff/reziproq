@@ -1,5 +1,6 @@
 import {
   type AcceptInvitationRequest,
+  type ChangeMandate,
   type AcceptPreRead,
   type ActionReminderSetting,
   type ActivityFeed,
@@ -159,6 +160,8 @@ import {
   integrationsSchema,
   invitationListSchema,
   invitationSendTokenSchema,
+  mandateTokenSchema,
+  mandateViewSchema,
   jbpApprovalViewSchema,
   jbpPreparationSchema,
   jbpTopicCandidatesSchema,
@@ -2741,6 +2744,67 @@ export async function sendInvitation(accessToken: string, relationshipId: string
     accessToken,
   );
 }
+
+// MD-01 (K2-g.2): Mandat je Beziehung, nur für den Käufer. Bestätigen und Ändern holen erst den
+// Token (mandate.confirm, T2-MD1).
+
+export const mandateQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['beziehungen', relationshipId, 'mandat'],
+    queryFn: () => getJson(`/beziehungen/${relationshipId}/mandat`, mandateViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+const mandateToken = async (accessToken: string, relationshipId: string, versionId: string) =>
+  (
+    await sendJson(
+      'POST',
+      `/beziehungen/${relationshipId}/mandat/token`,
+      { versionId },
+      mandateTokenSchema,
+      accessToken,
+    )
+  ).confirm;
+
+export async function confirmMandate(
+  accessToken: string,
+  relationshipId: string,
+  versionId: string,
+) {
+  const token = await mandateToken(accessToken, relationshipId, versionId);
+  return sendJson(
+    'POST',
+    `/beziehungen/${relationshipId}/mandat/bestaetigen`,
+    { versionId, token },
+    mandateViewSchema,
+    accessToken,
+  );
+}
+
+export async function changeMandate(
+  accessToken: string,
+  relationshipId: string,
+  change: Omit<ChangeMandate, 'token'>,
+) {
+  const token = await mandateToken(accessToken, relationshipId, change.basedOn);
+  return sendJson(
+    'PUT',
+    `/beziehungen/${relationshipId}/mandat`,
+    { ...change, token },
+    mandateViewSchema,
+    accessToken,
+  );
+}
+
+/** K2-g.1b: Entwurf aus Lieferantenplan und Spielregeln ableiten lassen */
+export const deriveMandate = (accessToken: string, relationshipId: string) =>
+  sendJson(
+    'POST',
+    `/beziehungen/${relationshipId}/mandat/ableiten`,
+    {},
+    z.object({ versionId: z.uuid() }),
+    accessToken,
+  );
 
 /** Ohne Login: Der Token im Link ist der einzige Schlüssel. */
 export const publicInvitationQueryOptions = (token: string) =>

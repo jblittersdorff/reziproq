@@ -907,3 +907,67 @@ test('Einladung (K2-f.4): Entwurf in Kurz prüfen, Senden im Profil-Blatt, Seite
     delete from invitation where relationship_id = ${rheintal.id}
       and email = ${supplierPeople.nilsOtt.email}`);
 });
+
+test('Mandat (K2-g.2): Heute führt zur Seite nach Vorlage K2-Mandat, Bestätigen mit Token', async ({
+  page,
+}, testInfo) => {
+  if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+  const { sql, hollmannPeople } = await import('../../../packages/db/src/index.js');
+  const [rheintal] = (
+    await testApp.adminDb.execute<{ id: string }>(sql`
+      select r.id from relationship r join organization o on o.id = r.supplier_org_id
+      where o.name = 'Rheintal Elektronik' and r.buyer_org_id = (
+        select organization_id from app_user where id = ${hollmannPeople.janLuka.id})`)
+  ).rows;
+  if (!rheintal) throw new Error('Rheintal fehlt im Seed');
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await routeToRealApi(page);
+  await page.goto('/demo/als/hollmann-jan-luka');
+  await expect(page).not.toHaveURL(/\/demo\/als\//);
+  // Heute, Alles: „Mandat für Rheintal Elektronik bestätigen“ (E-K2-51)
+  await page.goto('/heute?ansicht=alles');
+  await page
+    .getByRole('link', { name: /Mandat für Rheintal Elektronik bestätigen/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/beziehungen/${rheintal.id}/mandat$`));
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Mandat für Rheintal Elektronik' }),
+  ).toBeVisible();
+  const limits = page.locator('[data-slot="private-note"]');
+  await expect(limits).toContainText('Rheintal Elektronik sieht es nie');
+  await expect(limits).toContainText('Zielkorridor −1,5 bis −3 %');
+  await expect(limits).toContainText('Nie ohne Sara Ost');
+  await expect(page.getByRole('region', { name: 'Woher das Mandat kommt' })).toContainText(
+    'Lieferantenplan 2027 · Version 2',
+  );
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.waitForTimeout(300);
+    expect(await sideOverflow(page)).toEqual([]);
+    const path = testInfo.outputPath(`k2g2-mandat-${width}.png`);
+    await page.screenshot({ path, fullPage: true });
+    await testInfo.attach(`k2g2-mandat-${width}`, { path, contentType: 'image/png' });
+    if (process.env.UX_SHOTS) {
+      await page.screenshot({
+        path: `${process.env.UX_SHOTS}/k2g2-mandat-${width}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.locator('[data-slot="next-card"]').getByRole('button', { name: 'Bestätigen' }).click();
+  await expect(page.getByText('Bestätigt: Das Mandat gilt jetzt.')).toBeVisible();
+  const [mandate] = (
+    await testApp.adminDb.execute<{ status: string }>(sql`
+      select status from mandate where relationship_id = ${rheintal.id} and version = 1`)
+  ).rows;
+  expect(mandate?.status).toBe('confirmed');
+  // Das Profil-Blatt nennt das geltende Mandat
+  await page.goto(`/beziehungen/${rheintal.id}/profil`);
+  await expect(
+    page
+      .getByRole('dialog', { name: 'Profil' })
+      .getByRole('link', { name: /Mandat für Rheintal Elektronik/ }),
+  ).toContainText('gilt');
+});

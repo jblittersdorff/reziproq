@@ -1,8 +1,16 @@
 import { hollmann, hollmannPeople, sql, supplierPeople } from '@reziproq/db';
-import { type MandateView, mandateTokenSchema, mandateViewSchema } from '@reziproq/shared';
+import {
+  dataExportListSchema,
+  type MandateView,
+  mandateTokenSchema,
+  mandateViewSchema,
+  todayAllSchema,
+} from '@reziproq/shared';
+import { strFromU8, unzipSync } from 'fflate';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TenantDatabase } from '../../common/database.module.js';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
+import { DataExportService } from '../data-export/data-export.service.js';
 import { startTestApp } from '../../testing/test-app.js';
 import { workerLevelForRelationship } from './mandates.service.js';
 
@@ -116,6 +124,36 @@ describe('MD-01 Mandat (K2-g.1a)', () => {
       { readOnly: true },
     );
     expect(rows).toBe(0);
+    // K2-g.2: auch der Gesamtexport von Rheintal enthält kein Mandat und keinen Lieferantenplan
+    const requested = dataExportListSchema.parse(
+      (await call('POST', '/einstellungen/export', undefined, kim)).body,
+    );
+    const id = requested.exports[0]?.id ?? '';
+    await app.app
+      .get(DataExportService)
+      .process({ exportId: id, orgId: supplierOrg?.id ?? '', userId: kim });
+    const response = await fetch(`${app.baseUrl}/api/einstellungen/export/${id}/datei`, {
+      headers: { authorization: `Bearer ${await app.signToken({ subject: kim })}` },
+    });
+    expect(response.status).toBe(200);
+    const zip = unzipSync(new Uint8Array(await response.arrayBuffer()));
+    expect(strFromU8(zip['relationship.csv'] ?? new Uint8Array())).toContain(rheintal);
+    for (const table of ['mandate', 'supplier_plan', 'plan_objective']) {
+      const csv = strFromU8(zip[`${table}.csv`] ?? new Uint8Array()).trim();
+      expect(csv ? csv.split('\n').length - 1 : 0, table).toBe(0);
+    }
+  }, 60_000);
+
+  it('E-K2-51: Heute nennt „Mandat … bestätigen“ beim SRO und beim Lead, nicht bei Mitgliedern', async () => {
+    const topics = async (subject: string) =>
+      todayAllSchema
+        .parse((await call('GET', '/heute/alles', undefined, subject)).body)
+        .forYou.filter((topic) => topic.item?.kind === 'mandate_confirm')
+        .map((topic) => [topic.title, topic.item?.href]);
+    const expected = [['Mandat für Rheintal Elektronik bestätigen', `/beziehungen/${rheintal}/mandat`]];
+    expect(await topics(janLuka.id)).toEqual(expected);
+    expect(await topics(hollmannPeople.saraOst.id)).toEqual(expected);
+    expect(await topics(hollmannPeople.idaRoth.id)).toEqual([]);
   });
 
   it('T2-MD1: Bestätigen nur mit Token und nur für Admin, Lead oder SRO', async () => {
@@ -153,6 +191,9 @@ describe('MD-01 Mandat (K2-g.1a)', () => {
       draft: null,
       current: { version: 1, status: 'confirmed', confirmedBy: janLuka.name },
     });
+    // Heute ist frei
+    const all = todayAllSchema.parse((await call('GET', '/heute/alles')).body);
+    expect(all.forYou.some((topic) => topic.item?.kind === 'mandate_confirm')).toBe(false);
   });
 
   it('T2-14, E-K2-54: Ändern ist eine neue Version mit Token; keine Stufe über Mein Agent', async () => {

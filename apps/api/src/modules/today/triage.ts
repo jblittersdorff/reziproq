@@ -112,6 +112,8 @@ const approvalDue = new Set<DueItem['kind']>([
   'rules_share',
   // K2-f.4 (E-K2-48): übernommene Einladung senden
   'invitation_send',
+  // K2-g.2 (E-K2-51): Mandat eines Fokuslieferanten bestätigen
+  'mandate_confirm',
 ]);
 
 export function kindOfDue(kind: DueItem['kind']): FocusTopicKind {

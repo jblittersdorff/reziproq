@@ -33,6 +33,7 @@ import { hintRuleReviewDue, openHintCount } from '../hints/hint-count.js';
 import { ValidationService } from '../impact/validation.service.js';
 import { IntegrationsService } from '../integrations/integrations.service.js';
 import { InvitationsService } from '../invitations/invitations.service.js';
+import { MandatesService } from '../mandates/mandates.service.js';
 import { JbpApprovalService } from '../jbp/jbp-approval.service.js';
 import { JbpCommitmentsService } from '../jbp/jbp-commitments.service.js';
 import { JbpScorecardService } from '../jbp/jbp-scorecard.service.js';
@@ -113,6 +114,7 @@ export class StartService {
     @Inject(FeedbackReleaseService) private readonly feedbackRelease: FeedbackReleaseService,
     @Inject(RuleSetsService) private readonly ruleSets: RuleSetsService,
     @Inject(InvitationsService) private readonly invitations: InvitationsService,
+    @Inject(MandatesService) private readonly mandates: MandatesService,
     @Inject(StrategyService) private readonly strategies: StrategyService,
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
@@ -168,6 +170,8 @@ export class StartService {
       : [];
     // K2-f.4 (E-K2-48): übernommene Einladung senden, bis sie hinausgeht
     const invitationSends = await this.invitations.dueItems(auth);
+    // K2-g.2 (E-K2-51): Mandat eines Fokuslieferanten bestätigen
+    const mandateConfirms = await this.mandates.dueItems(auth);
     // WG-04: der nächste offene Schritt jeder Warengruppenstrategie im Entwurf
     const strategies = await this.strategies.dueItems(auth);
     const budget =
@@ -238,6 +242,7 @@ export class StartService {
       ...releases,
       ...ruleShares,
       ...invitationSends,
+      ...mandateConfirms,
       ...strategies,
     ];
     return items.sort(

@@ -56,6 +56,9 @@ export const dueKinds = [
   // AK-01 (K2-f.4, E-K2-48): übernommene Einladung senden; führt ins Profil-Blatt, dort „Senden“
   // mit Token. detail ist „Einladung an <Person> senden“
   'invitation_send',
+  // MD-01 (K2-g.2, E-K2-51): Mandat eines Fokuslieferanten bestätigen; führt auf die Seite Mandat,
+  // dort „Bestätigen“ mit Token. detail ist „Mandat für <Lieferant> bestätigen“
+  'mandate_confirm',
 ] as const;
 
 export const dueItemSchema = z.object({

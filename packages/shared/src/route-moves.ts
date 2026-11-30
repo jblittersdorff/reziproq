@@ -42,6 +42,7 @@ export const routeMoves: readonly RouteMove[] = [
   ),
   move('/beziehungen/$id', '/beziehungen/$id', 'K2-c', 'bleibt', 'Akte mit drei Sichten'),
   move('/beziehungen/$id/profil', '/beziehungen/$id/profil', 'K2-c', 'bleibt', 'Blatt Profil'),
+  move('/beziehungen/$id/mandat', '/beziehungen/$id/mandat', 'K2-g.2', 'bleibt', 'Mandat (MD-01)'),
   move(
     '/beziehungen/$id/feedback',
     '/beziehungen/$id/feedback',
