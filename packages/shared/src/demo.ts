@@ -61,6 +61,8 @@ export const demoRunKeys = [
   'feedback',
   // K2-f.4 (E-K2-47, E-K2-50): Einladen vorbereiten und an ablaufende Einladungen erinnern, 06:00
   'einladung',
+  // K2-g.1b (E-K2-52): Mandat ableiten um 06:00, vor der Triage
+  'mandat',
   'triage',
   'hinweise',
 ] as const;

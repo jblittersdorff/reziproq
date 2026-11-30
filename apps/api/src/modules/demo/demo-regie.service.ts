@@ -30,6 +30,7 @@ import { FeedbackPrepareService } from '../feedback/feedback-prepare.js';
 import { HintsWorker } from '../hints/hints.worker.js';
 import { ItemHandlers } from '../integrations/item-handlers.js';
 import { InvitationDraftsService } from '../invitations/invitation-drafts.js';
+import { MandateDeriveService } from '../mandates/mandate-derive.js';
 import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
 import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
 import { berlinTime } from '../today/berlin.js';
@@ -66,6 +67,7 @@ export class DemoRegieService {
     @Inject(RatingPrefillService) private readonly prefill: RatingPrefillService,
     @Inject(FeedbackPrepareService) private readonly feedbackPrepare: FeedbackPrepareService,
     @Inject(InvitationDraftsService) private readonly invitationDrafts: InvitationDraftsService,
+    @Inject(MandateDeriveService) private readonly mandateDerive: MandateDeriveService,
   ) {}
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
@@ -256,6 +258,8 @@ export class DemoRegieService {
       if (key === 'feedback') await this.feedbackPrepare.runDaily(orgs);
       // K2-f.4 (E-K2-47, E-K2-50): an morgen ablaufende Einladungen erinnern, Entwürfe anlegen
       if (key === 'einladung') await this.invitationDrafts.runDaily(orgs);
+      // K2-g.1b (E-K2-52): Mandat für Fokuslieferanten mit neuem Plan ableiten
+      if (key === 'mandat') await this.mandateDerive.runDaily(orgs);
       if (key === 'hinweise') await this.hints.runDaily(orgs);
     } catch (error) {
       this.logger.warn(

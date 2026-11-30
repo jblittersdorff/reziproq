@@ -49,6 +49,21 @@ export const myAgentMessages = defineMessages({
         // K2-e.4c (E-K2-26): dazu der Vorschlag einer neuen Runde, wenn genug fällig ist
         does: 'offene Bewertungen und neue Runden aus vorhandenen Daten',
       },
+      // K2-f.2 (E-K2-39): Vorlage Mein-Agent
+      feedback: {
+        name: 'Feedback',
+        does: 'Wellen vorbereiten, Rücklauf erinnern, Freitext zusammenfassen',
+      },
+      // K2-f.4 (E-K2-47, E-K2-50)
+      invitation: {
+        name: 'Einladen',
+        does: 'Ansprechpartner mit erinnerten Zusagen einladen, vor dem Ablauf erinnern',
+      },
+      // K2-g.1b (E-K2-52)
+      mandate: {
+        name: 'Mandat ableiten',
+        does: 'Ziel und Grenzen aus Lieferantenplan und Spielregeln',
+      },
       // K2-e.4b (BZ-01, E-K2-23): Vorlage Mein-Agent
       segment_suggest: {
         name: 'Segment vorschlagen',
@@ -127,6 +142,18 @@ export const myAgentMessages = defineMessages({
       rating_prefill: {
         name: 'Prefill ratings',
         does: 'open ratings and new rounds from existing data',
+      },
+      feedback: {
+        name: 'Feedback',
+        does: 'Prepare waves, remind about responses, summarise free text',
+      },
+      invitation: {
+        name: 'Invite',
+        does: 'Invite contacts with reminded commitments, remind before expiry',
+      },
+      mandate: {
+        name: 'Derive mandate',
+        does: 'Goals and limits from supplier plan and rules',
       },
       segment_suggest: {
         name: 'Suggest segment',

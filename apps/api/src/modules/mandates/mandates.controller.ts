@@ -21,12 +21,16 @@ import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
+import { MandateDeriveService } from './mandate-derive.js';
 import { MandatesService } from './mandates.service.js';
 
 /** MD-01 (K2-g): Mandat einer Beziehung, nur für den Käufer. Bestätigen und Ändern mit Token. */
 @Controller('beziehungen/:id/mandat')
 export class MandatesController {
-  constructor(@Inject(MandatesService) private readonly mandates: MandatesService) {}
+  constructor(
+    @Inject(MandatesService) private readonly mandates: MandatesService,
+    @Inject(MandateDeriveService) private readonly derive: MandateDeriveService,
+  ) {}
 
   @Get()
   @Requires('lieferanten.sehen')
@@ -46,6 +50,17 @@ export class MandatesController {
     @Body(new ZodValidationPipe(mandateTokenRequestSchema)) body: { versionId: string },
   ): Promise<{ confirm: string }> {
     return this.mandates.token(auth, id, body.versionId);
+  }
+
+  /** K2-g.1b (E-K2-52): Entwurf aus Lieferantenplan und Spielregeln ableiten lassen */
+  @Post('ableiten')
+  @HttpCode(200)
+  @Requires('mandat.festlegen')
+  prepare(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ versionId: string }> {
+    return this.derive.prepare(auth, id);
   }
 
   @Post('bestaetigen')

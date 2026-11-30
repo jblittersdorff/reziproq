@@ -163,6 +163,8 @@ describe('MA-01 Leitplanken: bindende Werkzeuge nur mit dem Token eines Menschen
         // K2-f.4 (E-K2-48): Senden einer Einladung
         'invitation.send',
         'mail.send',
+        // K2-g (T2-MD1): Mandat bestätigen oder ändern
+        'mandate.confirm',
         'protocol.share',
         'rule.freeze_baseline',
         'segment.decide',

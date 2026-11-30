@@ -24,6 +24,8 @@ const dailyRuns: DailyRun[] = [
   { key: 'feedback', hour: 6, minute: 0 },
   // K2-f.4: Einladen (Erinnern am Vortag, Entwürfe) um 06:00 wie im Betrieb, vor der Triage
   { key: 'einladung', hour: 6, minute: 0 },
+  // K2-g.1b: Mandat ableiten um 06:00 wie im Betrieb, vor der Triage
+  { key: 'mandat', hour: 6, minute: 0 },
   { key: 'triage', hour: 6, minute: 0 },
   { key: 'hinweise', hour: 7, minute: 30 },
 ];

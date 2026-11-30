@@ -26,6 +26,11 @@ const workerNames: Record<string, { name: string; description: string }> = {
     name: 'Feedback',
     description: 'Bereitet vor QBR und JBP eine Feedback-Welle vor: Fragen, Personen, Frist.',
   },
+  // MD-01 (K2-g.1b, E-K2-52): Mandat als Entwurf; Bestätigen bleibt Mensch
+  mandate: {
+    name: 'Mandat ableiten',
+    description: 'Leitet Ziel und Grenzen aus Lieferantenplan und Spielregeln als Entwurf ab.',
+  },
   // K2-f.4 (E-K2-47): Einladung als Entwurf; Senden bleibt Mensch
   invitation: {
     name: 'Einladen',

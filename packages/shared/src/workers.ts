@@ -210,6 +210,19 @@ export const workers: readonly Worker[] = [
     ],
   },
   {
+    // MD-01 (K2-g.1b, E-K2-52): Mandat aus Lieferantenplan und Spielregeln als Entwurf ableiten;
+    // bestätigen bleibt Mensch, mit Token (T2-MD1)
+    key: 'mandate',
+    chapter: 2,
+    allowedLevels: ['suggest', 'prepare'],
+    defaultLevel: 'prepare',
+    liveLevels: ['prepare'],
+    features: ['mandate_derive'],
+    enabledByDefault: true,
+    reviewSeconds: 60,
+    tools: [free('mandate.derive'), bindsInternally('mandate.confirm')],
+  },
+  {
     key: 'segment_suggest',
     chapter: 2,
     allowedLevels: ['suggest'],

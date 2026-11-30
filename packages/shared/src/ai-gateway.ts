@@ -30,6 +30,8 @@ export const aiFeatureClasses = {
   mail_summary: 'small',
   // PO-01: Zusagen mit Person, Frist und Textstelle aus einer abgelegten Mail
   mail_commitments: 'standard',
+  // MD-01 (K2-g.1b, E-K2-52): Ziel und Grenzen des Mandats aus Lieferantenplan und Spielregeln
+  mandate_derive: 'standard',
   // KI-09: Prüfung der Aufgabe eines eigenen Agenten (keine Personenbewertung) und sein Lauf
   agent_check: 'small',
   custom_agent: 'standard',

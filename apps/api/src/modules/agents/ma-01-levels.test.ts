@@ -40,6 +40,8 @@ describe('MA-01 Stufen je Aufgabe', () => {
       'feedback',
       // K2-f.4 (E-K2-47): Einladen wirkt auf Vorbereiten
       'invitation',
+      // K2-g.1b (E-K2-52): Mandat ableiten wirkt auf Vorbereiten
+      'mandate',
       // K2-e.4b: Segment vorschlagen wirkt auf Vorschlagen (E-K2-23)
       'segment_suggest',
       'early_warning',

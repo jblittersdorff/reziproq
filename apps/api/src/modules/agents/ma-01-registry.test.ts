@@ -26,6 +26,8 @@ describe('MA-01 Registry der Aufgaben', () => {
       'feedback',
       // K2-f.4 (E-K2-47): Einladen
       'invitation',
+      // K2-g.1b (E-K2-52): Mandat ableiten
+      'mandate',
       'segment_suggest',
       'early_warning',
       'value_finder',
