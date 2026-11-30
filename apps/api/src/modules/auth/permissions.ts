@@ -118,6 +118,12 @@ export const permissions: Record<Action, Permission> = {
     roles: ['admin', 'member'],
     notForTeamViewer: true,
   },
+  'mandat.festlegen': {
+    description:
+      'Mandat einer Beziehung bestätigen oder ändern, mit Token (Admin, Lead oder SRO der Beziehung, MD-01)',
+    roles: ['admin', 'member'],
+    notForTeamViewer: true,
+  },
   'lieferanten.einladen': {
     description:
       'Personen des Lieferanten einladen und Einladungen zurückziehen (Admin oder SRO der Beziehung)',

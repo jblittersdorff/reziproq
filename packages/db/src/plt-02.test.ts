@@ -148,6 +148,8 @@ describe('PLT-02 in der Datenbank', () => {
       'jbp_version',
       'kpi_value',
       'lever',
+      // MD-01 (K2-g): Mandat je Beziehung
+      'mandate',
       'material_group',
       'material_group_analysis',
       'material_group_approval',

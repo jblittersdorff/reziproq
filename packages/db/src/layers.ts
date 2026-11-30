@@ -293,6 +293,11 @@ export const layerRegister: Record<string, LayerEntry> = {
     testValues: { key: 'action_reminder_days', value: '3', updated_by: 'probe' },
   },
   // SPL-05: Profil und Finanzen, nur für den Käufer.
+  // MD-01 (K2-g): Mandat je Beziehung mit Versionen, nur für den Käufer.
+  mandate: {
+    kind: 'buyer_private',
+    testValues: { version: 1, created_by: 'probe', created_by_name: 'Probe' },
+  },
   supplier_profile: {
     kind: 'buyer_private',
     testValues: { updated_by: 'probe', updated_by_name: 'Probe' },

@@ -48,6 +48,8 @@ export const actions = [
   'fokus.setzen',
   'zyklus.starten',
   'lieferantenplan.bearbeiten',
+  // MD-01 (K2-g): Mandat bestätigen oder ändern
+  'mandat.festlegen',
   'lieferanten.einladen',
   'kunden.sehen',
   'spielregeln.sehen',

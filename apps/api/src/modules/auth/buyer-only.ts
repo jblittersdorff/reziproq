@@ -23,6 +23,7 @@ export const buyerOnlyActions: readonly Action[] = [
   'fokus.setzen',
   'zyklus.starten',
   'lieferantenplan.bearbeiten',
+  'mandat.festlegen',
   'jbp.anlegen',
   'spielregeln.sehen',
   'spielregeln.verwalten',

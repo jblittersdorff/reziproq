@@ -396,6 +396,13 @@ export const ruleSetAudit = auditedObject({
   fields: ['version', 'status', 'type_name'],
 });
 
+/** Mandat je Beziehung (MD-01, K2-g): nur der Käufer sieht den Verlauf. */
+export const mandateAudit = auditedObject({
+  type: 'mandate',
+  visibility: 'internal',
+  fields: ['version', 'status'],
+});
+
 /** Interner Lieferantenplan, Ziele und Kategorien (SPL-01). */
 export const supplierPlanAudit = auditedObject({
   type: 'supplier_plan',
@@ -442,6 +449,7 @@ export const auditedObjects: readonly AuditedObject[] = [
   ratingInvitationAudit,
   supplierInvitationAudit,
   ruleSetAudit,
+  mandateAudit,
   relationshipTargetAudit,
   meetingAudit,
   actionAudit,

@@ -30,6 +30,7 @@ import { IntegrationsModule } from './modules/integrations/integrations.module.j
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { JbpModule } from './modules/jbp/jbp.module.js';
 import { MailsModule } from './modules/mails/mails.module.js';
+import { MandatesModule } from './modules/mandates/mandates.module.js';
 import { MasterDataModule } from './modules/master-data/master-data.module.js';
 import { MaterialGroupsModule } from './modules/material-groups/material-groups.module.js';
 import { MeModule } from './modules/me/me.module.js';
@@ -94,6 +95,8 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     ReviewModule,
     SupplierPlansModule,
     InvitationsModule,
+    // MD-01 (K2-g): Mandat je Beziehung
+    MandatesModule,
     ConfirmLinksModule,
     CustomersModule,
     PlaybookModule,

@@ -3,6 +3,7 @@ import type { Database } from './client.js';
 import { seedAkte, seedAktePrivate, seedAkteRules } from './hollmann-akte.js';
 import { seedInvitations } from './hollmann-einladung.js';
 import { seedFeedback } from './hollmann-feedback.js';
+import { seedMandate } from './hollmann-mandat.js';
 import { seedMorning } from './hollmann-morgen.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
 import { seedCommitments } from './hollmann-zusagen.js';
@@ -762,6 +763,17 @@ export async function seedHollmann(
         supplierPeople.leaBrandt,
         supplierPeople.miaKuhn,
       ].map(invitee),
+    });
+    // Lieferantenplan 2027 und Mandat Rheintal als Entwurf (K2-g.1, E-K2-52, Vorlage K2-Mandat)
+    await seedMandate(tx, {
+      nid,
+      hollmannOrgId: hollmann.org.id,
+      rheintal: { relationshipId: rheintal.relationshipId },
+      materialGroupId: groups.lp.id,
+      ruleSetId: nid(1740),
+      saraOst: person(hollmannPeople.saraOst),
+      janLuka: person(janLuka),
+      maraWeiss: person(hollmannPeople.maraWeiss),
     });
     // Rheintal in Reziproq (K2-f.4, E-K2-50): Einladung von Lea Brandt, Entwurf für Nils Ott
     await seedInvitations(tx, {

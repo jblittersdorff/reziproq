@@ -103,6 +103,11 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K2-f.2 Welle vorbereiten als Entwurf in Kurz prüfen (T2-I28).
   - K2-f.3 Spielregeln-Änderungen teilen als Entwurf (T2-I27).
   - K2-f.4 Einladung als Entwurf und annehmen (T2-I24, LP-01).
+- K2-g: Umfang am 30.11.2026 (Go des Gründers, E-K2-51 bis E-K2-54). Schritte:
+  - K2-g.1 Mandat: Daten, Entwurf aus Lieferantenplan und Spielregeln, Bestätigen mit Token, Heute, Profil-Blatt.
+  - K2-g.2 Seite Mandat nach Vorlage K2-Mandat mit wirksamen Stufen je Aufgabe.
+  - K2-g.3 Antwortentwürfe gegen das Mandat prüfen (T2-12), Zusatzfall „Mandat“.
+  - K2-g.4 Mein Agent nach Vorlage, Drehbuch K2 durchgehend.
 - K2-f.4 fertig am 30.11.2026 (zwei Commits, K2-f.4a Backend und Seed, K2-f.4b Oberfläche); damit ist K2-f fertig:
   - Reziproq entwirft täglich eine Einladung für Ansprechpartner mit offener, schon erinnerter Zusage, beim SRO; „Einladen“ im Profil-Blatt legt den Entwurf von Hand an (E-K2-47).
   - Übernehmen in Kurz prüfen legt die Einladung bereit; gesendet wird im Profil-Blatt mit Token, bis dahin steht das Senden in Heute (E-K2-48).

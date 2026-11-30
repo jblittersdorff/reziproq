@@ -3,8 +3,9 @@ import { and, currentTime, eq, schema, sql, type TenantTransaction } from '@rezi
 import { offsetCycleDate, type UserLocale } from '@reziproq/shared';
 import { AccountStore, ActionDueStore, TenantDatabase } from '../../common/database.module.js';
 import { inOrgClock } from '../../common/org-clock.js';
-import { workerEnabled, workerLevelFor } from '../agents/worker-levels.js';
+import { workerEnabled } from '../agents/worker-levels.js';
 import { EmailService } from '../email/email.service.js';
+import { workerLevelForRelationship } from '../mandates/mandates.service.js';
 import { berlinDate } from '../today/berlin.js';
 import { recordDone } from '../today/erledigt.js';
 
@@ -133,7 +134,14 @@ export class CommitmentFollowupService {
     if (!sro) return false;
     const level = await this.tenant.run(
       { userId: sro, organizationId: buyerOrgId },
-      (tx) => workerLevelFor(tx, { orgId: buyerOrgId, userId: sro }, workerKey),
+      // E-K2-54: das Mandat der Beziehung senkt die Stufe aus Mein Agent
+      (tx) =>
+        workerLevelForRelationship(
+          tx,
+          { orgId: buyerOrgId, userId: sro },
+          workerKey,
+          candidate.relationship_id,
+        ),
       { readOnly: true },
     );
     if (level !== 'do') return false;

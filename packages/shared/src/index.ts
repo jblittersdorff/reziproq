@@ -37,6 +37,7 @@ export * from './invitations.js';
 export * from './jbp.js';
 export * from './levers.js';
 export * from './mails.js';
+export * from './mandate.js';
 export * from './master-data.js';
 export * from './material-group-analysis.js';
 export * from './material-group-approval.js';

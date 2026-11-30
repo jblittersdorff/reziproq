@@ -167,6 +167,16 @@ describe('PLT-05a: Rollen und Rechte über die API', () => {
       );
       return status === 404 ? 200 : status;
     },
+    // MD-01 (K2-g): unbekannte Beziehung gibt für Berechtigte 404
+    'mandat.festlegen': async (user) => {
+      const { status } = await request(
+        user,
+        'POST',
+        '/api/beziehungen/00000000-0000-4000-8000-000000000000/mandat/token',
+        { versionId: '00000000-0000-4000-8000-000000000000' },
+      );
+      return status === 404 ? 200 : status;
+    },
     'portfolio.sehen': async (user) => (await request(user, 'GET', '/api/portfolio')).status,
     'spielregeln.sehen': async (user) => (await request(user, 'GET', '/api/playbook')).status,
     // Ein unbekannter Eintrag gibt für Berechtigte 404; das Recht selbst ist damit erwiesen.

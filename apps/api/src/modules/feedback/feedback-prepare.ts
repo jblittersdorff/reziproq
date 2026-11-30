@@ -24,8 +24,9 @@ import {
 } from '@reziproq/shared';
 import { AccountStore, ActionDueStore, TenantDatabase } from '../../common/database.module.js';
 import { inOrgClock } from '../../common/org-clock.js';
-import { workerEnabled, workerLevelFor } from '../agents/worker-levels.js';
+import { workerEnabled } from '../agents/worker-levels.js';
 import type { AuthContext } from '../auth/auth.guard.js';
+import { workerLevelForRelationship } from '../mandates/mandates.service.js';
 import { berlinDate } from '../today/berlin.js';
 import { workerVersion } from '../today/erledigt.js';
 import { SurveyService } from './survey.service.js';
@@ -251,7 +252,13 @@ export class FeedbackPrepareService {
           const draft = await this.tenant.run(
             { userId: sro, organizationId: orgId },
             async (tx) => {
-              const level = await workerLevelFor(tx, { orgId, userId: sro }, feedbackWorkerKey);
+              // E-K2-54: das Mandat der Beziehung senkt die Stufe aus Mein Agent
+              const level = await workerLevelForRelationship(
+                tx,
+                { orgId, userId: sro },
+                feedbackWorkerKey,
+                candidate.relationshipId,
+              );
               if (level !== 'prepare') return null;
               return this.createDraft(tx, { orgId, userId: sro, trigger: 'schedule' }, candidate);
             },

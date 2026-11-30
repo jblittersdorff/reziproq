@@ -17,6 +17,7 @@ import {
 import { AccountStore, ActionDueStore, TenantDatabase } from '../../common/database.module.js';
 import { inOrgClock } from '../../common/org-clock.js';
 import { workerEnabled, workerLevelFor } from '../agents/worker-levels.js';
+import { workerLevelForRelationship } from '../mandates/mandates.service.js';
 import { suggestAssignments } from '../rounds/rounds.service.js';
 import { berlinDate } from '../today/berlin.js';
 import { workerVersion } from '../today/erledigt.js';
@@ -224,7 +225,13 @@ export class RatingPrefillService {
   private async prefill(orgId: string, assignment: Open): Promise<boolean> {
     const rater = assignment.rater_user_id;
     return this.tenant.run({ userId: rater, organizationId: orgId }, async (tx) => {
-      const level = await workerLevelFor(tx, { orgId, userId: rater }, workerKey);
+      // E-K2-54: das Mandat der Beziehung senkt die Stufe aus Mein Agent
+      const level = await workerLevelForRelationship(
+        tx,
+        { orgId, userId: rater },
+        workerKey,
+        assignment.relationship_id,
+      );
       if (level !== 'prepare') return false;
       const criteria = (
         await tx.execute<{ key: string; name: string }>(sql`
