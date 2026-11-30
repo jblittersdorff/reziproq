@@ -1,4 +1,5 @@
 import {
+  currentChapter,
   levelRank,
   type MyAgent,
   type MyAgentTask,
@@ -34,11 +35,15 @@ function detailOf(text: Text, task: MyAgentTask) {
     cap !== null &&
     task.allowedLevels.some((level) => live.includes(level) && levelRank(level) > levelRank(cap));
   const later = task.allowedLevels.filter((level) => !live.includes(level));
+  const decided = task.adoption && task.adoption.decided > 0 ? task.adoption : null;
   return text.detail(
     text.tasks[task.key]?.does,
-    task.adoption && task.adoption.decided > 0
-      ? text.unchanged(task.adoption.unchanged, task.adoption.decided)
-      : null,
+    decided
+      ? text.unchanged(decided.unchanged, decided.decided)
+      : // K2-g.4 (Vorlage Mein-Agent): neu seit Kapitel 2, solange nichts entschieden ist
+        worker && worker.chapter === currentChapter
+        ? text.newIn(worker.chapter)
+        : null,
     !task.enabled && text.off,
     task.enabled && capped && cap !== null && text.capped(text.levels[cap]),
     later.length > 0 && text.later(later.map((level) => text.levels[level])),
@@ -56,6 +61,8 @@ function detailOf(text: Text, task: MyAgentTask) {
  * - „Nie automatisch“ nennt alle Leitplanken aus MA-01, nicht nur die vier der Vorlage.
  * - Die Übernahmequote gilt für acht Wochen wie in MA-01; der Satz sagt das.
  * - Die Knöpfe sind 44 px hoch (PLT-10), nicht 36 px.
+ * - „neu in Kapitel …“ steht nur bei Aufgaben des laufenden Kapitels, die es gibt (MA-01), solange
+ *   nichts entschieden ist; ältere Aufgaben späterer Kapitel (Briefing, Wertfinder) tragen es nicht.
  */
 export function MyAgentPage() {
   const text = useMessages(myAgentMessages);

@@ -152,6 +152,48 @@ describe('MA-01 Mein Agent', () => {
     ).toBeTruthy();
   });
 
+  it('K2-g.4 (Vorlage Mein-Agent): Aufgaben aus Kapitel 2 ohne Entscheidung tragen „neu in Kapitel 2“', async () => {
+    const view = agent();
+    view.tasks = [
+      ...view.tasks,
+      {
+        key: 'feedback',
+        allowedLevels: ['suggest', 'prepare', 'do'],
+        selectable: ['prepare'],
+        defaultLevel: 'prepare',
+        chosen: null,
+        level: 'prepare',
+        enabled: true,
+        cap: null,
+        adoption: { unchanged: 0, decided: 0 },
+      },
+      {
+        key: 'invitation',
+        allowedLevels: ['suggest', 'prepare'],
+        selectable: ['prepare'],
+        defaultLevel: 'prepare',
+        chosen: null,
+        level: 'prepare',
+        enabled: true,
+        cap: null,
+        adoption: { unchanged: 2, decided: 3 },
+      },
+    ];
+    current = view;
+    renderAt('/mein-agent');
+    expect(
+      await screen.findByText(
+        'Wellen vorbereiten, Rücklauf erinnern, Freitext zusammenfassen · neu in Kapitel 2 · Vorschlagen und Erledigen folgen',
+      ),
+    ).toBeTruthy();
+    // Mit entschiedenen Entwürfen steht die Quote statt „neu“
+    expect(
+      screen.getByText(
+        'Ansprechpartner mit erinnerten Zusagen einladen, vor dem Ablauf erinnern · 2 von 3 unverändert · Vorschlagen folgt',
+      ),
+    ).toBeTruthy();
+  });
+
   it('T1-MA3: die Obergrenze der Organisation sperrt höhere Stufen und sagt warum', async () => {
     const capped = agent();
     capped.tasks[0] = {

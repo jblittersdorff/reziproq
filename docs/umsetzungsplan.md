@@ -103,6 +103,13 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K2-f.2 Welle vorbereiten als Entwurf in Kurz prüfen (T2-I28).
   - K2-f.3 Spielregeln-Änderungen teilen als Entwurf (T2-I27).
   - K2-f.4 Einladung als Entwurf und annehmen (T2-I24, LP-01).
+- K2-g fertig am 30.11.2026 (fünf Commits: K2-g.1a, K2-g.1b, K2-g.2, K2-g.3, K2-g.4); damit ist Kapitel 2 fertig:
+  - Mandat je Beziehung mit Versionen; Entwurf aus Lieferantenplan und Spielregeln, Modell liest, Code prüft (E-K2-52); Bestätigen und Ändern nur mit Token (T2-MD1).
+  - Seite Mandat nach Vorlage K2-Mandat, Heute „Mandat bestätigen“ für Fokuslieferanten, Zeile im Profil-Blatt (E-K2-51).
+  - Stufen je Aufgabe im Mandat wirksam, nie über Mein Agent (E-K2-54, T2-14).
+  - Antworten gegen das Mandat geprüft: außerhalb keine Antwort, die Mappe nennt Grenze und Abstand (E-K2-53, T2-12).
+  - Mein Agent nach Vorlage mit „neu in Kapitel 2“; Demo Kapitel 2 durchgehend als E2E-Test.
+  - Danach kann auch C1 (Testumgebung AWS) beginnen, sobald Zugang und Budget da sind.
 - K2-g: Umfang am 30.11.2026 (Go des Gründers, E-K2-51 bis E-K2-54). Schritte:
   - K2-g.1 Mandat: Daten, Entwurf aus Lieferantenplan und Spielregeln, Bestätigen mit Token, Heute, Profil-Blatt.
   - K2-g.2 Seite Mandat nach Vorlage K2-Mandat mit wirksamen Stufen je Aufgabe.

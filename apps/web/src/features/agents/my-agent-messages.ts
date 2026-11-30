@@ -81,6 +81,8 @@ export const myAgentMessages = defineMessages({
     } as Record<string, TaskText>,
     detail: join,
     unchanged: (unchanged: number, decided: number) => `${unchanged} von ${decided} unverändert`,
+    // K2-g.4 (Vorlage Mein-Agent): Aufgabe eines späteren Kapitels, noch ohne entschiedene Entwürfe
+    newIn: (chapter: number) => `neu in Kapitel ${chapter}`,
     off: 'in den KI-Einstellungen aus',
     capped: (level: string) => `höchstens ${level}, festgelegt von Admins`,
     later: (levels: string[]) =>
@@ -171,6 +173,7 @@ export const myAgentMessages = defineMessages({
     } as Record<string, TaskText>,
     detail: join,
     unchanged: (unchanged: number, decided: number) => `${unchanged} of ${decided} unchanged`,
+    newIn: (chapter: number) => `new in chapter ${chapter}`,
     off: 'switched off in the AI settings',
     capped: (level: string) => `at most ${level}, set by admins`,
     later: (levels: string[]) => `${levels.join(' and ')} coming later`,

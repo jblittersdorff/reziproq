@@ -8,6 +8,12 @@ import type { AiFeature } from './ai-gateway.js';
 // Stand nach Kapitel 7 (Tabelle in MA-01); weitere Aufgaben kommen mit ihren Paketen dazu.
 
 export const workerLevels = ['suggest', 'prepare', 'do'] as const;
+
+/**
+ * Kapitel der Umsetzung (Umsetzungsplan, K2-g.4): Mein Agent zeigt Aufgaben dieses Kapitels ohne
+ * entschiedene Entwürfe als „neu in Kapitel …“ (Vorlage Mein-Agent). Jedes Kapitel hebt den Wert an.
+ */
+export const currentChapter = 2;
 export type WorkerLevel = (typeof workerLevels)[number];
 export const workerLevelSchema = z.enum(workerLevels);
 

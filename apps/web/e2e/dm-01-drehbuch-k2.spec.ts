@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, expect, type Page, type TestInfo, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
 import { lockHollmann } from './hollmann-lock.js';
 import { relationshipList } from './relationships.js';
@@ -143,7 +143,7 @@ const nextCard = (page: Page) => page.locator('[data-slot="next-card"]');
 const sidebar = (page: Page) => page.locator('[data-slot="app-shell"] nav').first();
 
 /** Schritte 1 bis 7, danach „Zurücksetzen“ auf den Stand von Schritt 1 */
-async function script(page: Page, context: BrowserContext) {
+async function script(page: Page, context: BrowserContext, options = { reset: true }) {
   await test.step('T1-I16: Heute, Ansicht Alles: „Ruf Nils Ott an“ mit Chip „Gespräch“', async () => {
     await page.goto('/heute?ansicht=alles');
     const row = page
@@ -279,6 +279,7 @@ async function script(page: Page, context: BrowserContext) {
     ).toBeVisible();
   });
 
+  if (!options.reset) return;
   await test.step('Zurücksetzen: wieder der Stand von Schritt 1', async () => {
     await regie(page);
     await page.getByRole('button', { name: 'Zurücksetzen' }).click();
@@ -318,121 +319,139 @@ async function reset(page: Page) {
   await signInAs(page, 'hollmann-jan-luka');
 }
 
-// DM-01, Zusatzfälle (K2-e.5c): „Bewertung vorausgefüllt“ und „Kessler entscheiden“. „Mandat“ seit
-// K2-g.3 im eigenen Test unten.
-test('Drehbuch K2, Zusatzfälle: „Bewertung vorausgefüllt“ springt auf 13 von 18, „Kessler entscheiden“ ohne gelben Rand', async ({
+// DM-01, Zusatzfälle (K2-e.5c, K2-g.3): „Bewertung vorausgefüllt“, „Kessler entscheiden“ und
+// „Mandat“ (E-K2-53, T2-12). Seit K2-g.4 laufen sie im durchgehenden Test nach den Schritten 1 bis 7.
+
+/** Bewertung vorausgefüllt: aus der Karte der Runde in Kurz prüfen, übernehmen; 13 von 18 */
+async function prefilledRating(page: Page) {
+  await page.goto('/beziehungen?linse=segmente');
+  const round = page.locator('#runde');
+  await expect(round).toContainText('12 von 18 Bewertungen');
+  await round.getByRole('link', { name: /Baltic Logistics/ }).click();
+  await expect(page).toHaveURL(/\/kurz-pruefen\?entwurf=/);
+  await expect(page.locator('[data-slot="ai-draft"] h2').first()).toContainText('Baltic Logistics');
+  await page.getByRole('button', { name: 'Übernehmen' }).click();
+  await page.goto('/beziehungen?linse=segmente');
+  await expect(page.locator('#runde')).toContainText('13 von 18 Bewertungen');
+}
+
+/** Kessler entscheiden: Mappe öffnen, „3 festlegen“, danach ohne gelben Rand */
+async function decideKessler(page: Page) {
+  await nextCard(page).getByRole('link', { name: 'Mappe öffnen' }).click();
+  await expect(page).toHaveURL(/\/mappe\/segment\/[0-9a-f-]{36}$/);
+  const form = page.getByRole('region', { name: 'Festlegen' });
+  await form.getByLabel('Begründung').fill('Wie von Reziproq empfohlen.');
+  await form.getByRole('button', { name: 'Qualität 3 festlegen' }).click();
+  await expect(page.getByText('Qualität 3 festgelegt: Entwickeln')).toBeVisible();
+  await page.goto('/beziehungen?linse=segmente');
+  const matrix = page.getByRole('list', { name: 'Matrix der Segmente' });
+  await expect(matrix.getByText('Kessler Präzision')).toBeVisible();
+  await expect(matrix.locator('[data-disputed="true"]')).toHaveCount(0);
+}
+
+/** Mandat: Seite Mandat Rheintal, „Bestätigen“; Mail mit Preis −4 %, Mappe mit Grenze und Abstand */
+async function mandateCase(page: Page, testInfo: TestInfo) {
+  await openRheintal(page);
+  await page.goto(`${new URL(page.url()).pathname}/mandat`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Mandat für Rheintal Elektronik' }),
+  ).toBeVisible();
+  await nextCard(page).getByRole('button', { name: 'Bestätigen' }).click();
+  await expect(page.getByText('Bestätigt: Das Mandat gilt jetzt.')).toBeVisible();
+
+  await regie(page);
+  await page.getByRole('button', { name: 'Mail mit Preis −4 %' }).click();
+  await expect(
+    page.getByText(
+      'Mail mit Preis −4 % ist da: zugeordnet und gegen das Mandat geprüft (Erledigt).',
+    ),
+  ).toBeVisible();
+  if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+  const { sql } = await import('../../../packages/db/src/index.js');
+  const [draft] = (
+    await testApp.adminDb.execute<{ id: string }>(sql`
+        select d.id from ai_draft d join filed_mail m on m.id = d.object_id
+        where d.kind = 'commitment_from_mail' and m.subject = 'Preise 2027 und Prognose'
+        order by d.id desc limit 1`)
+  ).rows;
+  if (!draft) throw new Error('Entwurf zur Mail fehlt');
+  await page.goto(`/kurz-pruefen?entwurf=${draft.id}`);
+  await expect(
+    page.getByRole('heading', {
+      level: 2,
+      name: /Mail von Tom Weber: Antwort nicht vorbereitet, außerhalb des Mandats/,
+    }),
+  ).toBeVisible();
+  await page.goto(`/mappe/mail/${draft.id}`);
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Mail von Tom Weber klären: außerhalb des Mandats',
+    }),
+  ).toBeVisible();
+  const block = page.locator('[data-slot="private-note"]').filter({
+    hasText: 'Antwort nicht vorbereitet',
+  });
+  await expect(block).toContainText('Preis −4 %: 1 Punkt außerhalb');
+  await expect(block).toContainText('Prognose 6 Monate: +3 Monate außerhalb');
+  await expect(block).toContainText('Außerhalb des Mandats nimmt nur Sara Ost an.');
+  await expect(page.getByRole('button', { name: 'Freigeben und senden' })).toHaveCount(0);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.waitForTimeout(300);
+    const path = testInfo.outputPath(`k2g3-mappe-${width}.png`);
+    await page.screenshot({ path, fullPage: true });
+    await testInfo.attach(`k2g3-mappe-${width}`, { path, contentType: 'image/png' });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
+// DM-01, Demo Kapitel 2 durchgehend (K2-g.4, E-K2-51): die Schritte 1 bis 7, danach ohne
+// Zurücksetzen die drei Zusatzfälle; „Zurücksetzen“ gibt wieder den Start vom Mo 23.11.
+test('Demo Kapitel 2 durchgehend: Drehbuch K2, dann „Bewertung vorausgefüllt“, „Kessler entscheiden“, „Mandat“; Zurücksetzen gibt den Start', async ({
   page,
   context,
-}) => {
-  test.setTimeout(240_000);
+}, testInfo) => {
+  test.setTimeout(420_000);
   await useRealApi(context, page);
   await signInAs(page, 'hollmann-jan-luka');
   await reset(page);
-  await test.step('Bewertung vorausgefüllt: aus der Karte der Runde in Kurz prüfen, übernehmen', async () => {
-    await page.goto('/beziehungen?linse=segmente');
-    const round = page.locator('#runde');
-    await expect(round).toContainText('12 von 18 Bewertungen');
-    await round.getByRole('link', { name: /Baltic Logistics/ }).click();
-    await expect(page).toHaveURL(/\/kurz-pruefen\?entwurf=/);
-    await expect(page.locator('[data-slot="ai-draft"] h2').first()).toContainText(
-      'Baltic Logistics',
+  shots = false;
+  await test.step('Schritte 1 bis 7', () => script(page, context, { reset: false }));
+  await test.step('Bewertung vorausgefüllt', () => prefilledRating(page));
+  await test.step('Kessler entscheiden', () => decideKessler(page));
+  await test.step('Mandat', () => mandateCase(page, testInfo));
+  await test.step('Mein Agent (Vorlage Mein-Agent): neue Aufgaben aus Kapitel 2', async () => {
+    await page.goto('/mein-agent');
+    const tasks = page.getByRole('region', { name: 'Aufgaben von Reziproq' });
+    await expect(tasks).toContainText('Mandat ableiten');
+    await expect(tasks).toContainText(
+      'Ziel und Grenzen aus Lieferantenplan und Spielregeln · neu in Kapitel 2',
     );
-    await page.getByRole('button', { name: 'Übernehmen' }).click();
-    await page.goto('/beziehungen?linse=segmente');
-    await expect(page.locator('#runde')).toContainText('13 von 18 Bewertungen');
+    await expect(tasks).toContainText(
+      'Wellen vorbereiten, Rücklauf erinnern, Freitext zusammenfassen · neu in Kapitel 2',
+    );
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1100 });
+      await page.waitForTimeout(300);
+      const path = testInfo.outputPath(`k2g4-mein-agent-${width}.png`);
+      await page.screenshot({ path, fullPage: true });
+      await testInfo.attach(`k2g4-mein-agent-${width}`, { path, contentType: 'image/png' });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
   });
-  await test.step('Kessler entscheiden: Mappe öffnen, „3 festlegen“, danach ohne gelben Rand', async () => {
-    await nextCard(page).getByRole('link', { name: 'Mappe öffnen' }).click();
-    await expect(page).toHaveURL(/\/mappe\/segment\/[0-9a-f-]{36}$/);
-    const form = page.getByRole('region', { name: 'Festlegen' });
-    await form.getByLabel('Begründung').fill('Wie von Reziproq empfohlen.');
-    await form.getByRole('button', { name: 'Qualität 3 festlegen' }).click();
-    await expect(page.getByText('Qualität 3 festgelegt: Entwickeln')).toBeVisible();
-    await page.goto('/beziehungen?linse=segmente');
-    const matrix = page.getByRole('list', { name: 'Matrix der Segmente' });
-    await expect(matrix.getByText('Kessler Präzision')).toBeVisible();
-    await expect(matrix.locator('[data-disputed="true"]')).toHaveCount(0);
-  });
-  await test.step('Zurücksetzen: wieder 12 von 18 und Kessler strittig', async () => {
+  await test.step('Zurücksetzen: Start vom Mo 23.11.', async () => {
     await reset(page);
+    await page.goto('/heute');
+    await expect(sidebar(page).getByRole('link', { name: /^Heute/ })).toContainText('6');
+    await expect(page.getByText('Kurz prüfen · 6 Entwürfe', { exact: false })).toBeVisible();
     await page.goto('/beziehungen?linse=segmente');
     await expect(page.locator('#runde')).toContainText('12 von 18 Bewertungen');
     await expect(
       page.getByRole('list', { name: 'Matrix der Segmente' }).locator('[data-disputed="true"]'),
     ).toHaveCount(1);
-  });
-  await context.unrouteAll({ behavior: 'ignoreErrors' });
-});
-
-// DM-01, Zusatzfall „Mandat“ (K2-g.3, E-K2-53, T2-12): Mandat Rheintal bestätigen, dann die Mail mit
-// Preis −4 % einspielen. Reziproq entwirft keine Antwort; die Mappe nennt Grenze und Abstand.
-test('Drehbuch K2, Zusatzfall „Mandat“: −4 % liegt außerhalb, Reziproq nennt die Grenze statt zu entwerfen', async ({
-  page,
-  context,
-}, testInfo) => {
-  test.setTimeout(240_000);
-  await useRealApi(context, page);
-  await signInAs(page, 'hollmann-jan-luka');
-  await reset(page);
-  await test.step('Mandat Rheintal bestätigen (K2-Mandat)', async () => {
     await openRheintal(page);
-    await page.goto(`${new URL(page.url()).pathname}/mandat`);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Mandat für Rheintal Elektronik' }),
-    ).toBeVisible();
-    await nextCard(page).getByRole('button', { name: 'Bestätigen' }).click();
-    await expect(page.getByText('Bestätigt: Das Mandat gilt jetzt.')).toBeVisible();
-  });
-  await test.step('Regie: Mail mit Preis −4 %; Kurz prüfen ohne Antwort, Mappe mit Grenze und Abstand', async () => {
-    await regie(page);
-    await page.getByRole('button', { name: 'Mail mit Preis −4 %' }).click();
-    await expect(
-      page.getByText(
-        'Mail mit Preis −4 % ist da: zugeordnet und gegen das Mandat geprüft (Erledigt).',
-      ),
-    ).toBeVisible();
-    if (!testApp) throw new Error('Die API für den Test läuft nicht.');
-    const { sql } = await import('../../../packages/db/src/index.js');
-    const [draft] = (
-      await testApp.adminDb.execute<{ id: string }>(sql`
-        select d.id from ai_draft d join filed_mail m on m.id = d.object_id
-        where d.kind = 'commitment_from_mail' and m.subject = 'Preise 2027 und Prognose'
-        order by d.id desc limit 1`)
-    ).rows;
-    if (!draft) throw new Error('Entwurf zur Mail fehlt');
-    await page.goto(`/kurz-pruefen?entwurf=${draft.id}`);
-    await expect(
-      page.getByRole('heading', {
-        level: 2,
-        name: /Mail von Tom Weber: Antwort nicht vorbereitet, außerhalb des Mandats/,
-      }),
-    ).toBeVisible();
-    await page.goto(`/mappe/mail/${draft.id}`);
-    await expect(
-      page.getByRole('heading', {
-        level: 1,
-        name: 'Mail von Tom Weber klären: außerhalb des Mandats',
-      }),
-    ).toBeVisible();
-    const block = page.locator('[data-slot="private-note"]').filter({
-      hasText: 'Antwort nicht vorbereitet',
-    });
-    await expect(block).toContainText('Preis −4 %: 1 Punkt außerhalb');
-    await expect(block).toContainText('Prognose 6 Monate: +3 Monate außerhalb');
-    await expect(block).toContainText('Außerhalb des Mandats nimmt nur Sara Ost an.');
-    await expect(page.getByRole('button', { name: 'Freigeben und senden' })).toHaveCount(0);
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 1100 });
-      await page.waitForTimeout(300);
-      const path = testInfo.outputPath(`k2g3-mappe-${width}.png`);
-      await page.screenshot({ path, fullPage: true });
-      await testInfo.attach(`k2g3-mappe-${width}`, { path, contentType: 'image/png' });
-    }
-    await page.setViewportSize({ width: 1440, height: 900 });
-  });
-  await test.step('Zurücksetzen: Mandat wieder Entwurf', async () => {
-    await reset(page);
-    await openRheintal(page);
+    await expect(nextCard(page)).toContainText('Als Nächstes · Gespräch statt Mail');
     await page.goto(`${new URL(page.url()).pathname}/mandat`);
     await expect(nextCard(page).getByRole('button', { name: 'Bestätigen' })).toBeVisible();
   });
