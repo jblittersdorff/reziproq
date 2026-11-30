@@ -428,3 +428,41 @@ export function replaceAgendaBlock(description: string, agenda: string): string 
   }
   return description.trim() === '' ? block : `${description.replace(/\s*$/, '')}\n\n${block}`;
 }
+
+/**
+ * BE-01 (K3-c.2, E-K3-2): Dialog „Agenda freigeben“. Agenda und Anfragen gehen mit einer Freigabe
+ * raus; Anfragen lassen sich abwählen. Der Schlüssel einer Anfrage ist Position und Seite, gleich
+ * ob die Agenda noch Entwurf ist oder schon im Termin steht.
+ */
+export const agendaReleaseSchema = z.object({
+  /** Bestätigungs-Token für genau diese Freigabe (ZA-01 Regel 3) */
+  token: z.string(),
+  supplier: z.string(),
+  agenda: z.array(
+    z.object({
+      position: z.number().int(),
+      start: z.string().nullable(),
+      minutes: z.number().int().nullable(),
+      title: z.string(),
+      leads: z.array(z.string()),
+    }),
+  ),
+  requests: z.array(
+    z.object({
+      key: z.string(),
+      side: z.enum(['buyer', 'supplier']),
+      title: z.string(),
+      person: z.string().nullable(),
+      question: z.string().nullable(),
+      dueAt: z.iso.datetime({ offset: true }).nullable(),
+      /** Ohne Adresse (Lieferant) oder Konto (eigene Seite) geht die Anfrage nicht raus */
+      reachable: z.boolean(),
+    }),
+  ),
+});
+export type AgendaRelease = z.infer<typeof agendaReleaseSchema>;
+
+export const releaseAgendaSchema = z
+  .object({ token: z.string().min(1), skip: z.array(z.string().max(40)).max(30) })
+  .strict();
+export type ReleaseAgenda = z.infer<typeof releaseAgendaSchema>;

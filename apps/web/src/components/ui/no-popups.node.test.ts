@@ -43,6 +43,8 @@ const overlays: Record<string, string> = {
   'components/ui/sheet.tsx': 'Blatt',
   'components/ui/ask-overlay.tsx': 'Frag Reziproq',
   'components/ui/modal-dialog.ts': 'Grundlage von Blatt und Frag Reziproq',
+  // BE-01 (K3-c.2): Agenda und Anfragen mit einer Freigabe (E-K3-2)
+  'components/ui/release-dialog.tsx': 'Agenda freigeben',
 };
 const permittedOverlays = [
   'Blatt',

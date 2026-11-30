@@ -1170,6 +1170,13 @@
       "when": 1796064672698,
       "tag": "0166_k3c_beitraege",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1796065687495,
+      "tag": "0167_k3c_freigabe",
+      "breakpoints": true
     }
   ]
 }

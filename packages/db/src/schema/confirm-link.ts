@@ -16,8 +16,8 @@ import { organization } from './organization.js';
 import { relationship } from './relationship.js';
 import { supplierContact } from './supplier-contact.js';
 
-/** Wofür ein Link gilt (BL-01); Beiträge und Wertbuchungen kommen mit K3 und K4 */
-export const confirmLinkPurposes = ['commitment'] as const;
+/** Wofür ein Link gilt (BL-01): Zusagen bestätigen, Beiträge liefern (BE-01, K3-c.2); Wert mit K4 */
+export const confirmLinkPurposes = ['commitment', 'contribution'] as const;
 export const confirmLinkResults = ['confirmed', 'declined'] as const;
 
 /**
@@ -70,7 +70,7 @@ export const confirmLink = pgTable(
     handledBy: text().references(() => appUser.id),
   },
   (table) => [
-    check('confirm_link_purpose', sql`${table.purpose} in ('commitment')`),
+    check('confirm_link_purpose', sql`${table.purpose} in ('commitment', 'contribution')`),
     check(
       'confirm_link_result',
       sql`${table.result} is null or ${table.result} in ('confirmed', 'declined')`,

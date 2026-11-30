@@ -23,6 +23,7 @@ import {
   addinDetectSchema,
   addinRegisteredSchema,
   adoptOpportunitySchema,
+  agendaReleaseSchema,
   agentRunDetailSchema,
   agentsResponseSchema,
   aiSettingsResponseSchema,
@@ -235,6 +236,7 @@ import {
   publicSurveySchema,
   questionListSchema,
   type RaiseMaturity,
+  type ReleaseAgenda,
   type RelevanceOverride,
   type RequestContributions,
   type RequestValidation,
@@ -4555,6 +4557,25 @@ export const briefQueryOptions = (accessToken: string, relationshipId: string, m
     queryFn: () => getJson(briefPath(relationshipId, meetingId), meetingBriefSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+/** BE-01 (K3-c.2): Dialog „Agenda freigeben“ mit Agenda, Anfragen und Token */
+export const agendaRelease = (accessToken: string, relationshipId: string, meetingId: string) =>
+  getJson(`${briefPath(relationshipId, meetingId)}/freigabe`, agendaReleaseSchema, accessToken);
+
+/** T3-04: mit Token Agenda geteilt und Anfragen gesendet; abgewählte bleiben intern */
+export const releaseAgenda = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  input: ReleaseAgenda,
+) =>
+  sendJson(
+    'POST',
+    `${briefPath(relationshipId, meetingId)}/freigabe`,
+    input,
+    meetingBriefSchema,
+    accessToken,
+  );
 
 export const decideBrief = (
   accessToken: string,

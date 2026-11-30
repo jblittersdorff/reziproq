@@ -298,6 +298,48 @@ beforeEach(() => {
       return Response.json({ canDraft: true, draft: null, accepted: null });
     }
     const briefPath = `/api/suppliers/${rel}/termine/${mid}/briefing`;
+    // BE-01 (K3-c.2): Dialog „Agenda freigeben“ und die Freigabe mit Token
+    if (request.url === `${briefPath}/freigabe`) {
+      if (request.method === 'GET') {
+        return Response.json({
+          token: '00000000-0000-7000-8000-0000000000aa',
+          supplier: 'Rheintal Elektronik GmbH (Demo)',
+          agenda: [
+            { position: 1, start: '10:00', minutes: 10, title: 'Begrüßung', leads: ['Sara Ost'] },
+            {
+              position: 2,
+              start: '10:10',
+              minutes: 95,
+              title: 'Liefertreue: Stand und Maßnahmen',
+              leads: ['Sara Ost', 'Tom Weber'],
+            },
+          ],
+          requests: [
+            {
+              key: '2-supplier',
+              side: 'supplier',
+              title: 'Ursachen bei Liefertreue',
+              person: 'Tom Weber',
+              question: 'Was sind die Ursachen?',
+              dueAt: '2099-11-27T11:00:00Z',
+              reachable: true,
+            },
+            {
+              key: '2-buyer',
+              side: 'buyer',
+              title: 'Eure Linie',
+              person: 'Jonas Feld',
+              question: null,
+              dueAt: '2099-11-27T11:00:00Z',
+              reachable: true,
+            },
+          ],
+        });
+      }
+      sent.push({ url: '/freigabe', method: request.method, body: request.body });
+      brief = { ...brief, agendaShared: true } as MeetingBrief;
+      return Response.json(brief);
+    }
     if (request.url.startsWith(briefPath)) {
       if (request.method !== 'GET') {
         sent.push({
@@ -439,14 +481,13 @@ describe('KI-07 Termin-Briefing', () => {
     expect(screen.queryByText('Was sind die Ursachen bei Liefertreue?')).toBeNull();
   });
 
-  it('Agenda übernehmen in der Tinte-Karte hält sie intern (E-K3-13); Senden macht eine Frage zur Aufgabe', async () => {
+  it('Agenda übernehmen hält sie intern (E-K3-13); Senden macht eine Frage zur Aufgabe', async () => {
     renderAt(page);
-    const next = (
-      await screen.findByRole('heading', {
-        name: 'Agenda prüfen und an Rheintal Elektronik GmbH (Demo) senden',
-      })
-    ).closest('[data-slot="next-card"]') as HTMLElement;
-    fireEvent.click(within(next).getByRole('button', { name: 'Agenda übernehmen' }));
+    await screen.findByRole('heading', {
+      name: 'Agenda prüfen und an Rheintal Elektronik GmbH (Demo) senden',
+    });
+    // Übernehmen steht am Entwurf der Agenda; die Tinte-Karte gibt frei (K3-c.2)
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda übernehmen' }));
     await waitFor(() => expect(sent[0]?.url).toBe(`/${uuid(62)}/uebernehmen`));
     expect(
       await screen.findByText(
@@ -464,6 +505,37 @@ describe('KI-07 Termin-Briefing', () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'An Jonas Feld senden' }));
     await waitFor(() => expect(sent[1]?.url).toBe('/fragen/q1/senden'));
+  });
+
+  it('BE-01 (K3-c.2, E-K3-2): „Agenda freigeben“ zeigt Agenda und Anfragen; eine abgewählte geht nicht raus', async () => {
+    renderAt(page);
+    const next = (
+      await screen.findByRole('heading', {
+        name: 'Agenda prüfen und an Rheintal Elektronik GmbH (Demo) senden',
+      })
+    ).closest('[data-slot="next-card"]') as HTMLElement;
+    fireEvent.click(within(next).getByRole('button', { name: 'Agenda freigeben' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Agenda freigeben' });
+    expect(within(dialog).getByText('Liefertreue: Stand und Maßnahmen · 95 Min.')).toBeTruthy();
+    const tom = within(dialog).getByRole('checkbox', {
+      name: /Ursachen bei Liefertreue · an Tom Weber/,
+    });
+    const jonas = within(dialog).getByRole('checkbox', { name: /Eure Linie · an Jonas Feld/ });
+    expect(tom.getAttribute('data-state')).toBe('checked');
+    fireEvent.click(jonas);
+    expect(jonas.getAttribute('data-state')).toBe('unchecked');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Freigeben' }));
+    await waitFor(() =>
+      expect(sent[0]).toEqual({
+        url: '/freigabe',
+        method: 'POST',
+        body: { token: '00000000-0000-7000-8000-0000000000aa', skip: ['2-buyer'] },
+      }),
+    );
+    expect(
+      await screen.findByText('Freigegeben. Die Agenda ist geteilt, 1 Anfrage ist gesendet.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: 'Agenda freigeben' })).toBeNull();
   });
 
   it('Bearbeiten rechnet die Zeiten neu und speichert nur, wenn die Summe stimmt', async () => {

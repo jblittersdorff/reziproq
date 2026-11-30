@@ -1518,6 +1518,54 @@ export class MeetingBriefService {
     return this.meetings.buyer(auth, relationshipId, (scope) => this.view(scope, meetingId));
   }
 
+  /** Sicht Vorbereiten in einer laufenden Transaktion (Freigabe der Agenda, K3-c.2) */
+  viewIn(scope: MeetingScope, meetingId: string) {
+    return this.view(scope, meetingId);
+  }
+
+  /** Wer das Briefing entscheidet: Admin oder SRO der Beziehung */
+  canDecideIn(scope: MeetingScope) {
+    return this.canDecide(scope);
+  }
+
+  /**
+   * K3-c.2: Die offene Agenda übernehmen, bevor sie freigegeben wird. Wie „Übernehmen“: der frühere
+   * übernommene Stand wird verworfen, die Agenda steht danach intern im Termin.
+   */
+  async acceptOpenAgendaIn(scope: MeetingScope, meetingId: string) {
+    const [row] = await scope.tx
+      .select()
+      .from(schema.aiDraft)
+      .where(
+        and(
+          eq(schema.aiDraft.orgId, scope.orgId),
+          eq(schema.aiDraft.objectId, meetingId),
+          eq(schema.aiDraft.kind, briefDraftKinds.agenda),
+          eq(schema.aiDraft.status, 'draft'),
+        ),
+      )
+      .orderBy(desc(schema.aiDraft.createdAt), desc(schema.aiDraft.id))
+      .limit(1);
+    if (!row) return false;
+    await scope.tx
+      .update(schema.aiDraft)
+      .set({ status: 'discarded', dismissReason: 'ersetzt' })
+      .where(
+        and(
+          eq(schema.aiDraft.orgId, scope.orgId),
+          eq(schema.aiDraft.objectId, meetingId),
+          eq(schema.aiDraft.kind, row.kind),
+          eq(schema.aiDraft.status, 'accepted'),
+        ),
+      );
+    await scope.tx
+      .update(schema.aiDraft)
+      .set({ status: 'accepted', decidedBy: scope.auth.userId, decidedAt: currentTime() })
+      .where(eq(schema.aiDraft.id, row.id));
+    await this.writeToMeeting(scope, meetingId, row.kind);
+    return true;
+  }
+
   private async openDraft(scope: MeetingScope, meetingId: string, draftId: string) {
     if (!this.canDecide(scope)) throw forbidden();
     const [row] = await scope.tx

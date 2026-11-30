@@ -46,7 +46,8 @@ export interface OutboxEmailPayload {
     | 'commitment_followup'
     | 'mail_reply'
     | 'confirm_link'
-    | 'confirm_code';
+    | 'confirm_code'
+    | 'contribution_link';
   locale: 'de' | 'en';
   recipient: string;
   firstName?: string;

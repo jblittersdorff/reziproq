@@ -24,6 +24,8 @@ export const emailTemplates = [
   'confirm_link',
   // BL-01 (K2-d.5, E-K0-06): Einmalcode für diesen Link, ohne Link; der Code ist der Titel
   'confirm_code',
+  // BE-01 (K3-c.2): Link für einen Beitrag zum Termin, ohne Konto, bis zur Frist
+  'contribution_link',
 ] as const;
 export const emailTemplateSchema = z.enum(emailTemplates);
 export const emailLocaleSchema = z.enum(['de', 'en']);

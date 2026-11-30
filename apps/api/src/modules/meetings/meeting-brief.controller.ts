@@ -11,6 +11,7 @@ import {
   Put,
 } from '@nestjs/common';
 import {
+  type AgendaRelease,
   type BriefSettings,
   briefSettingsSchema,
   type DismissAiDraft,
@@ -18,18 +19,48 @@ import {
   type EditBriefAgenda,
   editBriefAgendaSchema,
   type MeetingBrief,
+  type ReleaseAgenda,
+  releaseAgendaSchema,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
+import { AgendaReleaseService } from './agenda-release.js';
 import { MeetingBriefService } from './meeting-brief.service.js';
 
 /** KI-07 Termin-Briefing je Termin; nur im Käuferpfad, der Lieferant hat keinen Zugang. */
 @Controller('suppliers/:id/termine/:meetingId/briefing')
 export class MeetingBriefController {
-  constructor(@Inject(MeetingBriefService) private readonly brief: MeetingBriefService) {}
+  constructor(
+    @Inject(MeetingBriefService) private readonly brief: MeetingBriefService,
+    @Inject(AgendaReleaseService) private readonly release: AgendaReleaseService,
+  ) {}
+
+  /** BE-01 (K3-c.2): Dialog „Agenda freigeben“ mit Agenda, Anfragen und Token */
+  @Get('freigabe')
+  @Requires('termine.bearbeiten')
+  releasePreview(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('meetingId', ParseUUIDPipe) meetingId: string,
+  ): Promise<AgendaRelease> {
+    return this.release.preview(auth, id, meetingId);
+  }
+
+  /** T3-04: ohne Token abgelehnt; mit Token Agenda geteilt und Anfragen gesendet */
+  @Post('freigabe')
+  @HttpCode(200)
+  @Requires('termine.bearbeiten')
+  releaseAgenda(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('meetingId', ParseUUIDPipe) meetingId: string,
+    @Body(new ZodValidationPipe(releaseAgendaSchema)) body: ReleaseAgenda,
+  ): Promise<MeetingBrief> {
+    return this.release.release(auth, id, meetingId, body);
+  }
 
   @Get()
   @Requires('termine.sehen')

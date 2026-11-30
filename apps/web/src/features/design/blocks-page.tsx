@@ -30,9 +30,10 @@ import { Monogram } from '@/components/ui/monogram';
 import { NextCard } from '@/components/ui/next-card';
 import { PrivateNote } from '@/components/ui/private-note';
 import { type ChainState, ProcessChain } from '@/components/ui/process-chain';
+import { ReleaseDialog } from '@/components/ui/release-dialog';
 import { DisclosureRow, Row, RowGroup, RowHead, RowHeads } from '@/components/ui/row-group';
-import { SectionCard } from '@/components/ui/section-card';
 import { ScaleDots } from '@/components/ui/scale-dots';
+import { SectionCard } from '@/components/ui/section-card';
 import { SegmentMatrix } from '@/components/ui/segment-matrix';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Sheet } from '@/components/ui/sheet';
@@ -57,6 +58,7 @@ export function BlocksPage() {
   const { locale, setLocale } = useLocale();
   const [sent, setSent] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [release, setRelease] = useState(false);
   const [chip, setChip] = useState('alle');
   const [moreOpen, setMoreOpen] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -618,6 +620,37 @@ export function BlocksPage() {
             ))}
           </RowGroup>
         </Sheet>
+
+        {section('release', t.sections.release)}
+        <div className="flex flex-col items-start gap-2">
+          <Button type="button" variant="secondary" onClick={() => setRelease(true)}>
+            {t.release.open}
+          </Button>
+          <p className="text-muted-foreground text-sm">{t.release.hint}</p>
+        </div>
+        <ReleaseDialog
+          open={release}
+          onClose={() => setRelease(false)}
+          title={t.release.title}
+          subtitle={t.release.subtitle}
+          closeLabel={t.release.close}
+          actions={
+            <>
+              <Button variant="mint" onClick={() => setRelease(false)}>
+                {t.release.confirm}
+              </Button>
+              <Button variant="secondary" onClick={() => setRelease(false)}>
+                {t.release.cancel}
+              </Button>
+            </>
+          }
+        >
+          <RowGroup>
+            {t.release.rows.map(([time, title]) => (
+              <Row key={time} lead={<span className="tabular-nums">{time}</span>} title={title} />
+            ))}
+          </RowGroup>
+        </ReleaseDialog>
 
         {section('ask', t.sections.ask)}
         <Button

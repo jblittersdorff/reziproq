@@ -69,6 +69,8 @@ export const outboxEvent = pgTable(
         'mail_reply',
         'confirm_link',
         'confirm_code',
+        // BE-01 (K3-c.2): Link für einen Beitrag zum Termin
+        'contribution_link',
       ],
     }),
     emailLocale: text({ enum: ['de', 'en'] }),
@@ -99,7 +101,7 @@ export const outboxEvent = pgTable(
           AND ${table.emailTemplate} IN (
             'invitation', 'reminder', 'approval', 'escalation', 'supplier_invitation', 'survey',
             'mention', 'export_ready', 'notification', 'digest', 'commitment_followup',
-            'mail_reply', 'confirm_link', 'confirm_code'
+            'mail_reply', 'confirm_link', 'confirm_code', 'contribution_link'
           )
           AND ${table.emailLocale} IS NOT NULL
           AND ${table.emailLocale} IN ('de', 'en')
@@ -145,6 +147,8 @@ export const emailLog = pgTable(
         'mail_reply',
         'confirm_link',
         'confirm_code',
+        // BE-01 (K3-c.2): Link für einen Beitrag zum Termin
+        'contribution_link',
       ],
     }).notNull(),
     status: text({ enum: ['sending', 'sent', 'failed'] }).notNull(),

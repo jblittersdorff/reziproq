@@ -106,6 +106,28 @@ const de = {
   foundSupplier: (supplier: string, title: string, date: string) =>
     `Beitrag von ${supplier}: ${title} vom ${date}`,
   onePerSide: 'Je Punkt höchstens ein Beitrag pro Seite.',
+  // BE-01 (K3-c.2): Dialog „Agenda freigeben“
+  release: {
+    action: 'Agenda freigeben',
+    title: 'Agenda freigeben',
+    subtitle: (supplier: string, due: string) => `Geht an ${supplier} · Beiträge bis ${due}`,
+    agenda: 'Agenda',
+    requests: 'Anfragen',
+    requestLine: (title: string, person: string | null) =>
+      person ? `${title} · an ${person}` : title,
+    internal: 'im eigenen Haus, als Aufgabe',
+    link: 'als Link, ohne Konto',
+    unreachable: 'ohne Adresse oder Konto, geht nicht raus',
+    note: (supplier: string) =>
+      `${supplier} sieht danach die Agenda und die Anfragen an seine Personen, nie eure Ziele und Fragen. Abgewählte Anfragen bleiben bei euch.`,
+    confirm: 'Freigeben',
+    cancel: 'Abbrechen',
+    close: 'Schließen',
+    done: (count: number) =>
+      count === 1
+        ? 'Freigegeben. Die Agenda ist geteilt, 1 Anfrage ist gesendet.'
+        : `Freigegeben. Die Agenda ist geteilt, ${count} Anfragen sind gesendet.`,
+  },
 };
 
 export const prepareMessages = defineMessages({
@@ -210,5 +232,26 @@ export const prepareMessages = defineMessages({
     foundSupplier: (supplier: string, title: string, date: string) =>
       `contribution from ${supplier}: ${title} of ${date}`,
     onePerSide: 'At most one contribution per item and side.',
+    release: {
+      action: 'Release agenda',
+      title: 'Release agenda',
+      subtitle: (supplier: string, due: string) => `Goes to ${supplier} · contributions by ${due}`,
+      agenda: 'Agenda',
+      requests: 'Requests',
+      requestLine: (title: string, person: string | null) =>
+        person ? `${title} · to ${person}` : title,
+      internal: 'in your organisation, as a task',
+      link: 'as a link, no account needed',
+      unreachable: 'no address or account, will not be sent',
+      note: (supplier: string) =>
+        `${supplier} then sees the agenda and the requests to its people, never your goals and questions. Deselected requests stay with you.`,
+      confirm: 'Release',
+      cancel: 'Cancel',
+      close: 'Close',
+      done: (count: number) =>
+        count === 1
+          ? 'Released. The agenda is shared, 1 request was sent.'
+          : `Released. The agenda is shared, ${count} requests were sent.`,
+    },
   } satisfies typeof de,
 });

@@ -37,6 +37,7 @@ export const blocksMessages = defineMessages({
       columns: 'ChartColumns · Säulen je Quartal',
       dots: 'StatusDot · Ampelpunkt mit Text',
       sheet: 'Sheet · Blatt',
+      release: 'ReleaseDialog · Agenda freigeben',
       ask: 'AskOverlay · Frag Reziproq',
       segmented: 'SegmentedControl · Schalter',
       sectionCard: 'SectionCard · Karte mit Label',
@@ -193,6 +194,20 @@ export const blocksMessages = defineMessages({
         ['Ansprechpartner', 'Nils Ott, Qualität'],
       ] as [string, string][],
       hint: 'Esc oder der runde Knopf schließen das Blatt; der Fokus bleibt darin.',
+    },
+    // BE-01 (K3-c.2): Dialog „Agenda freigeben“, erlaubt nach E-K0-01
+    release: {
+      open: 'Dialog „Agenda freigeben“ öffnen',
+      title: 'Agenda freigeben',
+      subtitle: 'Geht an Rheintal Elektronik · Beiträge bis Fr 27.11.',
+      close: 'Schließen',
+      rows: [
+        ['10:00', 'Rückblick 2026 in Zahlen · 10 Min.'],
+        ['10:10', 'Liefertreue und Qualität · 20 Min.'],
+      ] as [string, string][],
+      confirm: 'Freigeben',
+      cancel: 'Abbrechen',
+      hint: 'Mittig, auf dem Telefon eine volle Seite; Esc oder der runde Knopf schließen.',
     },
     ask: {
       open: 'Frag Reziproq öffnen',
@@ -384,6 +399,7 @@ export const blocksMessages = defineMessages({
       columns: 'ChartColumns · columns per quarter',
       dots: 'StatusDot · status dot with text',
       sheet: 'Sheet · side sheet',
+      release: 'ReleaseDialog · release agenda',
       ask: 'AskOverlay · Ask Reziproq',
       segmented: 'SegmentedControl · switch',
       sectionCard: 'SectionCard · card with label',
@@ -539,6 +555,19 @@ export const blocksMessages = defineMessages({
         ['Contact', 'Nils Ott, quality'],
       ] as [string, string][],
       hint: 'Esc or the round button close the sheet; focus stays inside.',
+    },
+    release: {
+      open: 'Open the “Release agenda” dialog',
+      title: 'Release agenda',
+      subtitle: 'Goes to Rheintal Elektronik · contributions by Fri 27/11',
+      close: 'Close',
+      rows: [
+        ['10:00', 'Review 2026 in figures · 10 min'],
+        ['10:10', 'Delivery and quality · 20 min'],
+      ] as [string, string][],
+      confirm: 'Release',
+      cancel: 'Cancel',
+      hint: 'Centred, a full page on the phone; Esc or the round button close it.',
     },
     ask: {
       open: 'Open Ask Reziproq',

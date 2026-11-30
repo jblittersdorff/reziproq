@@ -77,6 +77,13 @@ const copy = {
       deadline: 'Der Link gilt bis',
       link: 'Zusagen ansehen und bestätigen',
     },
+    // BE-01 (K3-c.2): Anfrage für einen Beitrag, im Ton der Bildvorlage K3-Beitrag-Mobil (Sie)
+    contribution_link: {
+      subject: 'Ihr Beitrag zum Termin',
+      body: 'Bitte tragen Sie Ihren Beitrag ein. Sie brauchen dafür kein Konto; ohne Beitrag wird der Punkt im Termin geklärt.',
+      deadline: 'Der Link gilt bis',
+      link: 'Beitrag eintragen',
+    },
     // BL-01 (K2-d.5): Einmalcode, ohne Link; ein weitergeleiteter Link scheitert an ihm (E-K0-06)
     confirm_code: {
       subject: 'Ihr Code für Reziproq',
@@ -164,6 +171,12 @@ const copy = {
       body: 'Please check briefly whether this is correct. You do not need an account.',
       deadline: 'The link is valid until',
       link: 'View and confirm commitments',
+    },
+    contribution_link: {
+      subject: 'Your contribution to the meeting',
+      body: 'Please enter your contribution. You do not need an account; without a contribution the item is clarified in the meeting.',
+      deadline: 'The link is valid until',
+      link: 'Enter contribution',
     },
     confirm_code: {
       subject: 'Your code for Reziproq',
@@ -288,7 +301,8 @@ export function renderEmail(content: EmailContent, webAppUrl: string): RenderedE
   if (safe.template === 'confirm_code') return renderCode(safe);
   const language = copy[safe.locale][safe.template];
   const url = buildEmailLink(webAppUrl, safe.link ?? '');
-  const formal = safe.template === 'confirm_link';
+  // BL-01 und BE-01: an Ansprechpartner ohne Konto, in der Sie-Form
+  const formal = safe.template === 'confirm_link' || safe.template === 'contribution_link';
   const greeting = safe.firstName
     ? safe.locale === 'de'
       ? `${formal ? 'Guten Tag' : 'Hallo'} ${safe.firstName},`
@@ -307,13 +321,17 @@ export function renderEmail(content: EmailContent, webAppUrl: string): RenderedE
       ? safe.locale === 'de'
         ? `Nachricht von Reziproq im Auftrag von ${safe.sender}.`
         : `Message from Reziproq on behalf of ${safe.sender}.`
-      : formal
+      : safe.template === 'contribution_link'
         ? safe.locale === 'de'
-          ? `${safe.sender} hat Zusagen aus Ihrer Mail in Reziproq eingetragen.`
-          : `${safe.sender} has recorded commitments from your mail in Reziproq.`
-        : safe.locale === 'de'
-          ? `${safe.sender} von ${safe.title} lädt dich ein.`
-          : `${safe.sender} from ${safe.title} invites you.`;
+          ? `${safe.sender} bittet Sie um einen Beitrag.`
+          : `${safe.sender} asks you for a contribution.`
+        : formal
+          ? safe.locale === 'de'
+            ? `${safe.sender} hat Zusagen aus Ihrer Mail in Reziproq eingetragen.`
+            : `${safe.sender} has recorded commitments from your mail in Reziproq.`
+          : safe.locale === 'de'
+            ? `${safe.sender} von ${safe.title} lädt dich ein.`
+            : `${safe.sender} from ${safe.title} invites you.`;
   // Bei der Einladung steht der Kunde schon im Satz; sonst kommt der Titel als eigene Zeile
   const titleLine =
     senderText && safe.template !== 'commitment_followup' && !formal ? '' : safe.title;

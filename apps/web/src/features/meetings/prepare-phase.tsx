@@ -1,4 +1,5 @@
 import {
+  type AgendaRelease,
   agendaMinutes,
   agendaText,
   type BriefContent,
@@ -15,6 +16,7 @@ import { type ReactNode, useState } from 'react';
 import { AiDraft, type DraftSource } from '@/components/ui/ai-draft';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -22,6 +24,7 @@ import { Mirror } from '@/components/ui/mirror';
 import { Monogram } from '@/components/ui/monogram';
 import { NextCard } from '@/components/ui/next-card';
 import { PrivateNote } from '@/components/ui/private-note';
+import { ReleaseDialog } from '@/components/ui/release-dialog';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SectionCard } from '@/components/ui/section-card';
 import { StatusLine } from '@/components/ui/status-line';
@@ -29,10 +32,12 @@ import { useMe } from '@/features/auth/use-me';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import {
+  agendaRelease,
   agentsQueryOptions,
   briefQueryOptions,
   decideBrief,
   editBriefAgenda,
+  releaseAgenda,
   sendBriefQuestion,
   startAgent,
 } from '@/lib/api';
@@ -138,6 +143,8 @@ export function PreparePhase({
   const [message, setMessage] = useState<{ text: string; tone: 'success' | 'warning' } | null>(
     null,
   );
+  const [release, setRelease] = useState<AgendaRelease | null>(null);
+  const [skip, setSkip] = useState<string[]>([]);
   const brief = query.data;
   if (query.isError) {
     // Ohne Briefing bleiben Transkript, Termin bearbeiten und Pre-Read erreichbar
@@ -207,6 +214,33 @@ export function PreparePhase({
         </Button>
       </>
     ) : null;
+
+  // BE-01 (K3-c.2): Dialog „Agenda freigeben“; ohne Adresse oder Konto ist eine Anfrage abgewählt
+  const openRelease = async () => {
+    setBusy('release');
+    setMessage(null);
+    try {
+      const data = await agendaRelease(accessToken, relationshipId, meetingId);
+      setSkip(data.requests.filter((entry) => !entry.reachable).map((entry) => entry.key));
+      setRelease(data);
+    } catch {
+      setMessage({ text: text.failed, tone: 'warning' });
+    } finally {
+      setBusy(null);
+    }
+  };
+  const confirmRelease = async () => {
+    if (!release) return;
+    const count = release.requests.filter(
+      (entry) => entry.reachable && !skip.includes(entry.key),
+    ).length;
+    await act(
+      'release-confirm',
+      () => releaseAgenda(accessToken, relationshipId, meetingId, { token: release.token, skip }),
+      own.release.done(count),
+    );
+    setRelease(null);
+  };
 
   const situation = partOf(brief, 'situation');
   const goals = partOf(brief, 'goals');
@@ -304,11 +338,12 @@ export function PreparePhase({
                     : own.next.acceptedText(supplier)
               }
               action={
-                !brief.agendaShared && agenda && agendaOpen && brief.canDecide
+                // BE-01 (K3-c.2, E-K3-13): Hauptaktion ist die Freigabe mit Dialog und Token
+                !brief.agendaShared && (agenda || brief.agenda.length > 0) && brief.canDecide
                   ? {
-                      label: text.acceptAgenda,
-                      onClick: () => void decide(agenda.draft, 'uebernehmen', text.agendaShared),
-                      loading: busy === `${agenda.draft.id}-uebernehmen`,
+                      label: own.release.action,
+                      onClick: () => void openRelease(),
+                      loading: busy === 'release',
                     }
                   : brief.agendaShared
                     ? { label: text.nextQuestionsAction, href: '#intern-klaeren' }
@@ -505,6 +540,98 @@ export function PreparePhase({
           )}
         </aside>
       </div>
+      <ReleaseDialog
+        open={release !== null}
+        onClose={() => setRelease(null)}
+        title={own.release.title}
+        subtitle={
+          release && brief.agendaDue
+            ? own.release.subtitle(release.supplier, dates.due(brief.agendaDue))
+            : undefined
+        }
+        closeLabel={own.release.close}
+        actions={
+          <>
+            <Button
+              variant="mint"
+              loading={busy === 'release-confirm'}
+              onClick={() => void confirmRelease()}
+            >
+              {own.release.confirm}
+            </Button>
+            <Button variant="secondary" onClick={() => setRelease(null)}>
+              {own.release.cancel}
+            </Button>
+          </>
+        }
+      >
+        {release && (
+          <>
+            <RowGroup label={own.release.agenda}>
+              {release.agenda.map((item) => (
+                <Row
+                  key={item.position}
+                  lead={
+                    <span className="w-13.5 font-display font-semibold text-ink text-sm tabular-nums">
+                      {item.start}
+                    </span>
+                  }
+                  title={item.minutes ? own.itemTitle(item.title, item.minutes) : item.title}
+                  detail={item.leads.length > 0 ? own.leads(item.leads) : undefined}
+                  wrap
+                />
+              ))}
+            </RowGroup>
+            {release.requests.length > 0 && (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="px-1 pb-2 font-semibold text-muted-foreground text-sm uppercase tracking-label">
+                  {own.release.requests}
+                </legend>
+                <div className="flex flex-col divide-y divide-row-line overflow-hidden rounded-md bg-card">
+                  {release.requests.map((entry) => {
+                    const id = `anfrage-${entry.key}`;
+                    return (
+                      <div key={entry.key} className="flex items-start gap-3 px-3.5 py-3">
+                        <Checkbox
+                          id={id}
+                          className="mt-0.5"
+                          checked={entry.reachable && !skip.includes(entry.key)}
+                          disabled={!entry.reachable}
+                          onCheckedChange={(checked) =>
+                            setSkip((current) =>
+                              checked === true
+                                ? current.filter((key) => key !== entry.key)
+                                : [...current, entry.key],
+                            )
+                          }
+                        />
+                        <label htmlFor={id} className="flex min-w-0 flex-col gap-0.5">
+                          <span className="font-semibold text-ink text-row">
+                            {own.release.requestLine(entry.title, entry.person)}
+                          </span>
+                          <span className="text-detail text-muted-foreground">
+                            {[
+                              entry.reachable
+                                ? entry.side === 'buyer'
+                                  ? own.release.internal
+                                  : own.release.link
+                                : own.release.unreachable,
+                              entry.question,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+            <p className="text-muted-foreground text-sm">{own.release.note(release.supplier)}</p>
+          </>
+        )}
+      </ReleaseDialog>
     </div>
   );
 }

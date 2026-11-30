@@ -5,8 +5,9 @@ import { lockHollmann } from './hollmann-lock.js';
 // DM-01, Drehbuch K3 „JBP-Woche“ (K3-b.3) als E2E-Test gegen die echte API im Demo-Mandanten
 // Hollmann (Mo 23.11., 07:45). Schritt 1: Jan-Luka öffnet den Termin aus Heute („Agenda an Rheintal
 // senden“) und sieht Vorbereiten mit Briefing, Zielen und Agenda (Vorlage Termin-Briefing, E-K3-11,
-// E-K3-15) und dem Spiegel der Beiträge (2 von 3 zu 2 von 4, K3-c.1). Die Schritte 2 bis 10 folgen
-// mit K3-c bis K3-f.
+// E-K3-15) und dem Spiegel der Beiträge (2 von 3 zu 2 von 4, K3-c.1). Schritt 2: „Agenda
+// freigeben“ mit Token, Agenda geteilt, drei Anfragen raus (K3-c.2). Die Schritte 3 bis 10 folgen mit
+// K3-c bis K3-f.
 
 test.use({
   locale: 'de-DE',
@@ -92,12 +93,9 @@ async function useRealApi(context: BrowserContext, page: Page) {
   });
 }
 
-const shot = async (page: Page, name: string) => {
+const shot = async (page: Page, name: string, fullPage = true) => {
   if (process.env.UX_SHOTS) {
-    await page.screenshot({
-      path: `${process.env.UX_SHOTS}/drehbuch-k3-${name}.png`,
-      fullPage: true,
-    });
+    await page.screenshot({ path: `${process.env.UX_SHOTS}/drehbuch-k3-${name}.png`, fullPage });
   }
 };
 
@@ -201,4 +199,36 @@ test('Drehbuch K3 Schritt 1: Termin aus Heute, Vorbereiten mit Briefing, Zielen 
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, `1-vorbereiten-${width}`);
   }
+
+  await test.step('Schritt 2: „Agenda freigeben“ mit Token, Agenda geteilt, Anfragen raus', async () => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const main = page.locator('#inhalt');
+    await main
+      .locator('[data-slot="next-card"]')
+      .getByRole('button', { name: 'Agenda freigeben' })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Agenda freigeben' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Geht an Rheintal Elektronik · Beiträge bis Fr 27.11.');
+    for (const request of [
+      'Machbarkeit 6 Wochen Lieferzeit · an Tom Weber',
+      'Kupferentwicklung · an Lea Brandt',
+      'Bedarf 2028 · an Jonas Feld',
+    ]) {
+      await expect(dialog.getByRole('checkbox', { name: new RegExp(request) })).toBeChecked();
+    }
+    await shot(page, '2-freigeben-1440', false);
+    await page.setViewportSize({ width: 390, height: 1000 });
+    await shot(page, '2-freigeben-390', false);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await dialog.getByRole('button', { name: 'Freigeben' }).click();
+    await expect(
+      main.getByText('Freigegeben. Die Agenda ist geteilt, 3 Anfragen sind gesendet.'),
+    ).toBeVisible();
+    const agenda = main.getByRole('region', { name: 'Agenda · geteilt' });
+    await expect(agenda).toContainText('angefragt · Tom Weber');
+    await expect(agenda).toContainText('angefragt · Lea Brandt');
+    await expect(agenda).toContainText('angefragt · Jonas Feld');
+    await shot(page, '2-geteilt-1440');
+  });
 });

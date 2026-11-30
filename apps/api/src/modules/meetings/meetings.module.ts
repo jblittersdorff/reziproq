@@ -4,6 +4,7 @@ import { ActionsModule } from '../actions/actions.module.js';
 import { AiDraftsModule } from '../ai-drafts/ai-drafts.module.js';
 import { AiGatewayModule } from '../ai-gateway/ai-gateway.module.js';
 import { CustomersModule } from '../customers/customers.module.js';
+import { EmailModule } from '../email/email.module.js';
 import { JbpModule } from '../jbp/jbp.module.js';
 import {
   CommitmentsLiveSource,
@@ -11,6 +12,7 @@ import {
   ScorecardLiveSource,
 } from '../jbp/jbp-sources.js';
 import { PrintModule } from '../print/print.module.js';
+import { AgendaReleaseService } from './agenda-release.js';
 import { ContributionRequestWriter } from './contribution-requests.js';
 import { MEETING_LIVE_SOURCES } from './live-sections.js';
 import { BriefSettingsController, MeetingBriefController } from './meeting-brief.controller.js';
@@ -31,6 +33,7 @@ import { PreReadDraftService } from './pre-read-draft.service.js';
     AiDraftsModule,
     AiGatewayModule,
     ActionsModule,
+    EmailModule,
     CustomersModule,
     JbpModule,
     PrintModule,
@@ -49,6 +52,7 @@ import { PreReadDraftService } from './pre-read-draft.service.js';
   providers: [
     MeetingsService,
     ContributionRequestWriter,
+    AgendaReleaseService,
     PreReadDraftService,
     MeetingBriefService,
     MeetingCaptureService,
