@@ -11,11 +11,14 @@ import {
 import { and, currentTime, eq, schema, sql, type TenantTransaction } from '@reziproq/db';
 import {
   type AddinDetect,
+  checkSentence,
+  checkTerms,
   type FiledMailBody,
   type FileMailRequest,
   type FileMailResult,
   fileMailRequestSchema,
   type MailDetectRequest,
+  type MandateTerm,
   mailDetectRequestSchema,
   maxAttachmentBytes,
   type WorkerLevel,
@@ -36,11 +39,13 @@ import type { ProviderItem } from '../integrations/fake-provider.js';
 import { GRAPH_CLIENT, type GraphClient } from '../integrations/graph-client.js';
 import { IntegrationsService } from '../integrations/integrations.service.js';
 import { type ItemContext, ItemHandlers, type ItemOutcome } from '../integrations/item-handlers.js';
+import { mandateForCheck, workerLevelForRelationship } from '../mandates/mandates.service.js';
 import { ownRelationship, sroOf } from '../suppliers/team.service.js';
 import { recordDone } from '../today/erledigt.js';
 import { assignConfidence, autoAssignThreshold } from './assign-confidence.js';
 import { type MailCommitmentsContent, replyText, resolveCommitments } from './mail-commitments.js';
 import { type MailItem, mailExtractionSchema, parseMailLocally } from './mail-extract.js';
+import { mailTermsSchema, mailTermsSystem, parseTermsLocally } from './mail-terms.js';
 import {
   cleanMailText,
   fallbackSummary,
@@ -420,8 +425,17 @@ export class MailsService implements OnModuleInit {
       const parsed = mailExtractionSchema.safeParse(JSON.parse(raw));
       if (parsed.success) items = parsed.data.items;
     } catch {}
+    // MD-01 Ablauf 3 (K2-g.3, E-K2-53): Bedingungen der Mail gegen das geltende Mandat. Gelesen nur,
+    // wenn es eines gibt oder der Lieferant ein Fokuslieferant ist (dann ist es Pflicht).
+    const basis = await this.tenant.run(
+      { userId, organizationId: orgId },
+      (tx) => mandateForCheck(tx, relationshipId, orgId),
+      { readOnly: true },
+    );
+    const terms =
+      basis.version !== null || basis.focus ? await this.findTerms(orgId, userId, mail) : [];
     await this.tenant.run({ userId, organizationId: orgId }, async (tx) => {
-      if (items.length === 0) {
+      if (items.length === 0 && terms.length === 0) {
         await tx
           .update(schema.filedMail)
           .set({ extracted: { commitments: [] } })
@@ -465,15 +479,36 @@ export class MailsService implements OnModuleInit {
         filer: { userId, name: signer },
         open,
       });
+      const checks = basis.version !== null ? checkTerms(basis.limits, terms) : [];
+      // Ohne bestätigtes Mandat bei einem Fokuslieferanten keine Antwort (MD-01 Pflicht)
+      const missing = basis.version === null && basis.focus && terms.length > 0;
+      const blocked = missing || checks.some((check) => check.status === 'outside');
       const content: MailCommitmentsContent = {
         sender,
         commitments,
         reply: {
           to: mail.fromEmail,
           subject: `AW: ${mail.subject || 'Ihre Mail'}`.slice(0, 200),
-          text: replyText({ sender: sender.name, commitments, signer }),
+          // Eine Antwort, die eine Grenze überschreitet, bereitet Reziproq nicht vor (MD-01)
+          text: blocked ? '' : replyText({ sender: sender.name, commitments, signer }),
         },
+        ...(terms.length > 0
+          ? {
+              mandate: {
+                blocked,
+                missing,
+                version: basis.version,
+                lead: basis.lead,
+                checks,
+              },
+            }
+          : {}),
       };
+      const mailSource = ownDraftSource('filed_mail', mailId, mail.subject || 'Mail');
+      const mandateSources =
+        basis.id && basis.version !== null
+          ? [mailSource, ownDraftSource('mandate', basis.id, `Mandat Version ${basis.version}`)]
+          : [mailSource];
       const draftId = await createBuyerDraft(
         tx,
         {
@@ -482,21 +517,89 @@ export class MailsService implements OnModuleInit {
           kind: 'commitment_from_mail',
           objectType: 'filed_mail',
           objectId: mailId,
-          subject: `Zusagen aus der Mail von ${sender.name}`.slice(0, 200),
+          subject: (blocked
+            ? `Mail von ${sender.name}: Antwort nicht vorbereitet, außerhalb des Mandats`
+            : `Zusagen aus der Mail von ${sender.name}`
+          ).slice(0, 200),
           content: JSON.stringify(content),
           model: 'reziproq',
           createdBy: userId,
         },
-        commitments.map((entry) => ({
-          text: `${entry.title}${entry.dueOn ? ` bis ${entry.dueOn}` : ''} (${entry.ownerName})`,
-          sources: [ownDraftSource('filed_mail', mailId, mail.subject || 'Mail')],
-        })),
+        [
+          ...(missing
+            ? [
+                {
+                  text: 'Antwort nicht vorbereitet: Für diesen Fokuslieferanten gilt noch kein bestätigtes Mandat',
+                  sources: [mailSource],
+                },
+              ]
+            : []),
+          ...checks.map((check) => ({
+            text: `${check.status === 'outside' ? 'Antwort nicht vorbereitet · ' : ''}${checkSentence(check)}`,
+            sources: mandateSources,
+          })),
+          ...commitments.map((entry) => ({
+            text: `${entry.title}${entry.dueOn ? ` bis ${entry.dueOn}` : ''} (${entry.ownerName})`,
+            sources: [mailSource],
+          })),
+        ],
       );
       await tx
         .update(schema.filedMail)
         .set({ extracted: { commitments }, replyDraftId: draftId })
         .where(eq(schema.filedMail.id, mailId));
     });
+  }
+
+  /**
+   * K2-g.3 (E-K2-53): Bedingungen der Mail, die ein Mandat regelt (Preis, Prognose, Laufzeit). Das
+   * Modell liest sie (Funktion mail_terms); ohne Modell oder bei ungültiger Antwort die feste
+   * Auswertung. Ein Fehler ergibt keine Bedingungen, die Mail läuft dann wie bisher.
+   */
+  private async findTerms(
+    orgId: string,
+    userId: string,
+    mail: IncomingMail,
+  ): Promise<MandateTerm[]> {
+    const fallback = parseTermsLocally(mail.bodyText);
+    const prompt = JSON.stringify({
+      betreff: mail.subject,
+      text: removeLinks(mail.bodyText).slice(0, 12_000),
+    });
+    try {
+      const raw = await this.gateway.call(
+        { orgId, userId, feature: 'mail_terms' },
+        async (model) => {
+          if (!model) {
+            const value = JSON.stringify({ terms: fallback });
+            return {
+              value,
+              usage: {
+                inputTokens: estimateTokens(mailTermsSystem + prompt),
+                outputTokens: estimateTokens(value),
+              },
+            };
+          }
+          const result = await generateText({
+            model,
+            system: mailTermsSystem,
+            prompt,
+            maxOutputTokens: 800,
+          });
+          return {
+            value: result.text.trim(),
+            usage: {
+              inputTokens: result.usage.inputTokens ?? 0,
+              outputTokens: result.usage.outputTokens ?? 0,
+            },
+          };
+        },
+      );
+      const parsed = mailTermsSchema.safeParse(JSON.parse(raw));
+      return parsed.success ? parsed.data.terms : fallback;
+    } catch {
+      return fallback;
+    }
   }
 
   // ------------------------------------------------------------- Weg 2: Weiterleitung
@@ -605,9 +708,18 @@ export class MailsService implements OnModuleInit {
     const only = prepared.matches.length === 1 ? prepared.matches[0] : undefined;
     // MA-01 (K1-f): selbst ablegen nur auf Stufe Erledigen der Aufgabe Postfach; PO-01 (K2-d.2):
     // dazu nur bei genau einem Lieferanten und ab Konfidenz 0,9 (E-K2-5, E-K7-4)
+    // E-K2-54 (K2-g.3): Steht der Lieferant fest, senkt sein Mandat die Stufe des Postfachs
     const inboxLevel = await this.tenant.run(
       { userId: forwarder, organizationId: orgId },
-      (tx) => workerLevelFor(tx, { orgId, userId: forwarder }, 'inbox'),
+      (tx) =>
+        only
+          ? workerLevelForRelationship(
+              tx,
+              { orgId, userId: forwarder },
+              'inbox',
+              only.relationshipId,
+            )
+          : workerLevelFor(tx, { orgId, userId: forwarder }, 'inbox'),
       { readOnly: true },
     );
     const sure = only !== undefined && confidenceOf(only) >= autoAssignThreshold;

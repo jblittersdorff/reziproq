@@ -93,7 +93,8 @@ export type DemoRegie = z.infer<typeof demoRegieSchema>;
  * Signale der Regie (DM-01), die schon laufen; jedes geht durch dieselben Dienste wie das echte
  * Ereignis im Betrieb (T1-DM4). Die übrigen kommen mit den Kapiteln, die sie brauchen.
  */
-export const demoSignalKeys = ['mail_kim_kaiser'] as const;
+// K2-g.3 (E-K2-53): „Mail mit Preis −4 %“ von Tom Weber, Zusatzfall „Mandat“ im Drehbuch K2
+export const demoSignalKeys = ['mail_kim_kaiser', 'mail_preis_rheintal'] as const;
 export type DemoSignalKey = (typeof demoSignalKeys)[number];
 
 export const demoSignalRequestSchema = z.object({ key: z.enum(demoSignalKeys) }).strict();

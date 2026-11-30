@@ -14,6 +14,7 @@ import {
   levelsUpTo,
   lowerLevel,
   type MandateCaps,
+  type MandateLimit,
   type MandateTask,
   type MandateVersion,
   type MandateView,
@@ -122,6 +123,50 @@ export async function workerLevelForRelationship(
   if (!level) return null;
   const caps = await confirmedCaps(tx, relationshipId);
   return lowerLevel(level, caps[key as keyof MandateCaps]);
+}
+
+/**
+ * Was die Prüfung einer Mail braucht (K2-g.3, E-K2-53): Grenzen und Version des geltenden Mandats,
+ * ob die Beziehung ein Fokuslieferant ist (dann ist ein Mandat Pflicht) und der Lead.
+ */
+export async function mandateForCheck(
+  tx: TenantTransaction,
+  relationshipId: string,
+  orgId: string,
+): Promise<{
+  id: string | null;
+  version: number | null;
+  limits: MandateLimit[];
+  focus: boolean;
+  lead: string | null;
+}> {
+  const [row] = (
+    await tx.execute<{
+      id: string | null;
+      version: number | null;
+      limits: unknown;
+      focus: boolean | null;
+      lead: string | null;
+    }>(sql`
+      select m.id, m.version, m.limits,
+        (select s.is_focus from relationship_side s
+          where s.relationship_id = ${relationshipId} and s.org_id = ${orgId}) as focus,
+        (select u.name from relationship_material_group rg
+          join material_group g on g.id = rg.material_group_id
+          join app_user u on u.id = g.lead_user_id
+          where rg.relationship_id = ${relationshipId}
+          order by rg.is_primary desc, g.name limit 1) as lead
+      from (select 1) one
+      left join mandate m on m.relationship_id = ${relationshipId} and m.status = 'confirmed'`)
+  ).rows;
+  const limits = z.array(mandateLimitSchema).safeParse(row?.limits ?? []);
+  return {
+    id: row?.id ?? null,
+    version: row?.version ?? null,
+    limits: limits.success ? limits.data : [],
+    focus: row?.focus === true,
+    lead: row?.lead ?? null,
+  };
 }
 
 @Injectable()

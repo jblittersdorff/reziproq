@@ -38,6 +38,7 @@ export * from './jbp.js';
 export * from './levers.js';
 export * from './mails.js';
 export * from './mandate.js';
+export * from './mandate-check.js';
 export * from './mandate-derive.js';
 export * from './master-data.js';
 export * from './material-group-analysis.js';

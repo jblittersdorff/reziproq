@@ -40,6 +40,28 @@ export const mailDraftMessages = defineMessages({
     formal: 'Förmlicher',
     english: 'Auf Englisch',
     approve: 'Freigeben und senden',
+    // K2-g.3 (E-K2-53): Prüfung gegen das Mandat
+    mandate: {
+      blocked: 'Antwort nicht vorbereitet',
+      checked: 'Gegen das Mandat geprüft',
+      never: 'nur für euch',
+      outside: 'außerhalb',
+      inside: 'im Mandat',
+      title: (name: string) => `Mail von ${name} klären: außerhalb des Mandats`,
+      task: (name: string) => `Antwort an ${name} nicht vorbereitet`,
+      step: 'Du klärst die Bedingungen',
+      stepDetail: (lead: string | null) =>
+        lead ? `außerhalb des Mandats nimmt nur ${lead} an` : 'zuerst das Mandat bestätigen',
+      missing: (name: string) =>
+        `Für ${name} gilt noch kein bestätigtes Mandat. Ohne Mandat entwirft Reziproq bei einem Fokuslieferanten keine Antwort.`,
+      link: (name: string) => `Mandat für ${name}`,
+      linkDetail: (version: number | null) =>
+        version
+          ? `Version ${version} · Ziel und Grenzen`
+          : 'bestätigen, dann prüft Reziproq dagegen',
+      lead: (lead: string) => `Außerhalb des Mandats nimmt nur ${lead} an.`,
+      quote: (quote: string) => `„${quote}“`,
+    },
     approveHint: (to: string) =>
       `Die Antwort geht in deinem Namen an ${to}; Antworten kommen zu dir. Danach bekommt der Lieferant die Links zum Bestätigen.`,
     approved: 'Freigegeben und gesendet.',
@@ -135,6 +157,27 @@ export const mailDraftMessages = defineMessages({
     formal: 'More formal',
     english: 'In English',
     approve: 'Approve and send',
+    mandate: {
+      blocked: 'Reply not prepared',
+      checked: 'Checked against the mandate',
+      never: 'only for you',
+      outside: 'outside',
+      inside: 'within',
+      title: (name: string) => `Clarify the mail from ${name}: outside the mandate`,
+      task: (name: string) => `Reply to ${name} not prepared`,
+      step: 'You clarify the terms',
+      stepDetail: (lead: string | null) =>
+        lead ? `only ${lead} accepts outside the mandate` : 'confirm the mandate first',
+      missing: (name: string) =>
+        `No confirmed mandate applies to ${name} yet. Without a mandate Reziproq drafts no reply for a focus supplier.`,
+      link: (name: string) => `Mandate for ${name}`,
+      linkDetail: (version: number | null) =>
+        version
+          ? `Version ${version} · goals and limits`
+          : 'confirm it, then Reziproq checks against it',
+      lead: (lead: string) => `Only ${lead} accepts outside the mandate.`,
+      quote: (quote: string) => `“${quote}”`,
+    },
     approveHint: (to: string) =>
       `The reply goes to ${to} in your name; answers come to you. The supplier then gets the links to confirm.`,
     approved: 'Approved and sent.',

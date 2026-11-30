@@ -1,4 +1,9 @@
-import type { MailCommitment, MailCommitmentsView, MailReplyVariant } from '@reziproq/shared';
+import {
+  checkSentence,
+  type MailCommitment,
+  type MailCommitmentsView,
+  type MailReplyVariant,
+} from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AiDraft } from '@/components/ui/ai-draft';
@@ -98,7 +103,8 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
     }).format(new Date(iso));
   const sender = data.mail.fromName;
   const counterpart = data.relationship.name;
-  const title = text.title(sender);
+  // K2-g.3: Außerhalb des Mandats nennt der Titel die Aufgabe ohne Antwort
+  const title = data.mandate?.blocked ? text.mandate.title(sender) : text.title(sender);
   useDocumentTitle(title);
   const today = appNow().toISOString().slice(0, 10);
   const own = data.commitments.find((entry) => entry.side === 'buyer') ?? null;
@@ -260,7 +266,9 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
                 {text.context(counterpart, data.mail.assignedBy === 'reziproq')}
               </p>
               <h2 className="text-balance font-display font-semibold text-section tracking-section">
-                {text.task(data.commitments.length, sender)}
+                {data.mandate?.blocked
+                  ? text.mandate.task(sender)
+                  : text.task(data.commitments.length, sender)}
               </h2>
               <PrivateNote
                 title={text.mailTitle(sender, time(data.mail.sentAt))}
@@ -303,58 +311,70 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
                   ))}
                 </div>
               )}
-              <AiDraft
-                heading={text.reply(data.ownOrganization)}
-                sourcesLabel={text.sources}
-                sources={[]}
-              >
-                {editing ? (
-                  <FormField label={text.replyLabel}>
-                    {(field) => (
-                      <Textarea
-                        {...field}
-                        rows={9}
-                        value={reply}
-                        onChange={(event) => setReply(event.target.value)}
-                      />
-                    )}
-                  </FormField>
-                ) : (
-                  <p className="whitespace-pre-line text-base">{data.reply.text}</p>
-                )}
-                {open && !editing && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {(
-                      [
-                        ['kuerzer', text.shorter],
-                        ['foermlicher', text.formal],
-                        ['englisch', text.english],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <Button
-                        key={key}
-                        variant="secondary"
-                        size="sm"
-                        loading={variant.isPending && variant.variables === key}
-                        onClick={() => variant.mutate(key)}
-                      >
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-                )}
-              </AiDraft>
+              {/* K2-g.3 (MD-01, E-K2-53): außerhalb des Mandats keine Antwort, Grenze und Abstand */}
+              {data.mandate && (
+                <MandateChecks
+                  mandate={data.mandate}
+                  relationshipId={data.relationship.id}
+                  name={counterpart}
+                />
+              )}
+              {!data.mandate?.blocked && (
+                <AiDraft
+                  heading={text.reply(data.ownOrganization)}
+                  sourcesLabel={text.sources}
+                  sources={[]}
+                >
+                  {editing ? (
+                    <FormField label={text.replyLabel}>
+                      {(field) => (
+                        <Textarea
+                          {...field}
+                          rows={9}
+                          value={reply}
+                          onChange={(event) => setReply(event.target.value)}
+                        />
+                      )}
+                    </FormField>
+                  ) : (
+                    <p className="whitespace-pre-line text-base">{data.reply.text}</p>
+                  )}
+                  {open && !editing && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {(
+                        [
+                          ['kuerzer', text.shorter],
+                          ['foermlicher', text.formal],
+                          ['englisch', text.english],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <Button
+                          key={key}
+                          variant="secondary"
+                          size="sm"
+                          loading={variant.isPending && variant.variables === key}
+                          onClick={() => variant.mutate(key)}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                </AiDraft>
+              )}
               {open && !discarding && (
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-wrap gap-2.5">
-                    <Button
-                      aria-describedby="freigabe-hinweis"
-                      disabled={editing}
-                      loading={approve.isPending}
-                      onClick={() => approve.mutate()}
-                    >
-                      {text.approve}
-                    </Button>
+                    {!data.mandate?.blocked && (
+                      <Button
+                        aria-describedby="freigabe-hinweis"
+                        disabled={editing}
+                        loading={approve.isPending}
+                        onClick={() => approve.mutate()}
+                      >
+                        {text.approve}
+                      </Button>
+                    )}
                     {editing ? (
                       <>
                         <Button
@@ -379,9 +399,11 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
                       </>
                     )}
                   </div>
-                  <p id="freigabe-hinweis" className="text-muted-foreground text-sm">
-                    {text.approveHint(data.reply.to)}
-                  </p>
+                  {!data.mandate?.blocked && (
+                    <p id="freigabe-hinweis" className="text-muted-foreground text-sm">
+                      {text.approveHint(data.reply.to)}
+                    </p>
+                  )}
                 </div>
               )}
               {open && discarding && (
@@ -483,9 +505,13 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
                   size="sm"
                 />
               }
-              title={text.stepApprove}
+              title={data.mandate?.blocked ? text.mandate.step : text.stepApprove}
               detail={
-                accepted ? text.stepApprovedDetail : text.stepApproveDetail(own?.ownerName ?? null)
+                data.mandate?.blocked
+                  ? text.mandate.stepDetail(data.mandate.missing ? null : data.mandate.lead)
+                  : accepted
+                    ? text.stepApprovedDetail
+                    : text.stepApproveDetail(own?.ownerName ?? null)
               }
               wrap
             />
@@ -531,5 +557,58 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
         </aside>
       </div>
     </div>
+  );
+}
+
+/**
+ * K2-g.3 (MD-01 Ablauf 3, E-K2-53): Prüfung der Mail gegen das Mandat. Private Fläche, denn das
+ * Mandat sieht der Lieferant nie. Je Bedingung Grenze und Abstand; dazu der Weg zum Mandat.
+ */
+function MandateChecks({
+  mandate,
+  relationshipId,
+  name,
+}: {
+  mandate: NonNullable<MailCommitmentsView['mandate']>;
+  relationshipId: string;
+  name: string;
+}) {
+  const text = useMessages(mailDraftMessages).mandate;
+  return (
+    <PrivateNote title={mandate.blocked ? text.blocked : text.checked} chip={text.never}>
+      <RowGroup>
+        {mandate.missing && <Row title={text.missing(name)} wrap />}
+        {mandate.checks.map((check, index) => (
+          <Row
+            key={check.key}
+            title={checkSentence(check)}
+            // Dieselbe Stelle der Mail nur einmal
+            {...(check.quote && check.quote !== mandate.checks[index - 1]?.quote
+              ? { detail: text.quote(check.quote) }
+              : {})}
+            {...(check.status === 'not_regulated'
+              ? {}
+              : {
+                  value: (
+                    <Badge variant={check.status === 'outside' ? 'warning' : 'success'}>
+                      {check.status === 'outside' ? text.outside : text.inside}
+                    </Badge>
+                  ),
+                })}
+            wrap
+          />
+        ))}
+        <Row
+          href={`/beziehungen/${relationshipId}/mandat`}
+          title={text.link(name)}
+          detail={text.linkDetail(mandate.version)}
+          wrap
+          renderLink={routerLink}
+        />
+      </RowGroup>
+      {mandate.blocked && mandate.lead && !mandate.missing && (
+        <p className="mt-2 text-muted-strong text-sm">{text.lead(mandate.lead)}</p>
+      )}
+    </PrivateNote>
   );
 }

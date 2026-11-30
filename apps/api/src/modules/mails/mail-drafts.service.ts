@@ -52,6 +52,13 @@ const decided = () => new ConflictException({ statusCode: 409, code: 'schon_ents
 /** T2-07: Freigabe ohne gültiges Token eines Menschen */
 const tokenMissing = () => new ForbiddenException({ statusCode: 403, code: 'token_fehlt' });
 const dueMissing = () => new UnprocessableEntityException({ statusCode: 422, code: 'frist_fehlt' });
+/** K2-g.3 (E-K2-53): Eine Antwort außerhalb des Mandats bereitet Reziproq nicht vor und sendet sie nicht */
+const outsideMandate = () =>
+  new ConflictException({
+    statusCode: 409,
+    code: 'ausserhalb_mandat',
+    message: 'Die Mail liegt außerhalb des Mandats; Reziproq hat keine Antwort vorbereitet.',
+  });
 
 type DraftRow = typeof schema.aiDraft.$inferSelect;
 
@@ -166,6 +173,7 @@ export class MailDraftsService {
       },
       commitments: content.commitments,
       reply: content.reply,
+      mandate: content.mandate ?? null,
       canDecide: draft.status === 'draft' && (await this.canDecide(tx, auth, draft.relationshipId)),
       outcome: content.outcome
         ? {
@@ -309,7 +317,11 @@ export class MailDraftsService {
         .select({ name: schema.appUser.name })
         .from(schema.appUser)
         .where(eq(schema.appUser.id, userId));
-      const content = edit(this.contentOf(draft), me?.name ?? userId);
+      const before = this.contentOf(draft);
+      const content = edit(before, me?.name ?? userId);
+      // Die leere Antwort bleibt leer, solange die Mail außerhalb des Mandats liegt
+      if (before.mandate?.blocked && content.reply.text !== before.reply.text)
+        throw outsideMandate();
       const [saved] = await tx
         .update(schema.aiDraft)
         .set({ content: JSON.stringify(content), edited: true })
@@ -398,7 +410,9 @@ export class MailDraftsService {
           objectType: 'ai_draft',
           objectId: draft.id,
         });
-      const ownSide = this.contentOf(draft).commitments.some((entry) => entry.side === 'buyer');
+      const stored = this.contentOf(draft);
+      if (stored.mandate?.blocked) throw outsideMandate();
+      const ownSide = stored.commitments.some((entry) => entry.side === 'buyer');
       return {
         send: await token(sendTool),
         createBuyer: ownSide ? await token(createBuyerTool) : null,
@@ -419,6 +433,7 @@ export class MailDraftsService {
       if (draft.status !== 'draft') throw decided();
       if (!(await this.canDecide(tx, auth, draft.relationshipId))) throw forbidden();
       const content = this.contentOf(draft);
+      if (content.mandate?.blocked) throw outsideMandate();
       if (content.commitments.some((entry) => !entry.dueOn)) throw dueMissing();
       const ownSide = content.commitments.some((entry) => entry.side === 'buyer');
       const object = ['ai_draft', draft.id] as const;
@@ -633,16 +648,16 @@ export class MailDraftsService {
           .returning({ id: schema.commitment.id });
         if (!row) throw new Error('Zusage nicht angelegt');
         if (old) {
-        // T2-09 (K2-d.7): Stand für die alte Zusage ein Gespräch an, ist es mit dem neuen Termin
-        // erledigt und steht so in Erledigt; danach erst verliert sie ihren Status
-        await resolveCallSuggestion(tx, {
-          orgId: input.organizationId,
-          commitmentId: old.id,
-          newDueOn: entry.dueOn ?? '',
-          workerKey: 'inbox',
-        });
-        await retireReplaced(tx, old);
-      }
+          // T2-09 (K2-d.7): Stand für die alte Zusage ein Gespräch an, ist es mit dem neuen Termin
+          // erledigt und steht so in Erledigt; danach erst verliert sie ihren Status
+          await resolveCallSuggestion(tx, {
+            orgId: input.organizationId,
+            commitmentId: old.id,
+            newDueOn: entry.dueOn ?? '',
+            workerKey: 'inbox',
+          });
+          await retireReplaced(tx, old);
+        }
         return {
           objectId: row.id,
           relationshipId: input.relationshipId,

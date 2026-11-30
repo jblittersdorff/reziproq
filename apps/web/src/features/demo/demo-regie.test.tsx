@@ -129,7 +129,9 @@ describe('DM-01 Demo-Regie', () => {
     renderAt('/demo');
     fireEvent.click(await screen.findByRole('button', { name: 'Link von Kim Kaiser öffnen' }));
     expect(
-      await screen.findByText('Die Link-Seite von Kim Kaiser ist im zweiten Fenster offen: 2 Zusagen.'),
+      await screen.findByText(
+        'Die Link-Seite von Kim Kaiser ist im zweiten Fenster offen: 2 Zusagen.',
+      ),
     ).toBeTruthy();
     expect(open).toHaveBeenCalledWith('', '_blank');
     expect(target.location.href).toBe(`/b/${'k'.repeat(43)}`);

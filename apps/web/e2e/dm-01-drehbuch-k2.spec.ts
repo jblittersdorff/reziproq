@@ -318,8 +318,8 @@ async function reset(page: Page) {
   await signInAs(page, 'hollmann-jan-luka');
 }
 
-// DM-01, Zusatzfälle (K2-e.5c): „Bewertung vorausgefüllt“ und „Kessler entscheiden“. „Mandat“ kommt
-// mit K2-g.
+// DM-01, Zusatzfälle (K2-e.5c): „Bewertung vorausgefüllt“ und „Kessler entscheiden“. „Mandat“ seit
+// K2-g.3 im eigenen Test unten.
 test('Drehbuch K2, Zusatzfälle: „Bewertung vorausgefüllt“ springt auf 13 von 18, „Kessler entscheiden“ ohne gelben Rand', async ({
   page,
   context,
@@ -360,6 +360,81 @@ test('Drehbuch K2, Zusatzfälle: „Bewertung vorausgefüllt“ springt auf 13 v
     await expect(
       page.getByRole('list', { name: 'Matrix der Segmente' }).locator('[data-disputed="true"]'),
     ).toHaveCount(1);
+  });
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+// DM-01, Zusatzfall „Mandat“ (K2-g.3, E-K2-53, T2-12): Mandat Rheintal bestätigen, dann die Mail mit
+// Preis −4 % einspielen. Reziproq entwirft keine Antwort; die Mappe nennt Grenze und Abstand.
+test('Drehbuch K2, Zusatzfall „Mandat“: −4 % liegt außerhalb, Reziproq nennt die Grenze statt zu entwerfen', async ({
+  page,
+  context,
+}, testInfo) => {
+  test.setTimeout(240_000);
+  await useRealApi(context, page);
+  await signInAs(page, 'hollmann-jan-luka');
+  await reset(page);
+  await test.step('Mandat Rheintal bestätigen (K2-Mandat)', async () => {
+    await openRheintal(page);
+    await page.goto(`${new URL(page.url()).pathname}/mandat`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Mandat für Rheintal Elektronik' }),
+    ).toBeVisible();
+    await nextCard(page).getByRole('button', { name: 'Bestätigen' }).click();
+    await expect(page.getByText('Bestätigt: Das Mandat gilt jetzt.')).toBeVisible();
+  });
+  await test.step('Regie: Mail mit Preis −4 %; Kurz prüfen ohne Antwort, Mappe mit Grenze und Abstand', async () => {
+    await regie(page);
+    await page.getByRole('button', { name: 'Mail mit Preis −4 %' }).click();
+    await expect(
+      page.getByText(
+        'Mail mit Preis −4 % ist da: zugeordnet und gegen das Mandat geprüft (Erledigt).',
+      ),
+    ).toBeVisible();
+    if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+    const { sql } = await import('../../../packages/db/src/index.js');
+    const [draft] = (
+      await testApp.adminDb.execute<{ id: string }>(sql`
+        select d.id from ai_draft d join filed_mail m on m.id = d.object_id
+        where d.kind = 'commitment_from_mail' and m.subject = 'Preise 2027 und Prognose'
+        order by d.id desc limit 1`)
+    ).rows;
+    if (!draft) throw new Error('Entwurf zur Mail fehlt');
+    await page.goto(`/kurz-pruefen?entwurf=${draft.id}`);
+    await expect(
+      page.getByRole('heading', {
+        level: 2,
+        name: /Mail von Tom Weber: Antwort nicht vorbereitet, außerhalb des Mandats/,
+      }),
+    ).toBeVisible();
+    await page.goto(`/mappe/mail/${draft.id}`);
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Mail von Tom Weber klären: außerhalb des Mandats',
+      }),
+    ).toBeVisible();
+    const block = page.locator('[data-slot="private-note"]').filter({
+      hasText: 'Antwort nicht vorbereitet',
+    });
+    await expect(block).toContainText('Preis −4 %: 1 Punkt außerhalb');
+    await expect(block).toContainText('Prognose 6 Monate: +3 Monate außerhalb');
+    await expect(block).toContainText('Außerhalb des Mandats nimmt nur Sara Ost an.');
+    await expect(page.getByRole('button', { name: 'Freigeben und senden' })).toHaveCount(0);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1100 });
+      await page.waitForTimeout(300);
+      const path = testInfo.outputPath(`k2g3-mappe-${width}.png`);
+      await page.screenshot({ path, fullPage: true });
+      await testInfo.attach(`k2g3-mappe-${width}`, { path, contentType: 'image/png' });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+  await test.step('Zurücksetzen: Mandat wieder Entwurf', async () => {
+    await reset(page);
+    await openRheintal(page);
+    await page.goto(`${new URL(page.url()).pathname}/mandat`);
+    await expect(nextCard(page).getByRole('button', { name: 'Bestätigen' })).toBeVisible();
   });
   await context.unrouteAll({ behavior: 'ignoreErrors' });
 });

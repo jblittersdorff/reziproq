@@ -1,6 +1,7 @@
 import {
   type AiMode,
   type DemoRegie,
+  type DemoSignalKey,
   type DemoTimeRequest,
   demoRoles,
   demoStations,
@@ -88,15 +89,21 @@ export function DemoRegiePage() {
     onError: () => setStatus({ message: text.time.failed, tone: 'warning' }),
   });
   const signal = useMutation({
-    mutationFn: () => playDemoSignal(accessToken, 'mail_kim_kaiser'),
-    onSuccess: (result) => {
+    mutationFn: (key: DemoSignalKey) => playDemoSignal(accessToken, key),
+    onSuccess: (result, key) => {
       const where =
         result.objectType === 'filed_mail'
           ? 'filed'
           : result.objectType === 'inbound_item'
             ? 'review'
             : 'other';
-      setStatus({ message: text.signals.played(where), tone: 'success' });
+      setStatus({
+        message:
+          key === 'mail_preis_rheintal'
+            ? text.signals.playedPrice(where)
+            : text.signals.played(where),
+        tone: 'success',
+      });
       refresh();
     },
     onError: () => setStatus({ message: text.signals.failed, tone: 'warning' }),
@@ -212,8 +219,20 @@ export function DemoRegiePage() {
 
           <SectionCard label={text.signals.label}>
             <div className="flex flex-wrap gap-2.5">
-              <Button variant="secondary" disabled={busy} onClick={() => signal.mutate()}>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('mail_kim_kaiser')}
+              >
                 {text.signals.mailKimKaiser}
+              </Button>
+              {/* K2-g.3 (E-K2-53): Zusatzfall „Mandat“ im Drehbuch K2 */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('mail_preis_rheintal')}
+              >
+                {text.signals.mailPrice}
               </Button>
             </div>
             <p className="text-detail text-muted-foreground">{text.signals.more}</p>

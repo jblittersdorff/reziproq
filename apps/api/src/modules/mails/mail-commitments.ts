@@ -1,3 +1,4 @@
+import type { MailMandate } from '@reziproq/shared';
 import { type MailItem, spanOf } from './mail-extract.js';
 
 // PO-01 (K2-d.3): Aus den erkannten Zusagen einer Mail wird der Entwurf „Zusagen aus Mail“: Person
@@ -29,6 +30,8 @@ export interface MailCommitmentsContent {
   sender: { name: string; email: string };
   commitments: MailCommitment[];
   reply: { to: string; subject: string; text: string };
+  /** K2-g.3 (E-K2-53): Prüfung gegen das Mandat; bei blocked ist die Antwort leer */
+  mandate?: MailMandate;
 }
 
 /** Wörter, an denen zwei Zusagen als dieselbe gelten: lange Wörter und alles mit Ziffern */

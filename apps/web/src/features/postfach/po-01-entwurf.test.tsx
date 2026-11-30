@@ -62,6 +62,7 @@ const view = (): MailCommitmentsView => ({
     },
   ],
   reply: { to: 'kim.kaiser@rheintal.example', subject: 'AW: Musterteile', text: reply },
+  mandate: null,
   canDecide: true,
   outcome: null,
 });
@@ -307,6 +308,49 @@ describe('PO-01 Zusagen aus Mail (K2-d.3b)', () => {
     );
     expect(screen.queryByRole('button', { name: 'Geklärt' })).toBeNull();
     expect(group.textContent).toContain('· geklärt');
+  });
+
+  it('K2-g.3 (T2-12): außerhalb des Mandats keine Antwort; die Mappe nennt Grenze und Abstand', async () => {
+    current = {
+      ...view(),
+      reply: { ...view().reply, text: '' },
+      mandate: {
+        blocked: true,
+        missing: false,
+        version: 1,
+        lead: 'Sara Ost',
+        checks: [
+          {
+            key: 'price',
+            label: 'Preis',
+            value: -4,
+            unit: 'percent',
+            quote: 'für 2027 können wir den Stückpreis um 4 % senken',
+            status: 'outside',
+            distance: 1,
+            limit: 'Zielkorridor −1,5 bis −3 %',
+          },
+        ],
+      },
+    };
+    renderAt(page);
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Mail von Kim Kaiser klären: außerhalb des Mandats',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('Antwort nicht vorbereitet')).toBeTruthy();
+    expect(
+      screen.getByText('Preis −4 %: 1 Punkt außerhalb (Zielkorridor −1,5 bis −3 %)'),
+    ).toBeTruthy();
+    expect(screen.getByText('Außerhalb des Mandats nimmt nur Sara Ost an.')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: /Mandat für Rheintal Elektronik/ }).getAttribute('href'),
+    ).toBe('/beziehungen/0190a0a0-0000-7000-8000-0000000d0002/mandat');
+    // Keine Antwort, kein Freigeben
+    expect(screen.queryByRole('button', { name: 'Freigeben und senden' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kürzer' })).toBeNull();
   });
 
   it('ein unbekannter Entwurf hat einen eigenen Zustand', async () => {

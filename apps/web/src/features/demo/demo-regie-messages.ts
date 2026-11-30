@@ -86,6 +86,7 @@ export const demoRegieMessages = defineMessages({
     signals: {
       label: 'Signale einspielen',
       mailKimKaiser: 'Mail von Kim Kaiser',
+      mailPrice: 'Mail mit Preis −4 %',
       note: 'Jedes Signal läuft durch dieselben Dienste wie im Betrieb: Triage, Worker, Entwürfe, Erledigt.',
       more: 'Lieferverzug Silesia Guss, Eilabruf Rheintal, Rheintal meldet Liefertreue, Rheintal schlägt Deal vor, Annahmequote setzen, Kupferpreis +8 %, Mail Kupferangebot, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
       played: (where: 'filed' | 'review' | 'other'): string =>
@@ -94,6 +95,12 @@ export const demoRegieMessages = defineMessages({
           : where === 'review'
             ? 'Mail von Kim Kaiser ist da: Die Zuordnung wartet in Kurz prüfen.'
             : 'Mail von Kim Kaiser ist da.',
+      playedPrice: (where: 'filed' | 'review' | 'other'): string =>
+        where === 'filed'
+          ? 'Mail mit Preis −4 % ist da: zugeordnet und gegen das Mandat geprüft (Erledigt).'
+          : where === 'review'
+            ? 'Mail mit Preis −4 % ist da: Die Zuordnung wartet in Kurz prüfen.'
+            : 'Mail mit Preis −4 % ist da.',
       failed: 'Das Signal ließ sich nicht einspielen.',
     },
     time: {
@@ -201,6 +208,7 @@ export const demoRegieMessages = defineMessages({
     signals: {
       label: 'Play signals',
       mailKimKaiser: 'Mail from Kim Kaiser',
+      mailPrice: 'Mail with price −4 %',
       note: 'Every signal runs through the same services as in production: triage, workers, drafts, done.',
       more: 'Silesia Guss delivery delay, Rheintal rush call-off, Rheintal reports delivery performance, Rheintal proposes a deal, set acceptance rate, copper price +8 %, copper offer mail, Moldau first sample delayed and multilayer offers come with their chapters.',
       played: (where: 'filed' | 'review' | 'other'): string =>
@@ -209,6 +217,12 @@ export const demoRegieMessages = defineMessages({
           : where === 'review'
             ? 'Mail from Kim Kaiser is in: the assignment waits in quick review.'
             : 'Mail from Kim Kaiser is in.',
+      playedPrice: (where: 'filed' | 'review' | 'other'): string =>
+        where === 'filed'
+          ? 'Mail with price −4 % is in: assigned and checked against the mandate (done).'
+          : where === 'review'
+            ? 'Mail with price −4 % is in: the assignment waits in quick review.'
+            : 'Mail with price −4 % is in.',
       failed: 'The signal could not be played.',
     },
     time: {

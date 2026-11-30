@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mandateCheckSchema } from './mandate-check.js';
 
 // IN-04: Wichtige Mails mit Lieferanten ablegen, über das Outlook-Add-in oder per Weiterleitung.
 // Nur die Käuferseite sieht sie; „Nur ich“ (private) nur die Person, die sie abgelegt hat.
@@ -87,6 +88,15 @@ export const mailCommitmentSchema = z.object({
 });
 export type MailCommitment = z.infer<typeof mailCommitmentSchema>;
 
+export const mailMandateSchema = z.object({
+  blocked: z.boolean(),
+  missing: z.boolean(),
+  version: z.number().int().nullable(),
+  lead: z.string().nullable(),
+  checks: z.array(mandateCheckSchema),
+});
+export type MailMandate = z.infer<typeof mailMandateSchema>;
+
 export const mailCommitmentsViewSchema = z.object({
   draftId: z.uuid(),
   status: z.enum(['draft', 'accepted', 'discarded']),
@@ -106,6 +116,12 @@ export const mailCommitmentsViewSchema = z.object({
   }),
   commitments: z.array(mailCommitmentSchema),
   reply: z.object({ to: z.string(), subject: z.string(), text: z.string() }),
+  /**
+   * MD-01 Ablauf 3 (K2-g.3, E-K2-53): Bedingungen der Mail gegen das Mandat. blocked: Reziproq hat
+   * keine Antwort vorbereitet, weil eine Bedingung außerhalb liegt oder bei einem Fokuslieferanten
+   * kein bestätigtes Mandat gilt (missing). null, wenn die Mail keine solche Bedingung nennt.
+   */
+  mandate: mailMandateSchema.nullable(),
   /** Darf anpassen, verwerfen und freigeben */
   canDecide: z.boolean(),
   /** Nach der Freigabe (K2-d.4): was angelegt und gesendet wurde; sonst null */
