@@ -23,6 +23,7 @@ import {
   type RoundCandidates,
   type RoundDetail,
   type RoundList,
+  type RoundProposalContent,
   type RoundRaters,
   type RoundSummary,
   roundCandidatesSchema,
@@ -447,65 +448,8 @@ export class RoundsService {
   }
 
   /** Vorschläge je Lieferant: BUs × Funktionen aus dem Team, sonst aus der Standardfunktion. */
-  private async suggest(tx: TenantTransaction, orgId: string, relationshipId: string) {
-    const units = await tx
-      .select({ id: schema.relationshipBusinessUnit.businessUnitId })
-      .from(schema.relationshipBusinessUnit)
-      .where(eq(schema.relationshipBusinessUnit.relationshipId, relationshipId));
-    const [group] = await tx
-      .select({ id: schema.relationshipMaterialGroup.materialGroupId })
-      .from(schema.relationshipMaterialGroup)
-      .where(eq(schema.relationshipMaterialGroup.relationshipId, relationshipId))
-      .orderBy(sql`${schema.relationshipMaterialGroup.isPrimary} desc`)
-      .limit(1);
-
-    const team = await tx
-      .select({
-        userId: schema.relationshipMember.userId,
-        function: sql<UserFunction | null>`coalesce(${schema.relationshipMember.function}, ${schema.appUser.defaultFunction})`,
-      })
-      .from(schema.relationshipMember)
-      .innerJoin(schema.appUser, eq(schema.appUser.id, schema.relationshipMember.userId))
-      .where(
-        and(
-          eq(schema.relationshipMember.relationshipId, relationshipId),
-          eq(schema.relationshipMember.orgId, orgId),
-          sql`${schema.relationshipMember.teamRole} <> 'viewer'`,
-        ),
-      )
-      .orderBy(asc(schema.relationshipMember.createdAt));
-
-    const raterByFunction = new Map<UserFunction, string>();
-    for (const member of team) {
-      if (member.function && !raterByFunction.has(member.function)) {
-        raterByFunction.set(member.function, member.userId);
-      }
-    }
-    if (!raterByFunction.size) {
-      const users = await tx
-        .select({ id: schema.appUser.id, function: schema.appUser.defaultFunction })
-        .from(schema.appUser)
-        .where(
-          and(eq(schema.appUser.organizationId, orgId), sql`${schema.appUser.orgRole} <> 'viewer'`),
-        )
-        .orderBy(asc(schema.appUser.name));
-      for (const user of users) {
-        if (user.function && !raterByFunction.has(user.function)) {
-          raterByFunction.set(user.function, user.id);
-        }
-      }
-    }
-    const slots: [UserFunction, string | null][] = raterByFunction.size
-      ? [...raterByFunction.entries()]
-      : [['purchasing', null]];
-    return units.flatMap((unit) =>
-      slots.map(([fn, raterUserId]) => ({
-        businessUnitId: unit.id,
-        materialGroupId: group?.id ?? null,
-        function: fn,
-        raterUserId,
-      })),
-    );
+  private suggest(tx: TenantTransaction, orgId: string, relationshipId: string) {
+    return suggestAssignments(tx, orgId, relationshipId);
   }
 
   setSuppliers(auth: AuthContext, id: string, input: SetRoundSuppliers): Promise<RoundDetail> {
@@ -745,6 +689,77 @@ export class RoundsService {
     return round.id;
   }
 
+  /**
+   * K2-e.4c (E-K2-28): Runde aus dem Entwurf „Runde vorschlagen“ anlegen, mit den vorgeschlagenen
+   * Bewertenden und „Wie die Runde entstand“ (Herkunft Reziproq, Grund je Lieferant). Mit start
+   * gleich gestartet und eingeladen, sonst als Entwurf für den bisherigen Ablauf. Nur Admins; läuft
+   * in der Transaktion des Aufrufers.
+   */
+  async createProposedIn(
+    tx: TenantTransaction,
+    auth: AuthContext,
+    orgId: string,
+    content: RoundProposalContent,
+    start: boolean,
+  ): Promise<string> {
+    if (auth.orgRole !== 'admin') throw forbidden();
+    // Liegt die vorgeschlagene Frist schon zurück, gilt heute (ISO-Daten vergleichen sich als Text)
+    const dueDate = [content.dueDate, today()].sort().at(-1) ?? content.dueDate;
+    const slots = content.suppliers.flatMap((supplier) =>
+      supplier.assignments.map((assignment) => ({
+        relationshipId: supplier.relationshipId,
+        businessUnitId: assignment.businessUnitId,
+        materialGroupId: assignment.materialGroupId,
+        function: assignment.function,
+        raterUserId: assignment.raterUserId,
+      })),
+    );
+    if (!slots.length) throw fail(400, 'no_assignments', 'Wähle mindestens einen Lieferanten.');
+    const [model] = await tx
+      .select({ version: schema.segmentModel.version })
+      .from(schema.segmentModel)
+      .where(and(eq(schema.segmentModel.orgId, orgId), eq(schema.segmentModel.status, 'active')));
+    if (start && !model) throw fail(409, 'no_active_model', 'Es gibt kein aktives Segmentmodell.');
+    const actor = await actorOf(tx, auth, orgId);
+    const status = start ? ('open' as const) : ('draft' as const);
+    const round = await auditedChange(tx, actor, segmentationRoundAudit, async () => {
+      const [row] = await tx
+        .insert(schema.segmentationRound)
+        .values({
+          orgId,
+          name: content.name,
+          dueDate,
+          status,
+          scope: 'portfolio',
+          modelVersion: start ? (model?.version ?? null) : null,
+          startedAt: start ? currentTime() : null,
+          createdBy: auth.userId,
+          origin: 'reziproq',
+          selection: content.suppliers.map((supplier) => ({
+            relationshipId: supplier.relationshipId,
+            reason: supplier.reason,
+          })),
+        })
+        .returning();
+      if (!row) throw new Error('Runde nicht angelegt');
+      return {
+        objectId: row.id,
+        relationshipId: null,
+        action: 'created',
+        after: { name: content.name, due_date: dueDate, status, origin: 'reziproq' },
+        result: row,
+      };
+    });
+    await tx
+      .insert(schema.ratingAssignment)
+      .values(slots.map((slot) => ({ ...slot, roundId: round.id })));
+    if (start) {
+      const raterIds = [...new Set(slots.map((slot) => slot.raterUserId))];
+      await this.invite(tx, auth, orgId, round, raterIds);
+    }
+    return round.id;
+  }
+
   extend(auth: AuthContext, id: string, input: ExtendRound): Promise<RoundDetail> {
     return this.run(auth, async (tx, organization) => {
       const round = await this.round(tx, organization.id, id);
@@ -864,4 +879,74 @@ export class RoundsService {
       return this.detail(tx, auth, organization.id, id);
     });
   }
+}
+
+/**
+ * SEG-03: Vorschlag für Bewertende je Business Unit und Funktion: Mitglieder des Teams mit
+ * passender Funktion, sonst Nutzer mit dieser Standardfunktion. Auch für „Runde vorschlagen“
+ * (K2-e.4c, E-K2-28).
+ */
+export async function suggestAssignments(
+  tx: TenantTransaction,
+  orgId: string,
+  relationshipId: string,
+) {
+  const units = await tx
+    .select({ id: schema.relationshipBusinessUnit.businessUnitId })
+    .from(schema.relationshipBusinessUnit)
+    .where(eq(schema.relationshipBusinessUnit.relationshipId, relationshipId));
+  const [group] = await tx
+    .select({ id: schema.relationshipMaterialGroup.materialGroupId })
+    .from(schema.relationshipMaterialGroup)
+    .where(eq(schema.relationshipMaterialGroup.relationshipId, relationshipId))
+    .orderBy(sql`${schema.relationshipMaterialGroup.isPrimary} desc`)
+    .limit(1);
+
+  const team = await tx
+    .select({
+      userId: schema.relationshipMember.userId,
+      function: sql<UserFunction | null>`coalesce(${schema.relationshipMember.function}, ${schema.appUser.defaultFunction})`,
+    })
+    .from(schema.relationshipMember)
+    .innerJoin(schema.appUser, eq(schema.appUser.id, schema.relationshipMember.userId))
+    .where(
+      and(
+        eq(schema.relationshipMember.relationshipId, relationshipId),
+        eq(schema.relationshipMember.orgId, orgId),
+        sql`${schema.relationshipMember.teamRole} <> 'viewer'`,
+      ),
+    )
+    .orderBy(asc(schema.relationshipMember.createdAt));
+
+  const raterByFunction = new Map<UserFunction, string>();
+  for (const member of team) {
+    if (member.function && !raterByFunction.has(member.function)) {
+      raterByFunction.set(member.function, member.userId);
+    }
+  }
+  if (!raterByFunction.size) {
+    const users = await tx
+      .select({ id: schema.appUser.id, function: schema.appUser.defaultFunction })
+      .from(schema.appUser)
+      .where(
+        and(eq(schema.appUser.organizationId, orgId), sql`${schema.appUser.orgRole} <> 'viewer'`),
+      )
+      .orderBy(asc(schema.appUser.name));
+    for (const user of users) {
+      if (user.function && !raterByFunction.has(user.function)) {
+        raterByFunction.set(user.function, user.id);
+      }
+    }
+  }
+  const slots: [UserFunction, string | null][] = raterByFunction.size
+    ? [...raterByFunction.entries()]
+    : [['purchasing', null]];
+  return units.flatMap((unit) =>
+    slots.map(([fn, raterUserId]) => ({
+      businessUnitId: unit.id,
+      materialGroupId: group?.id ?? null,
+      function: fn,
+      raterUserId,
+    })),
+  );
 }

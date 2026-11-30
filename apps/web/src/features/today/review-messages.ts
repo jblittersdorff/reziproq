@@ -78,6 +78,8 @@ export const reviewMessages = defineMessages({
     accept: 'Übernehmen',
     adjust: 'Anpassen',
     adjustAtPlace: 'Am Ort anpassen',
+    // K2-e.4c (E-K2-28): Runde als Entwurf anlegen und im bisherigen Ablauf anpassen
+    adjustRound: 'Im Ablauf anpassen',
     discard: 'Verwerfen',
     later: 'Später',
     keys: 'Enter übernimmt · V verwirft',
@@ -120,6 +122,10 @@ export const reviewMessages = defineMessages({
       accept: 'Der Entwurf wird zu deinem Eintrag. Die Zeile „Entwurf von Reziproq“ entfällt.',
       adjust: 'Du änderst den Text, dann gilt er als übernommen.',
       discard: 'Mit Grund. Reziproq merkt sich, was nicht passt.',
+      // K2-e.4c (E-K2-28): Vorschlag einer Bewertungsrunde
+      roundAccept: 'Die Runde startet; jede bewertende Person bekommt eine Einladung.',
+      roundAdjust:
+        'Die Runde entsteht als Entwurf; Lieferanten, Bewertende und Frist änderst du im Ablauf.',
     },
     // BZ-01 (K2-e.1): vorausgefüllte Bewertung, Vorlage K2-Bewertung
     rating: {
@@ -148,10 +154,7 @@ export const reviewMessages = defineMessages({
           : `Von deinen ${total} vorausgefüllten ${plural(total, 'Bewertung', 'Bewertungen')} in dieser Runde hast du ${unchanged} unverändert übernommen.`,
       mineLabel: 'Deine Bewertungen in der Runde',
       submitted: (date: string, changed: string[]) =>
-        join(
-          `abgegeben ${date}`,
-          changed.length > 0 ? `${changed.join(', ')} geändert` : null,
-        ),
+        join(`abgegeben ${date}`, changed.length > 0 ? `${changed.join(', ')} geändert` : null),
       now: 'jetzt',
       states: { done: 'fertig', draft: 'Entwurf', open: 'offen' },
       privateTitle: 'Nur für euch',
@@ -186,6 +189,7 @@ export const reviewMessages = defineMessages({
     accept: 'Accept',
     adjust: 'Adjust',
     adjustAtPlace: 'Adjust in place',
+    adjustRound: 'Adjust in the wizard',
     discard: 'Discard',
     later: 'Later',
     keys: 'Enter accepts · V discards',
@@ -226,6 +230,9 @@ export const reviewMessages = defineMessages({
       accept: 'The draft becomes your entry. The line “Draft by Reziproq” disappears.',
       adjust: 'You change the text; then it counts as accepted.',
       discard: 'With a reason. Reziproq remembers what does not fit.',
+      roundAccept: 'The round starts; every rater gets an invitation.',
+      roundAdjust:
+        'The round is created as a draft; change suppliers, raters and due date in the wizard.',
     },
     rating: {
       context: (round: string, open: number) =>
@@ -239,7 +246,8 @@ export const reviewMessages = defineMessages({
           ? 'At 1 or 5 the round asks for a reason. It is shown with the value.'
           : 'At 1 or 5 the round asks for a reason. None is needed here.',
       reasonLabel: 'Why do you deviate?',
-      reasonHint: 'The reason is available for the consolidation. At 1 or 5 it is also the rationale.',
+      reasonHint:
+        'The reason is available for the consolidation. At 1 or 5 it is also the rationale.',
       acceptAdjusted: 'Accept as adjusted',
       reasonMissing: 'A deviation needs a reason. Briefly say why.',
       whyLabel: 'Why not empty?',

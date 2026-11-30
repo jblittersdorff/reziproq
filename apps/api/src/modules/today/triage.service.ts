@@ -16,6 +16,8 @@ import {
   type AllWaiting,
   artOf,
   backedSentence,
+  backgroundDoneMinutes,
+  type DoneAction,
   type DueItem,
   daysBetween,
   dueMinutes,
@@ -26,9 +28,6 @@ import {
   type Hint,
   impactOf,
   maxVisibleFocus,
-  backgroundDoneMinutes,
-  type DoneAction,
-  undoPayloadSchema,
   type NextAction,
   nextActionSchema,
   relationshipOfHref,
@@ -40,6 +39,7 @@ import {
   todayAllSchema,
   todayPageSchema,
   triageScore,
+  undoPayloadSchema,
   urgencyOf,
 } from '@reziproq/shared';
 import { z } from 'zod';
@@ -885,7 +885,8 @@ async function draftsOf(tx: TenantTransaction, auth: AuthContext): Promise<Draft
     where d.org_id = ${organization.id} and d.created_by = ${auth.userId} and d.status = 'draft'
       -- MA-01 (K1-f.2): Ein bindendes Werkzeug ohne Token kann auch ohne Beziehung wirken
       -- (z. B. Wertbericht senden); es gehört der Person, für die der Lauf handelte.
-      and (d.relationship_id is not null or d.kind = 'binding_request')
+      -- K2-e.4c: der Vorschlag einer Bewertungsrunde gilt dem ganzen Portfolio (E-K2-26)
+      and (d.relationship_id is not null or d.kind in ('binding_request', 'round_proposal'))
       and (d.kind in ('share_request', 'binding_request') or d.claims is not null)
       -- Die Begründung eines Hinweises gehört zum Hinweis (Warum), nicht in Kurz prüfen (K1-e.2).
       -- Ergebnisse eigener Agenten: KI-09 ist aus (E-K0-13, K1-f.5).

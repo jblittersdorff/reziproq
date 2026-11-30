@@ -18,12 +18,14 @@ const workerNames: Record<string, { name: string; description: string }> = {
   // K2-e.2 (BZ-01): Werte aus der eigenen früheren Bewertung oder den anderen der Runde
   rating_prefill: {
     name: 'Bewertung vorausfüllen',
-    description: 'Füllt offene Bewertungen einer Runde aus vorhandenen Bewertungen vor.',
+    description:
+      'Füllt offene Bewertungen einer Runde vor und schlägt eine neue Runde vor, wenn genug fällig ist.',
   },
   // K2-e.4b (E-K2-23): Qualität aus Zusagen, Wertbeitrag aus Spend, Rest aus der letzten Entscheidung
   segment_suggest: {
     name: 'Segment vorschlagen',
-    description: 'Schlägt vierteljährlich ein anderes Segment vor, wenn Zusagen und Spend es ergeben.',
+    description:
+      'Schlägt vierteljährlich ein anderes Segment vor, wenn Zusagen und Spend es ergeben.',
   },
 };
 

@@ -25,6 +25,7 @@ import {
   type ReviewResult,
   type ReviewStack,
   reviewStackSchema,
+  roundProposalContentSchema,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import type { AuthContext } from '../auth/auth.guard.js';
@@ -36,6 +37,7 @@ import { PreReadDraftService } from '../meetings/pre-read-draft.service.js';
 import { DeviationExplanationsService } from '../ratings/deviation-explanations.service.js';
 import { prefillReview } from '../ratings/rating-prefill.js';
 import { RatingsService } from '../ratings/ratings.service.js';
+import { RoundsService } from '../rounds/rounds.service.js';
 import { visibleRelationships } from '../start/my-day-data.js';
 import { PlanSummaryDraftService } from '../supplier-plans/plan-summary-draft.service.js';
 import { nextMorning } from '../today/berlin.js';
@@ -105,6 +107,8 @@ interface DraftRecord {
 function adjustOf(kind: string): ReviewAdjust {
   // K2-e.1: vorausgefüllte Bewertung, je Kriterium mit Grund anpassbar
   if (kind === 'rating_prefill') return 'rating';
+  // K2-e.4c (E-K2-28): Anpassen legt die Runde als Entwurf an und öffnet den bisherigen Ablauf
+  if (kind === 'round_proposal') return 'round';
   if (['plan_summary', 'deviation_explanation', 'pre_read', 'feedback_themes'].includes(kind)) {
     return 'text';
   }
@@ -135,6 +139,7 @@ export class ReviewService {
     private readonly deviations: DeviationExplanationsService,
     @Inject(CalendarIntakeService) private readonly intake: CalendarIntakeService,
     @Inject(RatingsService) private readonly ratings: RatingsService,
+    @Inject(RoundsService) private readonly rounds: RoundsService,
   ) {}
 
   private session(auth: AuthContext): TenantSession | null {
@@ -322,6 +327,7 @@ export class ReviewService {
       );
       return { state: 'snoozed' };
     }
+    let href: string | undefined;
     if (record.sourceType === 'inbound') {
       await this.decideInbound(auth, record, decision);
     } else {
@@ -331,7 +337,7 @@ export class ReviewService {
       if (neverHere.has(record.kind)) {
         throw new ConflictException({ statusCode: 409, code: 'nicht_in_kurz_pruefen' });
       }
-      await this.decideDraft(auth, record, decision);
+      href = await this.decideDraft(auth, record, decision);
     }
     await this.tenant.run(session, (tx) =>
       tx
@@ -339,7 +345,10 @@ export class ReviewService {
         .set({ state: 'decided', snoozedUntil: null })
         .where(eq(schema.focusItem.id, record.focusId)),
     );
-    return { state: decision.decision === 'uebernehmen' ? 'accepted' : 'discarded' };
+    return {
+      state: decision.decision === 'uebernehmen' ? 'accepted' : 'discarded',
+      ...(href ? { href } : {}),
+    };
   }
 
   /**
@@ -433,12 +442,26 @@ export class ReviewService {
   }
 
   /** Entwurf über den Dienst seines Moduls übernehmen oder verwerfen */
-  private async decideDraft(auth: AuthContext, record: DraftRecord, decision: ReviewDecision) {
+  private async decideDraft(
+    auth: AuthContext,
+    record: DraftRecord,
+    decision: ReviewDecision,
+  ): Promise<string | undefined> {
     const accepted = decision.decision === 'uebernehmen';
     const reason = decision.decision === 'verwerfen' ? decision.reason : undefined;
     const text = decision.decision === 'uebernehmen' ? decision.text : undefined;
+    // K2-e.4c (E-K2-28): Übernehmen startet die Runde, Anpassen legt sie als Entwurf an
+    if (record.kind === 'round_proposal' && decision.decision === 'uebernehmen') {
+      return this.acceptRound(auth, record, decision.asDraft === true);
+    }
     const relationshipId = record.relationshipId;
-    if (!relationshipId) throw notFound();
+    if (!relationshipId) {
+      if (record.kind === 'round_proposal') {
+        await this.decideOwn(auth, record.sourceId, false, reason);
+        return undefined;
+      }
+      throw notFound();
+    }
     const { kind, objectId: objectIdOf, sourceId: draftId } = record;
     if (kind.startsWith('brief_')) {
       await this.brief.decide(
@@ -526,6 +549,57 @@ export class ReviewService {
       default:
         await this.decideOwn(auth, draftId, accepted, reason);
     }
+  }
+
+  /**
+   * K2-e.4c: Runde aus dem Vorschlag anlegen (gestartet oder als Entwurf), den Entwurf übernehmen
+   * und die Vorschläge der anderen Admins schließen. Gibt beim Entwurf den Ort im Ablauf zurück.
+   */
+  private async acceptRound(
+    auth: AuthContext,
+    record: DraftRecord,
+    asDraft: boolean,
+  ): Promise<string | undefined> {
+    const session = this.session(auth);
+    const organization = auth.organization;
+    if (!session || !organization) throw notFound();
+    const content = roundProposalContentSchema.parse(JSON.parse(record.content));
+    return this.tenant.run(session, async (tx) => {
+      const roundId = await this.rounds.createProposedIn(
+        tx,
+        auth,
+        organization.id,
+        content,
+        !asDraft,
+      );
+      const now = currentTime();
+      const changed = await tx
+        .update(schema.aiDraft)
+        .set({ status: 'accepted', edited: asDraft, decidedBy: auth.userId, decidedAt: now })
+        .where(
+          and(
+            eq(schema.aiDraft.id, record.sourceId),
+            eq(schema.aiDraft.createdBy, auth.userId),
+            eq(schema.aiDraft.status, 'draft'),
+          ),
+        )
+        .returning({ id: schema.aiDraft.id });
+      if (changed.length === 0) {
+        throw new ConflictException({ statusCode: 409, code: 'nicht_offen' });
+      }
+      // Ein Vorschlag je Organisation: die gleichen Entwürfe anderer Admins sind damit erledigt
+      await tx
+        .update(schema.aiDraft)
+        .set({ status: 'discarded', dismissReason: 'Runde angelegt', decidedAt: now })
+        .where(
+          and(
+            eq(schema.aiDraft.orgId, organization.id),
+            eq(schema.aiDraft.kind, 'round_proposal'),
+            eq(schema.aiDraft.status, 'draft'),
+          ),
+        );
+      return asDraft ? `/portfolio/runden/${roundId}` : undefined;
+    });
   }
 
   /**

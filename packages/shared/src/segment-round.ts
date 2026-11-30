@@ -6,8 +6,12 @@ import { moneySchema } from './money.js';
 // die Zeilen je Lieferant folgen den Rechten der Runde (SEG-03: Admin alle, SRO die eigenen
 // Lieferanten, sonst die mit eigener Einladung) und nennen nur Zahlen und Stand, keine Werte.
 
-/** Gründe, aus denen ein Lieferant in die Runde kam (wie bestätigt) */
-export const roundSelectionReasons = ['focus', 'new_spend', 'stale', 'added'] as const;
+/**
+ * Gründe, aus denen ein Lieferant in die Runde kam (wie bestätigt, E-K2-27): Fokuslieferant mit
+ * Segment älter als 12 Monate, aktiv ohne Bewertung ab 300 T€, Segment älter als 2 Jahre, von Hand
+ */
+export const roundSelectionReasons = ['focus', 'unrated', 'stale', 'added'] as const;
+export type RoundSelectionReason = (typeof roundSelectionReasons)[number];
 
 /**
  * Stand je Lieferant: decided entschieden nach der letzten Abgabe; decide strittig, die Mappe ist

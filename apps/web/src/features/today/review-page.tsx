@@ -1,5 +1,6 @@
 import type { ReviewDecision, ReviewItem, ReviewRating } from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { AiDraft, SourcePill } from '@/components/ui/ai-draft';
@@ -155,8 +156,17 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
           ) : (
             <>
               <RowGroup label={text.effects.label}>
-                <Row title={text.accept} detail={text.effects.accept} wrap />
-                <Row title={text.adjust} detail={text.effects.adjust} wrap />
+                {current?.adjust === 'round' ? (
+                  <>
+                    <Row title={text.accept} detail={text.effects.roundAccept} wrap />
+                    <Row title={text.adjustRound} detail={text.effects.roundAdjust} wrap />
+                  </>
+                ) : (
+                  <>
+                    <Row title={text.accept} detail={text.effects.accept} wrap />
+                    <Row title={text.adjust} detail={text.effects.adjust} wrap />
+                  </>
+                )}
                 <Row title={text.discard} detail={text.effects.discard} wrap />
               </RowGroup>
               <PrivateNote title={text.never.title}>{text.never.text}</PrivateNote>
@@ -261,10 +271,16 @@ function DraftCard({
         : '',
   );
   const fieldId = useId();
+  const navigate = useNavigate();
   const decide = useMutation({
     mutationFn: (decision: ReviewDecision) => decideReview(accessToken, item.id, decision),
     onSuccess: (result) => {
       void client.invalidateQueries({ queryKey: ['heute'] });
+      // K2-e.4c (E-K2-28): die als Entwurf angelegte Runde im bisherigen Ablauf weiterbearbeiten
+      if (result.href) {
+        void navigate({ to: result.href });
+        return;
+      }
       onDecided(result.state);
     },
   });
@@ -506,6 +522,15 @@ function DraftCard({
                       onClick={() => setMode('assign')}
                     >
                       {text.adjust}
+                    </Button>
+                  ) : item.adjust === 'round' ? (
+                    <Button
+                      className="shell:order-1"
+                      variant="secondary"
+                      loading={decide.isPending && decide.variables?.decision === 'uebernehmen'}
+                      onClick={() => decide.mutate({ decision: 'uebernehmen', asDraft: true })}
+                    >
+                      {text.adjustRound}
                     </Button>
                   ) : item.adjust === 'place' ? (
                     item.href &&

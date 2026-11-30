@@ -27,7 +27,8 @@ export const assignmentStatuses = ['open', 'in_progress', 'submitted'] as const;
 export const roundScopes = ['portfolio', 'category'] as const;
 // BZ-01 (K2-e.4, T2-I15): Wer die Runde vorgeschlagen hat und warum je Lieferant
 export const roundOrigins = ['human', 'reziproq'] as const;
-export const roundSelectionReasons = ['focus', 'new_spend', 'stale', 'added'] as const;
+// E-K2-27: Fokus mit Segment älter als 12 Monate, ohne Bewertung ab 300 T€, Segment älter als 2 Jahre
+export const roundSelectionReasons = ['focus', 'unrated', 'stale', 'added'] as const;
 export type RoundSelectionReason = (typeof roundSelectionReasons)[number];
 
 export const segmentationRound = pgTable(

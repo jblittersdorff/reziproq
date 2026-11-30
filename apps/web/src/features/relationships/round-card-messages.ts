@@ -44,7 +44,7 @@ export const roundCardMessages = defineMessages({
       human: 'Von Hand angelegt',
       reasons: {
         focus: (n: number) => `${n} ${plural(n, 'Fokuslieferant', 'Fokuslieferanten')}`,
-        new_spend: (n: number) => `${n} ${plural(n, 'neuer', 'neue')} über 250 T€`,
+        unrated: (n: number) => `${n} ohne Bewertung über 300 T€`,
         stale: (n: number) => `${n} mit Bewertung älter als 2 Jahre`,
         added: (n: number) => `${n} von Hand ergänzt`,
       },
@@ -125,7 +125,7 @@ export const roundCardMessages = defineMessages({
       human: 'Created by hand',
       reasons: {
         focus: (n: number) => `${n} focus ${plural(n, 'supplier', 'suppliers')}`,
-        new_spend: (n: number) => `${n} new over €250k`,
+        unrated: (n: number) => `${n} without a rating over €300k`,
         stale: (n: number) => `${n} with a rating older than 2 years`,
         added: (n: number) => `${n} added by hand`,
       },

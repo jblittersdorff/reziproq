@@ -10,8 +10,9 @@ import { reviewRatingSchema } from './ratings.js';
  * Was „Anpassen“ heißt: den Text ändern und dann übernehmen, nur den Titel ändern (Ergebnis aus
  * einem Termin) oder am Ort des Entwurfs weiterarbeiten (Teile mit Aufbau, z. B. ein Briefing).
  * K2-e.1: Eine vorausgefüllte Bewertung passt man je Kriterium an, mit Grund (rating).
+ * K2-e.4c: Ein Vorschlag „Runde vorschlagen“ wird als Entwurf angelegt und im Ablauf angepasst (round).
  */
-export const reviewAdjustKinds = ['text', 'title', 'place', 'rating'] as const;
+export const reviewAdjustKinds = ['text', 'title', 'place', 'rating', 'round'] as const;
 export type ReviewAdjust = (typeof reviewAdjustKinds)[number];
 
 /** Herkunft eines Eintrags in Kurz prüfen: ein Entwurf (ai_draft) oder ein Eingang zum Zuordnen */
@@ -89,6 +90,8 @@ export const reviewDecisionSchema = z.discriminatedUnion('decision', [
         .optional(),
       /** K2-e.1: Grund der Anpassung (Pflicht, sobald ein Wert vom Entwurf abweicht) */
       reason: z.string().trim().min(3).max(1000).optional(),
+      /** K2-e.4c (E-K2-28): Runde nur als Entwurf anlegen und im bisherigen Ablauf anpassen */
+      asDraft: z.literal(true).optional(),
     })
     .strict(),
   z
@@ -100,5 +103,7 @@ export type ReviewDecision = z.infer<typeof reviewDecisionSchema>;
 
 export const reviewResultSchema = z.object({
   state: z.enum(['accepted', 'discarded', 'snoozed']),
+  /** K2-e.4c: Ort, an dem es weitergeht, z. B. die als Entwurf angelegte Runde */
+  href: z.string().optional(),
 });
 export type ReviewResult = z.infer<typeof reviewResultSchema>;

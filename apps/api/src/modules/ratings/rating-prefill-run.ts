@@ -1,9 +1,24 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { currentTime, schema, sql, type TenantTransaction } from '@reziproq/db';
-import { needsRationale, type RatingPrefillContent, scaleOf, workerByKey } from '@reziproq/shared';
+import {
+  needsRationale,
+  type RatingPrefillContent,
+  type RoundProposalContent,
+  roundFocusMonths,
+  roundMinRaters,
+  roundMinSuppliers,
+  roundProposalDays,
+  roundProposalPauseDays,
+  roundProposalSpendCents,
+  roundStaleMonths,
+  scaleOf,
+  workerByKey,
+} from '@reziproq/shared';
 import { AccountStore, ActionDueStore, TenantDatabase } from '../../common/database.module.js';
 import { inOrgClock } from '../../common/org-clock.js';
 import { workerEnabled, workerLevelFor } from '../agents/worker-levels.js';
+import { suggestAssignments } from '../rounds/rounds.service.js';
+import { berlinDate } from '../today/berlin.js';
 import { workerVersion } from '../today/erledigt.js';
 
 // BZ-01, MA-01 (K2-e.2): Lauf „Bewertung vorausfüllen“. Für jeden offenen Auftrag einer laufenden
@@ -91,7 +106,118 @@ export class RatingPrefillService {
         );
       }
     }
+    try {
+      created += await this.proposeRound(orgId);
+    } catch (error) {
+      this.logger.warn(
+        `Runde vorschlagen ${orgId}: ${error instanceof Error ? error.message : 'Fehler'}`,
+      );
+    }
     return created;
+  }
+
+  /**
+   * K2-e.4c (E-K2-26 bis E-K2-28): Ist keine Runde offen oder angelegt und sind mindestens 3 aktive
+   * Lieferanten fällig, liegt bei jedem Admin auf Stufe Vorbereiten ein Entwurf „Runde vorschlagen“
+   * in Kurz prüfen. Nach einem Vorschlag 30 Tage keiner, auch nach Verwerfen nicht.
+   */
+  async proposeRound(orgId: string): Promise<number> {
+    const plan = await this.tenant.run(
+      { userId: systemUser, organizationId: orgId },
+      async (tx) => {
+        if (!(await workerEnabled(tx, orgId, workerKey))) return null;
+        const [busy] = (
+          await tx.execute<{ busy: boolean }>(sql`
+            select exists (
+              select 1 from segmentation_round
+              where org_id = ${orgId} and scope = 'portfolio' and status in ('draft', 'open')
+            ) or exists (
+              select 1 from ai_draft
+              where org_id = ${orgId} and kind = 'round_proposal'
+                and created_at > app_now() - make_interval(days => ${roundProposalPauseDays})
+            ) as busy`)
+        ).rows;
+        if (busy?.busy) return null;
+        return roundPlan(tx, orgId);
+      },
+      { readOnly: true },
+    );
+    if (!plan) return 0;
+    const admins = await this.tenant.run(
+      { userId: systemUser, organizationId: orgId },
+      async (tx) =>
+        (
+          await tx.execute<{ id: string }>(sql`
+            select id from app_user
+            where organization_id = ${orgId} and org_role = 'admin' order by name, id`)
+        ).rows.map((row) => row.id),
+      { readOnly: true },
+    );
+    let created = 0;
+    for (const admin of admins) {
+      if (await this.proposeFor(orgId, admin, plan)) created += 1;
+    }
+    return created;
+  }
+
+  /** Ein Admin: Stufe Vorbereiten, Lauf, Entwurf mit Aussagen und Quellen */
+  private async proposeFor(orgId: string, admin: string, plan: RoundProposalContent) {
+    return this.tenant.run({ userId: admin, organizationId: orgId }, async (tx) => {
+      const level = await workerLevelFor(tx, { orgId, userId: admin }, workerKey);
+      if (level !== 'prepare') return false;
+      const now = currentTime();
+      const versionId = await workerVersion(tx, orgId, workerKey);
+      const [run] = await tx
+        .insert(schema.agentRun)
+        .values({
+          orgId,
+          agentVersionId: versionId,
+          actingUserId: admin,
+          startedBy: `system:${workerKey}`,
+          trigger: 'schedule',
+          contextType: 'organization',
+          contextId: orgId,
+          status: 'done',
+          startedAt: now,
+          finishedAt: now,
+        })
+        .returning({ id: schema.agentRun.id });
+      if (!run) throw new Error('Lauf nicht angelegt');
+      const claims = roundClaims(plan);
+      const [draft] = await tx
+        .insert(schema.aiDraft)
+        .values({
+          orgId,
+          relationshipId: null,
+          kind: 'round_proposal',
+          objectType: 'organization',
+          objectId: orgId,
+          subject: `${plan.name} vorschlagen: ${plan.suppliers.length} Lieferanten bis ${dayMonth(plan.dueDate)}`,
+          content: JSON.stringify(plan),
+          claims: claims.map(({ key, text }) => ({ key, text })),
+          model: workerKey,
+          runId: run.id,
+          createdBy: admin,
+          createdAt: now,
+          reviewSeconds: 90,
+        })
+        .returning({ id: schema.aiDraft.id });
+      if (!draft) throw new Error('Entwurf nicht angelegt');
+      await tx.insert(schema.aiSource).values(
+        claims.map((claim) => ({
+          orgId,
+          draftId: draft.id,
+          claimKey: claim.key,
+          objectType: 'organization',
+          objectId: orgId,
+          targetType: 'organization',
+          targetId: orgId,
+          kind: 'own_data' as const,
+          title: claim.source,
+        })),
+      );
+      return true;
+    });
   }
 
   /** Ein Auftrag: Stufe der bewertenden Person, Werte aus Daten, Lauf und Entwurf */
@@ -234,4 +360,179 @@ async function othersNow(tx: TenantTransaction, assignment: Open): Promise<Propo
         ? 'Wie die andere Bewertung dieser Runde.'
         : `Wie im Mittel die ${raters} anderen Bewertungen dieser Runde.`,
   };
+}
+
+const monthsDe = [
+  'Januar',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember',
+];
+const dayMonth = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}.`;
+const plusDays = (date: string, days: number) => {
+  const value = new Date(`${date}T12:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+};
+const minusMonths = (date: string, months: number) => {
+  const value = new Date(`${date}T12:00:00Z`);
+  value.setUTCMonth(value.getUTCMonth() - months);
+  return value.toISOString().slice(0, 10);
+};
+
+/**
+ * E-K2-27, E-K2-28: fällige aktive Lieferanten mit Grund, Bewertende wie im bisherigen Ablauf
+ * (SEG-03); unter 2 Bewertenden bleibt ein Lieferant mit Grund draußen. Null unter 3 Lieferanten.
+ */
+async function roundPlan(
+  tx: TenantTransaction,
+  orgId: string,
+): Promise<RoundProposalContent | null> {
+  const today = berlinDate(currentTime());
+  const year = Number(today.slice(0, 4));
+  const rows = (
+    await tx.execute<{
+      id: string;
+      name: string;
+      is_focus: boolean;
+      decided_on: string | null;
+      spend: string | null;
+    }>(sql`
+      select r.id, coalesce(rs.display_name, o.name) as name,
+        coalesce(rs.is_focus, false) as is_focus,
+        (select max(d.decided_at)::date::text from segment_decision d
+          where d.relationship_id = r.id and d.scope = 'total') as decided_on,
+        (select sum(s.amount_cents)::text from relationship_spend s
+          where s.relationship_id = r.id and s.kind = 'actual' and s.year = ${year}) as spend
+      from relationship r
+      join organization o on o.id = r.supplier_org_id
+      left join relationship_side rs on rs.relationship_id = r.id and rs.org_id = ${orgId}
+      where r.buyer_org_id = ${orgId} and r.status = 'active'`)
+  ).rows;
+  const focusBefore = minusMonths(today, roundFocusMonths);
+  const staleBefore = minusMonths(today, roundStaleMonths);
+  const order = { focus: 0, unrated: 1, stale: 2 } as const;
+  const due = rows
+    .flatMap((row) => {
+      const spend = Number(row.spend ?? 0);
+      const reason =
+        row.is_focus && (!row.decided_on || row.decided_on < focusBefore)
+          ? ('focus' as const)
+          : !row.decided_on && spend >= roundProposalSpendCents
+            ? ('unrated' as const)
+            : row.decided_on && row.decided_on < staleBefore
+              ? ('stale' as const)
+              : null;
+      return reason ? [{ ...row, reason, spend }] : [];
+    })
+    .sort(
+      (a, b) =>
+        order[a.reason] - order[b.reason] ||
+        b.spend - a.spend ||
+        a.name.localeCompare(b.name, 'de'),
+    );
+  const names = new Map(
+    (
+      await tx.execute<{ id: string; name: string }>(sql`
+        select id, name from app_user where organization_id = ${orgId}`)
+    ).rows.map((row) => [row.id, row.name]),
+  );
+  const suppliers: RoundProposalContent['suppliers'] = [];
+  const skipped: RoundProposalContent['skipped'] = [];
+  for (const entry of due) {
+    const slots = (await suggestAssignments(tx, orgId, entry.id)).flatMap((slot) =>
+      slot.raterUserId ? [{ ...slot, raterUserId: slot.raterUserId }] : [],
+    );
+    const raters = new Set(slots.map((slot) => slot.raterUserId)).size;
+    if (raters < roundMinRaters) {
+      skipped.push({ relationshipId: entry.id, name: entry.name, reason: entry.reason, raters });
+      continue;
+    }
+    suppliers.push({
+      relationshipId: entry.id,
+      name: entry.name,
+      reason: entry.reason,
+      assignments: slots.map((slot) => ({
+        businessUnitId: slot.businessUnitId,
+        materialGroupId: slot.materialGroupId,
+        function: slot.function,
+        raterUserId: slot.raterUserId,
+        raterName: names.get(slot.raterUserId) ?? slot.raterUserId,
+      })),
+    });
+  }
+  if (suppliers.length < roundMinSuppliers) return null;
+  const dueDate = plusDays(today, roundProposalDays);
+  return {
+    name: `Bewertungsrunde ${monthsDe[Number(dueDate.slice(5, 7)) - 1]} ${dueDate.slice(0, 4)}`,
+    dueDate,
+    suppliers,
+    skipped,
+  };
+}
+
+/** Aussagen des Entwurfs mit Quelle: je Grund die Lieferanten, Bewertende, wer fehlt, Frist */
+function roundClaims(plan: RoundProposalContent) {
+  const list = (names: string[]) =>
+    names.length <= 3
+      ? names.join(', ')
+      : `${names.slice(0, 3).join(', ')} und ${names.length - 3} weitere`;
+  const byReason = (reason: 'focus' | 'unrated' | 'stale') =>
+    plan.suppliers
+      .filter((supplier) => supplier.reason === reason)
+      .map((supplier) => supplier.name);
+  const claims: { key: string; text: string; source: string }[] = [];
+  const focus = byReason('focus');
+  if (focus.length) {
+    claims.push({
+      key: 'focus',
+      text: `${focus.length} ${focus.length === 1 ? 'Fokuslieferant' : 'Fokuslieferanten'} mit Segment älter als 12 Monate: ${list(focus)}`,
+      source: 'Segmente',
+    });
+  }
+  const unrated = byReason('unrated');
+  if (unrated.length) {
+    claims.push({
+      key: 'unrated',
+      text: `${unrated.length} ohne Bewertung über 300 T€: ${list(unrated)}`,
+      source: 'Spend',
+    });
+  }
+  const stale = byReason('stale');
+  if (stale.length) {
+    claims.push({
+      key: 'stale',
+      text: `${stale.length} mit Segment älter als 2 Jahre: ${list(stale)}`,
+      source: 'Segmente',
+    });
+  }
+  const raters = new Set(
+    plan.suppliers.flatMap((supplier) => supplier.assignments.map((slot) => slot.raterUserId)),
+  ).size;
+  claims.push({
+    key: 'raters',
+    text: `${raters} Bewertende aus den Teams, je Lieferant mindestens 2`,
+    source: 'Teams',
+  });
+  if (plan.skipped.length) {
+    claims.push({
+      key: 'skipped',
+      text: `Nicht dabei, weil weniger als 2 Bewertende: ${list(plan.skipped.map((entry) => entry.name))}`,
+      source: 'Teams',
+    });
+  }
+  claims.push({
+    key: 'due',
+    text: `Frist ${dayMonth(plan.dueDate)}${plan.dueDate.slice(0, 4)}`,
+    source: 'Segmentmodell',
+  });
+  return claims;
 }

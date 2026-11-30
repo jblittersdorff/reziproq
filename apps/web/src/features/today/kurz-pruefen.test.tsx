@@ -112,7 +112,11 @@ beforeEach(() => {
     }
     if (request.method === 'POST' && request.url.startsWith('/api/kurz-pruefen/')) {
       decisions.push({ url: request.url, body: request.body });
-      const decision = (request.body as { decision: string }).decision;
+      const decision = (request.body as { decision: string; asDraft?: boolean }).decision;
+      // K2-e.4c: Anpassen legt die Runde als Entwurf an und nennt den Ort im Ablauf
+      if ((request.body as { asDraft?: boolean }).asDraft) {
+        return Response.json({ state: 'accepted', href: `/portfolio/runden/${uuid(70)}` });
+      }
       return Response.json({
         state:
           decision === 'uebernehmen'
@@ -194,6 +198,54 @@ describe('HE-01 Kurz prüfen', () => {
       ]),
     );
     expect(await screen.findByText('Entwurf 2 von 4')).toBeTruthy();
+  });
+
+  it('K2-e.4c: Runde vorschlagen: „Im Ablauf anpassen“ legt sie als Entwurf an und öffnet den Ablauf (E-K2-28)', async () => {
+    const proposal = item(5, {
+      kind: 'round_proposal',
+      objectType: 'organization',
+      counterpart: null,
+      relationshipId: null,
+      title: 'Bewertungsrunde Januar 2027 vorschlagen: 3 Lieferanten bis 11.01.',
+      lines: [
+        '1 Fokuslieferant mit Segment älter als 12 Monate: Silesia Guss',
+        '3 Bewertende aus den Teams, je Lieferant mindestens 2',
+      ],
+      sources: ['Segmente', 'Teams'],
+      adjust: 'round',
+      text: null,
+      href: null,
+    });
+    api.handle = (request) => {
+      if (/^\/api\/kurz-pruefen(\?|$)/.test(request.url)) {
+        return Response.json({ items: [proposal], minutes: 2 });
+      }
+      if (request.method === 'POST' && request.url.startsWith('/api/kurz-pruefen/')) {
+        decisions.push({ url: request.url, body: request.body });
+        return Response.json({ state: 'accepted', href: `/portfolio/runden/${uuid(70)}` });
+      }
+      return undefined;
+    };
+    const router = renderAt('/kurz-pruefen');
+    expect(
+      await screen.findByRole('heading', {
+        name: /Bewertungsrunde Januar 2027 vorschlagen: 3 Lieferanten bis 11\.01\./,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('1 Fokuslieferant mit Segment älter als 12 Monate: Silesia Guss'),
+    ).toBeTruthy();
+    // Rechts: was Übernehmen und Anpassen hier bewirken
+    expect(
+      screen.getByText('Die Runde startet; jede bewertende Person bekommt eine Einladung.'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Im Ablauf anpassen' }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/portfolio/runden/${uuid(70)}`),
+    );
+    expect(decisions).toEqual([
+      { url: `/api/kurz-pruefen/${uuid(5)}`, body: { decision: 'uebernehmen', asDraft: true } },
+    ]);
   });
 
   it('K2-e.4: ?entwurf= nimmt auch den Entwurf selbst (Weg aus der Karte der Runde)', async () => {

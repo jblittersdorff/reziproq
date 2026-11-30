@@ -46,7 +46,8 @@ export const myAgentMessages = defineMessages({
       // K2-e.2 (BZ-01): Werte aus eigener früherer Bewertung oder den anderen der Runde
       rating_prefill: {
         name: 'Bewertung vorausfüllen',
-        does: 'offene Bewertungen einer Runde aus vorhandenen Bewertungen',
+        // K2-e.4c (E-K2-26): dazu der Vorschlag einer neuen Runde, wenn genug fällig ist
+        does: 'offene Bewertungen und neue Runden aus vorhandenen Daten',
       },
       // K2-e.4b (BZ-01, E-K2-23): Vorlage Mein-Agent
       segment_suggest: {
@@ -125,7 +126,7 @@ export const myAgentMessages = defineMessages({
       import_assign: { name: 'Import', does: 'Assign spend and suppliers' },
       rating_prefill: {
         name: 'Prefill ratings',
-        does: 'open ratings of a round from existing ratings',
+        does: 'open ratings and new rounds from existing data',
       },
       segment_suggest: {
         name: 'Suggest segment',

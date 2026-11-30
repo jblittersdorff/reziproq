@@ -189,3 +189,65 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+// K2-e.4c (BZ-01, E-K2-26 bis E-K2-28): Entwurf „Runde vorschlagen“ in Kurz prüfen, nach Regeln (keine
+// eigene Vorlage); „Im Ablauf anpassen“ statt Anpassen im Text
+for (const width of [390, 1440]) {
+  test(`K2-e.4c Runde vorschlagen in Kurz prüfen bei ${width} px ohne seitliches Scrollen`, async ({
+    page,
+  }) => {
+    await signIn(page, { locale: 'de' });
+    await mockToday(page);
+    const id = '550e8400-e29b-41d4-a716-446655440599';
+    await page.route(/\/api\/kurz-pruefen(\?.*)?$/, (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            {
+              id,
+              source: 'ai_draft',
+              sourceId: '550e8400-e29b-41d4-a716-446655440598',
+              kind: 'round_proposal',
+              objectType: 'organization',
+              subject: null,
+              counterpart: null,
+              relationshipId: null,
+              title: 'Bewertungsrunde Januar 2027 vorschlagen: 9 Lieferanten bis 11.01.',
+              lines: [
+                '7 Fokuslieferanten mit Segment älter als 12 Monate: Rheintal Elektronik, Silesia Guss, Kessler Präzision und 4 weitere',
+                '1 ohne Bewertung über 300 T€: Pearl River Components',
+                '1 mit Segment älter als 2 Jahre: Moldau PCB',
+                '6 Bewertende aus den Teams, je Lieferant mindestens 2',
+                'Nicht dabei, weil weniger als 2 Bewertende: Elbe Kabelwerk',
+                'Frist 11.01.2027',
+              ],
+              sources: ['Segmente', 'Spend', 'Teams', 'Segmentmodell'],
+              createdAt: '2026-11-30T05:00:00.000Z',
+              reviewSeconds: 90,
+              adjust: 'round',
+              text: null,
+              href: null,
+              canAccept: true,
+              inbound: null,
+            },
+          ],
+          minutes: 2,
+        },
+      }),
+    );
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/kurz-pruefen');
+    await expect(
+      page.getByRole('heading', { name: /Bewertungsrunde Januar 2027 vorschlagen/ }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Im Ablauf anpassen' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(await sideScroll(page)).toBe(0);
+    if (process.env.UX_SHOTS) {
+      await page.screenshot({
+        path: `${process.env.UX_SHOTS}/kurz-pruefen-runde-${width}.png`,
+        fullPage: true,
+      });
+    }
+  });
+}
