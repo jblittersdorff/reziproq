@@ -1,0 +1,177 @@
+import { defineMessages } from '@/lib/i18n';
+
+// TE-01 (K3-b.2, Vorlage Termin-Briefing): Texte der Phase Vorbereiten. Was das Briefing selbst
+// sagt (Entwurf, Übernehmen, Zeiten), steht weiter unter meetings.brief.
+
+const de = {
+  next: {
+    kicker: (supplier: string, due: string) => `Als Nächstes · Agenda an ${supplier} bis ${due}`,
+    title: (supplier: string) => `Agenda prüfen und an ${supplier} senden`,
+    text: (supplier: string) =>
+      `Reziproq hat die Agenda aus euren Zielen und den Themen beider Seiten entworfen. Nach der Freigabe sieht ${supplier} die Agenda, nie eure Ziele und Fragen.`,
+    acceptedTitle: (supplier: string) => `Agenda an ${supplier} senden`,
+    acceptedText: (supplier: string) =>
+      `Die Agenda ist übernommen und steht intern im Termin. Bis zur Freigabe sieht ${supplier} sie nicht.`,
+    view: 'Agenda ansehen',
+    prepareKicker: 'Als Nächstes',
+    prepareTitle: 'Termin vorbereiten lassen',
+  },
+  important: 'Das Wichtigste',
+  by: (date: string) => `Briefing von Reziproq · ${date}`,
+  byAccepted: (date: string) => `Briefing von Reziproq · ${date} · übernommen`,
+  goalSummary: (goals: number, withValue: number) => {
+    const words = ['Kein', 'Ein', 'Zwei', 'Drei', 'Vier'];
+    const count = (n: number) => words[n] ?? String(n);
+    const head = goals === 1 ? 'Ein Ziel' : `${count(goals)} Ziele`;
+    if (withValue === 0) return `${head}, keins davon mit Wert.`;
+    if (withValue === goals) return goals === 1 ? `${head}, mit Wert.` : `${head}, alle mit Wert.`;
+    return `${head}, ${count(withValue).toLowerCase()} davon mit Wert.`;
+  },
+  ready: 'Bereit',
+  missing: 'Fehlt',
+  risk: 'Risiko',
+  readyItems: {
+    plan: 'Lieferantenplan freigegeben',
+    feedback: 'Jahres-Feedback aufgedeckt',
+  },
+  goalsTitle: 'Ziele für das Gespräch · nur für euch',
+  private: 'privat',
+  goalTitle: (n: number, title: string) => `Ziel ${n} · ${title}`,
+  reachedWhen: (text: string) => `Erreicht, wenn ${text.replace(/^erreicht, wenn\s*/i, '')}`,
+  noValue: 'kein Wert',
+  /** Wert in T€ mit Wirkungsart, z. B. „63 T€ EBIT“ oder „60 bis 90 T€ EBIT“ */
+  value: (low: string, high: string | null, kind: string) =>
+    high ? `${low} bis ${high} T€ ${kind}` : `${low} T€ ${kind}`,
+  impactKinds: { ebit: 'EBIT', cash: 'Cash', cost_avoidance: 'Kostenvermeidung' } as Record<
+    string,
+    string
+  >,
+  goalsDraft: (date: string) => `Ziele · Entwurf von Reziproq · ${date}`,
+  agendaDraft: 'Agenda · Entwurf, wird nach Freigabe geteilt',
+  agendaAccepted: 'Agenda · übernommen, wird nach Freigabe geteilt',
+  agendaShared: 'Agenda · geteilt',
+  agendaDraftBy: (date: string) => `Agenda · Entwurf von Reziproq · ${date}`,
+  itemTitle: (title: string, minutes: number) => `${title} · ${minutes} Min.`,
+  leads: (names: string[]) =>
+    names.length === 1
+      ? `führt ${names[0]}`
+      : `führen ${names.slice(0, -1).join(', ')} und ${names.at(-1)}`,
+  internalTitle: 'Vorher intern klären',
+  send: 'Senden',
+  sendTo: (name: string) => `An ${name} senden`,
+  expectedTitle: (supplier: string) => `Was ${supplier} fragen wird`,
+  answer: (text: string) => `Antwortvorschlag: ${text}`,
+  openTitle: 'Offen bis zum Termin',
+  openDetail: (side: string, due: string) => `${side} · bis ${due}`,
+  yourSide: 'eure Seite',
+  participantsTitle: 'Teilnehmende',
+  side: (name: string, count: number) => `${name} · ${count}`,
+  noParticipants: 'Noch keine Teilnehmenden eingetragen. Ohne sie bleibt „wer führt“ leer.',
+  afterTitle: 'Danach im Termin',
+  updateOf: (side: string) => `Geschäftsupdate ${side}`,
+  ownUpdate: 'Euer Geschäftsupdate',
+  sourcesTitle: (count: number) =>
+    count === 1
+      ? 'Woraus das Briefing entsteht · 1 Quelle'
+      : `Woraus das Briefing entsteht · ${count} Quellen`,
+  since: (time: string) => `seit ${time} unverändert`,
+  changed: 'Eingaben haben sich geändert',
+  running: 'Reziproq bereitet gerade vor',
+  notPrepared: 'noch nicht vorbereitet',
+  sourceKinds: {
+    value: 'Wertpotenziale',
+    activities: 'Verlauf',
+    commitments: 'Zusagen',
+    topics: 'Themen beider Seiten',
+    feedback: 'Feedback',
+    scorecard: 'Kennzahlen',
+  } as Record<string, string>,
+  moreTitle: 'Zum Termin',
+};
+
+export const prepareMessages = defineMessages({
+  de,
+  en: {
+    next: {
+      kicker: (supplier: string, due: string) => `Next · agenda to ${supplier} by ${due}`,
+      title: (supplier: string) => `Review the agenda and send it to ${supplier}`,
+      text: (supplier: string) =>
+        `Reziproq drafted the agenda from your goals and both sides' topics. After release ${supplier} sees the agenda, never your goals and questions.`,
+      acceptedTitle: (supplier: string) => `Send the agenda to ${supplier}`,
+      acceptedText: (supplier: string) =>
+        `The agenda is accepted and stays internal in the meeting. ${supplier} does not see it until you release it.`,
+      view: 'View agenda',
+      prepareKicker: 'Next',
+      prepareTitle: 'Have the meeting prepared',
+    },
+    important: 'Key points',
+    by: (date: string) => `Briefing by Reziproq · ${date}`,
+    byAccepted: (date: string) => `Briefing by Reziproq · ${date} · accepted`,
+    goalSummary: (goals: number, withValue: number) => {
+      const head = goals === 1 ? 'One goal' : `${goals} goals`;
+      if (withValue === 0) return `${head}, none with a value.`;
+      if (withValue === goals)
+        return goals === 1 ? `${head}, with a value.` : `${head}, all with a value.`;
+      return `${head}, ${withValue} of them with a value.`;
+    },
+    ready: 'Ready',
+    missing: 'Missing',
+    risk: 'Risk',
+    readyItems: {
+      plan: 'Supplier plan approved',
+      feedback: 'Annual feedback revealed',
+    },
+    goalsTitle: 'Goals for the meeting · only for you',
+    private: 'private',
+    goalTitle: (n: number, title: string) => `Goal ${n} · ${title}`,
+    reachedWhen: (text: string) => `Reached when ${text}`,
+    noValue: 'no value',
+    value: (low: string, high: string | null, kind: string) =>
+      high ? `€${low}k to €${high}k ${kind}` : `€${low}k ${kind}`,
+    impactKinds: { ebit: 'EBIT', cash: 'cash', cost_avoidance: 'cost avoidance' } as Record<
+      string,
+      string
+    >,
+    goalsDraft: (date: string) => `Goals · draft by Reziproq · ${date}`,
+    agendaDraft: 'Agenda · draft, shared after release',
+    agendaAccepted: 'Agenda · accepted, shared after release',
+    agendaShared: 'Agenda · shared',
+    agendaDraftBy: (date: string) => `Agenda · draft by Reziproq · ${date}`,
+    itemTitle: (title: string, minutes: number) => `${title} · ${minutes} min`,
+    leads: (names: string[]) =>
+      names.length === 1
+        ? `led by ${names[0]}`
+        : `led by ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`,
+    internalTitle: 'Clarify internally first',
+    send: 'Send',
+    sendTo: (name: string) => `Send to ${name}`,
+    expectedTitle: (supplier: string) => `What ${supplier} will ask`,
+    answer: (text: string) => `Suggested answer: ${text}`,
+    openTitle: 'Open until the meeting',
+    openDetail: (side: string, due: string) => `${side} · due ${due}`,
+    yourSide: 'your side',
+    participantsTitle: 'Participants',
+    side: (name: string, count: number) => `${name} · ${count}`,
+    noParticipants: 'No participants yet. Without them "who leads" stays empty.',
+    afterTitle: 'After in the meeting',
+    updateOf: (side: string) => `Business update ${side}`,
+    ownUpdate: 'Your business update',
+    sourcesTitle: (count: number) =>
+      count === 1
+        ? 'What the briefing is based on · 1 source'
+        : `What the briefing is based on · ${count} sources`,
+    since: (time: string) => `unchanged since ${time}`,
+    changed: 'Inputs have changed',
+    running: 'Reziproq is preparing',
+    notPrepared: 'not prepared yet',
+    sourceKinds: {
+      value: 'Value potentials',
+      activities: 'History',
+      commitments: 'Commitments',
+      topics: 'Topics of both sides',
+      feedback: 'Feedback',
+      scorecard: 'KPIs',
+    } as Record<string, string>,
+    moreTitle: 'About the meeting',
+  } satisfies typeof de,
+});

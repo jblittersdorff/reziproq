@@ -232,6 +232,7 @@ const full = (): MeetingBrief =>
       running: false,
     },
     agendaShared: false,
+    agendaDue: '2099-11-27T11:00:00Z',
   }) as unknown as MeetingBrief;
 
 let brief: MeetingBrief;
@@ -271,13 +272,28 @@ beforeEach(() => {
           body: request.body,
         });
         if (request.url.endsWith(`${uuid(62)}/uebernehmen`)) {
+          // K3-b.1 (E-K3-12, E-K3-13): Übernehmen schreibt die Agenda intern in den Termin
           brief = {
             ...brief,
-            agendaShared: true,
+            agendaShared: false,
             parts: {
               ...brief.parts,
               agenda: { draft: null, accepted: draft(62, agendaData, 'accepted') },
             },
+            agenda: agendaData.items.map((item, index) => ({
+              id: uuid(90 + index),
+              position: index + 1,
+              start: item.start,
+              minutes: item.minutes,
+              title: item.title,
+              detail: item.subline,
+              leads: item.leads.map((name) => ({
+                name,
+                side: name === 'Tom Weber' ? 'supplier' : 'buyer',
+              })),
+              goal: item.goalKey ? 1 : null,
+              shared: false,
+            })),
           } as unknown as MeetingBrief;
         }
       }
@@ -300,53 +316,98 @@ afterEach(tearDownApp);
 const page = `/termine/${mid}`;
 
 describe('KI-07 Termin-Briefing', () => {
-  it('zeigt Lage, nächsten Schritt, Ziele nur für euch, Agenda mit Zeiten, Fragen, Risiken und offene Punkte', async () => {
+  it('TE-01 Vorbereiten (K3-b.2, Vorlage Termin-Briefing): Als Nächstes, Das Wichtigste, Ziele privat, Agenda mit Zeiten und die rechte Spalte', async () => {
     renderAt(page);
-    const briefing = (
-      await screen.findByRole('heading', { level: 2, name: 'Ziele für das Gespräch' })
-    ).closest('[data-slot="meeting-brief"]') as HTMLElement;
-    expect(within(briefing).getByText(/Lage · Entwurf von Reziproq/)).toBeTruthy();
+    // Als Nächstes: Agenda prüfen und senden, bis zur Frist der Beiträge (E-K3-13)
     expect(
-      within(briefing).getByText(/Agenda bis .* an Rheintal Elektronik GmbH \(Demo\) schicken/),
+      await screen.findByRole('heading', {
+        name: 'Agenda prüfen und an Rheintal Elektronik GmbH (Demo) senden',
+      }),
     ).toBeTruthy();
-    const goals = within(briefing)
-      .getByRole('heading', { level: 2, name: 'Ziele für das Gespräch' })
-      .closest('section') as HTMLElement;
-    expect(within(goals).getByText('nur für euch')).toBeTruthy();
-    expect(within(goals).getByText('Rheintal nennt die Ursachen und einen Termin.')).toBeTruthy();
-    const agenda = within(briefing)
-      .getByRole('heading', { level: 2, name: 'Agenda' })
-      .closest('section') as HTMLElement;
+    expect(
+      screen.getByText(
+        /^Als Nächstes · Agenda an Rheintal Elektronik GmbH \(Demo\) bis .* 27\.11\.$/,
+      ),
+    ).toBeTruthy();
+    // Das Wichtigste: Aussage aus Zielen und Werten, Lage mit Quelle, Risiko als Zeile (T3-I02, T3-I05)
+    const important = screen.getByRole('region', { name: 'Das Wichtigste' });
+    expect(within(important).getByText('Briefing von Reziproq · 27.11., 06:10')).toBeTruthy();
+    expect(within(important).getByText('Ein Ziel, keins davon mit Wert.')).toBeTruthy();
+    expect(
+      within(important).getByText('Rheintal hat 4,82 Mio. € Spend. Liefertreue 82 %.'),
+    ).toBeTruthy();
+    expect(within(important).getByText('Risiko')).toBeTruthy();
+    expect(within(important).getByText('Liefertreue')).toBeTruthy();
+    // Ziele: privat, mit „Erreicht, wenn“ und Wert (T3-I02)
+    const goals = screen.getByRole('region', { name: 'Ziele für das Gespräch' });
+    expect(within(goals).getByText('privat')).toBeTruthy();
+    expect(within(goals).getByText('Ziel 1 · „Liefertreue“ wieder auf Kurs bringen')).toBeTruthy();
+    expect(
+      within(goals).getByText('Erreicht, wenn Rheintal nennt die Ursachen und einen Termin.'),
+    ).toBeTruthy();
+    expect(within(goals).getByText('kein Wert')).toBeTruthy();
+    // Agenda: Zeit, Punkt mit Dauer, wer führt und Ziel; Fußnote „Nicht aufgenommen“ (T3-I03)
+    const agenda = screen.getByRole('region', {
+      name: 'Agenda · Entwurf, wird nach Freigabe geteilt',
+    });
     expect(within(agenda).getByText('10:10')).toBeTruthy();
-    expect(within(agenda).getByText('95 Min.')).toBeTruthy();
-    expect(within(agenda).getByText('Ziel 1')).toBeTruthy();
-    expect(within(agenda).getByText('120 von 120 Minuten verplant.')).toBeTruthy();
-    expect(within(agenda).getByText(/Transparenz/)).toBeTruthy();
-    expect(within(briefing).getByText('Vorher intern klären')).toBeTruthy();
-    expect(within(briefing).getByText('Im Termin an Rheintal Elektronik GmbH (Demo)')).toBeTruthy();
+    expect(within(agenda).getByText('Liefertreue: Stand und Maßnahmen · 95 Min.')).toBeTruthy();
     expect(
-      within(briefing).getByText('Was Rheintal Elektronik GmbH (Demo) fragen wird'),
+      within(agenda).getByText(
+        'führen Sara Ost und Tom Weber · Ziel 1 · Stand 82 %, Zielwert 95 %',
+      ),
     ).toBeTruthy();
-    expect(within(briefing).getByText('Wir prüfen es gemeinsam mit euch.')).toBeTruthy();
-    expect(within(briefing).getByText('überfällig')).toBeTruthy();
-    expect(within(briefing).getByText('Eingaben seitdem unverändert.')).toBeTruthy();
-    // Neu vorbereiten geht erst, wenn sich Eingaben geändert haben
+    expect(screen.getByText('120 von 120 Minuten verplant.')).toBeTruthy();
+    expect(screen.getByText(/Transparenz \(Feedback-Lücke 0,9\)/)).toBeTruthy();
+    // Rechts: intern klären, was Rheintal fragen wird, offen bis zum Termin (T3-I04 bis T3-I06)
+    const internal = screen.getByRole('region', { name: 'Vorher intern klären' });
     expect(
-      (within(briefing).getByRole('button', { name: 'Neu vorbereiten' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+      within(internal).getByText('Wer erledigt „Forecast teilen“ bis zum Termin?'),
+    ).toBeTruthy();
+    expect(within(internal).getByRole('button', { name: 'An Jonas Feld senden' })).toBeTruthy();
+    const expected = screen.getByRole('region', {
+      name: 'Was Rheintal Elektronik GmbH (Demo) fragen wird',
+    });
+    expect(
+      within(expected).getByText('Antwortvorschlag: Wir prüfen es gemeinsam mit euch.'),
+    ).toBeTruthy();
+    const open = screen.getByRole('region', { name: 'Offen bis zum Termin' });
+    expect(within(open).getByText('überfällig')).toBeTruthy();
+    const people = screen.getByRole('region', { name: 'Teilnehmende' });
+    expect(within(people).getByText('Tom Weber')).toBeTruthy();
+    const sources = screen.getByRole('region', {
+      name: 'Woraus das Briefing entsteht · 2 Quellen',
+    });
+    expect(within(sources).getByText('seit 27.11., 06:10 unverändert')).toBeTruthy();
+    // Neu vorbereiten gibt es erst, wenn sich Eingaben geändert haben
+    expect(within(sources).queryByRole('button', { name: 'Neu vorbereiten' })).toBeNull();
+    // Fragen an Rheintal stehen nach der Freigabe am Agendapunkt (T3-I04), nicht hier
+    expect(screen.queryByText('Was sind die Ursachen bei Liefertreue?')).toBeNull();
   });
 
-  it('Agenda übernehmen hält sie intern (E-K3-13); Senden macht eine Frage zur Aufgabe', async () => {
+  it('Agenda übernehmen in der Tinte-Karte hält sie intern (E-K3-13); Senden macht eine Frage zur Aufgabe', async () => {
     renderAt(page);
-    fireEvent.click(await screen.findByRole('button', { name: 'Agenda übernehmen' }));
+    const next = (
+      await screen.findByRole('heading', {
+        name: 'Agenda prüfen und an Rheintal Elektronik GmbH (Demo) senden',
+      })
+    ).closest('[data-slot="next-card"]') as HTMLElement;
+    fireEvent.click(within(next).getByRole('button', { name: 'Agenda übernehmen' }));
     await waitFor(() => expect(sent[0]?.url).toBe(`/${uuid(62)}/uebernehmen`));
     expect(
       await screen.findByText(
         'Übernommen. Die Agenda steht im Termin und bleibt intern, bis ihr sie freigebt.',
       ),
     ).toBeTruthy();
-    expect(screen.getByText('Interne Fragen klären')).toBeTruthy();
+    // Danach: die Agenda aus dem Termin, weiter intern
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Agenda an Rheintal Elektronik GmbH (Demo) senden',
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('region', { name: 'Agenda · übernommen, wird nach Freigabe geteilt' }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'An Jonas Feld senden' }));
     await waitFor(() => expect(sent[1]?.url).toBe('/fragen/q1/senden'));
   });

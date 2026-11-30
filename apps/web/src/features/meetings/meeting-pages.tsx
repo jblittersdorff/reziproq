@@ -21,7 +21,6 @@ import { FormActions, FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
 import { NativeSelect } from '@/components/ui/native-select';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { StatusLine } from '@/components/ui/status-line';
 import { Textarea } from '@/components/ui/textarea';
 import { VisibilityBadge } from '@/components/ui/visibility-badge';
@@ -32,7 +31,6 @@ import { PageHeader } from '@/features/shell/page-header';
 import { PagePath, useGoBack } from '@/features/shell/page-path';
 import { SupplierFrame } from '@/features/suppliers/supplier-frame';
 import {
-  briefQueryOptions,
   closeMeeting,
   createMeeting,
   downloadPreRead,
@@ -49,10 +47,10 @@ import { appNow } from '@/lib/clock';
 import { flash, useFlash } from '@/lib/flash';
 import { useFormat } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
-import { MeetingBriefPanel } from './meeting-brief';
 import { MeetingCapturePanel } from './meeting-capture';
 import { MeetingTranscriptPanel } from './meeting-transcript';
 import { PreReadSummary } from './pre-read-summary';
+import { PreparePhase } from './prepare-phase';
 
 // QBR-01a: Termine für beide Seiten. Der Käufer arbeitet unter /lieferanten/<id>/umsetzung/termine,
 // der Lieferant unter /kunden/<beziehung>/umsetzung/termine; die API unterscheidet genauso.
@@ -535,22 +533,14 @@ function Section({
 /** Termin-Seite: Agenda, Protokoll und Beschlüsse, interne Notizen; bearbeitet je Abschnitt. */
 export type MeetingTab = 'prep' | 'agenda' | 'results';
 
-export function MeetingPage({
-  place,
-  meetingId,
-  initialTab,
-}: {
-  place: MeetingPlace;
-  meetingId: string;
-  /** KI-07, KI-17: Reiter aus dem Link, z. B. aus der Aufgabe „Ergebnisse erfassen“ */
-  initialTab?: MeetingTab | undefined;
-}) {
+/** Termin beim Lieferanten (bis LP-01): Agenda, Protokoll und Beschlüsse, ohne Phasen */
+export function MeetingPage({ place, meetingId }: { place: MeetingPlace; meetingId: string }) {
   const text = useT().meetings;
   const query = useMeeting(place, meetingId);
   const title = query.data?.meeting.title ?? text.title;
   return (
     <MeetingFrame place={place} trail={listCrumb(place, text.title)} current={title} header={null}>
-      <MeetingContent place={place} meetingId={meetingId} initialTab={initialTab} />
+      <MeetingContent place={place} meetingId={meetingId} />
       {query.data && <CommentsSection place={place} objectType="meeting" objectId={meetingId} />}
     </MeetingFrame>
   );
@@ -634,13 +624,11 @@ export function MeetingPhaseContent({
 function MeetingContent({
   place,
   meetingId,
-  initialTab,
   phase,
   resultsLater,
 }: {
   place: MeetingPlace;
   meetingId: string;
-  initialTab?: MeetingTab | undefined;
   phase?: MeetingPhase;
   resultsLater?: string;
 }) {
@@ -652,14 +640,8 @@ function MeetingContent({
   const [message, hideMessage] = useFlash();
   // Abschließen bleibt auf dieser Seite; die Rückmeldung steht deshalb hier (NAV-04).
   const [closedMessage, setClosedMessage] = useState<string | null>(null);
-  // KI-07: beim Käufer zwei Reiter, Vorbereitung (Briefing) und Agenda (wie der Lieferant sie sieht)
-  const [tab, setTab] = useState<MeetingTab | null>(initialTab ?? null);
   const supplier = useQuery({
     ...supplierQueryOptions(query.accessToken, place.relationshipId),
-    enabled: query.accessToken !== '' && place.side === 'buyer',
-  });
-  const brief = useQuery({
-    ...briefQueryOptions(query.accessToken, place.relationshipId, meetingId),
     enabled: query.accessToken !== '' && place.side === 'buyer',
   });
   // Unter dem Kopf von /termine/<id> steht kein zweiter Titel (K3-a.2)
@@ -684,20 +666,52 @@ function MeetingContent({
     query.data;
   const { live, canClose } = query.data;
   const base = `${webBase(place)}/${meetingId}`;
-  // Vor dem Termin beginnt der Käufer bei der Vorbereitung, danach bei der Agenda mit Protokoll.
-  // Gibt es schon ein Briefing, beginnt der Käufer vor dem Termin bei der Vorbereitung.
-  const hasBrief = Object.values(brief.data?.parts ?? {}).some(
-    (part) => part.draft !== null || part.accepted !== null,
-  );
   // KI-17: Ergebnisse gibt es ab Beginn des Termins.
   const started = meeting.status !== 'planned' || new Date(meeting.startsAt) <= appNow();
-  const shownTab: MeetingTab = phase
-    ? phaseTabs[phase]
-    : place.side !== 'buyer'
-      ? 'agenda'
-      : tab === 'results' && !started
-        ? 'agenda'
-        : (tab ?? (hasBrief && !started ? 'prep' : 'agenda'));
+  // TE-01 (K3-a.2): beim Käufer die Phase der Seite /termine/<id>; beim Lieferanten die Agenda
+  const shownTab: MeetingTab = phase && place.side === 'buyer' ? phaseTabs[phase] : 'agenda';
+  const supplierName = supplier.data?.name ?? text.brief.sideYou;
+  const tools = (
+    <div className="flex flex-wrap items-center gap-3">
+      {canEditMeeting &&
+        routerLink({
+          href: `${base}/bearbeiten`,
+          className: buttonVariants({ variant: 'outline' }),
+          children: text.editMeeting,
+        })}
+      <PreReadButton place={place} meetingId={meetingId} closed={meeting.status === 'closed'} />
+    </div>
+  );
+  const preRead = meeting.status !== 'closed' && (
+    <PreReadSummary base={apiBase(place)} side={place.side} meetingId={meetingId} />
+  );
+  if (shownTab === 'prep') {
+    // TE-01 (K3-b.2, Vorlage Termin-Briefing): Vorbereiten als eigene Ansicht; Termin bearbeiten
+    // und Pre-Read stehen unten links, bis Deck und Kopf sie ablösen (K3-d)
+    return (
+      <>
+        {message && <StatusLine message={message} onHidden={hideMessage} />}
+        <PreparePhase
+          relationshipId={place.relationshipId}
+          meetingId={meetingId}
+          supplier={supplierName}
+          transcript={
+            <MeetingTranscriptPanel
+              relationshipId={place.relationshipId}
+              meetingId={meetingId}
+              compact
+            />
+          }
+          more={
+            <>
+              {tools}
+              {preRead}
+            </>
+          }
+        />
+      </>
+    );
+  }
   return (
     <>
       {!headless && (
@@ -735,31 +749,8 @@ function MeetingContent({
           )}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        {canEditMeeting &&
-          routerLink({
-            href: `${base}/bearbeiten`,
-            className: buttonVariants({ variant: 'outline' }),
-            children: text.editMeeting,
-          })}
-        <PreReadButton place={place} meetingId={meetingId} closed={meeting.status === 'closed'} />
-      </div>
-      {meeting.status !== 'closed' && (
-        <PreReadSummary base={apiBase(place)} side={place.side} meetingId={meetingId} />
-      )}
-      {place.side === 'buyer' && !headless && (
-        <SegmentedControl
-          label={text.brief.tabsLabel}
-          value={shownTab}
-          options={[
-            { value: 'prep' as const, label: text.brief.tabPrep },
-            { value: 'agenda' as const, label: text.brief.tabAgenda },
-            ...(started ? [{ value: 'results' as const, label: text.capture.tab }] : []),
-          ]}
-          onChange={setTab}
-          className="self-start"
-        />
-      )}
+      {tools}
+      {preRead}
       {shownTab === 'results' && !started ? (
         <EmptyState title={text.capture.tab} description={resultsLater ?? ''} />
       ) : shownTab === 'results' ? (
@@ -777,22 +768,7 @@ function MeetingContent({
           <MeetingCapturePanel
             relationshipId={place.relationshipId}
             meetingId={meetingId}
-            supplier={supplier.data?.name ?? text.brief.sideYou}
-          />
-        </div>
-      ) : shownTab === 'prep' ? (
-        <div className="flex flex-col gap-5">
-          {/* IN-05: „Transkript übernehmen“ im Reiter Vorbereitung */}
-          <MeetingTranscriptPanel
-            relationshipId={place.relationshipId}
-            meetingId={meetingId}
-            compact
-          />
-          <MeetingBriefPanel
-            relationshipId={place.relationshipId}
-            meetingId={meetingId}
-            supplier={supplier.data?.name ?? text.brief.sideYou}
-            meetingDay={meeting.startsAt}
+            supplier={supplierName}
           />
         </div>
       ) : (

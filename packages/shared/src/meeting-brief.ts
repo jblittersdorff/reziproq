@@ -217,6 +217,18 @@ export const meetingBriefSchema = z.object({
   agenda: z.array(meetingAgendaViewSchema).default([]),
   /** Wert der Wertpotenziale, auf die ein Ziel zeigt (Entwurf oder übernommen), in Cent */
   values: z.array(briefValueSchema).default([]),
+  /** K3-b.2: bis wann die Agenda an die andere Seite geht (Frist der Beiträge, sonst 7 Tage vorher) */
+  agendaDue: z.iso.datetime({ offset: true }).nullable().default(null),
+  /** „Das Wichtigste“: was bereit ist */
+  ready: z
+    .object({ planApproved: z.boolean(), feedbackRevealed: z.boolean() })
+    .default({ planApproved: false, feedbackRevealed: false }),
+  /** „Das Wichtigste“: was fehlt, aus den Datenlücken der Beziehung */
+  gaps: z.array(z.string()).default([]),
+  /** Geschäftsupdates beider Seiten zum JBP dieses Termins (P-Vorbereitung) */
+  businessUpdates: z
+    .array(z.object({ side: z.enum(['buyer', 'supplier']), text: z.string() }))
+    .default([]),
 });
 export type MeetingBrief = z.infer<typeof meetingBriefSchema>;
 export type MeetingGoalView = z.infer<typeof meetingGoalViewSchema>;

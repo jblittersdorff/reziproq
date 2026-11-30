@@ -14,6 +14,7 @@ import {
   desc,
   eq,
   inArray,
+  isNotNull,
   schema,
   sql,
   type TenantTransaction,
@@ -1229,7 +1230,48 @@ export class MeetingBriefService {
       agendaShared: meeting.agendaSharedAt !== null,
       agendaSharedAt: meeting.agendaSharedAt?.toISOString() ?? null,
       ...meetingParts,
+      agendaDue: (
+        meeting.contributionsDue ?? new Date(meeting.startsAt.getTime() - 7 * 86_400_000)
+      ).toISOString(),
+      ...(await this.readiness(scope, meetingId)),
+      gaps: inputs.dataGaps.map((gap) => gap.description),
     });
+  }
+
+  /** „Das Wichtigste“ (K3-b.2): Lieferantenplan freigegeben, Jahres-Feedback aufgedeckt, Updates */
+  private async readiness(scope: MeetingScope, meetingId: string) {
+    const { tx } = scope;
+    const [plan] = await tx
+      .select({ id: schema.supplierPlan.id })
+      .from(schema.supplierPlan)
+      .where(
+        and(
+          eq(schema.supplierPlan.relationshipId, scope.relationshipId),
+          eq(schema.supplierPlan.status, 'approved'),
+        ),
+      )
+      .limit(1);
+    const [annual] = await tx
+      .select({ id: schema.surveyWave.id })
+      .from(schema.surveyWave)
+      .where(
+        and(
+          eq(schema.surveyWave.relationshipId, scope.relationshipId),
+          eq(schema.surveyWave.kind, 'annual'),
+          isNotNull(schema.surveyWave.revealedAt),
+        ),
+      )
+      .limit(1);
+    const updates = await tx
+      .select({ side: schema.jbpBusinessUpdate.side, text: schema.jbpBusinessUpdate.text })
+      .from(schema.jbpBusinessUpdate)
+      .innerJoin(schema.jbp, eq(schema.jbp.id, schema.jbpBusinessUpdate.jbpId))
+      .where(eq(schema.jbp.meetingId, meetingId))
+      .orderBy(asc(schema.jbpBusinessUpdate.side));
+    return {
+      ready: { planApproved: plan !== undefined, feedbackRevealed: annual !== undefined },
+      businessUpdates: updates.filter((update) => update.text.trim() !== ''),
+    };
   }
 
   /**

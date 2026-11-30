@@ -58,6 +58,10 @@ const briefOf = (freshness: MeetingBrief['freshness']): MeetingBrief => ({
   goals: [],
   agenda: [],
   values: [],
+  agendaDue: null,
+  ready: { planApproved: false, feedbackRevealed: false },
+  gaps: [],
+  businessUpdates: [],
 });
 
 beforeEach(() => {

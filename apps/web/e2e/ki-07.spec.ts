@@ -363,11 +363,10 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await mock(page);
     await page.goto(`/termine/${mid}`);
+    // TE-01 (K3-b.2): Vorbereiten nach Vorlage Termin-Briefing
+    await expect(page.getByRole('region', { name: 'Ziele für das Gespräch' })).toBeVisible();
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Ziele für das Gespräch' }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Agenda', exact: true }),
+      page.getByRole('region', { name: 'Agenda · Entwurf, wird nach Freigabe geteilt' }),
     ).toBeVisible();
     await expect(page.getByText('120 von 120 Minuten verplant.')).toBeVisible();
     await page.waitForLoadState('networkidle');
@@ -414,9 +413,7 @@ for (const width of [390, 1440]) {
       const box = await phases.getByRole('link', { name }).boundingBox();
       expect(box?.height, name).toBeGreaterThanOrEqual(44);
     }
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Ziele für das Gespräch' }),
-    ).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Ziele für das Gespräch' })).toBeVisible();
     await page.waitForLoadState('networkidle');
     expect(
       await page.evaluate(
