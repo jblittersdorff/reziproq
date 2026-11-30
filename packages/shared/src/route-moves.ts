@@ -173,7 +173,40 @@ export const routeMoves: readonly RouteMove[] = [
   // Warengruppen, Jahreszyklus): Der Plan nennt dafür noch kein Paket.
   move('/lieferanten/$id/*', null, 'offen', 'geplant', 'Pflege, aus der Akte erreichbar'),
   move('/portfolio', '/beziehungen?linse=segmente', 'K2-b', 'aktiv', 'Linse Segmente'),
-  move('/portfolio/*', null, 'K2-e', 'geplant', 'Bewertungsrunden und Segmente'),
+  // E-K2-31, E-K2-33, E-K2-34 (K2-e.5c): die Liste der Runden und die offenen Entscheidungen haben
+  // ihr Zuhause in der Linse Segmente; die Seite einer Runde und der Ablauf bleiben zum Anlegen und
+  // Ändern, Fokuslieferanten bleiben (nur dort Fokus setzen), Matrix mit Filtern bis zu den
+  // Warengruppen (G-9), Stand der Zyklen bis K3
+  move(
+    '/portfolio/runden',
+    '/beziehungen?linse=segmente#runde',
+    'K2-e.5c',
+    'aktiv',
+    'Bewertungsrunde',
+  ),
+  move(
+    '/portfolio/offen',
+    '/beziehungen?linse=segmente',
+    'K2-e.5c',
+    'aktiv',
+    'Klären und Rundenkarte',
+  ),
+  move(
+    '/portfolio/runden/*',
+    '/portfolio/runden/*',
+    'K2-e.5c',
+    'bleibt',
+    'Runde anlegen und ändern',
+  ),
+  move('/portfolio/fokus/*', '/portfolio/fokus/*', 'K2-e.5c', 'bleibt', 'Fokus setzen'),
+  move(
+    '/portfolio/matrix',
+    '/portfolio/matrix',
+    'K2-e.5c',
+    'bleibt',
+    'bis zu den Warengruppen (G-9)',
+  ),
+  move('/portfolio/zyklen', '/portfolio/zyklen', 'K2-e.5c', 'bleibt', 'bis K3'),
   move('/bewertungen/*', null, 'K2-e', 'geplant', 'Bewertung in Kurz prüfen'),
   move('/feedback/*', null, 'K2-f', 'geplant', 'Feedback als Objekt'),
 

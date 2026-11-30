@@ -1,5 +1,5 @@
 import { type Database, hollmann, hollmannPeople, sql } from '@reziproq/db';
-import { reviewStackSchema, startSchema } from '@reziproq/shared';
+import { ratingDetailSchema, reviewStackSchema, startSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -94,14 +94,22 @@ describe('BZ-01 Bewertung vorausfüllen (K2-e.1, T2-10)', () => {
         ['Innovation', 2, ['Verlauf']],
       ],
     );
-    expect(card.rating?.criteria[2]?.reason).toBe('Termintreue 96 %, 2 Transportschäden in 12 Monaten.');
+    expect(card.rating?.criteria[2]?.reason).toBe(
+      'Termintreue 96 %, 2 Transportschäden in 12 Monaten.',
+    );
     const done = { state: 'done', current: false };
     expect(card.rating?.mine).toEqual([
       { supplier: 'Rheintal Elektronik', ...done, submittedOn: '2026-11-09', changed: [] },
       { supplier: 'Silesia Guss', ...done, submittedOn: '2026-11-18', changed: [] },
       { supplier: 'Nordwerk Guss', ...done, submittedOn: '2026-11-18', changed: ['Qualität'] },
       { supplier: 'Lombardia Fonderie', ...done, submittedOn: '2026-11-19', changed: [] },
-      { supplier: 'Baltic Logistics', state: 'draft', current: true, submittedOn: null, changed: [] },
+      {
+        supplier: 'Baltic Logistics',
+        state: 'draft',
+        current: true,
+        submittedOn: null,
+        changed: [],
+      },
     ]);
     // Die offene Bewertung steht nicht zusätzlich als Frist in Heute: ihr Ort ist Kurz prüfen
     const start = startSchema.parse((await call('GET', '/start')).body);
@@ -179,5 +187,21 @@ describe('BZ-01 Bewertung vorausfüllen (K2-e.1, T2-10)', () => {
     expect(start.due.items.filter((item) => item.kind === 'rating')).toMatchObject([
       { supplier: 'Baltic Logistics', dueDate: '2026-12-19' },
     ]);
+  });
+  it('K2-e.5c (E-K2-31): Die Bewertungsseite nennt den offenen vorausgefüllten Entwurf; danach keinen', async () => {
+    const [assignment] = (
+      await db.execute<{ id: string; draft: string }>(sql`
+        select a.id, d.id as draft from rating_assignment a
+        join relationship rel on rel.id = a.relationship_id
+        join organization o on o.id = rel.supplier_org_id
+        join ai_draft d on d.object_id = a.id and d.kind = 'rating_prefill'
+        where a.rater_user_id = ${janLuka} and o.name = 'Baltic Logistics'`)
+    ).rows;
+    const detail = async () =>
+      ratingDetailSchema.parse((await call('GET', `/ratings/${assignment?.id}`)).body);
+    expect((await detail()).prefillDraftId).toBe(assignment?.draft);
+    const card = await balticCard();
+    await call('POST', `/kurz-pruefen/${card.id}`, { decision: 'uebernehmen' });
+    expect((await detail()).prefillDraftId).toBeNull();
   });
 });

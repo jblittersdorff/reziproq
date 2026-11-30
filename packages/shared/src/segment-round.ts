@@ -62,6 +62,8 @@ export const segmentRoundSchema = z.object({
       canDecide: z.boolean(),
     }),
   ),
+  /** K2-e.5c (E-K2-34): angelegte, noch nicht gestartete Runden, nur für Admins */
+  drafts: z.array(z.object({ id: z.uuid(), name: z.string(), dueDate: z.iso.date() })).default([]),
   /**
    * Als Nächstes der Linse Segmente: zuerst eine offene Segment-Mappe, die die Person festlegen
    * darf, dann die eigene vorausgefüllte Bewertung; sonst null (dann gilt das Thema der Liste)

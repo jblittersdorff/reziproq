@@ -89,8 +89,11 @@ export const segmentsMessages = defineMessages({
       rounds: 'Bewertungsrunden',
       roundOpen: 'läuft',
       roundUntil: (date: string) => `läuft bis ${date}`,
-      allRounds: 'Alle Bewertungsrunden',
-      allRoundsSub: 'anlegen, verfolgen, abschließen',
+      // E-K2-34 (K2-e.5c): neue Runde im bisherigen Ablauf, nur Admins
+      draftRound: 'Entwurf fortsetzen',
+      draftRoundSub: (name: string, due: string) => `${name} · Frist ${due}`,
+      newRound: 'Neue Bewertungsrunde anlegen',
+      newRoundSub: 'Lieferanten, Bewertende und Frist wählen',
       privateTitle: 'Nur für euch',
       privateChip: 'privat',
       privateText:
@@ -98,9 +101,6 @@ export const segmentsMessages = defineMessages({
       detail: 'Portfolio im Detail',
       matrix: 'Matrix mit Filtern',
       matrixSub: 'Business Unit, Warengruppe, Ist und Soll',
-      open: 'Offene Entscheidungen',
-      openSub: (n: number) =>
-        n === 0 ? 'nichts offen' : `${n} ${plural(n, 'Lieferant wartet', 'Lieferanten warten')}`,
       focus: 'Fokuslieferanten',
       focusSub: (n: number) => `${n} im Fokus`,
       cycles: 'Stand der Zyklen',
@@ -209,8 +209,10 @@ export const segmentsMessages = defineMessages({
       rounds: 'Rating rounds',
       roundOpen: 'running',
       roundUntil: (date: string) => `runs until ${date}`,
-      allRounds: 'All rating rounds',
-      allRoundsSub: 'create, follow, close',
+      draftRound: 'Continue draft',
+      draftRoundSub: (name: string, due: string) => `${name} · due ${due}`,
+      newRound: 'Create a new rating round',
+      newRoundSub: 'Choose suppliers, raters and due date',
       privateTitle: 'Only for you',
       privateChip: 'private',
       privateText:
@@ -218,9 +220,6 @@ export const segmentsMessages = defineMessages({
       detail: 'Portfolio in detail',
       matrix: 'Matrix with filters',
       matrixSub: 'Business unit, category, actual and target',
-      open: 'Open decisions',
-      openSub: (n: number) =>
-        n === 0 ? 'nothing open' : `${n} ${plural(n, 'supplier waits', 'suppliers wait')}`,
       focus: 'Focus suppliers',
       focusSub: (n: number) => `${n} in focus`,
       cycles: 'Status of cycles',

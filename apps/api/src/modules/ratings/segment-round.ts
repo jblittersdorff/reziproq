@@ -61,7 +61,24 @@ export class SegmentRoundService {
         where r.org_id = ${orgId} and r.status = 'open' and r.scope = 'portfolio'
         order by r.created_at desc limit 1`)
     ).rows;
-    if (!round) return segmentRoundSchema.parse({ round: null, suppliers: [], next: null });
+    // K2-e.5c (E-K2-34): Admins setzen angelegte Runden im bisherigen Ablauf fort
+    const roundDrafts =
+      auth.orgRole === 'admin'
+        ? (
+            await tx.execute<{ id: string; name: string; due_date: string }>(sql`
+              select id, name, due_date::text as due_date from segmentation_round
+              where org_id = ${orgId} and status = 'draft' and scope = 'portfolio'
+              order by created_at desc`)
+          ).rows.map((row) => ({ id: row.id, name: row.name, dueDate: row.due_date }))
+        : [];
+    if (!round) {
+      return segmentRoundSchema.parse({
+        round: null,
+        suppliers: [],
+        next: null,
+        drafts: roundDrafts,
+      });
+    }
     const year = Number(berlinDate(currentTime()).slice(0, 4));
     const assignments = (
       await tx.execute<AssignmentRow & Record<string, unknown>>(sql`
@@ -154,6 +171,7 @@ export class SegmentRoundService {
       },
       suppliers,
       next: this.next(suppliers, disputed),
+      drafts: roundDrafts,
     });
   }
 

@@ -62,13 +62,19 @@ function detailOf(text: Text, supplier: SegmentRoundSupplier, due: string) {
  * Frist und Anteil, darunter je Stand der größte Lieferant und „N weitere“. Ohne laufende Runde
  * entfällt die Karte; die bisherigen Seiten der Runden stehen unter „Portfolio im Detail“.
  */
-export function RoundCard({ data }: { data: SegmentRound }) {
+export function RoundCard({ data, canManage }: { data: SegmentRound; canManage: boolean }) {
   const text = useMessages(roundCardMessages);
   const { locale } = useLocale();
   if (!data.round) return null;
   return (
     <div id="runde" className="scroll-mt-6">
-      <RoundRows round={data.round} suppliers={data.suppliers} text={text} locale={locale} />
+      <RoundRows
+        round={data.round}
+        suppliers={data.suppliers}
+        text={text}
+        locale={locale}
+        canManage={canManage}
+      />
     </div>
   );
 }
@@ -78,11 +84,13 @@ function RoundRows({
   suppliers,
   text,
   locale,
+  canManage,
 }: {
   round: Round;
   suppliers: SegmentRoundSupplier[];
   text: Text;
   locale: string;
+  canManage: boolean;
 }) {
   const due = shortDate(locale, round.dueDate);
   const { shown, rest } = roundRows(suppliers);
@@ -111,6 +119,16 @@ function RoundRows({
       })}
       {rest.count > 0 && (
         <Row title={text.rest(rest.count)} detail={text.restDetail(rest.complete)} wrap />
+      )}
+      {/* E-K2-34 (K2-e.5c): Frist, Schließen und Nachnominieren auf der Seite der Runde */}
+      {canManage && (
+        <Row
+          href={`/portfolio/runden/${round.id}`}
+          title={text.change}
+          detail={text.changeDetail}
+          wrap
+          renderLink={routerLink}
+        />
       )}
     </RowGroup>
   );

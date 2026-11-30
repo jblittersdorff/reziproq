@@ -36,6 +36,9 @@ export const roundCardMessages = defineMessages({
       open: 'offen',
     },
     rest: (count: number) => `${count} weitere`,
+    // E-K2-34: nur Admins
+    change: 'Runde ändern',
+    changeDetail: 'Frist, Nachnominieren, Schließen',
     restDetail: (complete: number) =>
       complete === 0 ? 'noch keiner vollständig' : `davon ${complete} vollständig`,
     origin: {
@@ -117,6 +120,8 @@ export const roundCardMessages = defineMessages({
       open: 'open',
     },
     rest: (count: number) => `${count} more`,
+    change: 'Change round',
+    changeDetail: 'Due date, add raters, close',
     restDetail: (complete: number) =>
       complete === 0 ? 'none complete yet' : `${complete} of them complete`,
     origin: {

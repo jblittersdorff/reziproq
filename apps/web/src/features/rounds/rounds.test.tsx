@@ -125,25 +125,8 @@ beforeEach(() => {
 afterEach(tearDownApp);
 
 describe('Bewertungsrunden', () => {
-  it('listet Runden mit Fortschritt und bietet Admins „Neue Runde“ an', async () => {
-    renderAt('/portfolio/runden');
-
-    expect(await screen.findByText('Laufende Runde')).toBeDefined();
-    expect(screen.getByText(/18 von 30 abgegeben/)).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Entwurf fortsetzen' })).toBeDefined();
-    expect((await screen.findByRole('link', { name: 'Neue Runde' })).getAttribute('href')).toBe(
-      '/portfolio/runden/neu',
-    );
-  });
-
-  it('blendet „Neue Runde“ für Nutzer ohne Verwalten-Recht aus', async () => {
-    api.permissions = actionsFor.member;
-    renderAt('/portfolio/runden');
-
-    expect(await screen.findByText('Laufende Runde')).toBeDefined();
-    expect(screen.queryByRole('link', { name: 'Neue Runde' })).toBeNull();
-  });
-
+  // K2-e.5c (E-K2-34): Die Liste der Runden ist die Karte der Runde in der Linse Segmente;
+  // „Neue Bewertungsrunde anlegen“ prüft bz-01.test.tsx.
   it('führt durch die Schritte und behält die Auswahl beim Zurückgehen', async () => {
     round = build('draft', []);
     renderAt('/portfolio/runden/neu');

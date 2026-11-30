@@ -1,4 +1,10 @@
-import { displayNameOf, type Money, type RelationshipSegments, scaleOf } from '@reziproq/shared';
+import {
+  displayNameOf,
+  type Money,
+  type RelationshipSegments,
+  type SegmentRound,
+  scaleOf,
+} from '@reziproq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { FactoryIcon, Grid2x2Icon, LockIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -64,6 +70,7 @@ export function SegmentsPage() {
   const accessToken = useToken();
   const me = useMe();
   const canSeeRounds = useCan('runden.sehen');
+  const canManageRounds = useCan('runden.verwalten');
   const canSeeModel = useCan('segmentmodell.sehen');
   const allowed = me.data?.permissions.viewSuppliers === true;
   const enabled = accessToken !== '' && allowed;
@@ -169,7 +176,7 @@ export function SegmentsPage() {
         <SpendCard data={data} text={text} format={format} />
       </div>
       <aside className="flex min-w-0 flex-col gap-5.5">
-        {roundCard.data && <RoundCard data={roundCard.data} />}
+        {roundCard.data && <RoundCard data={roundCard.data} canManage={canManageRounds} />}
         <PrivateNote title={text.aside.privateTitle} chip={text.aside.privateChip}>
           <p>{text.aside.privateText}</p>
         </PrivateNote>
@@ -185,7 +192,11 @@ export function SegmentsPage() {
             </RowGroup>
           )
         )}
-        <PortfolioDetail text={text} canSeeRounds={canSeeRounds} />
+        <PortfolioDetail
+          text={text}
+          canManageRounds={canManageRounds}
+          drafts={roundCard.data?.drafts ?? []}
+        />
       </aside>
     </div>,
   );
@@ -420,17 +431,39 @@ function CriteriaRow({
  * überführt: Matrix mit Filtern (auch nach Warengruppe, WG-18), offene Entscheidungen,
  * Fokuslieferanten und Stand der Zyklen, je mit ihrer Zahl.
  */
-function PortfolioDetail({ text, canSeeRounds }: { text: Text; canSeeRounds: boolean }) {
+function PortfolioDetail({
+  text,
+  canManageRounds,
+  drafts,
+}: {
+  text: Text;
+  canManageRounds: boolean;
+  drafts: SegmentRound['drafts'];
+}) {
+  const { locale } = useLocale();
   const portfolio = usePortfolio();
   const cycles = useCycleStatus();
   const counts = portfolio.data;
   return (
     <RowGroup label={text.aside.detail}>
-      {canSeeRounds && (
+      {/* E-K2-34 (K2-e.5c): Runden legen Admins im bisherigen Ablauf an; die Liste der Runden
+          und die offenen Entscheidungen stehen in der Karte der Runde und bei Klären */}
+      {canManageRounds &&
+        drafts.map((draft) => (
+          <Row
+            key={draft.id}
+            href={`${roundsPath}/${draft.id}`}
+            title={text.aside.draftRound}
+            detail={text.aside.draftRoundSub(draft.name, shortDate(locale, draft.dueDate))}
+            wrap
+            renderLink={routerLink}
+          />
+        ))}
+      {canManageRounds && (
         <Row
-          href={roundsPath}
-          title={text.aside.allRounds}
-          detail={text.aside.allRoundsSub}
+          href={`${roundsPath}/neu`}
+          title={text.aside.newRound}
+          detail={text.aside.newRoundSub}
           renderLink={routerLink}
         />
       )}
@@ -439,12 +472,6 @@ function PortfolioDetail({ text, canSeeRounds }: { text: Text; canSeeRounds: boo
         title={text.aside.matrix}
         detail={text.aside.matrixSub}
         wrap
-        renderLink={routerLink}
-      />
-      <Row
-        href="/portfolio/offen"
-        title={text.aside.open}
-        detail={counts ? text.aside.openSub(counts.openCount) : undefined}
         renderLink={routerLink}
       />
       <Row

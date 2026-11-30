@@ -2,9 +2,9 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (16): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (176): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (88): Die Adresse gilt auch nach NAV-10 2.0.
+- **aktiv** (18): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (163): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **bleibt** (99): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -253,19 +253,19 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/mein-tag/eingang` | `/heute?ansicht=alles` (Gruppe Zuordnen) | K1-e.3 | aktiv |
 | `/menu` | – | PLT-11 | bleibt |
 | `/portfolio` | `/beziehungen?linse=segmente` (Linse Segmente) | K2-b | aktiv |
-| `/portfolio/fokus` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/fokus/$id` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/matrix` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/offen` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/runden` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/runden/$id` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/runden/$id/bewertende` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/runden/$id/lieferanten` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/runden/$id/nachnominieren` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/runden/$id/name` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/runden/$id/pruefen` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/runden/neu` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
-| `/portfolio/zyklen` | offen (Bewertungsrunden und Segmente) | K2-e | geplant |
+| `/portfolio/fokus` | – (Fokus setzen) | K2-e.5c | bleibt |
+| `/portfolio/fokus/$id` | – (Fokus setzen) | K2-e.5c | bleibt |
+| `/portfolio/matrix` | – (bis zu den Warengruppen (G-9)) | K2-e.5c | bleibt |
+| `/portfolio/offen` | `/beziehungen?linse=segmente` (Klären und Rundenkarte) | K2-e.5c | aktiv |
+| `/portfolio/runden` | `/beziehungen?linse=segmente#runde` (Bewertungsrunde) | K2-e.5c | aktiv |
+| `/portfolio/runden/$id` | – (Runde anlegen und ändern) | K2-e.5c | bleibt |
+| `/portfolio/runden/$id/bewertende` | – (Runde anlegen und ändern) | K2-e.5c | bleibt |
+| `/portfolio/runden/$id/lieferanten` | – (Runde anlegen und ändern) | K2-e.5c | bleibt |
+| `/portfolio/runden/$id/nachnominieren` | – (Runde anlegen und ändern) | K2-e.5c | bleibt |
+| `/portfolio/runden/$id/name` | – (Runde anlegen und ändern) | K2-e.5c | bleibt |
+| `/portfolio/runden/$id/pruefen` | – (Runde anlegen und ändern) | K2-e.5c | bleibt |
+| `/portfolio/runden/neu` | – (Runde anlegen und ändern) | K2-e.5c | bleibt |
+| `/portfolio/zyklen` | – (bis K3) | K2-e.5c | bleibt |
 | `/profil` | – | PLT-09 | bleibt |
 | `/profil/benachrichtigungen` | – | PLT-09 | bleibt |
 | `/profil/sprache` | – | PLT-09 | bleibt |

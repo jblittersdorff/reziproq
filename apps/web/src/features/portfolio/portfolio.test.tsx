@@ -88,20 +88,15 @@ describe('SEG-07 Portfolio', () => {
     // BZ-01: /portfolio ist die Linse Segmente; die fünf Kacheln sind dort Zeilen unter
     // „Portfolio im Detail“ und „Bewertungsrunden“, bis K2-e sie ersetzt.
     renderAt('/portfolio');
-    const open = await screen.findByRole('link', { name: /Offene Entscheidungen/ });
-    expect(open.getAttribute('href')).toBe('/portfolio/offen');
-    await waitFor(() => expect(open.textContent).toContain('3 Lieferanten warten'));
-    expect(screen.getByRole('link', { name: /Fokuslieferanten/ }).textContent).toContain(
-      '2 im Fokus',
-    );
+    // K2-e.5c (E-K2-33): offene Entscheidungen stehen bei Klären und in der Karte der Runde
+    const focus = await screen.findByRole('link', { name: /Fokuslieferanten/ });
+    await waitFor(() => expect(focus.textContent).toContain('2 im Fokus'));
+    expect(screen.queryByRole('link', { name: /Offene Entscheidungen/ })).toBeNull();
     expect(screen.getByRole('link', { name: /Matrix mit Filtern/ }).getAttribute('href')).toBe(
       '/portfolio/matrix',
     );
     expect(screen.getByRole('link', { name: /Stand der Zyklen/ }).getAttribute('href')).toBe(
       '/portfolio/zyklen',
-    );
-    expect(screen.getByRole('link', { name: /Alle Bewertungsrunden/ }).getAttribute('href')).toBe(
-      '/portfolio/runden',
     );
     expect(screen.queryByText(/Kommt (mit|nach) Release/)).toBeNull();
   });
@@ -133,34 +128,5 @@ describe('SEG-07 Portfolio', () => {
     matrix = { ...matrix, points: [] };
     renderAt('/portfolio/matrix');
     expect(await screen.findByText('Noch keine Lieferanten in der Matrix')).toBeTruthy();
-  });
-
-  it('offene Entscheidungen stehen in drei Gruppen beim richtigen Lieferanten', async () => {
-    renderAt('/portfolio/offen');
-    expect(await screen.findByText('Alpha GmbH')).toBeTruthy();
-    expect(screen.getByText('1 von 3 Bewertungen')).toBeTruthy();
-    expect(screen.getByText('Beta AG')).toBeTruthy();
-    // E-K2-22: Spanne in Stufen
-    expect(screen.getByText('Spanne 3 Stufen')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Gamma KG' }).getAttribute('href')).toBe(
-      `/mappe/segment/${id(3)}`,
-    );
-  });
-
-  it('ohne offene Einträge steht „Nichts offen“', async () => {
-    open = {
-      deviationThreshold: 2,
-      groups: { ratings_open: [], not_consolidated: [], deviation: [] },
-    };
-    renderAt('/portfolio/offen');
-    expect(await screen.findByText('Nichts offen')).toBeTruthy();
-  });
-
-  it('bei einem Fehler erscheint der Fehlerzustand', async () => {
-    api.handle = () => Response.json({ code: 'fehler' }, { status: 403 });
-    renderAt('/portfolio/offen');
-    expect(
-      await screen.findByText('Die offenen Entscheidungen konnten nicht geladen werden.'),
-    ).toBeTruthy();
   });
 });

@@ -72,6 +72,11 @@ export const ratingDetailSchema = z.object({
   // Erst gefüllt, wenn alle Kriterien beide Werte haben.
   ist: ratingOutcomeSchema.nullable(),
   soll: ratingOutcomeSchema.nullable(),
+  /**
+   * K2-e.5c (E-K2-31): offener vorausgefüllter Entwurf der bewertenden Person; dann führt die
+   * Bewertungsseite in Kurz prüfen (`/kurz-pruefen?entwurf=<id>`)
+   */
+  prefillDraftId: z.uuid().nullable().default(null),
 });
 
 export type SaveRating = z.infer<typeof saveRatingSchema>;

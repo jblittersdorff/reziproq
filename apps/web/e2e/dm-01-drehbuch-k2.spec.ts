@@ -267,7 +267,7 @@ async function script(page: Page, context: BrowserContext) {
     }
     await expect(commitments.getByRole('link', { name: /^8D-Bericht Charge 4711/ })).toContainText(
       'bis Fr 27.11.',
-    )
+    );
     // E-K2-2: Der alte 8D-Bericht war überfällig, sein Ersatz zählt als verfehlt: 78 → 70 %
     await expect(page.getByRole('region', { name: 'Das Wichtigste' })).toContainText('70 %');
     await shot(page, '7-akte');
@@ -307,6 +307,60 @@ test('Drehbuch K2 „Mail rein, Zusage raus“: Schritte 1 bis 7 mit Kim Kaiser 
     shots = round === 1;
     await test.step(`Durchlauf ${round}`, () => script(page, context));
   }
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+async function reset(page: Page) {
+  await regie(page);
+  await page.getByRole('button', { name: 'Zurücksetzen' }).click();
+  await page.getByRole('button', { name: 'Ja, zurücksetzen' }).click();
+  await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible();
+  await signInAs(page, 'hollmann-jan-luka');
+}
+
+// DM-01, Zusatzfälle (K2-e.5c): „Bewertung vorausgefüllt“ und „Kessler entscheiden“. „Mandat“ kommt
+// mit K2-g.
+test('Drehbuch K2, Zusatzfälle: „Bewertung vorausgefüllt“ springt auf 13 von 18, „Kessler entscheiden“ ohne gelben Rand', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(240_000);
+  await useRealApi(context, page);
+  await signInAs(page, 'hollmann-jan-luka');
+  await reset(page);
+  await test.step('Bewertung vorausgefüllt: aus der Karte der Runde in Kurz prüfen, übernehmen', async () => {
+    await page.goto('/beziehungen?linse=segmente');
+    const round = page.locator('#runde');
+    await expect(round).toContainText('12 von 18 Bewertungen');
+    await round.getByRole('link', { name: /Baltic Logistics/ }).click();
+    await expect(page).toHaveURL(/\/kurz-pruefen\?entwurf=/);
+    await expect(page.locator('[data-slot="ai-draft"] h2').first()).toContainText(
+      'Baltic Logistics',
+    );
+    await page.getByRole('button', { name: 'Übernehmen' }).click();
+    await page.goto('/beziehungen?linse=segmente');
+    await expect(page.locator('#runde')).toContainText('13 von 18 Bewertungen');
+  });
+  await test.step('Kessler entscheiden: Mappe öffnen, „3 festlegen“, danach ohne gelben Rand', async () => {
+    await nextCard(page).getByRole('link', { name: 'Mappe öffnen' }).click();
+    await expect(page).toHaveURL(/\/mappe\/segment\/[0-9a-f-]{36}$/);
+    const form = page.getByRole('region', { name: 'Festlegen' });
+    await form.getByLabel('Begründung').fill('Wie von Reziproq empfohlen.');
+    await form.getByRole('button', { name: 'Qualität 3 festlegen' }).click();
+    await expect(page.getByText('Qualität 3 festgelegt: Entwickeln')).toBeVisible();
+    await page.goto('/beziehungen?linse=segmente');
+    const matrix = page.getByRole('list', { name: 'Matrix der Segmente' });
+    await expect(matrix.getByText('Kessler Präzision')).toBeVisible();
+    await expect(matrix.locator('[data-disputed="true"]')).toHaveCount(0);
+  });
+  await test.step('Zurücksetzen: wieder 12 von 18 und Kessler strittig', async () => {
+    await reset(page);
+    await page.goto('/beziehungen?linse=segmente');
+    await expect(page.locator('#runde')).toContainText('12 von 18 Bewertungen');
+    await expect(
+      page.getByRole('list', { name: 'Matrix der Segmente' }).locator('[data-disputed="true"]'),
+    ).toHaveCount(1);
+  });
   await context.unrouteAll({ behavior: 'ignoreErrors' });
 });
 

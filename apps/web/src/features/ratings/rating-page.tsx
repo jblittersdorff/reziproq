@@ -1,7 +1,7 @@
 import type { RatingDetail, RatingOutcome } from '@reziproq/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
@@ -34,6 +34,13 @@ export function RatingPage({ id, step }: { id: string; step: RatingStep }) {
   const t = useT();
   const query = useRating(id);
   const detail = query.data;
+  const navigate = useNavigate();
+  // K2-e.5c (E-K2-31): Liegt die Bewertung vorausgefüllt bereit, wird sie in Kurz prüfen geprüft
+  const prefill = detail?.prefillDraftId ?? null;
+  useEffect(() => {
+    if (prefill)
+      void navigate({ to: '/kurz-pruefen', search: { entwurf: prefill }, replace: true });
+  }, [navigate, prefill]);
   const toList = routerLink({
     href: ratingsPath,
     className: linkClass,

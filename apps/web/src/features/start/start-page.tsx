@@ -402,8 +402,9 @@ function CountTile({ data }: { data: StartData }) {
         <p className="text-muted-foreground">
           {decisions ? t.start.decisionsText : t.start.actionsText}
         </p>
+        {/* K2-e.5c (E-K2-33): offene Entscheidungen stehen in der Linse Segmente */}
         {decisions ? (
-          <TileLink href="/portfolio/offen">{t.start.decisionsLink}</TileLink>
+          <TileLink href="/beziehungen?linse=segmente">{t.start.decisionsLink}</TileLink>
         ) : (
           <TileLink href="/start/massnahmen">{t.start.actionsLink}</TileLink>
         )}

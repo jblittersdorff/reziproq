@@ -564,7 +564,7 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
     expect(within(card).getByText('noch keiner vollständig')).toBeTruthy();
   });
 
-  it('T2-I15: Wie die Runde entstand, Nur für euch, Portfolio im Detail mit allen Runden', async () => {
+  it('T2-I15: Wie die Runde entstand, Nur für euch, Portfolio im Detail', async () => {
     renderAt(segmentsAt);
     expect(await screen.findByText('Vorgeschlagen von Reziproq')).toBeTruthy();
     expect(
@@ -575,10 +575,11 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
       'Versorgungsrisiko 100 % · Wertbeitrag 36 %, Qualität 36 %, Innovation 29 %',
     );
     expect(screen.getByText(/Lieferanten sehen weder Bewertung noch Segment/)).toBeTruthy();
+    // E-K2-33, E-K2-34 (K2-e.5c): ohne Liste der Runden und ohne „Offene Entscheidungen“
+    expect(screen.queryByRole('link', { name: /Alle Bewertungsrunden/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Offene Entscheidungen/ })).toBeNull();
     for (const [name, href] of [
-      ['Alle Bewertungsrunden', '/portfolio/runden'],
       ['Matrix mit Filtern', '/portfolio/matrix'],
-      ['Offene Entscheidungen', '/portfolio/offen'],
       ['Fokuslieferanten', '/portfolio/fokus'],
       ['Stand der Zyklen', '/portfolio/zyklen'],
       ['Kriterien und Gewicht', '/einstellungen/segmentmodell'],
@@ -710,7 +711,46 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
     expect(await screen.findByText('Noch keine Lieferanten im Portfolio')).toBeTruthy();
   });
 
-  it('Übergänge bis K2-e: /portfolio führt hierher, mit Warengruppe zur bisherigen Matrix, die Runde zu den Bewertungsrunden', async () => {
+  it('E-K2-34: Admins ändern die Runde, setzen Entwürfe fort und legen neue Runden im bisherigen Ablauf an', async () => {
+    api.me = { ...anna, orgRole: 'admin' };
+    api.permissions = actionsFor.admin;
+    api.segmentRound = {
+      status: 200,
+      body: {
+        ...sampleSegmentRound,
+        drafts: [
+          {
+            id: '00000000-0000-7000-8000-000000000a09',
+            name: 'Nachrunde Elektronik',
+            dueDate: '2027-01-15',
+          },
+        ],
+      },
+    };
+    renderAt(segmentsAt);
+    const change = await screen.findByRole('link', { name: /Runde ändern/ });
+    expect(change.getAttribute('href')).toBe(
+      '/portfolio/runden/00000000-0000-7000-8000-000000000a02',
+    );
+    expect(change.textContent).toContain('Frist, Nachnominieren, Schließen');
+    const draft = screen.getByRole('link', { name: /Entwurf fortsetzen/ });
+    expect(draft.getAttribute('href')).toBe(
+      '/portfolio/runden/00000000-0000-7000-8000-000000000a09',
+    );
+    expect(draft.textContent).toContain('Nachrunde Elektronik · Frist Fr 15.01.');
+    expect(
+      screen.getByRole('link', { name: /Neue Bewertungsrunde anlegen/ }).getAttribute('href'),
+    ).toBe('/portfolio/runden/neu');
+  });
+
+  it('E-K2-34: ohne Verwalten-Recht weder „Runde ändern“ noch „Neue Bewertungsrunde anlegen“', async () => {
+    renderAt(segmentsAt);
+    await screen.findByText('12 von 18 Bewertungen');
+    expect(screen.queryByRole('link', { name: /Runde ändern/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Neue Bewertungsrunde anlegen/ })).toBeNull();
+  });
+
+  it('Weiterleitungen: /portfolio, /portfolio/runden und /portfolio/offen führen hierher, mit Warengruppe zur bisherigen Matrix (E-K2-33, E-K2-34)', async () => {
     let router = renderAt('/portfolio');
     await waitFor(() => expect(router.state.location.pathname).toBe('/beziehungen'));
     expect(router.state.location.search).toMatchObject({ linse: 'segmente' });
@@ -723,8 +763,19 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
     expect(router.state.location.search).toMatchObject({ wg: group });
     tearDownApp();
     setUpApp();
+    // K2-e.5c (E-K2-34): die alte Ansicht Runde ist die Karte der Runde
     router = renderAt('/beziehungen?ansicht=runde');
-    await waitFor(() => expect(router.state.location.pathname).toBe('/portfolio/runden'));
+    await waitFor(() => expect(router.state.location.search).toEqual({ linse: 'segmente' }));
+    expect(router.state.location.hash).toBe('runde');
+    tearDownApp();
+    setUpApp();
+    router = renderAt('/portfolio/runden');
+    await waitFor(() => expect(router.state.location.search).toEqual({ linse: 'segmente' }));
+    expect(router.state.location.hash).toBe('runde');
+    tearDownApp();
+    setUpApp();
+    router = renderAt('/portfolio/offen');
+    await waitFor(() => expect(router.state.location.search).toEqual({ linse: 'segmente' }));
     tearDownApp();
     setUpApp();
     renderAt('/lieferanten?ansicht=matrix');

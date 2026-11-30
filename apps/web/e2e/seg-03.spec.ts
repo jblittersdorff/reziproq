@@ -127,16 +127,13 @@ async function shoot(page: Page, testInfo: import('@playwright/test').TestInfo, 
   }
 }
 
-test('SEG-03 zeigt Liste, Runde und Lieferantenwahl in Hell und Dunkel ohne Überlauf', async ({
+test('SEG-03 zeigt Runde und Lieferantenwahl in Hell und Dunkel ohne Überlauf', async ({
   page,
 }, testInfo) => {
   await mock(page);
 
-  await page.goto('/portfolio/runden');
-  await expect(page.locator('#inhalt h1')).toHaveText('Bewertungsrunden');
-  await expect(page.getByText('2 von 6 abgegeben').first()).toBeVisible();
-  await shoot(page, testInfo, 'runden-liste');
-
+  // K2-e.5c (E-K2-34): Die Liste der Runden ist die Karte der Runde in der Linse Segmente; die
+  // Seite einer Runde bleibt zum Ändern
   await page.goto(`/portfolio/runden/${roundId}`);
   await expect(page.getByRole('link', { name: 'Nachnominieren' })).toBeVisible();
   await shoot(page, testInfo, 'runde');

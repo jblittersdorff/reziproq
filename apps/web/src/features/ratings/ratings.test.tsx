@@ -73,6 +73,7 @@ beforeEach(() => {
     })),
     ist: null,
     soll: null,
+    prefillDraftId: null,
   };
   api.handle = (request) => {
     if (!request.url.startsWith('/api/ratings')) return undefined;
@@ -101,6 +102,14 @@ describe('SEG-04 Bewertung abgeben', () => {
     expect(screen.getByRole('link', { name: 'Bewerten' }).getAttribute('href')).toBe(
       `/bewertungen/${id}`,
     );
+  });
+
+  it('K2-e.5c (E-K2-31): mit vorausgefülltem Entwurf führt die Bewertung in Kurz prüfen', async () => {
+    const draft = '0190a0a0-0000-7000-8000-000000001478';
+    detail = { ...detail, prefillDraftId: draft };
+    const router = renderAt(`/bewertungen/${detail.assignment.id}`);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/kurz-pruefen'));
+    expect(router.state.location.search).toEqual({ entwurf: draft });
   });
 
   it('die Regler lassen sich mit der Tastatur bedienen und speichern den Wert', async () => {

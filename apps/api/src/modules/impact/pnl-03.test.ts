@@ -222,7 +222,8 @@ describe('PNL-03 Baseline und Reifegrade', () => {
       (await call(users.kam, 'GET', `/kunden/${rel}/jbp/initiativen/${initiativeId}`)).body,
     );
     expect(supplierView.maturity.level).toBe(4);
-    expect(JSON.stringify(supplierView)).not.toContain('1250');
+    // Der Wert 1250 als eigener Wert, nicht als Teil einer zufälligen ID ("71250ad1-…")
+    expect(JSON.stringify(supplierView)).not.toMatch(/[":]1250[",}]/);
   });
 
   it('der Verlauf zeigt jede Stufe mit Person, Datum und Nachweis', async () => {

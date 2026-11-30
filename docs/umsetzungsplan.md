@@ -104,6 +104,12 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K2-e.3 Segment-Mappe (T2-11, T2-I18).
   - K2-e.4 Linse Segmente mit Rundenkarte und „Segment vorschlagen“ (T2-I15, T2-I16), geschnitten am 29.11. (E-K2-23 bis E-K2-25): K2-e.4a Karte der Runde und Als Nächstes der Linse; K2-e.4b „Segment vorschlagen“ mit Vorschlag in der Segment-Mappe und „für die Runde vorgeschlagen“; K2-e.4c Entwurf „Runde vorschlagen“ in Kurz prüfen.
   - K2-e.5 Gewichte änderbar, Weiterleitungen der alten Seiten, T2-S04 und die Zusatzfälle des Drehbuchs; geschnitten am 30.11. (E-K2-30 bis E-K2-33): K2-e.5a Gewichte; K2-e.5b Segment-Mappe übernimmt die Segmentierung eines Lieferanten; K2-e.5c Weiterleitungen, T2-S04 und die Zusatzfälle des Drehbuchs.
+- K2-e.5c fertig am 30.11.2026, damit K2-e fertig:
+  - Die Liste der Runden und „Offene Entscheidungen“ leiten in die Linse Segmente (E-K2-31, E-K2-33, E-K2-34). Die Seite einer Runde bleibt zum Ändern; für Admins führen „Runde ändern“, „Entwurf fortsetzen“ und „Neue Bewertungsrunde anlegen“ aus der Linse dorthin.
+  - Eine Bewertung mit vorausgefülltem Entwurf führt in Kurz prüfen.
+  - T2-S04 ist geprüft: kein Export und keine Adresse für den Lieferanten.
+  - Die Zusatzfälle des Drehbuchs K2 laufen als E2E-Test.
+  - Offen: „Gesamtentscheidung älter“ je Warengruppe (K6) und der Weg zu geschlossenen Runden (BZ-01).
 - K2-e.5b fertig am 30.11.2026: Die Segment-Mappe übernimmt die Segmentierung eines Lieferanten (E-K2-32). Die alte Seite mit Konsolidieren und Kriterien leitet in die Mappe. Neu dort: „Segment festlegen“ auch ohne Streit, alle Bewertungen je Kriterium mit Begründung und der Verlauf der Entscheidungen (BZ-01, SEG-05, SEG-06, SEG-11).
 - K2-e.5a fertig am 30.11.2026: Das Gewicht je Segmenttyp in Heute ändert ein Admin in Einstellungen › Segmentmodell (E-K2-30, 0,1 bis 10, gilt mit der Aktivierung des Entwurfs). „Kriterien und Gewicht“ in der Linse Segmente nennt die Gewichte der Kriterien je Achse (BZ-01, SEG-01).
 - K2-e.4c fertig am 30.11.2026: Entwurf „Runde vorschlagen“ nach E-K2-26 bis E-K2-29. Ist keine Runde offen und sind mindestens 3 aktive Lieferanten fällig, legt die Aufgabe „Bewertung vorausfüllen“ den Entwurf in Kurz prüfen der Admins an: Fokus mit Segment älter als 12 Monate, ohne Bewertung ab 300 T€, Segment älter als 2 Jahre, Bewertende wie bisher, mindestens 2. Übernehmen startet die Runde mit Einladungen, „Im Ablauf anpassen“ legt sie als Entwurf an. Getestet an einem eigenen Test-Mandanten; in Hollmann läuft die Runde 2027 (BZ-01, MA-01).

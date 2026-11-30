@@ -500,6 +500,17 @@ export class RatingsService implements OverviewMetricSource {
         comment: entry?.comment ?? null,
       };
     });
+    // K2-e.5c (E-K2-31): Mit offenem vorausgefülltem Entwurf führt die Seite in Kurz prüfen
+    const [prefill] =
+      row.raterId === auth.userId
+        ? (
+            await tx.execute<{ id: string }>(sql`
+              select id from ai_draft
+              where org_id = ${orgId} and kind = 'rating_prefill' and status = 'draft'
+                and object_id = ${id} and created_by = ${auth.userId}
+              order by created_at desc limit 1`)
+          ).rows
+        : [];
     return ratingDetailSchema.parse({
       assignment: this.publish(viewer, row),
       editable: row.raterId === auth.userId && row.roundStatus === 'open',
@@ -507,6 +518,7 @@ export class RatingsService implements OverviewMetricSource {
       values,
       ist: this.outcome(model, values, 'ist'),
       soll: this.outcome(model, values, 'soll'),
+      prefillDraftId: prefill?.id ?? null,
     });
   }
 

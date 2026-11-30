@@ -103,16 +103,16 @@ async function shoot(page: Page, testInfo: import('@playwright/test').TestInfo, 
   }
 }
 
-// BZ-01 (K2-b.5): /portfolio ist die Linse Segmente; die Kacheln sind dort Zeilen „Portfolio im
-// Detail“, bis K2-e die Seiten ersetzt.
+// BZ-01 (K2-b.5, K2-e.5c): /portfolio ist die Linse Segmente; die übrigen Seiten stehen dort unter
+// „Portfolio im Detail“.
 test('SEG-07 Wege aus der Linse Segmente', async ({ page }, testInfo) => {
   await setUp(page);
   await routeSegments(page);
   await page.goto('/portfolio');
   await expect(page).toHaveURL(/\/beziehungen\?linse=segmente$/);
-  await expect(page.getByRole('link', { name: /Offene Entscheidungen/ })).toContainText(
-    '6 Lieferanten warten',
-  );
+  // K2-e.5c (E-K2-33): „Offene Entscheidungen“ steht nicht mehr unter „Portfolio im Detail“
+  await expect(page.getByRole('link', { name: /Fokuslieferanten/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Offene Entscheidungen/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Matrix mit Filtern/ })).toHaveAttribute(
     'href',
     '/portfolio/matrix',
@@ -127,10 +127,5 @@ test('SEG-07 Matrix mit 50 Lieferanten', async ({ page }, testInfo) => {
   await shoot(page, testInfo, 'matrix');
 });
 
-test('SEG-07 Offene Entscheidungen', async ({ page }, testInfo) => {
-  await setUp(page);
-  await page.goto('/portfolio/offen');
-  // E-K2-22: Spanne in Stufen
-  await expect(page.getByText('Spanne 3 Stufen')).toBeVisible();
-  await shoot(page, testInfo, 'offen');
-});
+// K2-e.5c (E-K2-33): „Offene Entscheidungen“ leitet in die Linse Segmente (Klären, Karte der Runde);
+// geprüft in bz-01.test.tsx

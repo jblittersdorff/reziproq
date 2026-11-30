@@ -235,34 +235,8 @@ describe('WG-18 Portfolio mit Filter Warengruppe', () => {
     );
   });
 
-  it('„Zu klären“ zeigt Lieferanten mit jüngerer Entscheidung in einer Warengruppe', async () => {
-    api.handle = ({ url }) =>
-      url === '/api/portfolio/open'
-        ? Response.json({
-            deviationThreshold: 2,
-            groups: {
-              ratings_open: [],
-              not_consolidated: [],
-              deviation: [],
-              category_newer: [
-                {
-                  relationshipId: uuid(1),
-                  name: 'Rheintal Elektronik',
-                  submitted: 0,
-                  total: 0,
-                  deviation: null,
-                  materialGroup: { id: group, name: 'Leiterplatten' },
-                },
-              ],
-            },
-          })
-        : undefined;
-    renderAt('/portfolio/offen');
-    expect(
-      await screen.findByRole('heading', { name: 'Gesamtentscheidung älter (1)' }),
-    ).toBeTruthy();
-    expect(screen.getByText('Jünger entschieden in Leiterplatten')).toBeTruthy();
-  });
+  // K2-e.5c (E-K2-33): „Offene Entscheidungen“ leitet in die Linse Segmente; „Gesamtentscheidung
+  // älter“ je Warengruppe hat dort noch keinen Ort und kommt mit den Warengruppen (K6, G-9).
 });
 
 describe('WG-18 Lieferantenliste', () => {

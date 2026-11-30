@@ -47,7 +47,6 @@ import { Route as AppLieferantenIdRouteRouteImport } from './routes/_app/liefera
 import { Route as AppLieferantenImportierenRouteImport } from './routes/_app/lieferanten/importieren'
 import { Route as AppLieferantenNeuRouteImport } from './routes/_app/lieferanten/neu'
 import { Route as AppPortfolioMatrixRouteImport } from './routes/_app/portfolio/matrix'
-import { Route as AppPortfolioOffenRouteImport } from './routes/_app/portfolio/offen'
 import { Route as AppPortfolioZyklenRouteImport } from './routes/_app/portfolio/zyklen'
 import { Route as AppProfilIndexRouteImport } from './routes/_app/profil/index'
 import { Route as AppProfilBenachrichtigungenRouteImport } from './routes/_app/profil/benachrichtigungen'
@@ -97,7 +96,6 @@ import { Route as AppLieferantenIdIndexRouteImport } from './routes/_app/liefera
 import { Route as AppMappeArtIdRouteImport } from './routes/_app/mappe/$art/$id'
 import { Route as AppPortfolioFokusIndexRouteImport } from './routes/_app/portfolio/fokus/index'
 import { Route as AppPortfolioFokusIdRouteImport } from './routes/_app/portfolio/fokus/$id'
-import { Route as AppPortfolioRundenIndexRouteImport } from './routes/_app/portfolio/runden/index'
 import { Route as AppPortfolioRundenNeuRouteImport } from './routes/_app/portfolio/runden/neu'
 import { Route as AppWarengruppenIdIndexRouteImport } from './routes/_app/warengruppen/$id/index'
 import { Route as AppWarengruppenIdSegmentierungRouteImport } from './routes/_app/warengruppen/$id/segmentierung'
@@ -473,11 +471,6 @@ const AppPortfolioMatrixRoute = AppPortfolioMatrixRouteImport.update({
   path: '/portfolio/matrix',
   getParentRoute: () => AppRoute,
 } as any)
-const AppPortfolioOffenRoute = AppPortfolioOffenRouteImport.update({
-  id: '/portfolio/offen',
-  path: '/portfolio/offen',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppPortfolioZyklenRoute = AppPortfolioZyklenRouteImport.update({
   id: '/portfolio/zyklen',
   path: '/portfolio/zyklen',
@@ -750,11 +743,6 @@ const AppPortfolioFokusIndexRoute = AppPortfolioFokusIndexRouteImport.update({
 const AppPortfolioFokusIdRoute = AppPortfolioFokusIdRouteImport.update({
   id: '/portfolio/fokus/$id',
   path: '/portfolio/fokus/$id',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPortfolioRundenIndexRoute = AppPortfolioRundenIndexRouteImport.update({
-  id: '/portfolio/runden/',
-  path: '/portfolio/runden/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPortfolioRundenNeuRoute = AppPortfolioRundenNeuRouteImport.update({
@@ -1874,7 +1862,6 @@ export interface FileRoutesByFullPath {
   '/lieferanten/importieren': typeof AppLieferantenImportierenRoute
   '/lieferanten/neu': typeof AppLieferantenNeuRoute
   '/portfolio/matrix': typeof AppPortfolioMatrixRoute
-  '/portfolio/offen': typeof AppPortfolioOffenRoute
   '/portfolio/zyklen': typeof AppPortfolioZyklenRoute
   '/profil/benachrichtigungen': typeof AppProfilBenachrichtigungenRoute
   '/profil/sprache': typeof AppProfilSpracheRoute
@@ -1932,7 +1919,6 @@ export interface FileRoutesByFullPath {
   '/kunden/$id/': typeof AppKundenIdIndexRoute
   '/lieferanten/$id/': typeof AppLieferantenIdIndexRoute
   '/portfolio/fokus/': typeof AppPortfolioFokusIndexRoute
-  '/portfolio/runden/': typeof AppPortfolioRundenIndexRoute
   '/warengruppen/$id/': typeof AppWarengruppenIdIndexRoute
   '/wirkung/freigaben/': typeof AppWirkungFreigabenIndexRoute
   '/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
@@ -2141,7 +2127,6 @@ export interface FileRoutesByTo {
   '/lieferanten/importieren': typeof AppLieferantenImportierenRoute
   '/lieferanten/neu': typeof AppLieferantenNeuRoute
   '/portfolio/matrix': typeof AppPortfolioMatrixRoute
-  '/portfolio/offen': typeof AppPortfolioOffenRoute
   '/portfolio/zyklen': typeof AppPortfolioZyklenRoute
   '/profil/benachrichtigungen': typeof AppProfilBenachrichtigungenRoute
   '/profil/sprache': typeof AppProfilSpracheRoute
@@ -2199,7 +2184,6 @@ export interface FileRoutesByTo {
   '/kunden/$id': typeof AppKundenIdIndexRoute
   '/lieferanten/$id': typeof AppLieferantenIdIndexRoute
   '/portfolio/fokus': typeof AppPortfolioFokusIndexRoute
-  '/portfolio/runden': typeof AppPortfolioRundenIndexRoute
   '/warengruppen/$id': typeof AppWarengruppenIdIndexRoute
   '/wirkung/freigaben': typeof AppWirkungFreigabenIndexRoute
   '/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
@@ -2412,7 +2396,6 @@ export interface FileRoutesById {
   '/_app/lieferanten/importieren': typeof AppLieferantenImportierenRoute
   '/_app/lieferanten/neu': typeof AppLieferantenNeuRoute
   '/_app/portfolio/matrix': typeof AppPortfolioMatrixRoute
-  '/_app/portfolio/offen': typeof AppPortfolioOffenRoute
   '/_app/portfolio/zyklen': typeof AppPortfolioZyklenRoute
   '/_app/profil/benachrichtigungen': typeof AppProfilBenachrichtigungenRoute
   '/_app/profil/sprache': typeof AppProfilSpracheRoute
@@ -2470,7 +2453,6 @@ export interface FileRoutesById {
   '/_app/kunden/$id/': typeof AppKundenIdIndexRoute
   '/_app/lieferanten/$id/': typeof AppLieferantenIdIndexRoute
   '/_app/portfolio/fokus/': typeof AppPortfolioFokusIndexRoute
-  '/_app/portfolio/runden/': typeof AppPortfolioRundenIndexRoute
   '/_app/warengruppen/$id/': typeof AppWarengruppenIdIndexRoute
   '/_app/wirkung/freigaben/': typeof AppWirkungFreigabenIndexRoute
   '/_app/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
@@ -2684,7 +2666,6 @@ export interface FileRouteTypes {
     | '/lieferanten/importieren'
     | '/lieferanten/neu'
     | '/portfolio/matrix'
-    | '/portfolio/offen'
     | '/portfolio/zyklen'
     | '/profil/benachrichtigungen'
     | '/profil/sprache'
@@ -2742,7 +2723,6 @@ export interface FileRouteTypes {
     | '/kunden/$id/'
     | '/lieferanten/$id/'
     | '/portfolio/fokus/'
-    | '/portfolio/runden/'
     | '/warengruppen/$id/'
     | '/wirkung/freigaben/'
     | '/lieferanten/$id/strategie/lieferantenplan'
@@ -2951,7 +2931,6 @@ export interface FileRouteTypes {
     | '/lieferanten/importieren'
     | '/lieferanten/neu'
     | '/portfolio/matrix'
-    | '/portfolio/offen'
     | '/portfolio/zyklen'
     | '/profil/benachrichtigungen'
     | '/profil/sprache'
@@ -3009,7 +2988,6 @@ export interface FileRouteTypes {
     | '/kunden/$id'
     | '/lieferanten/$id'
     | '/portfolio/fokus'
-    | '/portfolio/runden'
     | '/warengruppen/$id'
     | '/wirkung/freigaben'
     | '/beziehungen/$id/gespraech/$commitmentId'
@@ -3221,7 +3199,6 @@ export interface FileRouteTypes {
     | '/_app/lieferanten/importieren'
     | '/_app/lieferanten/neu'
     | '/_app/portfolio/matrix'
-    | '/_app/portfolio/offen'
     | '/_app/portfolio/zyklen'
     | '/_app/profil/benachrichtigungen'
     | '/_app/profil/sprache'
@@ -3279,7 +3256,6 @@ export interface FileRouteTypes {
     | '/_app/kunden/$id/'
     | '/_app/lieferanten/$id/'
     | '/_app/portfolio/fokus/'
-    | '/_app/portfolio/runden/'
     | '/_app/warengruppen/$id/'
     | '/_app/wirkung/freigaben/'
     | '/_app/lieferanten/$id/strategie/lieferantenplan'
@@ -3741,13 +3717,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPortfolioMatrixRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/portfolio/offen': {
-      id: '/_app/portfolio/offen'
-      path: '/portfolio/offen'
-      fullPath: '/portfolio/offen'
-      preLoaderRoute: typeof AppPortfolioOffenRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/portfolio/zyklen': {
       id: '/_app/portfolio/zyklen'
       path: '/portfolio/zyklen'
@@ -4089,13 +4058,6 @@ declare module '@tanstack/react-router' {
       path: '/portfolio/fokus/$id'
       fullPath: '/portfolio/fokus/$id'
       preLoaderRoute: typeof AppPortfolioFokusIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/portfolio/runden/': {
-      id: '/_app/portfolio/runden/'
-      path: '/portfolio/runden'
-      fullPath: '/portfolio/runden/'
-      preLoaderRoute: typeof AppPortfolioRundenIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/portfolio/runden/neu': {
@@ -5828,7 +5790,6 @@ interface AppRouteChildren {
   AppLieferantenImportierenRoute: typeof AppLieferantenImportierenRoute
   AppLieferantenNeuRoute: typeof AppLieferantenNeuRoute
   AppPortfolioMatrixRoute: typeof AppPortfolioMatrixRoute
-  AppPortfolioOffenRoute: typeof AppPortfolioOffenRoute
   AppPortfolioZyklenRoute: typeof AppPortfolioZyklenRoute
   AppProfilBenachrichtigungenRoute: typeof AppProfilBenachrichtigungenRoute
   AppProfilSpracheRoute: typeof AppProfilSpracheRoute
@@ -5877,7 +5838,6 @@ interface AppRouteChildren {
   AppEinstellungenWarengruppenIndexRoute: typeof AppEinstellungenWarengruppenIndexRoute
   AppEinstellungenZielkategorienIndexRoute: typeof AppEinstellungenZielkategorienIndexRoute
   AppPortfolioFokusIndexRoute: typeof AppPortfolioFokusIndexRoute
-  AppPortfolioRundenIndexRoute: typeof AppPortfolioRundenIndexRoute
   AppWarengruppenIdIndexRoute: typeof AppWarengruppenIdIndexRoute
   AppWirkungFreigabenIndexRoute: typeof AppWirkungFreigabenIndexRoute
   AppEinstellungenBusinessUnitsIdBearbeitenRoute: typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
@@ -5936,7 +5896,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppLieferantenImportierenRoute: AppLieferantenImportierenRoute,
   AppLieferantenNeuRoute: AppLieferantenNeuRoute,
   AppPortfolioMatrixRoute: AppPortfolioMatrixRoute,
-  AppPortfolioOffenRoute: AppPortfolioOffenRoute,
   AppPortfolioZyklenRoute: AppPortfolioZyklenRoute,
   AppProfilBenachrichtigungenRoute: AppProfilBenachrichtigungenRoute,
   AppProfilSpracheRoute: AppProfilSpracheRoute,
@@ -6002,7 +5961,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenZielkategorienIndexRoute:
     AppEinstellungenZielkategorienIndexRoute,
   AppPortfolioFokusIndexRoute: AppPortfolioFokusIndexRoute,
-  AppPortfolioRundenIndexRoute: AppPortfolioRundenIndexRoute,
   AppWarengruppenIdIndexRoute: AppWarengruppenIdIndexRoute,
   AppWirkungFreigabenIndexRoute: AppWirkungFreigabenIndexRoute,
   AppEinstellungenBusinessUnitsIdBearbeitenRoute:
