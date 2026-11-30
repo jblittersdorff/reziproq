@@ -109,12 +109,57 @@ export const segmentMappeSchema = z.object({
       spendChange: segmentProposalContentSchema.shape.spendChange,
     })
     .nullable(),
+  /**
+   * K2-e.5b (E-K2-32): Bewertungen sind einig, aber noch nicht festgelegt (SEG-07, Pflicht zur
+   * Konsolidierung): das Segment aus den Mitteln und seine Folge
+   */
+  settle: z
+    .object({
+      segment: z.string(),
+      description: z.string(),
+      rulesKept: z.boolean(),
+      changesSegment: z.boolean(),
+    })
+    .nullable(),
+  /** K2-e.5b: alle Bewertungen der letzten Runde je Kriterium, mit Begründung */
+  criteriaRatings: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      ratings: z.array(
+        z.object({
+          rater: z.string(),
+          function: z.string(),
+          value: scale,
+          rationale: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+  /** K2-e.5b: Verlauf der Entscheidungen, neueste zuerst */
+  history: z.array(
+    z.object({
+      version: z.number().int().positive(),
+      decidedAt: z.iso.datetime({ offset: true }),
+      by: z.string(),
+      segment: z.string(),
+      reason: z.string(),
+      origin: z.enum(['round', 'manual', 'merged']),
+    }),
+  ),
   canDecide: z.boolean(),
 });
 export type SegmentMappe = z.infer<typeof segmentMappeSchema>;
 
 export const segmentDecideTokenSchema = z.object({ decide: z.uuid() });
 export type SegmentDecideToken = z.infer<typeof segmentDecideTokenSchema>;
+
+/** K2-e.5b: Segment ohne Streit festlegen, mit Begründung und Token */
+export const segmentSettleSchema = z.object({
+  reason: z.string().trim().min(3).max(1000),
+  token: z.uuid(),
+});
+export type SegmentSettle = z.infer<typeof segmentSettleSchema>;
 
 export const segmentDecideSchema = z.object({
   value: scale,

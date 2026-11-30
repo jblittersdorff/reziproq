@@ -1,5 +1,9 @@
 # SEG-11 KI erklärt Abweichungen
 
+> **Stand K2-e.5b (30.11.2026, E-K2-32):** Die Seite `/lieferanten/<id>/strategie/segmentierung` mit Konsolidieren und Kriterien ist entfernt und leitet mit 301 auf die Segment-Mappe `/mappe/segment/<id>` (BZ-01). Dort stehen Mittel und Spanne je Kriterium, alle Bewertungen mit Begründung, der Verlauf der Entscheidungen und „Segment festlegen“ auch ohne Streit.
+>
+> Nicht übernommen: Erklärungen von Abweichungen als eigener Entwurf auf der Seite. Seit K2-e.1 trägt jede Bewertung ihre Begründung; die Mappe zeigt sie je Kriterium.
+
 Release 1.0 · Soll · baut auf SEG-05, PLT-12 (KI-Anbindung)
 
 ## Ziel

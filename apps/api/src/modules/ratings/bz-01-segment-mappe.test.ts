@@ -1,6 +1,7 @@
 import { type Database, hollmann, hollmannPeople, sql } from '@reziproq/db';
 import {
   portfolioOpenSchema,
+  reviewStackSchema,
   segmentDecideTokenSchema,
   segmentMappeSchema,
 } from '@reziproq/shared';
@@ -180,5 +181,70 @@ describe('BZ-01 Segment-Mappe Kessler (K2-e.3, T2-11)', () => {
     // Das Token gilt einmal; danach ist nichts mehr zu entscheiden
     expect((await decide(token)).status).toBe(409);
     expect(await disputed()).not.toContain('Kessler Präzision');
+  });
+  it('K2-e.5b (E-K2-32): alle Bewertungen je Kriterium mit Begründung und der Verlauf der Entscheidungen', async () => {
+    const mappe = await view();
+    expect(mappe.criteriaRatings.map((entry) => [entry.label, entry.ratings.length])).toEqual([
+      ['Versorgungsrisiko', 3],
+      ['Wertbeitrag', 3],
+      ['Qualität', 3],
+      ['Innovation', 3],
+    ]);
+    expect(mappe.criteriaRatings.find((entry) => entry.key === 'qualitaet')?.ratings).toEqual(
+      mappe.disputed?.ratings,
+    );
+    // Nach „3 festlegen“ (Test davor) zwei Versionen, die neueste zuerst
+    expect(mappe.history.map((entry) => [entry.version, entry.segment, entry.origin])).toEqual([
+      [2, 'Entwickeln', 'round'],
+      [1, 'Entwickeln', 'round'],
+    ]);
+    expect(mappe.history[1]).toMatchObject({ by: 'Sara Ost', reason: 'Bewertungsrunde 2026' });
+  });
+
+  it('K2-e.5b (E-K2-32, SEG-07): einige Bewertungen legt der Admin mit Token aus den Mitteln fest', async () => {
+    const [baltic] = (
+      await db.execute<{ id: string }>(sql`
+        select r.id from relationship r join organization o on o.id = r.supplier_org_id
+        where r.buyer_org_id = ${hollmann.org.id} and o.name = 'Baltic Logistics'`)
+    ).rows;
+    const balticId = baltic?.id as string;
+    const admin = hollmannPeople.saraOst.id;
+    // Vorher fehlt Jan-Lukas Bewertung: die Mappe wartet
+    expect(
+      segmentMappeSchema.parse((await call(admin, 'GET', `/mappe/segment/${balticId}`)).body).state,
+    ).toBe('waiting');
+    // Jan-Luka übernimmt seine vorausgefüllte Bewertung in Kurz prüfen (DM-01 Zusatzfall)
+    const stack = reviewStackSchema.parse((await call(janLuka, 'GET', '/kurz-pruefen')).body);
+    const card = stack.items.find((item) => item.kind === 'rating_prefill');
+    expect(
+      (await call(janLuka, 'POST', `/kurz-pruefen/${card?.id}`, { decision: 'uebernehmen' }))
+        .status,
+    ).toBe(200);
+    const agreed = segmentMappeSchema.parse(
+      (await call(admin, 'GET', `/mappe/segment/${balticId}`)).body,
+    );
+    expect(agreed).toMatchObject({
+      state: 'agreed',
+      canDecide: true,
+      settle: { segment: 'Absichern', changesSegment: false, rulesKept: true },
+    });
+    const settle = (token: string) =>
+      call(admin, 'POST', `/mappe/segment/${balticId}/festlegen`, {
+        reason: 'Alle drei einig, wie 2026.',
+        token,
+      });
+    expect((await settle('0190a0a0-0000-7000-8000-00000000dead')).status).toBe(403);
+    const { decide: token } = segmentDecideTokenSchema.parse(
+      (await call(admin, 'POST', `/mappe/segment/${balticId}/freigabe-token`)).body,
+    );
+    const decided = segmentMappeSchema.parse((await settle(token)).body);
+    expect(decided).toMatchObject({
+      state: 'decided',
+      settle: null,
+      decision: { segment: 'Absichern', by: 'Sara Ost', reason: 'Alle drei einig, wie 2026.' },
+    });
+    expect(decided.history[0]).toMatchObject({ version: 2, segment: 'Absichern' });
+    // Ein zweites Mal gibt es nichts festzulegen
+    expect((await settle(token)).status).toBe(409);
   });
 });

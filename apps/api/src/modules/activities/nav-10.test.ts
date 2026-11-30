@@ -145,7 +145,7 @@ describe('NAV-10 Aktivitäten, Startseite und Kontext', () => {
         kind: 'agent',
         actor: { type: 'reziproq' },
         code: 'deviation_explanation',
-        href: `/lieferanten/${rel}/strategie/segmentierung`,
+        href: `/mappe/segment/${rel}`,
       }),
     ]);
     const all = await feed(users.colleague);

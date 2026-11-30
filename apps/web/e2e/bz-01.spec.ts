@@ -389,9 +389,9 @@ test('K2-e.4b: Vorschlag „Strategisch“ für Alpen Kunststofftechnik aus der 
     relationshipList(page).getByRole('link', { name: /Alpen Kunststofftechnik/ }),
   ).toContainText('Vorschlag: Strategisch');
   await expect(page.getByText('Vorschläge von Reziproq · 2')).toBeVisible();
-  await expect(page.getByRole('link', { name: /Pearl River Components bewerten lassen/ })).toContainText(
-    '3 für die Runde vorgeschlagen',
-  );
+  await expect(
+    page.getByRole('link', { name: /Pearl River Components bewerten lassen/ }),
+  ).toContainText('3 für die Runde vorgeschlagen');
   await page.getByRole('link', { name: /Alpen Kunststofftechnik wird „Strategisch“/ }).click();
   await expect(page).toHaveURL(/\/mappe\/segment\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
@@ -416,7 +416,9 @@ test('K2-e.4b: Vorschlag „Strategisch“ für Alpen Kunststofftechnik aus der 
   }
   await page.setViewportSize({ width: 1440, height: 1100 });
   const form = page.getByRole('region', { name: 'Festlegen' });
-  await form.getByLabel('Begründung').fill('Alpen hält seine Zusagen; wir planen die Baureihe gemeinsam.');
+  await form
+    .getByLabel('Begründung')
+    .fill('Alpen hält seine Zusagen; wir planen die Baureihe gemeinsam.');
   await form.getByRole('button', { name: '„Strategisch“ festlegen' }).click();
   await expect(page.getByText('Festgelegt: Strategisch')).toBeVisible();
   // Die Linse zeigt Alpen im Feld „Strategisch“, ohne Vorschlag
@@ -424,6 +426,40 @@ test('K2-e.4b: Vorschlag „Strategisch“ für Alpen Kunststofftechnik aus der 
   const matrix = page.getByRole('list', { name: 'Matrix der Segmente' });
   await expect(matrix.locator('li').nth(1)).toContainText('Strategisch · 9');
   await expect(
-    page.getByRole('region', { name: 'Das Wichtigste' }).getByText(/von „Entwickeln“ nach „Strategisch“/),
+    page
+      .getByRole('region', { name: 'Das Wichtigste' })
+      .getByText(/von „Entwickeln“ nach „Strategisch“/),
   ).toHaveCount(0);
+});
+
+test('K2-e.5b: Die alte Segmentierung leitet in die Segment-Mappe; dort Bewertungen je Kriterium und Verlauf (E-K2-32)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await openList(page);
+  // Die Zeile von Kessler führt in die Akte; ihre Adresse trägt die ID der Beziehung
+  const href = await relationshipList(page)
+    .getByRole('link', { name: /Kessler Präzision/ })
+    .getAttribute('href');
+  const id = href?.split('/').at(-1);
+  expect(id).toMatch(/^[0-9a-f-]{36}$/);
+  await page.goto(`/lieferanten/${id}/strategie/segmentierung/konsolidieren`);
+  await expect(page).toHaveURL(new RegExp(`/mappe/segment/${id}$`));
+  await expect(page.getByText('Bewertungen je Kriterium · Skala 1 bis 5')).toBeVisible();
+  await expect(page.getByText('Verlauf der Entscheidungen')).toBeVisible();
+  await expect(page.getByText('Version 2 · Entwickeln')).toBeVisible();
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({
+      path: `${process.env.UX_SHOTS}/bz-01-segment-mappe-verlauf-1440.png`,
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await sideOverflow(page)).toEqual([]);
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({
+      path: `${process.env.UX_SHOTS}/bz-01-segment-mappe-verlauf-390.png`,
+      fullPage: true,
+    });
+  }
 });

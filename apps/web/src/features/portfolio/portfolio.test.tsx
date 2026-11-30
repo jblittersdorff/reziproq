@@ -122,7 +122,8 @@ describe('SEG-07 Portfolio', () => {
   it('die Matrix nennt jeden Lieferanten als Link zur Segmentierung und trägt Filter in der Adresse', async () => {
     renderAt(`/portfolio/matrix?bu=${id(900)}`);
     const link = await screen.findByRole('link', { name: 'Lieferant 7' });
-    expect(link.getAttribute('href')).toBe(`/lieferanten/${id(7)}/strategie/segmentierung`);
+    // K2-e.5b (E-K2-32): Segment-Mappe statt Segmentierung
+    expect(link.getAttribute('href')).toBe(`/mappe/segment/${id(7)}`);
     await waitFor(() =>
       expect(matrixUrls[0]).toBe(`/api/portfolio/matrix?businessUnitId=${id(900)}`),
     );
@@ -142,7 +143,7 @@ describe('SEG-07 Portfolio', () => {
     // E-K2-22: Spanne in Stufen
     expect(screen.getByText('Spanne 3 Stufen')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Gamma KG' }).getAttribute('href')).toBe(
-      `/lieferanten/${id(3)}/strategie/segmentierung`,
+      `/mappe/segment/${id(3)}`,
     );
   });
 

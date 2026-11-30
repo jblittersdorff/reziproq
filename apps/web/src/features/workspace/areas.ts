@@ -16,7 +16,7 @@ export type SubPage = { key: PageKey } & ({ segment: string } | { coming: Coming
  */
 export const areaPages: Record<WorkspaceArea, SubPage[]> = {
   strategy: [
-    { key: 'segmentation', segment: 'segmentierung' },
+    // K2-e.5b (E-K2-32): Die Segmentierung ist in die Segment-Mappe gezogen (/mappe/segment/<id>)
     // WG-20: Zusammenführung über die Warengruppen
     { key: 'categories', segment: 'warengruppen' },
     { key: 'supplierPlan', segment: 'lieferantenplan' },

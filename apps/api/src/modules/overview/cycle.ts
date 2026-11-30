@@ -166,7 +166,8 @@ export const touchpointCycleStepSource: CycleStepSource = {
 
 /** Wohin ein Schritt der Zyklus-Leiste führt, sobald sein Modul gebaut ist. */
 const stepPaths: Partial<Record<CycleStepKey, string>> = {
-  segment: 'strategie/segmentierung',
+  // K2-e.5b (E-K2-32): Segment-Mappe statt Segmentierung (eigene Adresse, nicht unter dem Lieferanten)
+  segment: '/mappe/segment/$id',
   feedback: 'beziehung/feedback',
   touchpoints: 'beziehung/kontaktpunkte',
   supplierPlan: 'strategie/lieferantenplan',
@@ -274,7 +275,11 @@ export async function readActiveCycle(
         return {
           key,
           status: dueDate && dueDate < today && status !== 'completed' ? 'overdue' : status,
-          href: stepPaths[key] ? `/lieferanten/${relationshipId}/${stepPaths[key]}` : null,
+          href: stepPaths[key]
+            ? stepPaths[key].startsWith('/')
+              ? stepPaths[key].replace('$id', relationshipId)
+              : `/lieferanten/${relationshipId}/${stepPaths[key]}`
+            : null,
           dueDate,
         };
       }),

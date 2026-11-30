@@ -247,7 +247,8 @@ export function preparedHref(kind: string, objectId: string, relationshipId: str
   }
   switch (kind) {
     case 'deviation_explanation':
-      return `${base}/strategie/segmentierung`;
+      // K2-e.5b (E-K2-32): die Segment-Mappe übernimmt die Segmentierung
+      return `/mappe/segment/${relationshipId}`;
     case 'feedback_themes':
       return `${base}/beziehung/feedback`;
     case 'plan_summary':

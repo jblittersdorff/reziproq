@@ -29,9 +29,26 @@ describe('Weiterleitungen alt → neu (TN-07)', () => {
 
   it('jede aktive Regel zeigt auf eine bestehende Seite, und keine Seite des Baums wird umgeleitet', () => {
     const known = new Set(routes);
+    // K2-e.5b: Ein Ziel wie /mappe/segment/$id gehört zur Route /mappe/$art/$id; ein Abschnitt mit
+    // Parameter im Baum nimmt jeden festen Abschnitt des Ziels auf, ein Parameter nur einen Parameter
+    const parts = (path: string) => path.split('/').filter(Boolean);
+    const isParam = (part: string) => part.startsWith('$');
+    const servedBy = (route: string, target: string) => {
+      const [own, wanted] = [parts(route), parts(target)];
+      return (
+        own.length === wanted.length &&
+        own.every((part, index) => {
+          const other = wanted[index] ?? '';
+          return part === other || (isParam(part) && (isParam(other) || !other.startsWith('*')));
+        })
+      );
+    };
     for (const move of routeMoves.filter((entry) => entry.status === 'aktiv')) {
-      const target = move.to?.split(/[?#]/)[0] ?? '';
-      expect(known.has(normalizeRoute(target)), `${move.from} → ${move.to}`).toBe(true);
+      const target = normalizeRoute(move.to?.split(/[?#]/)[0] ?? '');
+      expect(
+        known.has(target) || routes.some((route) => servedBy(route, target)),
+        `${move.from} → ${move.to}`,
+      ).toBe(true);
       expect(known.has(normalizeRoute(move.from)), `${move.from} hat noch eine eigene Seite`).toBe(
         false,
       );

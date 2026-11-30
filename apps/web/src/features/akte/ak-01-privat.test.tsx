@@ -288,7 +288,8 @@ describe('AK-01 Nur für dich: Beziehungsnetz und rechte Spalte', () => {
     const head = await within(segment).findByRole('link', {
       name: /Strategisch · 4 Punkte über der Grenze/,
     });
-    expect(head.getAttribute('href')).toBe(`/lieferanten/${id}/strategie/segmentierung`);
+    // K2-e.5b (E-K2-32): die Segment-Mappe übernimmt die Segmentierung
+    expect(head.getAttribute('href')).toBe(`/mappe/segment/${id}`);
     expect(head.textContent).toContain(
       'Bewertungsrunde 2027, 4 Bewertungen · festgelegt 12.09.2026',
     );

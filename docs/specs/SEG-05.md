@@ -1,6 +1,8 @@
 # SEG-05 Segmentierung je Lieferant mit Abweichungen
 
 > **Status 24.11.2026 (Umbau KI-nativ): Oberfläche abgelöst, Regeln und Daten gelten weiter.** Maßgeblich: BZ-01. Die Runde entsteht als Entwurf, Bewertungen kommen in Kurz prüfen, die Konsolidierung wird die Segment-Mappe, das Portfolio die Linse Segmente. Die Regeln gelten wörtlich weiter. Größe der Matrix je Segmentmodell (E-K0-33). Bei Widerspruch gelten `docs/entscheidungen.md` und die genannten Specs; Begriffe nach NAV-10 (Heute, Beziehungen, Wert, Mein Agent, Verlauf, Zusage).
+>
+> **Stand K2-e.5b (30.11.2026, E-K2-32):** Die Seite `/lieferanten/<id>/strategie/segmentierung` mit Konsolidieren und Kriterien ist entfernt und leitet mit 301 auf die Segment-Mappe `/mappe/segment/<id>` (BZ-01). Dort stehen Mittel und Spanne je Kriterium, alle Bewertungen mit Begründung, der Verlauf der Entscheidungen und „Segment festlegen“ auch ohne Streit.
 
 Release 0.1 · baut auf SEG-04, NAV-06 · deckt ab SEG-05, SEG-09
 

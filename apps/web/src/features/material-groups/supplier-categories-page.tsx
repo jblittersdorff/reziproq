@@ -401,7 +401,8 @@ function Proposal({
             <Button onClick={() => void onAdopt()}>{text.adopt}</Button>
           )}
           {routerLink({
-            href: `/lieferanten/${data.relationshipId}/strategie/segmentierung`,
+            // K2-e.5b (E-K2-32): Segment-Mappe statt Segmentierung
+            href: `/mappe/segment/${data.relationshipId}`,
             className: buttonVariants({ variant: 'secondary' }),
             children: text.review,
           })}

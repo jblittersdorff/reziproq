@@ -226,7 +226,7 @@ describe('WG-20 Zusammenführung', () => {
     expect(screen.getByText('Kabelsätze: ohne Bewertung, nicht gezählt')).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'In der Segmentierung prüfen' }).getAttribute('href'),
-    ).toBe(`/lieferanten/${rel}/strategie/segmentierung`);
+    ).toBe(`/mappe/segment/${rel}`);
     fireEvent.click(screen.getByRole('button', { name: 'Vorschlag übernehmen' }));
     await waitFor(() =>
       expect(sent.at(-1)).toMatchObject({

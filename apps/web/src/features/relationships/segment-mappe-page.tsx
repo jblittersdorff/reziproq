@@ -24,6 +24,7 @@ import {
   decideSegment,
   decideSegmentProposal,
   segmentMappeQueryOptions,
+  settleSegment,
 } from '@/lib/api';
 import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
@@ -115,8 +116,13 @@ function Mappe({
   const recommended = data.recommendation?.value ?? null;
   const [value, setValue] = useState<number>(recommended ?? 3);
   const [reason, setReason] = useState('');
+  const settle = data.settle;
   const decide = useMutation({
-    mutationFn: () => decideSegment(accessToken, relationshipId, { value, reason: reason.trim() }),
+    // K2-e.5b (E-K2-32): ohne Streit legt „festlegen“ das Segment aus den Mitteln fest
+    mutationFn: () =>
+      settle
+        ? settleSegment(accessToken, relationshipId, { reason: reason.trim() })
+        : decideSegment(accessToken, relationshipId, { value, reason: reason.trim() }),
     onSuccess: (next) => {
       client.setQueryData(segmentMappeQueryOptions(accessToken, relationshipId).queryKey, next);
       // Linse, Heute und Akte rechnen den Streit neu
@@ -174,6 +180,14 @@ function Mappe({
                   {text.decideOther}
                 </Button>
               }
+              renderLink={routerLink}
+            />
+          ) : settle ? (
+            <NextCard
+              kicker={text.settle.kicker}
+              title={text.settle.title(settle.segment)}
+              text={text.settle.text(settle.segment, !settle.changesSegment, settle.rulesKept)}
+              action={{ label: text.settle.submit(settle.segment), href: '#festlegen' }}
               renderLink={routerLink}
             />
           ) : (
@@ -360,6 +374,52 @@ function Mappe({
             </section>
           )}
 
+          {settle && (
+            <section
+              id="festlegen"
+              aria-labelledby={`${fieldId}-festlegen`}
+              className="flex scroll-mt-6 flex-col gap-4 rounded-lg bg-card p-5"
+            >
+              <h2
+                id={`${fieldId}-festlegen`}
+                className="font-display font-semibold text-section tracking-section"
+              >
+                {text.decideLabel}
+              </h2>
+              <div className="flex flex-col gap-2">
+                <label htmlFor={`${fieldId}-grund-festlegen`} className="font-semibold text-sm">
+                  {text.reasonLabel}
+                </label>
+                <Textarea
+                  id={`${fieldId}-grund-festlegen`}
+                  value={reason}
+                  rows={3}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+                <p className="text-muted-foreground text-sm">
+                  {reasonValid ? text.reasonHint : text.reasonMissing}
+                </p>
+              </div>
+              <div className="flex flex-col gap-2">
+                <div>
+                  <Button
+                    disabled={!reasonValid}
+                    loading={decide.isPending}
+                    onClick={() => decide.mutate()}
+                  >
+                    {text.settle.submit(settle.segment)}
+                  </Button>
+                </div>
+                <p className="text-muted-foreground text-sm">{text.bindingHint}</p>
+                {decide.isError && (
+                  <p role="alert" className="text-destructive text-sm">
+                    {text.decideFailed}
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+
           {disputed && (
             <RowGroup label={text.evidenceLabel(disputed.ratings.length + 1)}>
               <Row
@@ -373,6 +433,52 @@ function Mappe({
                   lead={<Monogram name={entry.rater} tone="petrol" />}
                   title={text.rater(entry.rater, functionName(entry.function), entry.value)}
                   detail={entry.rationale ?? text.noReason}
+                  wrap
+                />
+              ))}
+            </RowGroup>
+          )}
+
+          {/* K2-e.5b (E-K2-32): alle Bewertungen je Kriterium; das strittige steht oben mit Begründung */}
+          {data.criteriaRatings.some((entry) => entry.key !== disputed?.key) && (
+            <RowGroup label={text.ratingsLabel}>
+              {data.criteriaRatings
+                .filter((entry) => entry.key !== disputed?.key)
+                .map((entry) => {
+                  const mean = data.criteria.find((criterion) => criterion.key === entry.key);
+                  const reasons = entry.ratings.filter((rating) => rating.rationale);
+                  return (
+                    <Row
+                      key={entry.key}
+                      title={entry.label}
+                      detail={[
+                        text.ratingsDetail(
+                          entry.ratings.map((rating) =>
+                            text.ratingEntry(rating.rater, rating.value),
+                          ),
+                        ),
+                        ...reasons.map((rating) => `${rating.rater}: ${rating.rationale}`),
+                      ].join(' · ')}
+                      {...(mean ? { value: number(mean.mean), valueTone: 'muted' as const } : {})}
+                      wrap
+                    />
+                  );
+                })}
+            </RowGroup>
+          )}
+
+          {data.history.length > 0 && (
+            <RowGroup label={text.historyLabel}>
+              {data.history.map((entry) => (
+                <Row
+                  key={entry.version}
+                  title={text.historyTitle(entry.version, entry.segment)}
+                  detail={text.historyDetail(
+                    entry.by,
+                    shortDate(locale, entry.decidedAt.slice(0, 10)),
+                    entry.reason,
+                  )}
+                  value={<Badge variant="neutral">{text.origins[entry.origin]}</Badge>}
                   wrap
                 />
               ))}

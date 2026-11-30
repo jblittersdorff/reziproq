@@ -223,7 +223,8 @@ export function OverviewRows({
           awards > 0 && text.awards(awards),
         ])}
         value={<VisibilityBadge visibility="internal" label={text.privateLabel} />}
-        href={`${base}/strategie/segmentierung`}
+        // K2-e.5b (E-K2-32): Segment-Mappe statt Segmentierung
+        href={`/mappe/segment/${relationshipId}`}
         renderLink={routerLink}
       />
     </RowGroup>

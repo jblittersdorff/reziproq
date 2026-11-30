@@ -66,7 +66,8 @@ const sampleCycle = (): SupplierCycle => ({
     { step: 'scorecard', weeksRelativeToJbp: 3, reminderDaysBefore: 7, dueDate: null },
   ],
   steps: [
-    { key: 'segment', status: 'open', href: `${base}/strategie/segmentierung`, dueDate: null },
+    // K2-e.5b (E-K2-32): der Schritt Segment führt in die Segment-Mappe
+    { key: 'segment', status: 'open', href: `/mappe/segment/${id}`, dueDate: null },
     { key: 'feedback', status: 'unavailable', href: null, dueDate: null },
     { key: 'touchpoints', status: 'unavailable', href: null, dueDate: null },
     { key: 'supplierPlan', status: 'unavailable', href: null, dueDate: null },
@@ -193,7 +194,7 @@ describe('Arbeitsbereich eines Lieferanten', () => {
         .map((link) => link.textContent),
     ).toEqual([
       'Profil und Spend',
-      'Segmentierung',
+      // K2-e.5b (E-K2-32): Segmentierung ist in die Segment-Mappe gezogen
       'Warengruppen',
       'Lieferantenplan',
       'Team',
@@ -228,7 +229,8 @@ describe('Arbeitsbereich eines Lieferanten', () => {
       `/beziehungen/${id}?sicht=privat#verlauf`,
       `${base}/plan/vorbereitung`,
       `${base}/beziehung/team`,
-      `${base}/strategie/segmentierung`,
+      // K2-e.5b (E-K2-32): Segment-Mappe statt Segmentierung
+      `/mappe/segment/${id}`,
     ]);
     // Strategie ist privat: grau mit Schloss und Text.
     const strategy = links[4] as HTMLElement;
@@ -306,9 +308,7 @@ describe('Arbeitsbereich eines Lieferanten', () => {
     const next = await screen.findByRole('link', { name: 'Schritt öffnen' });
     expect(next.closest('[data-slot="next-card"]')?.textContent).toContain('Segment konsolidieren');
     fireEvent.click(next);
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`${base}/strategie/segmentierung`),
-    );
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/mappe/segment/${id}`));
   });
 
   it('SRO/Admin starten einen fehlenden Fokus-Zyklus über „Als Nächstes“ und eine eigene Seite', async () => {

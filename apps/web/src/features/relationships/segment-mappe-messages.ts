@@ -82,6 +82,23 @@ export const segmentMappeMessages = defineMessages({
       `Noch nicht alle Bewertungen da: ${submitted} von ${total}. Festlegen geht danach.`,
     agreed: 'Die Bewertungen liegen nah beieinander. Es gibt nichts festzulegen.',
     none: 'Noch keine abgegebene Bewertung in einer Runde.',
+    // K2-e.5b (E-K2-32): einig, Segment festlegen; Bewertungen je Kriterium; Verlauf
+    settle: {
+      kicker: 'Als Nächstes · Segment festlegen',
+      title: (segment: string) => `„${segment}“ festlegen`,
+      text: (segment: string, stays: boolean, rulesKept: boolean) =>
+        `Die Bewertungen liegen nah beieinander. Aus den Mitteln ergibt sich „${segment}“${
+          stays ? ', wie bisher' : ''
+        }; die Spielregeln ${rulesKept ? 'bleiben' : 'ändern sich'}.`,
+      submit: (segment: string) => `„${segment}“ festlegen`,
+    },
+    ratingsLabel: 'Bewertungen je Kriterium · Skala 1 bis 5',
+    ratingsDetail: (entries: string[]) => entries.join(' · '),
+    ratingEntry: (rater: string, value: number) => `${rater} ${value}`,
+    historyLabel: 'Verlauf der Entscheidungen',
+    historyTitle: (version: number, segment: string) => `Version ${version} · ${segment}`,
+    historyDetail: (by: string, date: string, reason: string) => `${by} am ${date} · ${reason}`,
+    origins: { round: 'Runde', manual: 'von Hand', merged: 'zusammengeführt' },
     // K2-e.4b (E-K2-23, E-K2-24): Vorschlag „Segment vorschlagen“
     proposal: {
       title: (name: string, segment: string) => `${name}: Segment „${segment}“ prüfen`,
@@ -200,6 +217,22 @@ export const segmentMappeMessages = defineMessages({
       `Not all ratings are in yet: ${submitted} of ${total}. You can set it afterwards.`,
     agreed: 'The ratings are close together. There is nothing to set.',
     none: 'No submitted rating in a round yet.',
+    settle: {
+      kicker: 'Up next · Set segment',
+      title: (segment: string) => `Set “${segment}”`,
+      text: (segment: string, stays: boolean, rulesKept: boolean) =>
+        `The ratings are close together. The means give “${segment}”${
+          stays ? ', as before' : ''
+        }; the rules ${rulesKept ? 'stay' : 'change'}.`,
+      submit: (segment: string) => `Set “${segment}”`,
+    },
+    ratingsLabel: 'Ratings per criterion · scale 1 to 5',
+    ratingsDetail: (entries: string[]) => entries.join(' · '),
+    ratingEntry: (rater: string, value: number) => `${rater} ${value}`,
+    historyLabel: 'Decision history',
+    historyTitle: (version: number, segment: string) => `Version ${version} · ${segment}`,
+    historyDetail: (by: string, date: string, reason: string) => `${by} on ${date} · ${reason}`,
+    origins: { round: 'Round', manual: 'by hand', merged: 'merged' },
     // K2-e.4b (E-K2-23, E-K2-24): proposal "Suggest segment"
     proposal: {
       title: (name: string, segment: string) => `${name}: review segment “${segment}”`,

@@ -13,10 +13,11 @@ import {
   type SegmentDecideToken,
   type SegmentMappe,
   type SegmentProposalDecision,
-  segmentProposalContentSchema,
+  type SegmentSettle,
   type SentenceFact,
   scaleOf,
   segmentMappeSchema,
+  segmentProposalContentSchema,
 } from '@reziproq/shared';
 import { type AccountOrganization, TenantDatabase } from '../../common/database.module.js';
 import { consumeConfirmToken } from '../agents/binding-guard.js';
@@ -225,6 +226,54 @@ export class SegmentMappeService {
   }
 
   /**
+   * K2-e.5b (E-K2-32, SEG-07): Sind die Bewertungen einig, legt die verantwortliche Person das
+   * Segment aus den Mitteln fest, nur mit Token und Begründung, für das Ganze und jede Gruppe.
+   */
+  settle(auth: AuthContext, relationshipId: string, input: SegmentSettle): Promise<SegmentMappe> {
+    const organization = this.organization(auth);
+    return this.tenant.run({ userId: auth.userId, organizationId: organization.id }, async (tx) => {
+      await this.allowed(tx, auth, organization, relationshipId);
+      const read = await this.read(tx, organization.id, relationshipId);
+      const result = read.view.settle ? read.meansSegment() : null;
+      if (!result) throw new ConflictException({ statusCode: 409, code: 'nichts_festzulegen' });
+      if (
+        !(await consumeConfirmToken(tx, input.token, decideTool, 'relationship', relationshipId))
+      ) {
+        throw tokenMissing();
+      }
+      const [latest] = (
+        await tx.execute<{ version: number }>(sql`
+          select coalesce(max(version), 0)::int as version from segment_decision
+          where relationship_id = ${relationshipId} and scope <> 'category'`)
+      ).rows;
+      const base = {
+        relationshipId,
+        modelVersion: read.model.version,
+        decidedBy: auth.userId,
+        decidedAt: currentTime(),
+        version: (latest?.version ?? 0) + 1,
+        origin: 'round' as const,
+        reason: input.reason,
+        consolidated: null,
+        istImpactLevel: result.impactLevel,
+        istQualityLevel: result.qualityLevel,
+        sollImpactLevel: result.impactLevel,
+        sollQualityLevel: result.qualityLevel,
+      };
+      await tx.insert(schema.segmentDecision).values([
+        { ...base, scope: 'total' as const },
+        ...read.groups.map((group) => ({
+          ...base,
+          scope: 'bu_mg' as const,
+          businessUnitId: group.businessUnitId,
+          materialGroupId: group.materialGroupId,
+        })),
+      ]);
+      return (await this.read(tx, organization.id, relationshipId)).view;
+    });
+  }
+
+  /**
    * E-K2-24: Einen Vorschlag „Segment vorschlagen“ übernehmen (nur mit Token und Begründung) oder
    * verwerfen (mit Begründung). Übernehmen legt die Entscheidung mit dem vorgeschlagenen Segment und
    * den geänderten Werten an, für das Ganze und dieselben Gruppen wie zuletzt.
@@ -398,9 +447,18 @@ export class SegmentMappeService {
         outcomes: [],
         decision: null,
         proposal: null,
+        settle: null,
+        criteriaRatings: [],
+        history: await historyOf(tx, orgId, relationshipId),
         canDecide: false,
       });
-      return { view, model: null as unknown as Model, groups: [], segmentFor: () => null as never };
+      return {
+        view,
+        model: null as unknown as Model,
+        groups: [],
+        segmentFor: () => null as never,
+        meansSegment: () => null,
+      };
     }
     const model = await modelOf(tx, orgId, first.model_version);
     const submitted = assignments.filter((row) => row.status === 'submitted');
@@ -473,6 +531,14 @@ export class SegmentMappeService {
       );
       return calculateSegment(model, scores);
     };
+    // K2-e.5b: Segment aus den Mitteln (Bewertungen einig), wenn jedes Kriterium bewertet ist
+    const meansSegment = () =>
+      model.criteria.every((criterion) => criteria.some((entry) => entry.key === criterion.key))
+        ? calculateSegment(
+            model,
+            Object.fromEntries(criteria.map((entry) => [entry.key, entry.meanPoints])),
+          )
+        : null;
     const currentType = decision
       ? model.types.find(
           (type) =>
@@ -544,6 +610,16 @@ export class SegmentMappeService {
         facts,
       };
     }
+    // K2-e.5b (E-K2-32, SEG-07): einig, aber noch nicht festgelegt
+    const settled = state === 'agreed' ? meansSegment() : null;
+    const settle: SegmentMappe['settle'] = settled
+      ? {
+          segment: settled.type.name,
+          description: settled.type.description,
+          rulesKept: current ? settled.impactLevel === current.impactLevel : true,
+          changesSegment: current ? settled.type.name !== current.segment : true,
+        }
+      : null;
     const view = segmentMappeSchema.parse({
       relationship,
       round: { id: first.round_id, name: first.round_name, dueDate: first.due_date },
@@ -589,7 +665,29 @@ export class SegmentMappeService {
             }
           : null,
       proposal,
-      canDecide: state === 'open' || state === 'proposal',
+      settle,
+      criteriaRatings: model.criteria.flatMap((criterion) => {
+        const entries = submitted.flatMap((row) => {
+          const rating = ratings.find(
+            (entry) => entry.assignment_id === row.id && entry.criterion_key === criterion.key,
+          );
+          return rating?.ist == null
+            ? []
+            : [
+                {
+                  rater: row.rater ?? '–',
+                  function: row.function,
+                  value: scaleOf(rating.ist),
+                  rationale: rating.rationale,
+                },
+              ];
+        });
+        return entries.length
+          ? [{ key: criterion.key, label: criterion.name, ratings: entries }]
+          : [];
+      }),
+      history: await historyOf(tx, orgId, relationshipId),
+      canDecide: state === 'open' || state === 'proposal' || settle !== null,
     });
     const groups = [
       ...new Map(
@@ -599,7 +697,7 @@ export class SegmentMappeService {
         ]),
       ).values(),
     ];
-    return { view, model, groups, segmentFor };
+    return { view, model, groups, segmentFor, meansSegment };
   }
 }
 
@@ -636,4 +734,40 @@ async function openProposal(
     commitments: content.commitments,
     spendChange: content.spendChange,
   };
+}
+
+/** K2-e.5b: Verlauf der Entscheidungen (Ganzes), neueste zuerst, mit Segment der jeweiligen Version */
+async function historyOf(
+  tx: TenantTransaction,
+  orgId: string,
+  relationshipId: string,
+): Promise<SegmentMappe['history']> {
+  const rows = (
+    await tx.execute<{
+      version: number;
+      decided_at: Date | string;
+      by: string | null;
+      reason: string;
+      origin: 'round' | 'manual' | 'merged';
+      segment: string | null;
+    }>(sql`
+      select d.version, d.decided_at, u.name as by, d.reason, d.origin,
+        (select t.name from segment_type t
+          join segment_model m on m.id = t.model_id
+          where m.org_id = ${orgId} and m.version = d.model_version
+            and t.impact_level = d.ist_impact_level and t.quality_level = d.ist_quality_level
+          limit 1) as segment
+      from segment_decision d
+      left join app_user u on u.id = d.decided_by
+      where d.relationship_id = ${relationshipId} and d.scope = 'total'
+      order by d.version desc`)
+  ).rows;
+  return rows.map((row) => ({
+    version: row.version,
+    decidedAt: new Date(row.decided_at).toISOString(),
+    by: row.by ?? '–',
+    segment: row.segment ?? '–',
+    reason: row.reason,
+    origin: row.origin,
+  }));
 }

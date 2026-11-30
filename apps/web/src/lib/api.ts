@@ -2214,6 +2214,28 @@ export async function decideSegment(
   );
 }
 
+/** K2-e.5b (E-K2-32): Segment ohne Streit aus den Mitteln festlegen; erst ein Token der Person */
+export async function settleSegment(
+  accessToken: string,
+  relationshipId: string,
+  input: { reason: string },
+) {
+  const { decide } = await sendJson(
+    'POST',
+    `/mappe/segment/${relationshipId}/freigabe-token`,
+    {},
+    segmentDecideTokenSchema,
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/mappe/segment/${relationshipId}/festlegen`,
+    { ...input, token: decide },
+    segmentMappeSchema,
+    accessToken,
+  );
+}
+
 /**
  * K2-e.4b (E-K2-24): Vorschlag „Segment vorschlagen“ übernehmen (erst ein Token der Person) oder
  * verwerfen, beides mit Begründung

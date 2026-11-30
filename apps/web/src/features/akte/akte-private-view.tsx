@@ -243,7 +243,8 @@ function Segment({
   const format = useFormat();
   const number = useNumber();
   if (denied(query.error)) return null;
-  const href = oldPage(relationshipId, '/strategie/segmentierung');
+  // K2-e.5b (E-K2-32): die Segment-Mappe übernimmt die Segmentierung
+  const href = `/mappe/segment/${relationshipId}`;
   const facts = query.data ? segmentFacts(query.data.segmentation) : undefined;
   const widest = facts?.criteria.reduce<(typeof facts.criteria)[number] | null>(
     (max, criterion) => (max === null || criterion.spread > max.spread ? criterion : max),

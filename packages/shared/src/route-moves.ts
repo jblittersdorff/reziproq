@@ -42,7 +42,13 @@ export const routeMoves: readonly RouteMove[] = [
   ),
   move('/beziehungen/$id', '/beziehungen/$id', 'K2-c', 'bleibt', 'Akte mit drei Sichten'),
   move('/beziehungen/$id/profil', '/beziehungen/$id/profil', 'K2-c', 'bleibt', 'Blatt Profil'),
-  move('/beziehungen/$id/schreiben', '/beziehungen/$id/schreiben', 'K2-d', 'bleibt', 'Blatt Schreiben'),
+  move(
+    '/beziehungen/$id/schreiben',
+    '/beziehungen/$id/schreiben',
+    'K2-d',
+    'bleibt',
+    'Blatt Schreiben',
+  ),
   move(
     '/beziehungen/$id/gespraech/$commitmentId',
     '/beziehungen/$id/gespraech/$commitmentId',
@@ -132,7 +138,14 @@ export const routeMoves: readonly RouteMove[] = [
   move('/lieferanten/$id/umsetzung/termine/*', null, 'K3-a', 'geplant', 'Termin /termine/<id>'),
   move('/lieferanten/$id/plan/*', '/beziehungen/$id/plan', 'K4-e', 'geplant', 'Gemeinsamer Plan'),
   move('/lieferanten/$id/wirkung/*', '/beziehungen/$id/wert', 'K4-b', 'geplant', 'Wertkonto'),
-  move('/lieferanten/$id/strategie/segmentierung/*', null, 'K2-e', 'geplant', 'Segment-Mappe'),
+  // E-K2-32 (K2-e.5b): die Segment-Mappe übernimmt Segmentierung, Konsolidieren und Kriterien
+  move(
+    '/lieferanten/$id/strategie/segmentierung/*',
+    '/mappe/segment/$id',
+    'K2-e.5b',
+    'aktiv',
+    'Segment-Mappe',
+  ),
   move('/lieferanten/$id/beziehung/feedback/*', '/beziehungen/$id/feedback', 'K2-f', 'geplant'),
   move(
     '/lieferanten/$id/beziehung/team/einladen',

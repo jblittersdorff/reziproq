@@ -94,6 +94,34 @@ const openMappe = (): SegmentMappe => ({
   })),
   decision: null,
   proposal: null,
+  settle: null,
+  // K2-e.5b: alle Bewertungen je Kriterium und der Verlauf der Entscheidungen
+  criteriaRatings: [
+    {
+      key: 'versorgungsrisiko',
+      label: 'Versorgungsrisiko',
+      ratings: [
+        { rater: 'Ida Roth', function: 'quality', value: 4, rationale: null },
+        {
+          rater: 'Sara Ost',
+          function: 'purchasing',
+          value: 4,
+          rationale: 'Einziger Lieferant der Wellen.',
+        },
+        { rater: 'Tom Berg', function: 'engineering', value: 4, rationale: null },
+      ],
+    },
+  ],
+  history: [
+    {
+      version: 1,
+      decidedAt: '2026-03-20T11:00:00.000Z',
+      by: 'Sara Ost',
+      segment: 'Entwickeln',
+      reason: 'Bewertungsrunde 2026',
+      origin: 'round',
+    },
+  ],
   canDecide: true,
 });
 
@@ -158,6 +186,23 @@ beforeEach(() => {
     }
     sent.push({ url: request.url, body: request.body });
     if (request.url.endsWith('/freigabe-token')) return Response.json({ decide: token });
+    if (request.url.endsWith('/festlegen')) {
+      const body = request.body as { reason: string };
+      mappe = {
+        ...mappe,
+        state: 'decided',
+        canDecide: false,
+        settle: null,
+        decision: {
+          value: null,
+          segment: 'Absichern',
+          by: 'Sara Ost',
+          at: '2026-11-23T08:30:00.000Z',
+          reason: body.reason,
+        },
+      };
+      return Response.json(mappe);
+    }
     if (request.url.endsWith('/vorschlag')) {
       const body = request.body as { decision: string; reason: string };
       const accepted = body.decision === 'uebernehmen';
@@ -313,7 +358,9 @@ describe('BZ-01 Segment-Mappe (K2-e.3b)', () => {
       screen.getByText('„Entwickeln“ wird „Strategisch“: Gemeinsam planen und entwickeln.'),
     ).toBeTruthy();
     expect(
-      screen.getByText('11 von 12 gehalten, fällig in den letzten 12 Monaten, beidseitig bestätigt'),
+      screen.getByText(
+        '11 von 12 gehalten, fällig in den letzten 12 Monaten, beidseitig bestätigt',
+      ),
     ).toBeTruthy();
     const form = screen.getByRole('region', { name: 'Festlegen' });
     const submit = within(form).getByRole('button', { name: '„Strategisch“ festlegen' });
@@ -323,7 +370,10 @@ describe('BZ-01 Segment-Mappe (K2-e.3b)', () => {
     });
     fireEvent.click(submit);
     expect(await screen.findByText('Festgelegt: Strategisch')).toBeTruthy();
-    expect(sent.map((entry) => entry.url.split('/').at(-1))).toEqual(['freigabe-token', 'vorschlag']);
+    expect(sent.map((entry) => entry.url.split('/').at(-1))).toEqual([
+      'freigabe-token',
+      'vorschlag',
+    ]);
     expect(sent[1]?.body).toEqual({
       decision: 'uebernehmen',
       reason: 'Alpen hält seine Zusagen; wir planen die Baureihe gemeinsam.',
@@ -356,5 +406,65 @@ describe('BZ-01 Segment-Mappe (K2-e.3b)', () => {
         body: { decision: 'verwerfen', reason: 'Die neue Baureihe läuft erst 2028 an.' },
       },
     ]);
+  });
+  it('K2-e.5b: Bewertungen je Kriterium mit Begründung und der Verlauf der Entscheidungen', async () => {
+    renderAt(`/mappe/segment/${id}`);
+    const ratings = (await screen.findByText('Bewertungen je Kriterium · Skala 1 bis 5')).closest(
+      'section, div',
+    ) as HTMLElement;
+    expect(ratings).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Ida Roth 4 · Sara Ost 4 · Tom Berg 4 · Sara Ost: Einziger Lieferant der Wellen.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText('Version 1 · Entwickeln')).toBeTruthy();
+    expect(screen.getByText('Sara Ost am Fr 20.03. · Bewertungsrunde 2026')).toBeTruthy();
+    expect(screen.getByText('Runde')).toBeTruthy();
+  });
+
+  it('K2-e.5b (E-K2-32): einig, aber nicht festgelegt: „Absichern“ festlegen mit Begründung und Token', async () => {
+    mappe = {
+      ...openMappe(),
+      relationship: {
+        id,
+        name: 'Baltic Logistics',
+        groups: ['Logistik'],
+        spend: { amountCents: 110_000_000, currency: 'EUR' },
+      },
+      state: 'agreed',
+      disputed: null,
+      recommendation: null,
+      options: [],
+      outcomes: [],
+      current: { segment: 'Absichern', impactLevel: 1 },
+      settle: {
+        segment: 'Absichern',
+        description: 'Versorgung sichern.',
+        rulesKept: true,
+        changesSegment: false,
+      },
+    };
+    renderAt(`/mappe/segment/${id}`);
+    const card = (await screen.findByText('Als Nächstes · Segment festlegen')).closest(
+      '[data-slot="next-card"]',
+    ) as HTMLElement;
+    expect(within(card).getByRole('heading', { name: '„Absichern“ festlegen' })).toBeTruthy();
+    expect(
+      within(card).getByText(
+        'Die Bewertungen liegen nah beieinander. Aus den Mitteln ergibt sich „Absichern“, wie bisher; die Spielregeln bleiben.',
+      ),
+    ).toBeTruthy();
+    const form = screen.getByRole('region', { name: 'Festlegen' });
+    fireEvent.change(within(form).getByLabelText('Begründung'), {
+      target: { value: 'Alle drei einig, wie 2026.' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: '„Absichern“ festlegen' }));
+    expect(await screen.findByText('Festgelegt: Absichern')).toBeTruthy();
+    expect(sent.map((entry) => entry.url.split('/').at(-1))).toEqual([
+      'freigabe-token',
+      'festlegen',
+    ]);
+    expect(sent[1]?.body).toEqual({ reason: 'Alle drei einig, wie 2026.', token });
   });
 });

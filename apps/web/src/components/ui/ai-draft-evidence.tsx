@@ -11,7 +11,8 @@ function linkOf(relationshipId: string, source: DraftSource) {
     case 'survey_wave':
       return `${base}/beziehung/feedback/${source.objectId}`;
     case 'segmentation_round':
-      return `${base}/strategie/segmentierung`;
+      // K2-e.5b (E-K2-32): die Segment-Mappe übernimmt die Segmentierung
+      return `/mappe/segment/${relationshipId}`;
     case 'supplier_plan':
       return `${base}/strategie/lieferantenplan`;
     case 'supplier_spend':

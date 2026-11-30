@@ -261,7 +261,8 @@ function RuleSetContent({ relationshipId }: { relationshipId: string }) {
             description={text.noTargetText}
             action={
               <Button asChild variant="outline">
-                <Link to="/lieferanten/$id/strategie/segmentierung" params={{ id: relationshipId }}>
+                {/* K2-e.5b (E-K2-32): die Segment-Mappe übernimmt die Segmentierung */}
+                <Link to="/mappe/$art/$id" params={{ art: 'segment', id: relationshipId }}>
                   {text.toSegmentation}
                 </Link>
               </Button>

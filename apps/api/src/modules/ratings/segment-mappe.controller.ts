@@ -1,9 +1,20 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import {
   type SegmentDecide,
   type SegmentProposalDecision,
+  type SegmentSettle,
   segmentDecideSchema,
   segmentProposalDecisionSchema,
+  segmentSettleSchema,
 } from '@reziproq/shared';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
@@ -50,5 +61,17 @@ export class SegmentMappeController {
     @Body(new ZodValidationPipe(segmentProposalDecisionSchema)) body: SegmentProposalDecision,
   ) {
     return this.mappe.decideProposal(auth, id, body);
+  }
+
+  /** K2-e.5b (E-K2-32): Segment ohne Streit aus den Mitteln festlegen, mit Token */
+  @Post(':id/festlegen')
+  @HttpCode(200)
+  @Requires('lieferanten.sehen')
+  settle(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(segmentSettleSchema)) body: SegmentSettle,
+  ) {
+    return this.mappe.settle(auth, id, body);
   }
 }

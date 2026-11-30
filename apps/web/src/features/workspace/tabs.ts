@@ -39,7 +39,6 @@ export const tabPages: Record<SupplierTab, TabPage[]> = {
   // weiter unter strategie/spend und gehören zur Pille „Profil und Spend“.
   profile: [
     { key: 'profile', path: 'strategie/profil' },
-    { key: 'segmentation', path: 'strategie/segmentierung' },
     // WG-20: Warengruppen des Lieferanten (NAV-10: im Profil nach der Segmentierung)
     { key: 'categories', path: 'strategie/warengruppen' },
     { key: 'supplierPlan', path: 'strategie/lieferantenplan' },

@@ -10,13 +10,13 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ShareRows } from '@/components/ui/share-rows';
 import { linkClass } from '@/features/ratings/use-rating';
+import { segmentsHref } from '@/features/relationships/lenses';
 import { routerLink } from '@/features/shell/navigation';
 import { PageHeader } from '@/features/shell/page-header';
 import { PagePath } from '@/features/shell/page-path';
 import { useLocale, useT } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { usePortfolioMatrix } from './use-portfolio';
-import { segmentsHref } from '@/features/relationships/lenses';
 
 const cell = (levels: { impactLevel: number; qualityLevel: number }) =>
   `${levels.impactLevel}-${levels.qualityLevel}`;
@@ -48,8 +48,8 @@ export function spread<T>(
   return positions;
 }
 
-export const segmentationPath = (relationshipId: string) =>
-  `/lieferanten/${relationshipId}/strategie/segmentierung`;
+// K2-e.5b (E-K2-32): die Segment-Mappe übernimmt die Segmentierung eines Lieferanten
+export const segmentationPath = (relationshipId: string) => `/mappe/segment/${relationshipId}`;
 
 type MatrixView = 'ist' | 'soll' | 'both';
 
@@ -213,8 +213,8 @@ export function MatrixContent({
               const point = points[index];
               if (point) {
                 void navigate({
-                  to: '/lieferanten/$id/strategie/segmentierung',
-                  params: { id: point.relationshipId },
+                  to: '/mappe/$art/$id',
+                  params: { art: 'segment', id: point.relationshipId },
                 });
               }
             }}

@@ -2,8 +2,8 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (15): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (179): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **aktiv** (16): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (176): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
 - **bleibt** (88): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
@@ -212,9 +212,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/lieferanten/$id/strategie/profil/kennzahlen/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/strategie/profil/unternehmen` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/strategie/profil/zuordnung` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
-| `/lieferanten/$id/strategie/segmentierung` | offen (Segment-Mappe) | K2-e | geplant |
-| `/lieferanten/$id/strategie/segmentierung/konsolidieren` | offen (Segment-Mappe) | K2-e | geplant |
-| `/lieferanten/$id/strategie/segmentierung/kriterium/$key` | offen (Segment-Mappe) | K2-e | geplant |
+| `/lieferanten/$id/strategie/segmentierung/*` | `/mappe/segment/$id` (Segment-Mappe) | K2-e.5b | aktiv |
 | `/lieferanten/$id/strategie/spend` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/strategie/spend/$eintrag` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/strategie/spend/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
