@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { feedbackWavePreviewSchema } from './feedback-wave-draft.js';
 import { reviewRatingSchema } from './ratings.js';
 
 // HE-01 Kurz prüfen (K1-e.2): ein Entwurf von Reziproq nach dem anderen, mit Kontext, Text und
@@ -11,8 +12,9 @@ import { reviewRatingSchema } from './ratings.js';
  * einem Termin) oder am Ort des Entwurfs weiterarbeiten (Teile mit Aufbau, z. B. ein Briefing).
  * K2-e.1: Eine vorausgefüllte Bewertung passt man je Kriterium an, mit Grund (rating).
  * K2-e.4c: Ein Vorschlag „Runde vorschlagen“ wird als Entwurf angelegt und im Ablauf angepasst (round).
+ * K2-f.2 (E-K2-41): Eine vorbereitete Feedback-Welle passt man im bisherigen Ablauf an (wave).
  */
-export const reviewAdjustKinds = ['text', 'title', 'place', 'rating', 'round'] as const;
+export const reviewAdjustKinds = ['text', 'title', 'place', 'rating', 'round', 'wave'] as const;
 export type ReviewAdjust = (typeof reviewAdjustKinds)[number];
 
 /** Herkunft eines Eintrags in Kurz prüfen: ein Entwurf (ai_draft) oder ein Eingang zum Zuordnen */
@@ -63,6 +65,8 @@ export const reviewItemSchema = z.object({
     .nullable(),
   /** K2-e.1 (BZ-01): vorausgefüllte Bewertung (Vorlage K2-Bewertung); sonst fehlt das Feld */
   rating: reviewRatingSchema.optional(),
+  /** K2-f.2 (T2-I28): vorbereitete Feedback-Welle mit Fragen, Personen, Frist und Mail-Vorschau */
+  wave: feedbackWavePreviewSchema.optional(),
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 

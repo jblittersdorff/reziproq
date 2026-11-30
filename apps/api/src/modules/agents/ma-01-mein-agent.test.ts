@@ -138,6 +138,8 @@ describe('MA-01 Mein Agent', () => {
       'import_assign',
       // K2-e.2: Bewertung vorausfüllen wirkt auf Vorbereiten
       'rating_prefill',
+      // K2-f.2 (E-K2-39): Feedback wirkt auf Vorbereiten
+      'feedback',
       // K2-e.4b: Segment vorschlagen wirkt auf Vorschlagen (E-K2-23)
       'segment_suggest',
       'early_warning',
@@ -201,8 +203,16 @@ describe('MA-01 Mein Agent', () => {
     expect((await call(users.anna, 'PUT', '/mein-agent/inbox', { level: 'sofort' })).status).toBe(
       400,
     );
+    // K2-f.2 (E-K2-39): Feedback gibt es, nur Vorbereiten wirkt
     expect(
       (await call(users.anna, 'PUT', '/mein-agent/feedback', { level: 'prepare' })).status,
+    ).toBe(200);
+    expect(await call(users.anna, 'PUT', '/mein-agent/feedback', { level: 'do' })).toMatchObject({
+      status: 400,
+      body: { code: 'stufe_nicht_waehlbar' },
+    });
+    expect(
+      (await call(users.anna, 'PUT', '/mein-agent/no_such_worker', { level: 'prepare' })).status,
     ).toBe(404);
     // K2-e.4b: Segment vorschlagen gibt es, nur auf Vorschlagen
     expect(

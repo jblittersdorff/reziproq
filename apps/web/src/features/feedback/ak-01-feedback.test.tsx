@@ -142,6 +142,9 @@ const sample = (): FeedbackObject => ({
   ],
   invited: { count: 10, names: ['Sara Ost', 'Tom Berg', 'Kim Kaiser', 'Nils Ott'] },
   start: `/lieferanten/${rel}/beziehung/feedback/neu`,
+  prepared: null,
+  nextWave: null,
+  canPrepare: false,
 });
 
 let data: FeedbackObject;

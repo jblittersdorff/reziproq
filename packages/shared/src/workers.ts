@@ -180,7 +180,9 @@ export const workers: readonly Worker[] = [
     chapter: 2,
     allowedLevels: all,
     defaultLevel: 'prepare',
-    liveLevels: [],
+    // K2-f.2 (E-K2-39): Vorbereiten legt die Welle als Entwurf in Kurz prüfen; Freigeben bleibt Mensch
+    liveLevels: ['prepare'],
+    draftKinds: ['feedback_wave'],
     enabledByDefault: true,
     reviewSeconds: 45,
     tools: [

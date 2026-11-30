@@ -155,6 +155,7 @@ export const en: Messages = {
       overall_segment_check: 'Review overall segment',
       confirm_declined: 'Clear up a note on commitments',
       call: 'Have a conversation',
+      feedback_release: 'Release a feedback wave',
       hint_rule_review: 'Review a hint rule threshold',
       hint: 'Decide on a hint',
       connection_renew: 'Renew a connection',

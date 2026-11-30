@@ -397,7 +397,11 @@ export class WavesService {
     return surveySuggestionsSchema.parse({ suggestions, templates });
   }
 
-  async start(scope: WaveScope, input: StartSurveyWave): Promise<SurveyWaveDetail> {
+  async start(
+    scope: WaveScope,
+    input: StartSurveyWave,
+    options: { preparedBy?: 'reziproq' } = {},
+  ): Promise<SurveyWaveDetail> {
     if (!this.canLead(scope)) throw forbidden();
     const { tx } = scope;
     if (input.dueDate < today()) throw invalid('frist_vergangen');
@@ -417,6 +421,9 @@ export class WavesService {
         ),
       );
     if (existing.some((row) => this.statusOf(row) === 'open')) throw conflict('welle_offen');
+    // K2-f.2 (E-K2-41): Starten im Ablauf gibt einen vorbereiteten Entwurf frei
+    const prepared = input.draftId ? await this.openDraft(scope, input.draftId) : null;
+    if (input.draftId && !prepared) throw conflict('entwurf_nicht_offen');
     const actor = await actorOf(tx, scope.auth, scope.orgId);
     const waveId = await auditedChange(tx, actor, surveyWaveAudit, async () => {
       const [row] = await tx
@@ -429,6 +436,7 @@ export class WavesService {
           templateVersion: latest.version,
           kind: input.kind,
           dueDate: input.dueDate,
+          ...(prepared || options.preparedBy ? { preparedBy: 'reziproq' as const } : {}),
           createdBy: scope.auth.userId,
           createdByName: actor.name,
         })
@@ -448,7 +456,60 @@ export class WavesService {
       };
     });
     await this.addParticipants(scope, waveId, input.dueDate, input.participants);
+    if (prepared) await this.markReleased(scope, prepared.id, waveId, prepared.status === 'draft');
     return this.detail(scope, waveId);
+  }
+
+  /** Offener oder bereitliegender Entwurf einer Welle dieser Beziehung (K2-f.2) */
+  private async openDraft(scope: WaveScope, draftId: string) {
+    const [row] = await scope.tx
+      .select({ id: schema.aiDraft.id, status: schema.aiDraft.status })
+      .from(schema.aiDraft)
+      .where(
+        and(
+          eq(schema.aiDraft.id, draftId),
+          eq(schema.aiDraft.orgId, scope.orgId),
+          eq(schema.aiDraft.relationshipId, scope.relationshipId),
+          eq(schema.aiDraft.kind, 'feedback_wave'),
+          sql`${schema.aiDraft.objectType} <> 'survey_wave'`,
+          sql`${schema.aiDraft.status} in ('draft', 'accepted')`,
+        ),
+      );
+    return row ?? null;
+  }
+
+  /**
+   * K2-f.2: Der Entwurf gehört danach zur Welle (object_type survey_wave). War er noch offen, gilt er
+   * als angepasst übernommen; andere offene Entwürfe derselben Beziehung sind damit erledigt.
+   */
+  async markReleased(scope: WaveScope, draftId: string, waveId: string, wasOpen: boolean) {
+    const now = currentTime();
+    await scope.tx
+      .update(schema.aiDraft)
+      .set({
+        objectType: 'survey_wave',
+        objectId: waveId,
+        ...(wasOpen
+          ? {
+              status: 'accepted' as const,
+              edited: true,
+              decidedBy: scope.auth.userId,
+              decidedAt: now,
+            }
+          : {}),
+      })
+      .where(eq(schema.aiDraft.id, draftId));
+    await scope.tx
+      .update(schema.aiDraft)
+      .set({ status: 'discarded', dismissReason: 'Welle freigegeben', decidedAt: now })
+      .where(
+        and(
+          eq(schema.aiDraft.orgId, scope.orgId),
+          eq(schema.aiDraft.relationshipId, scope.relationshipId),
+          eq(schema.aiDraft.kind, 'feedback_wave'),
+          eq(schema.aiDraft.status, 'draft'),
+        ),
+      );
   }
 
   async invite(

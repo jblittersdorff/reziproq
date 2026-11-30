@@ -385,6 +385,8 @@ export const startSurveyWaveSchema = z
     kind: z.enum(surveyKinds),
     dueDate: z.iso.date(),
     participants: z.array(sidedParticipant).min(1).max(200),
+    /** K2-f.2 (E-K2-41): Starten im Ablauf gibt einen vorbereiteten Entwurf frei */
+    draftId: z.uuid().optional(),
   })
   .strict();
 export type StartSurveyWave = z.infer<typeof startSurveyWaveSchema>;

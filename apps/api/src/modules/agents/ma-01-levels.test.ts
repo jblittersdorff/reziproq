@@ -36,6 +36,8 @@ describe('MA-01 Stufen je Aufgabe', () => {
       'import_assign',
       // K2-e.2: Bewertung vorausfüllen wirkt auf Vorbereiten
       'rating_prefill',
+      // K2-f.2 (E-K2-39): Feedback wirkt auf Vorbereiten
+      'feedback',
       // K2-e.4b: Segment vorschlagen wirkt auf Vorschlagen (E-K2-23)
       'segment_suggest',
       'early_warning',

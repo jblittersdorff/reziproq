@@ -7,6 +7,9 @@ import { AnswerService } from './answer.service.js';
 import { SurveyController } from './feedback.controller.js';
 import { FeedbackObjectController } from './feedback-object.controller.js';
 import { FeedbackObjectService } from './feedback-object.service.js';
+import { FeedbackPrepareService } from './feedback-prepare.js';
+import { FeedbackPrepareWorker } from './feedback-prepare.worker.js';
+import { FeedbackReleaseService } from './feedback-release.js';
 import { FeedbackThemesService } from './feedback-themes.service.js';
 import { MyFeedbackController } from './my-feedback.controller.js';
 import { MyFeedbackService } from './my-feedback.service.js';
@@ -36,7 +39,17 @@ import { WavesService } from './waves.service.js';
     FeedbackThemesService,
     MyFeedbackService,
     FeedbackObjectService,
+    FeedbackPrepareService,
+    FeedbackReleaseService,
+    FeedbackPrepareWorker,
   ],
-  exports: [SurveyService, WavesService, MyFeedbackService, FeedbackThemesService],
+  exports: [
+    SurveyService,
+    WavesService,
+    MyFeedbackService,
+    FeedbackThemesService,
+    FeedbackPrepareService,
+    FeedbackReleaseService,
+  ],
 })
 export class FeedbackModule {}

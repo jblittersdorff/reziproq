@@ -21,6 +21,11 @@ const workerNames: Record<string, { name: string; description: string }> = {
     description:
       'Füllt offene Bewertungen einer Runde vor und schlägt eine neue Runde vor, wenn genug fällig ist.',
   },
+  // K2-f.2 (E-K2-39): Welle vor QBR und JBP als Entwurf; Freigeben bleibt Mensch
+  feedback: {
+    name: 'Feedback',
+    description: 'Bereitet vor QBR und JBP eine Feedback-Welle vor: Fragen, Personen, Frist.',
+  },
   // K2-e.4b (E-K2-23): Qualität aus Zusagen, Wertbeitrag aus Spend, Rest aus der letzten Entscheidung
   segment_suggest: {
     name: 'Segment vorschlagen',

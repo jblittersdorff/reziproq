@@ -10,9 +10,8 @@ const root = fileURLToPath(new URL('../../../../../', import.meta.url));
 const self = fileURLToPath(import.meta.url);
 
 /** Zeilen, deren neuer Ort erst mit einem späteren Paket entsteht */
-const later: Record<string, string> = {
-  'T2-I28': 'K2-f.2', // Entwurf „Welle vorbereitet“ in Kurz prüfen
-};
+// Seit K2-f.2 hat jede Zeile ihren Test (T2-I28: ak-01-welle-vorbereiten.test.ts)
+const later: Record<string, string> = {};
 
 function inventoryRows(): string[] {
   const doc = readFileSync(join(root, 'docs/inventar.md'), 'utf8');

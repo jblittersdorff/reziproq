@@ -118,6 +118,8 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
         { key: 'nachhalten', at: '2026-11-24T05:00:00.000Z' },
         // K2-e.2: Bewertung vorausfüllen vor der Triage
         { key: 'bewertung', at: '2026-11-24T05:00:00.000Z' },
+        // K2-f.2: Feedback vorbereiten vor der Triage
+        { key: 'feedback', at: '2026-11-24T05:00:00.000Z' },
         { key: 'triage', at: '2026-11-24T05:00:00.000Z' },
       ],
     });

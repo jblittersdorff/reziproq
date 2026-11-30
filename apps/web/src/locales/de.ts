@@ -163,6 +163,7 @@ export const de = {
       overall_segment_check: 'Gesamtsegment prüfen',
       confirm_declined: 'Hinweis zu Zusagen klären',
       call: 'Gespräch führen',
+      feedback_release: 'Feedback-Welle freigeben',
       hint_rule_review: 'Schwelle einer Hinweisregel prüfen',
       hint: 'Hinweis entscheiden',
       connection_renew: 'Verbindung erneuern',

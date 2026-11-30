@@ -69,12 +69,18 @@ export const surveyWave = pgTable(
     buyerClosedAt: timestamp({ withTimezone: true }),
     supplierClosedAt: timestamp({ withTimezone: true }),
     revealedAt: timestamp({ withTimezone: true }),
+    // AK-01 (K2-f.2, E-K2-9): von Reziproq vorbereitet und von einem Menschen freigegeben
+    preparedBy: text({ enum: ['reziproq'] }),
     createdBy: text().notNull(),
     createdByName: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
   },
   (table) => [
     check('survey_wave_kind', sql`${table.kind} in ('pulse', 'annual')`),
+    check(
+      'survey_wave_prepared_by',
+      sql`${table.preparedBy} is null or ${table.preparedBy} = 'reziproq'`,
+    ),
     index('survey_wave_relationship').on(table.relationshipId, table.createdAt),
   ],
 );

@@ -20,6 +20,8 @@ const dailyRuns: DailyRun[] = [
   { key: 'nachhalten', hour: 6, minute: 0 },
   // K2-e.2: Bewertung vorausfüllen um 06:00 wie im Betrieb, vor der Triage
   { key: 'bewertung', hour: 6, minute: 0 },
+  // K2-f.2: Feedback vorbereiten um 06:00 wie im Betrieb, vor der Triage
+  { key: 'feedback', hour: 6, minute: 0 },
   { key: 'triage', hour: 6, minute: 0 },
   { key: 'hinweise', hour: 7, minute: 30 },
 ];

@@ -57,6 +57,8 @@ export const demoRunKeys = [
   'nachhalten',
   // K2-e.2: Bewertung vorausfüllen um 06:00, vor der Triage
   'bewertung',
+  // K2-f.2 (E-K2-39): Feedback vorbereiten um 06:00, vor der Triage
+  'feedback',
   'triage',
   'hinweise',
 ] as const;

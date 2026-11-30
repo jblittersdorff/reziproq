@@ -17,6 +17,7 @@ import {
 import { workRows } from '../actions/action-rows.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { sourceIdOf } from '../today/triage.js';
+import { FeedbackReleaseService } from './feedback-release.js';
 import { type WaveScope, WavesService } from './waves.service.js';
 
 // AK-01 (K2-f.1, Vorlage K2-Feedback, T2-13, T2-I29): Feedback als Objekt der Beziehung für die
@@ -38,7 +39,10 @@ const dayAfter = (date: string) => {
 
 @Injectable()
 export class FeedbackObjectService {
-  constructor(@Inject(WavesService) private readonly waves: WavesService) {}
+  constructor(
+    @Inject(WavesService) private readonly waves: WavesService,
+    @Inject(FeedbackReleaseService) private readonly releases: FeedbackReleaseService,
+  ) {}
 
   read(auth: AuthContext, relationshipId: string, query: FeedbackObjectQuery) {
     return this.waves.buyer(auth, relationshipId, (scope) => this.readIn(scope, query));
@@ -60,6 +64,9 @@ export class FeedbackObjectService {
       .sort((a, b) => b.revealedAt.getTime() - a.revealedAt.getTime());
     const shown = revealed.find((row) => row.id === query.welle) ?? revealed[0] ?? null;
     const base = `/lieferanten/${relationshipId}/beziehung/feedback`;
+    // K2-f.2 (E-K2-39 bis E-K2-41): vorbereitete Welle, nächste nach Regel, „Welle vorbereiten“
+    const prepared = await this.releases.prepared(scope);
+    const running = waves.some((row) => !row.revealedAt && this.waves.statusOf(row) === 'open');
     return feedbackObjectSchema.parse({
       relationship: { id: relationshipId, name: scope.names.supplier },
       current: current ? await this.currentOf(scope, current, base) : null,
@@ -70,6 +77,9 @@ export class FeedbackObjectService {
       ),
       invited: await this.invitedOf(scope, current ?? waves[0] ?? null),
       start: this.waves.canLead(scope) ? `${base}/neu` : null,
+      prepared,
+      nextWave: !prepared && !current ? await this.releases.nextWave(scope) : null,
+      canPrepare: this.waves.canLead(scope) && !prepared && !running,
     });
   }
 

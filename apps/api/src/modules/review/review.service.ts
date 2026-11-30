@@ -18,6 +18,7 @@ import {
 import {
   acceptPreReadSchema,
   editCaptureItemSchema,
+  feedbackWaveDraftContentSchema,
   type ReviewAdjust,
   type ReviewDecision,
   type ReviewItem,
@@ -27,9 +28,10 @@ import {
   reviewStackSchema,
   roundProposalContentSchema,
 } from '@reziproq/shared';
-import { TenantDatabase } from '../../common/database.module.js';
+import { AccountStore, TenantDatabase } from '../../common/database.module.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CalendarIntakeService } from '../calendar/calendar.service.js';
+import { wavePreview } from '../feedback/feedback-release.js';
 import { FeedbackThemesService } from '../feedback/feedback-themes.service.js';
 import { MeetingBriefService } from '../meetings/meeting-brief.service.js';
 import { MeetingCaptureService } from '../meetings/meeting-capture.service.js';
@@ -109,6 +111,8 @@ function adjustOf(kind: string): ReviewAdjust {
   if (kind === 'rating_prefill') return 'rating';
   // K2-e.4c (E-K2-28): Anpassen legt die Runde als Entwurf an und öffnet den bisherigen Ablauf
   if (kind === 'round_proposal') return 'round';
+  // K2-f.2 (E-K2-41): Eine vorbereitete Welle passt man im bisherigen Ablauf an
+  if (kind === 'feedback_wave') return 'wave';
   if (['plan_summary', 'deviation_explanation', 'pre_read', 'feedback_themes'].includes(kind)) {
     return 'text';
   }
@@ -140,6 +144,7 @@ export class ReviewService {
     @Inject(CalendarIntakeService) private readonly intake: CalendarIntakeService,
     @Inject(RatingsService) private readonly ratings: RatingsService,
     @Inject(RoundsService) private readonly rounds: RoundsService,
+    @Inject(AccountStore) private readonly accounts: AccountStore,
   ) {}
 
   private session(auth: AuthContext): TenantSession | null {
@@ -157,6 +162,7 @@ export class ReviewService {
     const organization = auth.organization;
     if (!session || !organization) return { items: [], minutes: 0 };
     await this.triage.refresh(auth);
+    const locale = (await this.accounts.localeOf(auth.userId)) === 'en' ? 'en' : 'de';
     return this.tenant.run(
       session,
       async (tx) => {
@@ -299,6 +305,16 @@ export class ReviewService {
               canAccept: true,
               inbound: null,
               ...(rating ? { rating } : {}),
+              ...(row.kind === 'feedback_wave'
+                ? {
+                    wave: wavePreview(
+                      { id: row.source_id, status: 'draft' },
+                      feedbackWaveDraftContentSchema.parse(JSON.parse(row.content ?? '{}')),
+                      { buyer: organization.name, supplier: counterpart ?? '' },
+                      locale,
+                    ),
+                  }
+                : {}),
             },
           ];
         });
@@ -454,6 +470,10 @@ export class ReviewService {
     if (record.kind === 'round_proposal' && decision.decision === 'uebernehmen') {
       return this.acceptRound(auth, record, decision.asDraft === true);
     }
+    // K2-f.2 (E-K2-35, E-K2-41): Übernehmen legt die Welle bereit; Anpassen öffnet den Ablauf
+    if (record.kind === 'feedback_wave' && decision.decision === 'uebernehmen') {
+      return this.acceptWave(auth, record, decision.asDraft === true);
+    }
     const relationshipId = record.relationshipId;
     if (!relationshipId) {
       if (record.kind === 'round_proposal') {
@@ -600,6 +620,52 @@ export class ReviewService {
         );
       return asDraft ? `/portfolio/runden/${roundId}` : undefined;
     });
+  }
+
+  /**
+   * K2-f.2: Die Welle liegt danach bereit; die Einladungen gehen erst mit „Freigeben“ auf der
+   * Feedback-Seite hinaus (E-K2-40). Die gleichen Entwürfe anderer SROs sind damit erledigt.
+   */
+  private async acceptWave(
+    auth: AuthContext,
+    record: DraftRecord,
+    asDraft: boolean,
+  ): Promise<string | undefined> {
+    const session = this.session(auth);
+    const organization = auth.organization;
+    if (!session || !organization || !record.relationshipId) throw notFound();
+    const relationshipId = record.relationshipId;
+    await this.tenant.run(session, async (tx) => {
+      const now = currentTime();
+      const changed = await tx
+        .update(schema.aiDraft)
+        .set({ status: 'accepted', edited: asDraft, decidedBy: auth.userId, decidedAt: now })
+        .where(
+          and(
+            eq(schema.aiDraft.id, record.sourceId),
+            eq(schema.aiDraft.createdBy, auth.userId),
+            eq(schema.aiDraft.status, 'draft'),
+          ),
+        )
+        .returning({ id: schema.aiDraft.id });
+      if (changed.length === 0) {
+        throw new ConflictException({ statusCode: 409, code: 'nicht_offen' });
+      }
+      await tx
+        .update(schema.aiDraft)
+        .set({ status: 'discarded', dismissReason: 'Welle bereit', decidedAt: now })
+        .where(
+          and(
+            eq(schema.aiDraft.orgId, organization.id),
+            eq(schema.aiDraft.relationshipId, relationshipId),
+            eq(schema.aiDraft.kind, 'feedback_wave'),
+            eq(schema.aiDraft.status, 'draft'),
+          ),
+        );
+    });
+    return asDraft
+      ? `/lieferanten/${relationshipId}/beziehung/feedback/neu?entwurf=${record.sourceId}`
+      : undefined;
   }
 
   /**

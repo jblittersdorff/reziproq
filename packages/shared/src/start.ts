@@ -48,6 +48,9 @@ export const dueKinds = [
   // E-K2-16 (K2-d.7): „Ruf <Person> an“, wenn eine Zusage des Lieferanten seit mehr als 7 Tagen
   // überfällig ist und zwei Erinnerungen ohne neuen Termin blieben; Gespräch statt Mail
   'call',
+  // AK-01 (K2-f.2, E-K2-40): übernommene, vorbereitete Feedback-Welle freigeben; führt zur
+  // Feedback-Seite, dort „Freigeben“ mit Token. detail ist „<Welle> freigeben“
+  'feedback_release',
 ] as const;
 
 export const dueItemSchema = z.object({

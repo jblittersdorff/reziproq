@@ -232,6 +232,18 @@ const meetings = [
     location: null,
     visibility: 'shared' as const,
   },
+  {
+    // K2-f.2 (E-K2-42, Vorlage K2-Feedback): QBR Q1 2027, Mi 14.04.2027 10:00 in Berlin. Davor
+    // bereitet Reziproq ab Mi 03.03.2027 den Puls Frühjahr 2027 vor (E-K2-39)
+    id: nid(505),
+    relationshipId: rheintal.relationshipId,
+    type: 'quarterly_review' as const,
+    title: 'QBR Q1 2027',
+    startsAt: new Date('2027-04-14T08:00:00.000Z'),
+    durationMinutes: 90,
+    location: null,
+    visibility: 'shared' as const,
+  },
 ];
 
 export interface HollmannResult {

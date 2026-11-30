@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { feedbackWavePreviewSchema } from './feedback-wave-draft.js';
 import { surveyDimensions, surveyKinds, surveyMinGroup } from './survey.js';
 
 // AK-01 (K2-f.1, Vorlage K2-Feedback, T2-13, T2-I29): Feedback als Objekt einer Beziehung unter
@@ -110,6 +111,31 @@ export const feedbackObjectSchema = z.object({
   invited: z.object({ count: z.number().int(), names: z.array(z.string()) }).nullable(),
   /** Neue Welle starten (bis K2-f.2 die Welle als Entwurf vorbereitet) */
   start: z.string().nullable(),
+  /**
+   * K2-f.2 (E-K2-40): vorbereitete Welle. ready: in Kurz prüfen übernommen, wartet aufs Freigeben;
+   * sonst liegt der Entwurf noch in Kurz prüfen (href). Freigeben dürfen SRO und Admins.
+   */
+  prepared: feedbackWavePreviewSchema
+    .extend({
+      canRelease: z.boolean(),
+      /** Entwurf in Kurz prüfen, solange er offen ist */
+      review: z.string().nullable(),
+      /** Ablauf zum Anpassen (E-K2-41) */
+      adjust: z.string().nullable(),
+    })
+    .nullable(),
+  /** E-K2-39: nächste Welle nach Regel, wenn nichts läuft oder bereitliegt („ab März“) */
+  nextWave: z
+    .object({
+      kind: z.enum(surveyKinds),
+      name: z.string(),
+      occasion: z.object({ title: z.string(), startsAt: z.string() }),
+      /** Ab diesem Tag bereitet Reziproq den Entwurf vor */
+      from: z.iso.date(),
+    })
+    .nullable(),
+  /** E-K2-41: „Welle vorbereiten“ (SRO oder Admin, nichts läuft oder liegt bereit) */
+  canPrepare: z.boolean(),
 });
 export type FeedbackObject = z.infer<typeof feedbackObjectSchema>;
 

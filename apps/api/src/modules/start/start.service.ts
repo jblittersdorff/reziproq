@@ -25,7 +25,9 @@ import { ModelGateway } from '../ai-gateway/model-gateway.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { CommentsService } from '../comments/comments.service.js';
+import { CallSuggestionService } from '../commitments/call-suggestion.js';
 import { CustomersService } from '../customers/customers.service.js';
+import { FeedbackReleaseService } from '../feedback/feedback-release.js';
 import { MyFeedbackService } from '../feedback/my-feedback.service.js';
 import { hintRuleReviewDue, openHintCount } from '../hints/hint-count.js';
 import { ValidationService } from '../impact/validation.service.js';
@@ -33,7 +35,6 @@ import { IntegrationsService } from '../integrations/integrations.service.js';
 import { JbpApprovalService } from '../jbp/jbp-approval.service.js';
 import { JbpCommitmentsService } from '../jbp/jbp-commitments.service.js';
 import { JbpScorecardService } from '../jbp/jbp-scorecard.service.js';
-import { CallSuggestionService } from '../commitments/call-suggestion.js';
 import { MailDraftsService } from '../mails/mail-drafts.service.js';
 import { StrategyService } from '../material-groups/strategy.service.js';
 import { nextMeetingOf } from '../meetings/next-meeting.js';
@@ -107,6 +108,7 @@ export class StartService {
     @Inject(ValidationService) private readonly validations: ValidationService,
     @Inject(CommentsService) private readonly comments: CommentsService,
     @Inject(MyFeedbackService) private readonly feedback: MyFeedbackService,
+    @Inject(FeedbackReleaseService) private readonly feedbackRelease: FeedbackReleaseService,
     @Inject(StrategyService) private readonly strategies: StrategyService,
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
@@ -154,6 +156,8 @@ export class StartService {
     const calls = await this.calls.dueItems(auth);
     // Feedback in der App: offene Fragebögen, zu denen die Person eingeladen ist (beide Seiten).
     const feedback = await this.feedback.dueItems(auth);
+    // K2-f.2 (E-K2-40): übernommene Welle freigeben, bis sie hinausgeht
+    const releases = await this.feedbackRelease.dueItems(auth);
     // WG-04: der nächste offene Schritt jeder Warengruppenstrategie im Entwurf
     const strategies = await this.strategies.dueItems(auth);
     const budget =
@@ -221,6 +225,7 @@ export class StartService {
       ...declined,
       ...calls,
       ...feedback,
+      ...releases,
       ...strategies,
     ];
     return items.sort(

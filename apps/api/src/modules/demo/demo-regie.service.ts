@@ -26,6 +26,7 @@ import { MeetingBriefWorker } from '../agents/meeting-brief.worker.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CommitmentFollowupService } from '../commitments/commitment-followup.service.js';
 import { hashLinkSecret } from '../confirm-links/confirm-links.service.js';
+import { FeedbackPrepareService } from '../feedback/feedback-prepare.js';
 import { HintsWorker } from '../hints/hints.worker.js';
 import { ItemHandlers } from '../integrations/item-handlers.js';
 import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
@@ -62,6 +63,7 @@ export class DemoRegieService {
     @Inject(OpportunitiesWorker) private readonly opportunities: OpportunitiesWorker,
     @Inject(ItemHandlers) private readonly handlers: ItemHandlers,
     @Inject(RatingPrefillService) private readonly prefill: RatingPrefillService,
+    @Inject(FeedbackPrepareService) private readonly feedbackPrepare: FeedbackPrepareService,
   ) {}
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
@@ -248,6 +250,8 @@ export class DemoRegieService {
       if (key === 'nachhalten') await this.followup.runDaily(orgs);
       if (key === 'triage') await this.triage.runDue(orgs);
       if (key === 'bewertung') await this.prefill.runDaily(orgs);
+      // K2-f.2 (E-K2-39): Feedback vorbereiten um 06:00
+      if (key === 'feedback') await this.feedbackPrepare.runDaily(orgs);
       if (key === 'hinweise') await this.hints.runDaily(orgs);
     } catch (error) {
       this.logger.warn(
