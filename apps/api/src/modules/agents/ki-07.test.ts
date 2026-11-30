@@ -468,30 +468,66 @@ describe('KI-07 Termin-Briefing', () => {
     expect(old).toEqual({ status: 'discarded', reason: 'neuer Lauf' });
   });
 
-  it('die geteilte Agenda enthält keinen Text aus Zielen, internen Fragen oder Antwortvorschlägen; der Lieferant sieht nur sie', async () => {
+  it('TE-01 (K3-b.1, E-K3-12, E-K3-13): Übernehmen schreibt Ziele und Agenda in den Termin und teilt nichts; der Lieferant sieht nichts davon', async () => {
+    const supplierAgenda = async () =>
+      meetingDetailSchema.parse(
+        (await call(users.supplier, 'GET', `/kunden/${relationshipId}/termine/${meetings.jbp}`))
+          .body,
+      ).agenda;
+    const before = (await supplierAgenda()).length;
     const value = await brief();
-    const agenda = value.parts.agenda.draft;
-    expect((await call(users.sro, 'POST', `${briefPath()}/${agenda?.id}/uebernehmen`)).status).toBe(
-      200,
+    const goalsDraft = value.parts.goals.draft;
+    const agendaDraft = value.parts.agenda.draft;
+    expect(
+      (await call(users.sro, 'POST', `${briefPath()}/${goalsDraft?.id}/uebernehmen`)).status,
+    ).toBe(200);
+    const accepted = meetingBriefSchema.parse(
+      (await call(users.sro, 'POST', `${briefPath()}/${agendaDraft?.id}/uebernehmen`)).body,
     );
-    const shared = meetingDetailSchema.parse(
-      (await call(users.supplier, 'GET', `/kunden/${relationshipId}/termine/${meetings.jbp}`)).body,
+    // Ziele: privat im Termin, in der Reihenfolge des Briefings
+    const goals = data(value, 'goals').goals;
+    expect(accepted.goals.map((goal) => [goal.title, goal.achievedWhen, goal.origin])).toEqual(
+      goals.map((goal) => [goal.title, goal.reachedWhen, 'reziproq']),
     );
-    const text = shared.agenda.map((item) => `${item.title} ${item.detail ?? ''}`).join('\n');
-    expect(shared.agenda.length).toBe(data(value, 'agenda').items.length);
-    expect(text).toContain('Zusagen und nächste Schritte');
-    const secrets = [
-      ...data(value, 'goals').goals.flatMap((goal) => [goal.title, goal.reachedWhen]),
-      ...data(value, 'internalQuestions').questions.map((question) => question.text),
-      ...data(value, 'expectedQuestions').questions.flatMap((question) => [
-        question.text,
-        question.answer,
-      ]),
-    ];
-    for (const secret of secrets) expect(text).not.toContain(secret);
-    // Fragen an den Lieferanten wandern zum passenden Agendapunkt
-    const questions = data(value, 'supplierQuestions').questions.filter((entry) => entry.goalKey);
-    expect(questions.some((question) => text.includes(question.text))).toBe(true);
+    // Agenda: intern, mit Beginn, Minuten, wer führt und dem Ziel je Punkt
+    const items = data(value, 'agenda').items;
+    expect(accepted.agenda.map((item) => [item.start, item.minutes, item.title])).toEqual(
+      items.map((item) => [item.start, item.minutes, item.title]),
+    );
+    expect(accepted.agenda.every((item) => !item.shared)).toBe(true);
+    expect(accepted.agendaShared).toBe(false);
+    expect(accepted.agenda.map((item) => item.goal)).toEqual(
+      items.map((item) => {
+        const index = goals.findIndex((goal) => goal.key === item.goalKey);
+        return index >= 0 ? (accepted.goals[index]?.position ?? null) : null;
+      }),
+    );
+    const led = accepted.agenda.find((item) => item.leads.length > 0);
+    expect(led?.leads[0]?.side).toMatch(/^(buyer|supplier)$/);
+    // Geteilt ist nichts: der Lieferant sieht dieselbe Agenda wie vorher, und Im Termin des
+    // Käufers zeigt die interne Agenda nicht
+    expect((await supplierAgenda()).length).toBe(before);
+    const buyerDetail = meetingDetailSchema.parse(
+      (await call(users.sro, 'GET', `/suppliers/${relationshipId}/termine/${meetings.jbp}`)).body,
+    );
+    expect(buyerDetail.agenda.length).toBe(before);
+    const supplierText = (await supplierAgenda())
+      .map((item) => `${item.title} ${item.detail ?? ''}`)
+      .join('\n');
+    for (const secret of goals.flatMap((goal) => [goal.title, goal.reachedWhen])) {
+      expect(supplierText).not.toContain(secret);
+    }
+    // Agenda bearbeiten im Termin lässt die interne Agenda aus dem Briefing stehen
+    await call(users.sro, 'PUT', `/suppliers/${relationshipId}/termine/${meetings.jbp}/agenda`, {
+      items: ['Eigener Punkt'],
+    });
+    expect((await brief()).agenda.length).toBe(items.length);
+    // Die Verknüpfung Punkt → Ziel steht privat, je Punkt mit Ziel eine Zeile
+    const links = await db.execute<{ n: number }>(
+      sql`select count(*)::int as n from meeting_agenda_goal g
+          join meeting_agenda_item a on a.id = g.agenda_item_id where a.meeting_id = ${meetings.jbp}`,
+    );
+    expect(links.rows[0]?.n).toBe(items.filter((item) => item.goalKey).length);
     // Der Lieferant sieht das Briefing nie
     expect((await call(users.supplier, 'GET', briefPath())).status).toBe(403);
     expect(
@@ -518,6 +554,32 @@ describe('KI-07 Termin-Briefing', () => {
     expect(second).not.toContain('10:00 A');
     expect(second.startsWith('Hallo zusammen,\nbitte Unterlagen mitbringen.')).toBe(true);
     expect(second.endsWith('Viele Grüße')).toBe(true);
+  });
+
+  it('E-K3-4 (K3-b.1): beim JBP beträgt der Vorlauf 10 Tage; ein JBP in 11 Tagen wartet', async () => {
+    const worker = app.app.get(MeetingBriefWorker);
+    const tenDays = randomUUID();
+    const elevenDays = randomUUID();
+    const jbp = (id: string, offset: number) => ({
+      id,
+      relationshipId,
+      ownerOrgId: orgs.buyer,
+      type: 'jbp' as const,
+      title: `JBP in ${offset} Tagen`,
+      startsAt: new Date(`${isoDay(offset)}T08:00:00Z`),
+      durationMinutes: 120,
+      createdBy: users.sro,
+      createdByName: 'Sara Ost',
+    });
+    await db.insert(schema.meeting).values([jbp(tenDays, 10), jbp(elevenDays, 11)]);
+    try {
+      await worker.runDue([orgs.buyer], today);
+      expect(await runsOf(tenDays)).toHaveLength(1);
+      expect(await runsOf(elevenDays)).toHaveLength(0);
+    } finally {
+      await db.execute(sql`delete from task where relationship_id = ${relationshipId}
+        and title like 'JBP in %'`);
+    }
   });
 
   it('Admins ändern den Vorlauf je Termintyp; andere nicht', async () => {

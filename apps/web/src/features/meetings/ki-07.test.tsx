@@ -337,12 +337,14 @@ describe('KI-07 Termin-Briefing', () => {
     ).toBe(true);
   });
 
-  it('Agenda übernehmen teilt sie; Senden macht eine Frage zur Aufgabe', async () => {
+  it('Agenda übernehmen hält sie intern (E-K3-13); Senden macht eine Frage zur Aufgabe', async () => {
     renderAt(page);
     fireEvent.click(await screen.findByRole('button', { name: 'Agenda übernehmen' }));
     await waitFor(() => expect(sent[0]?.url).toBe(`/${uuid(62)}/uebernehmen`));
     expect(
-      await screen.findByText('Übernommen. Die Agenda steht jetzt geteilt im Termin.'),
+      await screen.findByText(
+        'Übernommen. Die Agenda steht im Termin und bleibt intern, bis ihr sie freigebt.',
+      ),
     ).toBeTruthy();
     expect(screen.getByText('Interne Fragen klären')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'An Jonas Feld senden' }));

@@ -54,6 +54,10 @@ const briefOf = (freshness: MeetingBrief['freshness']): MeetingBrief => ({
   sourceCounts: [],
   freshness,
   agendaShared: false,
+  agendaSharedAt: null,
+  goals: [],
+  agenda: [],
+  values: [],
 });
 
 beforeEach(() => {

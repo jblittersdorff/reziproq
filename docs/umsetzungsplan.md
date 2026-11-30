@@ -106,6 +106,10 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
 - K3-a: Umfang am 30.11.2026 (Go des Gründers, E-K3-8 bis E-K3-11). Schritte:
   - K3-a.1 Datenmodell: `meeting_goal`, private Verknüpfung Agendapunkt → Ziel, Agenda mit Uhrzeit, Minuten und wer führt, `agenda_shared_at`, `contributions_due`; Phase nach der Uhr je Mandant.
   - K3-a.2 `/termine/<id>` mit Kopf und Phasen-Umschalter, Weiterleitungen, alle Links.
+- K3-b: Umfang am 30.11.2026 (Go des Gründers, E-K3-12 bis E-K3-15). Schritte:
+  - K3-b.1 Übernehmen schreibt in den Termin: Ziele in `meeting_goal`, Agenda intern mit Zeiten, wer führt und Ziel; Übernehmen teilt nichts mehr; Vorlauf JBP 10 Tage (E-K3-4); Sicht Vorbereiten in der API.
+  - K3-b.2 Seite Vorbereiten nach Vorlage Termin-Briefing: Als Nächstes, Das Wichtigste, Ziele, Agenda, rechte Spalte, „Neu vorbereiten“.
+  - K3-b.3 Seed JBP Rheintal nach Vorlage (E-K3-11, E-K3-15), Drehbuch K3 Schritt 1 als E2E.
 - K3-a fertig am 30.11.2026 (zwei Commits: K3-a.1, K3-a.2):
   - Agenda mit Uhrzeit, Minuten, wer führt und Thema; private Ziele und Verknüpfung Punkt → Ziel, für den Lieferanten in keiner Abfrage (T3-03).
   - `/termine/<id>` mit eigenem Kopf nach Vorlage Termin-Briefing; Phase nach der Uhr je Mandant, `?phase=` für den Blick in eine andere (T3-01); darunter je Phase der bisherige Inhalt.

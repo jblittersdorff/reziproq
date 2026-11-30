@@ -4190,7 +4190,9 @@ export const de = {
           : `${sum} von ${total} Minuten verplant. Die Summe muss genau die Dauer des Termins sein.`,
       omitted: 'Nicht aufgenommen:',
       acceptAgenda: 'Agenda übernehmen',
-      agendaShared: 'Übernommen. Die Agenda steht jetzt geteilt im Termin.',
+      // K3-b.1 (E-K3-13): Übernehmen teilt nicht mehr; geteilt wird mit „Agenda freigeben“
+      agendaShared:
+        'Übernommen. Die Agenda steht im Termin und bleibt intern, bis ihr sie freigebt.',
       toInvitation: 'In Outlook-Einladung einfügen',
       invitationHint:
         'Bis zur Anbindung an Microsoft 365 kopiert der Knopf die Agenda als Text, zum Einfügen in die Einladung.',

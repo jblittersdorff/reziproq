@@ -28,10 +28,13 @@ export const briefDraftKinds = {
   openPoints: 'brief_open_points',
 } as const satisfies Record<BriefPart, string>;
 
-/** Vorlauf in Tagen je Termintyp; null heißt: nur von Hand. 0 heißt: sofort beim Anlegen. */
+/**
+ * Vorlauf in Tagen je Termintyp; null heißt: nur von Hand. 0 heißt: sofort beim Anlegen. Beim JBP
+ * 10 Tage, damit das Briefing vor der Frist für Agenda und Beiträge steht (E-K3-4).
+ */
 export const defaultBriefLeadDays: Record<MeetingType, number | null> = {
   quarterly_review: 7,
-  jbp: 7,
+  jbp: 10,
   negotiation: 3,
   site_visit: 3,
   escalation: 0,
@@ -131,6 +134,44 @@ export type BriefContent = {
   [K in BriefPart]: z.infer<(typeof briefContentSchemas)[K]>;
 };
 
+/** Wert eines Wertpotenzials in Cent mit Wirkungsart (KI-11); EBIT nie mit anderem addieren */
+export const briefValueSchema = z.object({
+  objectId: z.uuid(),
+  lowCents: z.number().int(),
+  highCents: z.number().int(),
+  currency: z.string().length(3),
+  impactType: z.enum(['ebit', 'cash', 'cost_avoidance']),
+});
+
+/** Ziel des Termins (meeting_goal), privat */
+export const meetingGoalViewSchema = z.object({
+  id: z.uuid(),
+  position: z.number().int(),
+  title: z.string(),
+  achievedWhen: z.string().nullable(),
+  /** Wertpotenzial, auf das das Ziel einzahlt; der Wert steht in `values` */
+  valueRef: z.uuid().nullable(),
+  origin: z.enum(['reziproq', 'human']),
+});
+
+/** Punkt der Agenda des Termins aus dem Briefing (meeting_agenda_item) */
+export const meetingAgendaViewSchema = z.object({
+  id: z.uuid(),
+  position: z.number().int(),
+  /** Beginn als HH:MM */
+  start: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/)
+    .nullable(),
+  minutes: z.number().int().nullable(),
+  title: z.string(),
+  detail: z.string().nullable(),
+  leads: z.array(z.object({ name: z.string(), side: z.enum(['buyer', 'supplier']) })),
+  /** Position des Ziels, das der Punkt verfolgt (privat) */
+  goal: z.number().int().nullable(),
+  shared: z.boolean(),
+});
+
 const part = <T extends z.ZodType>(content: T) =>
   z.object({
     /** Offener Entwurf des letzten Laufs */
@@ -167,10 +208,20 @@ export const meetingBriefSchema = z.object({
     unchanged: z.boolean(),
     running: z.boolean(),
   }),
-  /** Agenda ist geteilt (steht in der geteilten Agenda des Termins) */
+  /** Agenda ist mit der anderen Seite geteilt (meeting.agenda_shared_at, Freigabe ab K3-c) */
   agendaShared: z.boolean(),
+  agendaSharedAt: z.iso.datetime({ offset: true }).nullable().default(null),
+  /** TE-01 (K3-b.1, E-K3-12): übernommene Ziele des Termins, nur für den Käufer */
+  goals: z.array(meetingGoalViewSchema).default([]),
+  /** Agenda des Termins aus dem Briefing: intern bis zur Freigabe, mit Zeit, wer führt und Ziel */
+  agenda: z.array(meetingAgendaViewSchema).default([]),
+  /** Wert der Wertpotenziale, auf die ein Ziel zeigt (Entwurf oder übernommen), in Cent */
+  values: z.array(briefValueSchema).default([]),
 });
 export type MeetingBrief = z.infer<typeof meetingBriefSchema>;
+export type MeetingGoalView = z.infer<typeof meetingGoalViewSchema>;
+export type MeetingAgendaView = z.infer<typeof meetingAgendaViewSchema>;
+export type BriefValue = z.infer<typeof briefValueSchema>;
 
 /** Agenda vor dem Übernehmen ändern: Titel, Unterzeile, Dauer, wer führt; Zeiten rechnet der Code */
 export const editBriefAgendaSchema = z

@@ -14,6 +14,8 @@ import {
   currentTime,
   desc,
   eq,
+  ne,
+  or,
   schema,
   sql,
   type TenantTransaction,
@@ -620,10 +622,14 @@ export class MeetingsService {
       .from(schema.meetingParticipant)
       .where(eq(schema.meetingParticipant.meetingId, meetingId))
       .orderBy(asc(schema.meetingParticipant.position));
-    const agenda = await tx
-      .select()
-      .from(schema.meetingAgendaItem)
-      .where(eq(schema.meetingAgendaItem.meetingId, meetingId));
+    // TE-01 (K3-b.1, E-K3-13): Die interne Agenda aus dem Briefing steht in Vorbereiten, bis sie
+    // freigegeben ist; hier steht die Agenda, wie beide Seiten sie sehen
+    const agenda = (
+      await tx
+        .select()
+        .from(schema.meetingAgendaItem)
+        .where(eq(schema.meetingAgendaItem.meetingId, meetingId))
+    ).filter((item) => !(item.origin === 'reziproq' && item.visibility === 'internal'));
     const decisions = await tx
       .select()
       .from(schema.meetingDecision)
@@ -739,39 +745,6 @@ export class MeetingsService {
     return this.detail(scope, meetingId);
   }
 
-  /**
-   * KI-07: Agenda aus dem übernommenen Briefing teilen. Ersetzt die eigenen Punkte, mit Zeit,
-   * Dauer, wer führt und den Fragen an die andere Seite als Zusatz; die der anderen Seite bleiben.
-   */
-  async saveAgendaWithDetail(
-    scope: MeetingScope,
-    meetingId: string,
-    items: { title: string; detail: string | null }[],
-  ): Promise<void> {
-    await this.contribute(scope, meetingId);
-    const { tx } = scope;
-    await guarded(async () => {
-      await tx
-        .delete(schema.meetingAgendaItem)
-        .where(
-          and(
-            eq(schema.meetingAgendaItem.meetingId, meetingId),
-            eq(schema.meetingAgendaItem.ownerOrgId, scope.orgId),
-          ),
-        );
-      if (items.length > 0) {
-        await tx.insert(schema.meetingAgendaItem).values(
-          items.map((item, index) => ({
-            ...this.base(scope, meetingId),
-            title: item.title,
-            detail: item.detail || null,
-            position: index + 1,
-          })),
-        );
-      }
-    });
-  }
-
   /** Eigene Agendapunkte ersetzen; die der anderen Seite bleiben, wie sie sind. */
   async saveAgenda(
     scope: MeetingScope,
@@ -781,12 +754,17 @@ export class MeetingsService {
     await this.contribute(scope, meetingId);
     const { tx } = scope;
     await guarded(async () => {
+      // Die interne Agenda aus dem Briefing bleibt (K3-b.1); sie ändert sich nur über Vorbereiten
       await tx
         .delete(schema.meetingAgendaItem)
         .where(
           and(
             eq(schema.meetingAgendaItem.meetingId, meetingId),
             eq(schema.meetingAgendaItem.ownerOrgId, scope.orgId),
+            or(
+              ne(schema.meetingAgendaItem.origin, 'reziproq'),
+              ne(schema.meetingAgendaItem.visibility, 'internal'),
+            ),
           ),
         );
       if (input.items.length > 0) {

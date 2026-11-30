@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import {
   and,
+  asc,
   currentTime,
   desc,
   eq,
@@ -1204,6 +1205,7 @@ export class MeetingBriefService {
       .limit(1);
     const lastDraft = rows[0];
     const settings = await this.settingsIn(scope.tx, scope.orgId);
+    const meetingParts = await this.meetingParts(scope, meetingId, rows);
     return meetingBriefSchema.parse({
       canDecide: this.canDecide(scope),
       leadDays: settings.leadDays[meeting.type] ?? null,
@@ -1224,10 +1226,93 @@ export class MeetingBriefService {
         unchanged: Boolean(run?.checksum) && run?.checksum === this.checksum(inputs),
         running: run?.status === 'queued' || run?.status === 'running',
       },
-      agendaShared: rows.some(
-        (row) => row.kind === briefDraftKinds.agenda && row.status === 'accepted',
-      ),
+      agendaShared: meeting.agendaSharedAt !== null,
+      agendaSharedAt: meeting.agendaSharedAt?.toISOString() ?? null,
+      ...meetingParts,
     });
+  }
+
+  /**
+   * TE-01 (K3-b.1): was aus dem Briefing im Termin steht. Ziele (privat), die Agenda des Käufers aus
+   * dem Briefing mit Ziel je Punkt und der Wert der Wertpotenziale, auf die ein Ziel zeigt.
+   */
+  private async meetingParts(scope: MeetingScope, meetingId: string, drafts: DraftRow[]) {
+    const { tx } = scope;
+    const goals = await tx
+      .select()
+      .from(schema.meetingGoal)
+      .where(eq(schema.meetingGoal.meetingId, meetingId))
+      .orderBy(asc(schema.meetingGoal.position));
+    const items = await tx
+      .select()
+      .from(schema.meetingAgendaItem)
+      .where(
+        and(
+          eq(schema.meetingAgendaItem.meetingId, meetingId),
+          eq(schema.meetingAgendaItem.ownerOrgId, scope.orgId),
+          eq(schema.meetingAgendaItem.origin, 'reziproq'),
+        ),
+      )
+      .orderBy(asc(schema.meetingAgendaItem.position));
+    const links =
+      items.length > 0
+        ? await tx
+            .select()
+            .from(schema.meetingAgendaGoal)
+            .where(
+              inArray(
+                schema.meetingAgendaGoal.agendaItemId,
+                items.map((item) => item.id),
+              ),
+            )
+        : [];
+    const positionOf = new Map(goals.map((goal) => [goal.id, goal.position]));
+    const goalOf = new Map(links.map((link) => [link.agendaItemId, positionOf.get(link.goalId)]));
+    // Wertbezug: übernommene Ziele und die Ziele der Entwürfe
+    const refs = new Set(goals.flatMap((goal) => goal.valueRef ?? []));
+    for (const row of drafts.filter((entry) => entry.kind === briefDraftKinds.goals)) {
+      const parsed = briefContentSchemas.goals.safeParse(safeJson(row.content));
+      for (const goal of parsed.data?.goals ?? []) {
+        if (goal.ref.objectType === 'value_opportunity') refs.add(goal.ref.objectId);
+      }
+    }
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    const ids = [...refs].filter((id) => uuid.test(id));
+    const values =
+      ids.length > 0
+        ? await tx
+            .select({
+              objectId: schema.valueOpportunity.id,
+              lowCents: schema.valueOpportunity.buyerLowCents,
+              highCents: schema.valueOpportunity.buyerHighCents,
+              currency: schema.valueOpportunity.currency,
+              impactType: schema.valueOpportunity.impactType,
+            })
+            .from(schema.valueOpportunity)
+            .where(inArray(schema.valueOpportunity.id, ids))
+        : [];
+    return {
+      goals: goals.map((goal) => ({
+        id: goal.id,
+        position: goal.position,
+        title: goal.title,
+        achievedWhen: goal.achievedWhen,
+        valueRef: goal.valueRef,
+        origin: goal.origin,
+      })),
+      agenda: items.map((item) => ({
+        id: item.id,
+        position: item.position,
+        start: item.startsAt ? item.startsAt.slice(0, 5) : null,
+        minutes: item.minutes,
+        title: item.title,
+        detail: item.detail,
+        leads: item.leads,
+        goal: goalOf.get(item.id) ?? null,
+        shared: item.visibility === 'shared',
+      })),
+      values,
+    };
   }
 
   get(auth: AuthContext, relationshipId: string, meetingId: string) {
@@ -1275,7 +1360,6 @@ export class MeetingBriefService {
               eq(schema.aiDraft.status, 'accepted'),
             ),
           );
-        if (row.kind === briefDraftKinds.agenda) await this.shareAgenda(scope, meetingId, row);
       }
       await scope.tx
         .update(schema.aiDraft)
@@ -1286,46 +1370,165 @@ export class MeetingBriefService {
           decidedAt: currentTime(),
         })
         .where(eq(schema.aiDraft.id, draftId));
+      // TE-01 (K3-b.1, E-K3-12): Übernommene Ziele und Agenda stehen danach im Termin; geteilt
+      // wird nichts, erst „Agenda freigeben“ (E-K3-13)
+      if (
+        decision.status === 'accepted' &&
+        (row.kind === briefDraftKinds.goals || row.kind === briefDraftKinds.agenda)
+      ) {
+        await this.writeToMeeting(scope, meetingId, row.kind);
+      }
       return this.view(scope, meetingId);
     });
   }
 
+  /** Übernommener Stand eines Teils, geprüft */
+  private async acceptedPart<P extends BriefPart>(
+    scope: MeetingScope,
+    meetingId: string,
+    part: P,
+  ): Promise<BriefContent[P] | null> {
+    const [row] = await scope.tx
+      .select({ content: schema.aiDraft.content })
+      .from(schema.aiDraft)
+      .where(
+        and(
+          eq(schema.aiDraft.orgId, scope.orgId),
+          eq(schema.aiDraft.objectId, meetingId),
+          eq(schema.aiDraft.kind, briefDraftKinds[part]),
+          eq(schema.aiDraft.status, 'accepted'),
+        ),
+      )
+      .orderBy(desc(schema.aiDraft.createdAt), desc(schema.aiDraft.id))
+      .limit(1);
+    if (!row) return null;
+    const parsed = briefContentSchemas[part].safeParse(safeJson(row.content));
+    return parsed.success ? (parsed.data as BriefContent[P]) : null;
+  }
+
   /**
-   * „Agenda übernehmen“: Die Punkte stehen danach in der geteilten Agenda des Termins, mit Zeit,
-   * Dauer, wer führt und den Fragen an den Lieferanten zum jeweiligen Ziel. Ziele, interne Fragen
-   * und Antwortvorschläge gehen nie mit; Unterzeilen mit Text eines Ziels bleiben leer.
+   * TE-01 (K3-b.1, E-K3-12): „Übernehmen“ schreibt in den Termin. Ziele stehen in meeting_goal
+   * (privat, Wertbezug auf das Wertpotenzial), die Agenda als interne Punkte des Käufers mit Beginn,
+   * Minuten und wer führt. Welches Ziel ein Punkt verfolgt, steht privat in meeting_agenda_goal.
+   * Was Menschen ergänzt haben (origin human), bleibt; nach der Freigabe ändert Übernehmen die
+   * Agenda nicht mehr.
    */
-  private async shareAgenda(scope: MeetingScope, meetingId: string, row: DraftRow) {
-    if (!can(scope.auth, 'termine.bearbeiten')) throw forbidden();
-    const agenda = briefContentSchemas.agenda.parse(safeJson(row.content));
-    const goalsRow = await this.latestPart(scope, meetingId, 'goals');
-    const goals = goalsRow
-      ? (briefContentSchemas.goals.safeParse(safeJson(goalsRow.content)).data?.goals ?? [])
-      : [];
-    const questionsRow = await this.latestPart(scope, meetingId, 'supplierQuestions');
-    const questions = questionsRow
-      ? (briefContentSchemas.supplierQuestions.safeParse(safeJson(questionsRow.content)).data
-          ?.questions ?? [])
-      : [];
-    const secret = goals.flatMap((goal) => [goal.title, goal.reachedWhen]);
-    const clean = (text: string | null) =>
-      text && !secret.some((entry) => text.includes(entry)) ? text : null;
-    const items = agenda.items.map((item) => ({
-      title: `${item.start} ${item.title}`.slice(0, 200),
-      detail: [
-        `${item.minutes} Min.`,
-        item.leads.length > 0 ? item.leads.join(', ') : null,
-        clean(item.subline),
-        ...questions
-          .filter((question) => question.goalKey !== null && question.goalKey === item.goalKey)
-          .map((question) => clean(question.text)),
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    }));
-    await this.meetings.saveAgendaWithDetail(scope, meetingId, items);
-    // IN-03: „Agenda einfügen“ schreibt sie in den markierten Block der Einladung in Outlook
-    await this.meetings.notifyAgendaShared(scope, meetingId, items);
+  private async writeToMeeting(scope: MeetingScope, meetingId: string, kind: string) {
+    const { tx } = scope;
+    const meeting = await this.meetingRow(scope, meetingId);
+    const goals = await this.acceptedPart(scope, meetingId, 'goals');
+    const agenda = await this.acceptedPart(scope, meetingId, 'agenda');
+    if (kind === briefDraftKinds.goals && goals) {
+      await tx
+        .delete(schema.meetingGoal)
+        .where(
+          and(
+            eq(schema.meetingGoal.meetingId, meetingId),
+            eq(schema.meetingGoal.origin, 'reziproq'),
+          ),
+        );
+      const [last] = await tx
+        .select({ position: sql<number>`coalesce(max(${schema.meetingGoal.position}), 0)::int` })
+        .from(schema.meetingGoal)
+        .where(eq(schema.meetingGoal.meetingId, meetingId));
+      await tx.insert(schema.meetingGoal).values(
+        goals.goals.map((goal, index) => ({
+          relationshipId: scope.relationshipId,
+          meetingId,
+          position: (last?.position ?? 0) + index + 1,
+          title: goal.title,
+          achievedWhen: goal.reachedWhen,
+          valueRef: goal.ref.objectType === 'value_opportunity' ? goal.ref.objectId : null,
+          origin: 'reziproq' as const,
+        })),
+      );
+    }
+    if (kind === briefDraftKinds.agenda && agenda) {
+      if (!can(scope.auth, 'termine.bearbeiten')) throw forbidden();
+      if (meeting.agendaSharedAt) {
+        throw new ConflictException({ statusCode: 409, code: 'agenda_geteilt' });
+      }
+      await tx.delete(schema.meetingAgendaItem).where(this.ownBriefAgenda(scope, meetingId));
+      const sides = new Map(
+        (
+          await tx
+            .select({
+              name: schema.meetingParticipant.name,
+              ownerOrgId: schema.meetingParticipant.ownerOrgId,
+            })
+            .from(schema.meetingParticipant)
+            .where(eq(schema.meetingParticipant.meetingId, meetingId))
+        ).map((row) => [
+          row.name,
+          row.ownerOrgId === scope.buyerOrgId ? ('buyer' as const) : ('supplier' as const),
+        ]),
+      );
+      await tx.insert(schema.meetingAgendaItem).values(
+        agenda.items.map((item, index) => ({
+          relationshipId: scope.relationshipId,
+          ownerOrgId: scope.orgId,
+          visibility: 'internal' as const,
+          meetingId,
+          title: item.title,
+          detail: item.subline,
+          position: index + 1,
+          startsAt: item.start,
+          minutes: item.minutes,
+          leads: item.leads.map((name) => ({ name, side: sides.get(name) ?? ('buyer' as const) })),
+          origin: 'reziproq' as const,
+        })),
+      );
+    }
+    await this.linkGoals(scope, meetingId, goals, agenda);
+  }
+
+  /** Eigene Punkte der Agenda aus dem Briefing, solange sie intern sind */
+  private ownBriefAgenda(scope: MeetingScope, meetingId: string) {
+    return and(
+      eq(schema.meetingAgendaItem.meetingId, meetingId),
+      eq(schema.meetingAgendaItem.ownerOrgId, scope.orgId),
+      eq(schema.meetingAgendaItem.origin, 'reziproq'),
+      eq(schema.meetingAgendaItem.visibility, 'internal'),
+    );
+  }
+
+  /** Punkt → Ziel neu verknüpfen: je Punkt das Ziel mit demselben Schlüssel im übernommenen Stand */
+  private async linkGoals(
+    scope: MeetingScope,
+    meetingId: string,
+    goals: BriefContent['goals'] | null,
+    agenda: BriefContent['agenda'] | null,
+  ) {
+    const { tx } = scope;
+    const items = await tx
+      .select({ id: schema.meetingAgendaItem.id })
+      .from(schema.meetingAgendaItem)
+      .where(this.ownBriefAgenda(scope, meetingId))
+      .orderBy(asc(schema.meetingAgendaItem.position));
+    if (items.length === 0) return;
+    await tx.delete(schema.meetingAgendaGoal).where(
+      inArray(
+        schema.meetingAgendaGoal.agendaItemId,
+        items.map((item) => item.id),
+      ),
+    );
+    if (!goals || !agenda) return;
+    const rows = await tx
+      .select({ id: schema.meetingGoal.id })
+      .from(schema.meetingGoal)
+      .where(
+        and(eq(schema.meetingGoal.meetingId, meetingId), eq(schema.meetingGoal.origin, 'reziproq')),
+      )
+      .orderBy(asc(schema.meetingGoal.position));
+    const goalOf = new Map(goals.goals.map((goal, index) => [goal.key, rows[index]?.id]));
+    const links = agenda.items.flatMap((item, index) => {
+      const goalId = item.goalKey ? goalOf.get(item.goalKey) : undefined;
+      const agendaItemId = items[index]?.id;
+      return goalId && agendaItemId
+        ? [{ relationshipId: scope.relationshipId, agendaItemId, goalId }]
+        : [];
+    });
+    if (links.length > 0) await tx.insert(schema.meetingAgendaGoal).values(links);
   }
 
   private async latestPart(scope: MeetingScope, meetingId: string, part: BriefPart) {

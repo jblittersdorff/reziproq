@@ -131,7 +131,10 @@ export const meetingAgendaItem = pgTable(
     // Punktes steht privat in meeting_agenda_goal; der Lieferant sieht den Verweis nie.
     startsAt: time(),
     minutes: integer(),
-    leads: jsonb().notNull().default(sql`'[]'::jsonb`),
+    leads: jsonb()
+      .$type<{ name: string; side: 'buyer' | 'supplier' }[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     topicRef: uuid(),
     // ZA-01: Herkunft und Bestätigung
     ...originColumns(),

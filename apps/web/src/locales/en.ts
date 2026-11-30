@@ -4087,7 +4087,8 @@ export const en: Messages = {
           : `${sum} of ${total} minutes planned. The total must match the meeting length exactly.`,
       omitted: 'Not included:',
       acceptAgenda: 'Adopt agenda',
-      agendaShared: 'Adopted. The agenda is now shared in the meeting.',
+      agendaShared:
+        'Accepted. The agenda is in the meeting and stays internal until you release it.',
       toInvitation: 'Insert into Outlook invitation',
       invitationHint:
         'Until Microsoft 365 is connected, the button copies the agenda as text to paste into the invitation.',
