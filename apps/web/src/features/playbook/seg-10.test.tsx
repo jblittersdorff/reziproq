@@ -115,34 +115,8 @@ beforeEach(() => {
 
 afterEach(tearDownApp);
 
-describe('SEG-10 beim Käufer', () => {
-  it('eine intern freigegebene Version lässt sich mit dem Lieferanten teilen', async () => {
-    renderAt(`/lieferanten/${rel}/beziehung/spielregeln`);
-    fireEvent.click(await screen.findByRole('link', { name: 'Mit Lieferant teilen' }));
-    expect(await screen.findByText('Strategischer Partner')).toBeDefined();
-    expect(screen.getByText('Hohe Bedeutung, starke Zusammenarbeit.')).toBeDefined();
-    expect(screen.getByText('Kostenworkshops')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Mit Lieferant teilen' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ja, teilen' }));
-    await waitFor(() => expect(sent).toHaveLength(1));
-  });
-
-  it('ein Entwurf wird nicht geteilt; eine neue Version nennt, welche der Lieferant sieht', async () => {
-    response = {
-      ...response,
-      current: set(2, 'draft'),
-      shared: {
-        version: 1,
-        typeName: 'Strategischer Partner',
-        typeDescription: '',
-        sharedAt: '2026-11-02T10:00:00Z',
-      },
-    };
-    renderAt(`/lieferanten/${rel}/beziehung/spielregeln`);
-    expect(await screen.findByText(/Der Lieferant sieht Version 1, geteilt am/)).toBeDefined();
-    expect(screen.queryByRole('link', { name: 'Mit Lieferant teilen' })).toBeNull();
-  });
-});
+// AK-01 (K2-f.3, E-K2-44, E-K2-45): Beim Käufer teilt das Blatt Spielregeln mit Token
+// (ak-01-blaetter.test.tsx); die Seite „Mit Lieferant teilen“ leitet dorthin.
 
 describe('SEG-10 beim Lieferanten', () => {
   const idA = rel;

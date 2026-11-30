@@ -50,6 +50,15 @@ describe('Weiterleitungen mit 301 (TN-07)', () => {
         '/lieferanten/550e8400-e29b-41d4-a716-446655440010/aktivitaeten?filter=mails',
         '/beziehungen/550e8400-e29b-41d4-a716-446655440010?sicht=privat&filter=mails#verlauf',
       ],
+      // AK-01 T2-15 (K2-f.3, E-K2-45): Übersicht und Teilen der Spielregeln führen ins Blatt
+      [
+        '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/spielregeln',
+        '/beziehungen/550e8400-e29b-41d4-a716-446655440010/spielregeln',
+      ],
+      [
+        '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/spielregeln/teilen',
+        '/beziehungen/550e8400-e29b-41d4-a716-446655440010/spielregeln#teilen',
+      ],
       // AK-01 T2-15 (K2-f.1): Liste und Welle des Käufers sind das Objekt Feedback
       [
         '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/feedback',
@@ -72,10 +81,9 @@ describe('Weiterleitungen mit 301 (TN-07)', () => {
     for (const path of [
       '/heute',
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/plan',
-      // Bis zu ihrem Paket aus der Akte erreichbar (E-K2-12): Überblick mit Zielkarte, Spielregeln
-      // mit Freigabe, Pflege
+      // Bis zu ihrem Paket aus der Akte erreichbar (E-K2-12): Überblick mit Zielkarte, Pflege;
+      // Spielregeln bearbeiten bleibt als Ablauf (E-K2-45)
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010',
-      '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/spielregeln',
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/spielregeln/bearbeiten',
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/massnahmen',
       // K2-f.1: Neue Welle bis K2-f.2, Einladen und Frist bleiben

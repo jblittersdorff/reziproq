@@ -2,9 +2,9 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (19): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (152): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (109): Die Adresse gilt auch nach NAV-10 2.0.
+- **aktiv** (21): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (148): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **bleibt** (111): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -160,10 +160,10 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/lieferanten/$id/beziehung/kontaktpunkte` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/kontaktpunkte/$touchpointId` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/kontaktpunkte/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
-| `/lieferanten/$id/beziehung/spielregeln` | `/beziehungen/$id/spielregeln` (Blatt Spielregeln, sobald es freigeben kann) | K2-f | geplant |
-| `/lieferanten/$id/beziehung/spielregeln/bearbeiten` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
-| `/lieferanten/$id/beziehung/spielregeln/teilen` | offen (Änderungen teilen als Entwurf) | K2-f | geplant |
-| `/lieferanten/$id/beziehung/spielregeln/vorschlag` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
+| `/lieferanten/$id/beziehung/spielregeln` | `/beziehungen/$id/spielregeln` (Blatt Spielregeln) | K2-f.3 | aktiv |
+| `/lieferanten/$id/beziehung/spielregeln/bearbeiten` | – (Ablauf Bearbeiten, vom Blatt aus) | K2-f.3 | bleibt |
+| `/lieferanten/$id/beziehung/spielregeln/teilen` | `/beziehungen/$id/spielregeln#teilen` (Blatt Spielregeln, Teilen mit Token) | K2-f.3 | aktiv |
+| `/lieferanten/$id/beziehung/spielregeln/vorschlag` | – (Vorschlag aus dem Segment, vom Blatt aus) | K2-f.3 | bleibt |
 | `/lieferanten/$id/beziehung/team` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/team/bearbeiten` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/team/einladen` | offen (Einladung als Entwurf) | K2-f | geplant |

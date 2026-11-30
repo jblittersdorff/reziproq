@@ -131,62 +131,9 @@ afterEach(tearDownApp);
 const page = `/lieferanten/${rel}/beziehung/spielregeln`;
 
 describe('PLB-03 Spielregeln je Beziehung', () => {
-  it('ohne Soll-Typ erklärt die Seite den nächsten Schritt', async () => {
-    response = {
-      current: null,
-      target: null,
-      targetChanged: false,
-      canManage: true,
-      shared: null,
-      share: null,
-      proposals: [],
-    };
-    renderAt(page);
-    expect(await screen.findByText('Noch kein Soll-Typ')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Zur Segmentierung' })).toBeDefined();
-  });
-
-  it('ohne Spielregeln übernimmt ein Klick den Vorschlag', async () => {
-    response = {
-      current: null,
-      target,
-      targetChanged: false,
-      canManage: true,
-      shared: null,
-      share: null,
-      proposals: [],
-    };
-    renderAt(page);
-    fireEvent.click(await screen.findByRole('button', { name: 'Vorschlag übernehmen' }));
-    await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toMatchObject({ method: 'POST', url: `/api/suppliers/${rel}/spielregeln` });
-  });
-
-  it('die aktuelle Version zeigt Rechte und Pflichten nebeneinander, Formate mit Takt und das Kennzeichen Intern', async () => {
-    renderAt(page);
-    expect(await screen.findByText('Kostenworkshops')).toBeDefined();
-    expect(screen.getByText('Produktivitätsangebot')).toBeDefined();
-    expect(screen.getByText('quartalsweise · Leistung bewerten')).toBeDefined();
-    expect(screen.getByText('Intern')).toBeDefined();
-    expect(screen.getByText('Soll-Typ Entwicklungspartner · Version 1')).toBeDefined();
-  });
-
-  it('intern freigeben fragt auf der Seite nach und schickt die Freigabe', async () => {
-    renderAt(page);
-    fireEvent.click(await screen.findByRole('button', { name: 'Intern freigeben' }));
-    expect(screen.getByText('Version 1 freigeben? Danach ist sie gesperrt.')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Ja, freigeben' }));
-    await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]?.url).toBe(`/api/suppliers/${rel}/spielregeln/freigabe`);
-  });
-
-  it('ein geänderter Soll-Typ zeigt den Hinweis mit dem Weg zum neuen Vorschlag', async () => {
-    response = { ...response, targetChanged: true };
-    renderAt(page);
-    expect(await screen.findByText('Der Soll-Typ hat sich geändert.')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Neuen Vorschlag ansehen' })).toBeDefined();
-    expect(sent).toEqual([]);
-  });
+  // AK-01 (K2-f.3, E-K2-45): Die Übersicht leitet ins Blatt Spielregeln (ak-01-blaetter.test.tsx:
+  // Rechte, Pflichten, Formate, Soll-Typ geändert, Vorschlag). Intern freigeben geht über Kurz prüfen
+  // (E-K2-43). Hier bleibt der Ablauf Bearbeiten.
 
   it('ohne Begründung wird eine Abweichung nicht gespeichert, mit Begründung schon', async () => {
     const router = renderAt(`${page}/bearbeiten`);
@@ -198,7 +145,10 @@ describe('PLB-03 Spielregeln je Beziehung', () => {
       target: { value: 'Passt nicht.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(page));
+    // Danach das Blatt Spielregeln (E-K2-45)
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/beziehungen/${rel}/spielregeln`),
+    );
     expect(sent[0]).toMatchObject({
       method: 'PUT',
       body: {

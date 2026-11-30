@@ -8,14 +8,12 @@ import {
   type SaveRuleSet,
 } from '@reziproq/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { ScaleIcon } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
 import { type FormEvent, useState } from 'react';
 import { useAuth } from 'react-oidc-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ConfirmButton } from '@/components/ui/confirm-button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FormActions, FormField } from '@/components/ui/form-field';
@@ -24,23 +22,17 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { NativeSelect } from '@/components/ui/native-select';
 import { StatusLine } from '@/components/ui/status-line';
 import { Textarea } from '@/components/ui/textarea';
-import { VisibilityBadge } from '@/components/ui/visibility-badge';
-import { CommentsSection } from '@/features/comments/comments-section';
 import { PageHeader } from '@/features/shell/page-header';
 import { useGoBack } from '@/features/shell/page-path';
 import { SupplierFrame } from '@/features/suppliers/supplier-frame';
 import {
   ApiError,
   adoptRuleSetProposal,
-  approveRuleSet,
   ruleSetProposalQueryOptions,
   ruleSetQueryOptions,
-  ruleSetSharePreviewQueryOptions,
   saveRuleSet,
-  shareRuleSet,
 } from '@/lib/api';
-import { flash, useFlash } from '@/lib/flash';
-import { useFormat } from '@/lib/format';
+import { flash } from '@/lib/flash';
 import { useT } from '@/lib/i18n';
 import { useLocalized } from './use-playbook';
 
@@ -148,245 +140,13 @@ export function ItemsView({ items }: { items: ListedItem[] }) {
   );
 }
 
-const fromSet = (set: RuleSet): ListedItem[] =>
+const _fromSet = (set: RuleSet): ListedItem[] =>
   set.items.map((item) => ({
     ...item,
     key: item.id,
     custom: item.origin === 'custom',
     reason: item.reason,
   }));
-
-/** Lieferant › Beziehung › Spielregeln (PLB-03): die aktuelle Version mit Kennzeichen. */
-export function RuleSetPage({ relationshipId }: { relationshipId: string }) {
-  const t = useT();
-  return (
-    <SupplierFrame relationshipId={relationshipId} area="relationship" current={t.ruleSets.title}>
-      {() => <RuleSetContent relationshipId={relationshipId} />}
-    </SupplierFrame>
-  );
-}
-
-function RuleSetContent({ relationshipId }: { relationshipId: string }) {
-  const t = useT();
-  const text = t.ruleSets;
-  const format = useFormat();
-  const localized = useLocalized();
-  const query = useRuleSet(relationshipId);
-  const refresh = useRefreshRuleSet(relationshipId);
-  const [message, hideMessage] = useFlash();
-  const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const header = (badge?: 'internal' | 'shared') => (
-    <PageHeader
-      title={text.title}
-      purpose={text.purpose}
-      badge={
-        badge && (
-          <VisibilityBadge
-            visibility={badge}
-            label={badge === 'internal' ? text.internal : text.shared}
-          />
-        )
-      }
-    />
-  );
-
-  if (query.isError) {
-    return (
-      <>
-        {header()}
-        <ErrorState title={text.failed} />
-      </>
-    );
-  }
-  if (!query.data) {
-    return (
-      <>
-        {header()}
-        <LoadingState label={text.loading} />
-      </>
-    );
-  }
-  const { current, target, targetChanged, canManage, shared } = query.data;
-
-  const run = async (work: () => Promise<unknown>, done: string, failed: string) => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      await work();
-      await refresh();
-      flash.set(done);
-      hideMessage();
-    } catch {
-      setFailure(failed);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!current) {
-    return (
-      <>
-        {header()}
-        {failure && <StatusLine message={failure} tone="warning" />}
-        {target ? (
-          <EmptyState
-            size="lg"
-            icon={<ScaleIcon aria-hidden />}
-            title={text.emptyTitle}
-            description={text.emptyText(target.typeName)}
-            action={
-              canManage ? (
-                <Button
-                  loading={busy}
-                  onClick={() =>
-                    void run(
-                      () => adoptRuleSetProposal(query.accessToken, relationshipId),
-                      text.saved,
-                      text.adoptFailed,
-                    )
-                  }
-                >
-                  {text.adopt}
-                </Button>
-              ) : undefined
-            }
-          />
-        ) : (
-          <EmptyState
-            size="lg"
-            icon={<ScaleIcon aria-hidden />}
-            title={text.noTargetTitle}
-            description={text.noTargetText}
-            action={
-              <Button asChild variant="outline">
-                {/* K2-e.5b (E-K2-32): die Segment-Mappe übernimmt die Segmentierung */}
-                <Link to="/mappe/$art/$id" params={{ art: 'segment', id: relationshipId }}>
-                  {text.toSegmentation}
-                </Link>
-              </Button>
-            }
-          />
-        )}
-      </>
-    );
-  }
-
-  return (
-    <>
-      {header(current.visibility)}
-      {message && <StatusLine message={message} onHidden={hideMessage} />}
-      {failure && <StatusLine message={failure} tone="warning" />}
-      {targetChanged && (
-        <p
-          role="status"
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-warning-soft px-4 py-3 text-warning-soft-foreground"
-        >
-          {text.targetChanged}
-          <Link
-            to="/lieferanten/$id/beziehung/spielregeln/vorschlag"
-            params={{ id: relationshipId }}
-            className="font-medium underline underline-offset-4"
-          >
-            {text.viewProposal}
-          </Link>
-        </p>
-      )}
-      <div className="flex flex-col gap-1">
-        <p className="flex flex-wrap items-center gap-2 font-medium">
-          {text.summary(current.target.typeName, current.version)}
-          <Badge variant={current.status === 'draft' ? 'neutral' : 'success'}>
-            {text.statuses[current.status]}
-          </Badge>
-        </p>
-        {current.approvedBy && current.approvedAt && (
-          <p className="text-muted-foreground text-sm">
-            {text.approvedBy(current.approvedBy, format.date(current.approvedAt))}
-          </p>
-        )}
-        {current.status !== 'draft' && canManage && (
-          <p className="text-muted-foreground text-sm">{text.lockedHint}</p>
-        )}
-        {shared && shared.version === current.version && (
-          <p className="text-muted-foreground text-sm">
-            {text.sharedOn(format.date(shared.sharedAt))}
-          </p>
-        )}
-      </div>
-      {shared && shared.version !== current.version && (
-        <p role="status" className="rounded-lg bg-card px-4 py-3 text-muted-foreground">
-          {text.supplierSees(shared.version, format.date(shared.sharedAt))}
-        </p>
-      )}
-      {canManage && (
-        <div className="flex flex-wrap gap-3">
-          {current.status === 'draft' && (
-            <ConfirmButton
-              variant="default"
-              question={text.approveQuestion(current.version)}
-              confirmLabel={text.approveYes}
-              cancelLabel={text.approveCancel}
-              onConfirm={() =>
-                void run(
-                  () => approveRuleSet(query.accessToken, relationshipId),
-                  text.approved,
-                  text.approveFailed,
-                )
-              }
-            >
-              {text.approve}
-            </ConfirmButton>
-          )}
-          {current.status === 'approved' && (
-            <Button asChild>
-              <Link
-                to="/lieferanten/$id/beziehung/spielregeln/teilen"
-                params={{ id: relationshipId }}
-              >
-                {text.share}
-              </Link>
-            </Button>
-          )}
-          <Button asChild variant="outline">
-            <Link
-              to="/lieferanten/$id/beziehung/spielregeln/bearbeiten"
-              params={{ id: relationshipId }}
-            >
-              {text.edit}
-            </Link>
-          </Button>
-        </div>
-      )}
-      <ItemsView items={fromSet(current)} />
-      {current.removed.length > 0 && (
-        <section aria-labelledby="sr-abgewaehlt" className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <h2 id="sr-abgewaehlt" className="font-semibold text-lg">
-              {text.removedTitle}
-            </h2>
-            <p className="text-muted-foreground">{text.removedHint}</p>
-          </div>
-          <ul className="flex flex-col gap-3">
-            {current.removed.map((entry) => (
-              <li key={entry.item.catalogItemId} className="flex flex-col gap-0.5">
-                <span className="font-medium text-muted-foreground line-through">
-                  {localized(entry.item.title)}
-                </span>
-                <span className="text-muted-foreground text-sm">{text.reason(entry.reason)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <CommentsSection
-        place={{ side: 'buyer', relationshipId }}
-        objectType="rule_set"
-        objectId={current.id}
-      />
-    </>
-  );
-}
 
 /** Neuer Vorschlag aus dem Katalog; wird erst auf Klick zum Entwurf. */
 export function RuleSetProposalPage({ relationshipId }: { relationshipId: string }) {
@@ -440,7 +200,8 @@ function ProposalContent({ relationshipId }: { relationshipId: string }) {
       await refresh();
       flash.set(text.saved);
       await navigate({
-        to: '/lieferanten/$id/beziehung/spielregeln',
+        // K2-f.3 (E-K2-45): danach das Blatt Spielregeln
+        to: '/beziehungen/$id/spielregeln',
         params: { id: relationshipId },
       });
     } catch {
@@ -833,70 +594,6 @@ function EditForm({
         </Button>
       </FormActions>
     </form>
-  );
-}
-
-/** Mit Lieferant teilen (SEG-10): Vorschau genau so, wie der Lieferant sie sieht, dann bestätigen. */
-export function RuleSetSharePage({ relationshipId }: { relationshipId: string }) {
-  const text = useT().ruleSets;
-  return (
-    <SupplierFrame
-      relationshipId={relationshipId}
-      area="relationship"
-      trail={() => [{ label: text.title, href: rulesPath(relationshipId) }]}
-      current={text.shareTitle}
-      header={<PageHeader title={text.shareTitle} purpose={text.sharePurpose} />}
-    >
-      {() => <ShareContent relationshipId={relationshipId} />}
-    </SupplierFrame>
-  );
-}
-
-function ShareContent({ relationshipId }: { relationshipId: string }) {
-  const text = useT().ruleSets;
-  const accessToken = useToken();
-  const navigate = useNavigate();
-  const refresh = useRefreshRuleSet(relationshipId);
-  const query = useQuery({
-    ...ruleSetSharePreviewQueryOptions(accessToken, relationshipId),
-    enabled: accessToken !== '',
-  });
-  const [failed, setFailed] = useState(false);
-  if (query.isError) return <ErrorState title={text.failed} />;
-  if (!query.data) return <LoadingState label={text.loading} />;
-  const preview = query.data;
-  const share = async () => {
-    setFailed(false);
-    try {
-      await shareRuleSet(accessToken, relationshipId);
-      await refresh();
-      flash.set(text.sharedDone);
-      await navigate({
-        to: '/lieferanten/$id/beziehung/spielregeln',
-        params: { id: relationshipId },
-      });
-    } catch {
-      setFailed(true);
-    }
-  };
-  return (
-    <>
-      {failed && <StatusLine message={text.shareFailed} tone="warning" />}
-      <SharedView
-        typeName={preview.typeName}
-        typeDescription={preview.typeDescription}
-        items={preview.items}
-      />
-      <ConfirmButton
-        variant="default"
-        question={text.shareQuestion(preview.version)}
-        confirmLabel={text.shareYes}
-        cancelLabel={text.shareCancel}
-        onConfirm={() => void share()}
-      >
-        {text.share}
-      </ConfirmButton>
-    </>
   );
 }
 

@@ -101,7 +101,8 @@ export function fixPath(ruleKey: AnyHintRuleKey, relationshipId: string | null, 
     case 'plan_missing':
       return `${base}/strategie/lieferantenplan`;
     case 'right_without_obligation':
-      return `${base}/beziehung/spielregeln`;
+      // AK-01 (K2-f.3, E-K2-45): das Blatt Spielregeln
+      return relationshipId ? `/beziehungen/${relationshipId}/spielregeln` : '/beziehungen';
     case 'buyer_commitments_overdue':
       return `${base}/plan/zusagen`;
   }

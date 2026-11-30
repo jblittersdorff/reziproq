@@ -188,16 +188,12 @@ async function shoot(page: Page, testInfo: TestInfo, name: string) {
   }
 }
 
-test('PLB-03 Spielregeln einer Beziehung ansehen und bearbeiten', async ({ page }, testInfo) => {
+// AK-01 (K2-f.3, E-K2-45): Die Übersicht leitet ins Blatt Spielregeln (E2E ak-01.spec.ts, Blätter);
+// der Ablauf Bearbeiten bleibt.
+test('PLB-03 Spielregeln einer Beziehung bearbeiten', async ({ page }, testInfo) => {
   await mockBuyer(page);
-  await page.goto(`/lieferanten/${rel}/beziehung/spielregeln`);
-  await expect(page.locator('#inhalt h1')).toHaveText('Spielregeln');
-  await expect(page.getByText('Der Soll-Typ hat sich geändert.')).toBeVisible();
-  await expect(page.getByText('Werksbesuch')).toBeVisible();
-  await shoot(page, testInfo, 'plb-03-spielregeln');
-
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: 'Bearbeiten' }).click();
+  await page.goto(`/lieferanten/${rel}/beziehung/spielregeln/bearbeiten`);
   await expect(page.locator('#inhalt h1')).toHaveText('Spielregeln bearbeiten');
   await expect(page.getByLabel('Interne Begründung: Innovationstag')).toHaveValue(
     'Der Lieferant hat keine eigene Entwicklung.',

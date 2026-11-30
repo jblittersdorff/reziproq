@@ -80,19 +80,26 @@ describe('Weiterleitungen alt → neu (TN-07)', () => {
     expect(movedTo(`/lieferanten/${rel}/aktivitaeten`, 'filter=mails')).toBe(
       `/beziehungen/${rel}?sicht=privat&filter=mails#verlauf`,
     );
-    // Die übrigen bleiben bis zu ihrem Paket: Überblick (Zielkarte, K4-c), Spielregeln (Freigabe,
-    // K2-f), Pflege, Unterseiten
+    // K2-f.3 (E-K2-45): Übersicht und Teilen der Spielregeln leiten ins Blatt
+    expect(movedTo(`/lieferanten/${rel}/beziehung/spielregeln`)).toBe(
+      `/beziehungen/${rel}/spielregeln`,
+    );
+    expect(movedTo(`/lieferanten/${rel}/beziehung/spielregeln/teilen`)).toBe(
+      `/beziehungen/${rel}/spielregeln#teilen`,
+    );
+    // Die übrigen bleiben bis zu ihrem Paket: Überblick (Zielkarte, K4-c), Bearbeiten der
+    // Spielregeln (Ablauf), Pflege, Unterseiten
     for (const path of [
       '',
       '/plan',
-      '/beziehung/spielregeln',
-      '/beziehung/spielregeln/teilen',
+      '/beziehung/spielregeln/bearbeiten',
+      '/beziehung/spielregeln/vorschlag',
       '/beziehung/team',
     ]) {
       expect(movedTo(`/lieferanten/${rel}${path}`), path).toBeNull();
     }
     expect(routeMoveFor(`/lieferanten/${rel}`)?.move.package).toBe('K4-c');
-    expect(routeMoveFor(`/lieferanten/${rel}/beziehung/spielregeln`)?.move.package).toBe('K2-f');
+    expect(routeMoveFor(`/lieferanten/${rel}/beziehung/spielregeln`)?.move.package).toBe('K2-f.3');
     expect(routeMoveFor(`/lieferanten/${rel}/beziehung/team/einladen`)?.move.package).toBe('K2-f');
     expect(routeMoveFor(`/lieferanten/${rel}/strategie/spend`)?.move.package).toBe('offen');
     expect(movedTo('/heute')).toBeNull();

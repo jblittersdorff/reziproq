@@ -93,7 +93,7 @@ const current = {
   approvedAt: '2026-11-03T09:00:00Z',
 };
 
-async function mockBuyer(page: Page) {
+async function _mockBuyer(page: Page) {
   await fakeZitadel(page);
   await page.route('**/api/me', (route) =>
     route.fulfill({
@@ -174,7 +174,7 @@ const sharedItems = current.items.map(({ kind, group, title, description, cadenc
 }));
 const typeDescription = 'Mittlere Bedeutung, starke Zusammenarbeit: gemeinsam weiterentwickeln.';
 
-async function mockShare(page: Page) {
+async function _mockShare(page: Page) {
   await page.route(`**/api/suppliers/${rel}/spielregeln/teilen`, (route) =>
     route.fulfill({
       json: { version: 2, typeName: target.typeName, typeDescription, items: sharedItems },
@@ -255,16 +255,8 @@ async function shoot(page: Page, testInfo: TestInfo, name: string) {
   }
 }
 
-test('SEG-10 Käufer teilt Beziehungstyp und Spielregeln', async ({ page }, testInfo) => {
-  await mockBuyer(page);
-  await mockShare(page);
-  await page.goto(`/lieferanten/${rel}/beziehung/spielregeln`);
-  await page.getByRole('link', { name: 'Mit Lieferant teilen' }).click();
-  await expect(page.locator('#inhalt h1')).toHaveText('Mit Lieferant teilen');
-  await expect(page.getByText(typeDescription)).toBeVisible();
-  await expect(page.getByText(/^Begründung:/)).toHaveCount(0);
-  await shoot(page, testInfo, 'seg-10-teilen');
-});
+// AK-01 (K2-f.3, E-K2-44): Beim Käufer teilt das Blatt Spielregeln mit Token (E2E ak-01.spec.ts);
+// die Seite „Mit Lieferant teilen“ leitet dorthin.
 
 test('SEG-10 Lieferant sieht Typ und Spielregeln', async ({ page }, testInfo) => {
   await mockSupplier(page);

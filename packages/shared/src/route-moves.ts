@@ -191,20 +191,36 @@ export const routeMoves: readonly RouteMove[] = [
     'geplant',
     'Einladung als Entwurf',
   ),
-  // Das Blatt zeigt die geltende Fassung; Freigabe, Abweichungen und Vorschlag hat nur die Seite
+  // AK-01 (K2-f.3, E-K2-45): Übersicht und Teilen leiten ins Blatt Spielregeln (Teilen auf „So sieht
+  // <Lieferant> es“); Freigeben geht über Kurz prüfen (E-K2-43). Bearbeiten und Vorschlag bleiben
+  // als Ablauf, das Blatt führt hin.
+  move(
+    '/lieferanten/$id/beziehung/spielregeln/teilen',
+    '/beziehungen/$id/spielregeln#teilen',
+    'K2-f.3',
+    'aktiv',
+    'Blatt Spielregeln, Teilen mit Token',
+  ),
+  move(
+    '/lieferanten/$id/beziehung/spielregeln/bearbeiten',
+    '/lieferanten/$id/beziehung/spielregeln/bearbeiten',
+    'K2-f.3',
+    'bleibt',
+    'Ablauf Bearbeiten, vom Blatt aus',
+  ),
+  move(
+    '/lieferanten/$id/beziehung/spielregeln/vorschlag',
+    '/lieferanten/$id/beziehung/spielregeln/vorschlag',
+    'K2-f.3',
+    'bleibt',
+    'Vorschlag aus dem Segment, vom Blatt aus',
+  ),
   move(
     '/lieferanten/$id/beziehung/spielregeln',
     '/beziehungen/$id/spielregeln',
-    'K2-f',
-    'geplant',
-    'Blatt Spielregeln, sobald es freigeben kann',
-  ),
-  move(
-    '/lieferanten/$id/beziehung/spielregeln/teilen',
-    null,
-    'K2-f',
-    'geplant',
-    'Änderungen teilen als Entwurf',
+    'K2-f.3',
+    'aktiv',
+    'Blatt Spielregeln',
   ),
   // Pflege (Zusagen und Aufgaben, Team, Kontaktpunkte, Profil, Spend, Lieferantenplan,
   // Warengruppen, Jahreszyklus): Der Plan nennt dafür noch kein Paket.

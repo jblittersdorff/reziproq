@@ -726,3 +726,83 @@ test('Welle vorbereiten (K2-f.2): Kurz prüfen mit Mail-Vorschau, Übernehmen, F
   ).rows;
   expect(wave?.prepared_by).toBe('reziproq');
 });
+
+// AK-01 (K2-f.3, E-K2-43 bis E-K2-46, T2-I27): Rheintal sieht Fassung 1. Fassung 2 mit einem neuen
+// Recht ist freigegeben (wie nach Übernehmen in Kurz prüfen). Das Blatt nennt „Mit Rheintal
+// Elektronik teilen“ als Nächstes und „So sieht Rheintal Elektronik es“; Teilen holt den Token.
+test('Spielregeln teilen (K2-f.3): Blatt mit Als Nächstes, So sieht Rheintal es, Teilen mit Token', async ({
+  page,
+}, testInfo) => {
+  if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+  const { sql, hollmannPeople } = await import('../../../packages/db/src/index.js');
+  const [rheintal] = (
+    await testApp.adminDb.execute<{ id: string }>(sql`
+      select r.id from relationship r join organization o on o.id = r.supplier_org_id
+      where o.name = 'Rheintal Elektronik' and r.buyer_org_id = (
+        select organization_id from app_user where id = ${hollmannPeople.janLuka.id})`)
+  ).rows;
+  if (!rheintal) throw new Error('Rheintal fehlt im Seed');
+  await testApp.adminDb.execute(sql`
+    with v1 as (select * from rule_set where relationship_id = ${rheintal.id} and version = 1),
+    v2 as (
+      insert into rule_set (relationship_id, owner_org_id, visibility, version, status,
+        target_impact_level, target_quality_level, type_name, created_by, approved_by,
+        approved_by_name, approved_at)
+      select relationship_id, owner_org_id, 'internal', 2, 'approved', target_impact_level,
+        target_quality_level, type_name, ${hollmannPeople.janLuka.id}, ${hollmannPeople.janLuka.id},
+        ${hollmannPeople.janLuka.name}, app_now() from v1
+      returning id, relationship_id, owner_org_id
+    ), copied as (
+      insert into rule_set_item (rule_set_id, relationship_id, owner_org_id, visibility, kind,
+        "group", title, description, cadence, level, origin, catalog_item_id, position)
+      select (select id from v2), i.relationship_id, i.owner_org_id, 'internal', i.kind, i."group",
+        i.title, i.description, i.cadence, i.level, i.origin, i.catalog_item_id, i.position
+      from rule_set_item i join v1 on v1.id = i.rule_set_id
+    )
+    insert into rule_set_item (rule_set_id, relationship_id, owner_org_id, visibility, kind,
+      "group", title, description, cadence, level, origin, position)
+    select id, relationship_id, owner_org_id, 'internal', 'right', 'growth',
+      '{"de":"Vorrang bei neuen Baureihen","en":"Priority for new series"}'::jsonb,
+      '{"de":"Rheintal wird zuerst angefragt.","en":"Rheintal is asked first."}'::jsonb,
+      null, null, 'custom', 99
+    from v2`);
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await routeToRealApi(page);
+  await page.goto('/demo/als/hollmann-jan-luka');
+  await expect(page).not.toHaveURL(/\/demo\/als\//);
+  // Die alte Übersicht leitet ins Blatt (E-K2-45)
+  await page.goto(`/lieferanten/${rheintal.id}/beziehung/spielregeln`);
+  await expect(page).toHaveURL(new RegExp(`/beziehungen/${rheintal.id}/spielregeln$`));
+  const sheet = page.getByRole('dialog', { name: 'Spielregeln' });
+  await expect(sheet.locator('[data-slot="next-card"]')).toContainText(
+    'Spielregeln mit Rheintal Elektronik teilen',
+  );
+  const preview = sheet.getByRole('region', { name: 'So sieht Rheintal Elektronik es' });
+  await expect(preview).toContainText('Recht „Vorrang bei neuen Baureihen“');
+  await expect(preview).toContainText('neu');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.waitForTimeout(300);
+    expect(await sideOverflow(page)).toEqual([]);
+    const path = testInfo.outputPath(`k2f3-spielregeln-${width}.png`);
+    await page.screenshot({ path, fullPage: true });
+    await testInfo.attach(`k2f3-spielregeln-${width}`, { path, contentType: 'image/png' });
+    if (process.env.UX_SHOTS) {
+      await page.screenshot({
+        path: `${process.env.UX_SHOTS}/k2f3-spielregeln-${width}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await sheet.getByRole('button', { name: 'Mit Rheintal Elektronik teilen' }).click();
+  await expect(
+    sheet.getByText('Geteilt: Rheintal Elektronik sieht jetzt Version 2.'),
+  ).toBeVisible();
+  const [shared] = (
+    await testApp.adminDb.execute<{ version: number }>(sql`
+      select rule_set_version as version from relationship_target
+      where relationship_id = ${rheintal.id}`)
+  ).rows;
+  expect(shared?.version).toBe(2);
+});

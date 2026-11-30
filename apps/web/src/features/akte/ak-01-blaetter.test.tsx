@@ -168,41 +168,139 @@ describe('AK-01 Blatt Spielregeln', () => {
     expect(within(rules).queryByRole('link', { name: 'Änderungen teilen' })).toBeNull();
   });
 
-  it('ungeteilte Änderungen führen zum Teilen; ohne Spielregeln zum Vorschlag', async () => {
+  it('T2-I27 (K2-f.3, E-K2-44, E-K2-46): freigegeben und ungeteilt: Teilen mit Token, So sieht Rheintal es, Vorschläge', async () => {
     const current = sheets.rules.current;
     if (!current) throw new Error('Spielregeln fehlen im Beispiel');
     sheets.rules.current = { ...current, version: 2, status: 'approved', visibility: 'internal' };
+    sheets.rules.share = {
+      ready: true,
+      review: null,
+      canRequestReview: false,
+      canShare: true,
+      changes: [
+        {
+          change: 'added',
+          kind: 'right',
+          title: { de: 'Vorrang bei neuen Baureihen', en: 'Priority for new series' },
+          cadence: null,
+          description: false,
+        },
+        {
+          change: 'changed',
+          kind: 'format',
+          title: { de: 'Qualität', en: 'Quality' },
+          cadence: { before: 'quarterly', after: 'monthly' },
+          description: false,
+        },
+      ],
+      typeName: 'Strategisch',
+      typeDescription: 'Hohes Versorgungsrisiko und hoher Wertbeitrag.',
+    };
+    sheets.rules.proposals = [
+      {
+        id: '0190a0a0-0000-7000-8000-000000000501',
+        authorName: 'Kim Kaiser',
+        body: 'Können wir den Qualitätstermin auf alle zwei Monate legen?',
+        createdAt: '2026-11-12T09:00:00.000Z',
+        version: 1,
+      },
+    ];
+    const posted: { url: string; body: unknown }[] = [];
+    api.handle = (request) => {
+      if (request.method !== 'POST') return undefined;
+      posted.push({ url: request.url, body: request.body });
+      if (request.url.endsWith('/spielregeln/teilen-token')) {
+        return Response.json({ share: '0190a0a0-0000-7000-8000-000000000502' });
+      }
+      if (request.url.endsWith('/spielregeln/teilen')) return Response.json(sheets.rules);
+      return undefined;
+    };
     renderAt(`${akte}/spielregeln`);
     const rules = await sheet('Spielregeln');
     expect(
       await within(rules).findByText('„Strategisch“ · Version 2 · Änderungen noch nicht geteilt'),
     ).toBeTruthy();
+    const next = rules.querySelector('[data-slot="next-card"]') as HTMLElement;
+    expect(next.textContent).toContain('Spielregeln mit Rheintal Elektronik teilen');
+    expect(next.textContent).toContain('Rheintal Elektronik sieht danach Version 2.');
+    const preview = within(rules).getByRole('region', { name: 'So sieht Rheintal Elektronik es' });
+    expect(preview.textContent).toContain(
+      'Strategisch · Hohes Versorgungsrisiko und hoher Wertbeitrag.',
+    );
+    expect(preview.textContent).toContain('Recht „Vorrang bei neuen Baureihen“neu');
+    expect(preview.textContent).toContain('Format „Qualität“monatlich statt quartalsweisegeändert');
+    // E-K2-46: Kommentare von Rheintal als Vorschläge
+    const proposals = within(rules).getByRole('region', {
+      name: 'Vorschläge von Rheintal Elektronik',
+    });
+    expect(proposals.textContent).toContain(
+      'Können wir den Qualitätstermin auf alle zwei Monate legen?',
+    );
+    expect(proposals.textContent).toContain('Kim Kaiser · 12.11.2026 · zu Version 1');
+    // Freigeben gibt es im Blatt nicht mehr (Kurz prüfen, E-K2-43)
+    expect(within(rules).queryByRole('link', { name: 'Freigeben' })).toBeNull();
+    fireEvent.click(within(next).getByRole('button', { name: 'Mit Rheintal Elektronik teilen' }));
+    await waitFor(() =>
+      expect(posted.map((entry) => entry.url)).toEqual([
+        `/api/suppliers/${id}/spielregeln/teilen-token`,
+        `/api/suppliers/${id}/spielregeln/teilen`,
+      ]),
+    );
+    expect(posted[1]?.body).toEqual({ token: '0190a0a0-0000-7000-8000-000000000502' });
     expect(
-      within(rules).getByRole('link', { name: 'Änderungen teilen' }).getAttribute('href'),
-    ).toBe(`/lieferanten/${id}/beziehung/spielregeln/teilen`);
+      await within(rules).findByText('Geteilt: Rheintal Elektronik sieht jetzt Version 2.'),
+    ).toBeTruthy();
+  });
+
+  it('K2-f.3 (E-K2-43): ein Entwurf führt nach Kurz prüfen; ohne Entwurf dort „Zur Prüfung“', async () => {
+    const current = sheets.rules.current;
+    if (!current) throw new Error('Spielregeln fehlen im Beispiel');
+    sheets.rules.current = { ...current, version: 2, status: 'draft', visibility: 'internal' };
+    const share = {
+      ready: false,
+      review: '/kurz-pruefen?entwurf=0190a0a0-0000-7000-8000-000000000503',
+      canRequestReview: false,
+      canShare: false,
+      changes: [],
+      typeName: 'Strategisch',
+      typeDescription: '',
+    };
+    sheets.rules.share = share;
+    renderAt(`${akte}/spielregeln`);
+    const rules = await sheet('Spielregeln');
+    const review = await within(rules).findByRole('link', {
+      name: /Änderungen liegen in Kurz prüfen/,
+    });
+    expect(review.getAttribute('href')).toBe(share.review);
+    expect(within(rules).queryByRole('button', { name: /teilen/ })).toBeNull();
     tearDownApp();
     setUpApp();
     sheets = akteSheetsSample();
+    sheets.rules.current = { ...current, version: 2, status: 'draft', visibility: 'internal' };
+    sheets.rules.share = { ...share, review: null, canRequestReview: true };
+    api.akteSheets = sheets;
+    api.handle = (request) =>
+      request.method === 'POST' && request.url.endsWith('/spielregeln/pruefen')
+        ? Response.json({ draftId: '0190a0a0-0000-7000-8000-000000000504' })
+        : undefined;
+    const router = renderAt(`${akte}/spielregeln`);
+    fireEvent.click(
+      await within(await sheet('Spielregeln')).findByRole('button', { name: 'Zur Prüfung' }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe('/kurz-pruefen'));
+    expect(router.state.location.search).toEqual({
+      entwurf: '0190a0a0-0000-7000-8000-000000000504',
+    });
+  });
+
+  it('ohne Spielregeln führt das Blatt zum Vorschlag', async () => {
     sheets.rules.current = null;
     sheets.rules.shared = null;
-    api.akteSheets = sheets;
     renderAt(`${akte}/spielregeln`);
     const none = await within(await sheet('Spielregeln')).findByRole('link', {
       name: /Noch keine Spielregeln/,
     });
     expect(none.getAttribute('href')).toBe(`/lieferanten/${id}/beziehung/spielregeln/vorschlag`);
-  });
-
-  it('K2-c.7: ein Entwurf führt zur Freigabe auf der bisherigen Übersicht (bis K2-f)', async () => {
-    const current = sheets.rules.current;
-    if (!current) throw new Error('Spielregeln fehlen im Beispiel');
-    sheets.rules.current = { ...current, version: 2, status: 'draft', visibility: 'internal' };
-    renderAt(`${akte}/spielregeln`);
-    const rules = await sheet('Spielregeln');
-    const approve = await within(rules).findByRole('link', { name: 'Freigeben' });
-    expect(approve.getAttribute('href')).toBe(`/lieferanten/${id}/beziehung/spielregeln`);
-    // Ein Entwurf wird nicht geteilt
-    expect(within(rules).queryByRole('link', { name: 'Änderungen teilen' })).toBeNull();
   });
 });
 
