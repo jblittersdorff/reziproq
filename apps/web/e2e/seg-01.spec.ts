@@ -123,6 +123,8 @@ for (const width of [390, 1440]) {
       types: defaultSegmentTypesFor(2).map((type, index) => ({
         ...type,
         name: ['Entwickeln', 'Hebeln', 'Absichern', 'Strategisch'][index] ?? type.name,
+        // E-K2-30 (K2-e.5a): Gewicht in Heute, das beste Feld 2,0
+        triageWeight: index === 3 ? 2 : 1,
       })),
     });
     await page.goto('/einstellungen/segmentmodell');
@@ -134,9 +136,20 @@ for (const width of [390, 1440]) {
     // Mobil steht die Matrix als Liste, auf dem Desktop als Tabelle; geprüft wird die sichtbare
     await expect(page.getByText('Strategisch').filter({ visible: true }).first()).toBeVisible();
     expect(await sideOverflow(page)).toEqual([]);
+    await expect(page.getByText('Gewicht in Heute 2,0').filter({ visible: true })).toBeVisible();
     if (process.env.UX_SHOTS) {
       await page.screenshot({
         path: `${process.env.UX_SHOTS}/segmentmodell-2x2-${width}.png`,
+        fullPage: true,
+      });
+    }
+    // Typ bearbeiten mit Gewicht in Heute
+    await page.goto('/einstellungen/segmentmodell/typ/2-2');
+    await expect(page.getByRole('textbox', { name: 'Gewicht in Heute' })).toHaveValue('2,0');
+    expect(await sideOverflow(page)).toEqual([]);
+    if (process.env.UX_SHOTS) {
+      await page.screenshot({
+        path: `${process.env.UX_SHOTS}/segmentmodell-typ-${width}.png`,
         fullPage: true,
       });
     }

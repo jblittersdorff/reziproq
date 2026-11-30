@@ -41,7 +41,10 @@ const activeModel: SegmentModelResponse['active'] = {
   createdAt: '2026-04-02T10:00:00.000Z',
   activatedAt: '2026-04-02T10:00:00.000Z',
   criteria: defaultSegmentCriteria.map((criterion) => ({ ...criterion })),
-  types: defaultSegmentTypes.map((type) => ({ ...type })),
+  types: defaultSegmentTypes.map((type) => ({
+    ...type,
+    triageWeight: type.impactLevel === 3 && type.qualityLevel === 3 ? 2 : 1,
+  })),
 };
 
 let response: SegmentModelResponse;
@@ -94,7 +97,31 @@ beforeEach(() => {
           activatedAt: null,
           lowMax: 50,
           midMax: 100,
-          types: defaultSegmentTypesFor(body.gridSize),
+          types: defaultSegmentTypesFor(body.gridSize).map((type) => ({
+            ...type,
+            triageWeight: 1,
+          })),
+        },
+      };
+      return Response.json(response);
+    }
+    if (request.url.startsWith('/api/segment-model/draft/types/')) {
+      // K2-e.5a: Name, Beschreibung und Gewicht in Heute des Typs im Entwurf
+      const body = request.body as { name: string; description: string; triageWeight?: number };
+      const [impact, quality] = request.url.split('/').slice(-2).map(Number);
+      response = {
+        active: activeModel,
+        draft: {
+          ...activeModel,
+          id: '550e8400-e29b-41d4-a716-446655440001',
+          version: 2,
+          status: 'draft',
+          activatedAt: null,
+          types: activeModel.types.map((type) =>
+            type.impactLevel === impact && type.qualityLevel === quality
+              ? { ...type, ...body, triageWeight: body.triageWeight ?? type.triageWeight }
+              : type,
+          ),
         },
       };
       return Response.json(response);
@@ -189,6 +216,38 @@ describe('Einstellungen › Segmentmodell', () => {
     ).toBeDefined();
     const nameField = (await screen.findByRole('textbox', { name: 'Name' })) as HTMLInputElement;
     expect(nameField.value).toBe('Hoher Impact · starke Beziehung');
+  });
+
+  it('E-K2-30: Die Matrix nennt das Gewicht in Heute je Typ (Start 1,0, das beste Segment 2,0)', async () => {
+    renderAt('/einstellungen/segmentmodell');
+    expect((await screen.findAllByText('Gewicht in Heute 2,0')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Gewicht in Heute 1,0').length).toBeGreaterThan(0);
+  });
+
+  it('E-K2-30: Gewicht in Heute je Typ ändern; ungültige Werte hält das Formular auf', async () => {
+    renderAt('/einstellungen/segmentmodell/typ/3-3');
+    const weight = (await screen.findByRole('textbox', {
+      name: 'Gewicht in Heute',
+    })) as HTMLInputElement;
+    expect(weight.value).toBe('2,0');
+    fireEvent.change(weight, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(
+      await screen.findByText('Gib ein Gewicht von 0,1 bis 10 an, in Schritten von 0,1.'),
+    ).toBeTruthy();
+    expect(writes.some((request) => request.method === 'PATCH')).toBe(false);
+    fireEvent.change(weight, { target: { value: '2,5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await waitFor(() =>
+      expect(writes.find((request) => request.method === 'PATCH')?.body).toEqual({
+        name: 'Hoher Impact · starke Beziehung',
+        description: expect.any(String),
+        triageWeight: 2.5,
+      }),
+    );
+    expect(writes.find((request) => request.method === 'PATCH')?.url).toBe(
+      '/api/segment-model/draft/types/3/3',
+    );
   });
 
   it('aktiviert einen Entwurf erst nach sichtbarer Bestätigung', async () => {

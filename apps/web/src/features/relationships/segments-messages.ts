@@ -74,7 +74,9 @@ export const segmentsMessages = defineMessages({
         spend ? `darunter ${name}, ${spend}` : `darunter ${name}`,
       // E-K2-25: ab 300 T€ für die Runde vorgeschlagen
       unratedProposed: (n: number) =>
-        n === 1 ? '1 davon ist für die Runde vorgeschlagen' : `${n} davon sind für die Runde vorgeschlagen`,
+        n === 1
+          ? '1 davon ist für die Runde vorgeschlagen'
+          : `${n} davon sind für die Runde vorgeschlagen`,
       unratedChip: 'Fehlt',
     },
     spend: {
@@ -107,6 +109,14 @@ export const segmentsMessages = defineMessages({
       criteria: 'Kriterien und Gewicht',
       criteriaSub: (impact: string, quality: string, size: number) =>
         `${impact} × ${quality} · ${size} × ${size}`,
+      // K2-e.5a (E-K2-30): Gewichte der Kriterien je Achse, z. B. „Qualität 36 %“
+      criteriaWeights: (axes: { name: string; weight: number }[][]) =>
+        axes
+          .filter((axis) => axis.length > 0)
+          .map((axis) =>
+            axis.map((entry) => `${entry.name} ${Math.round(entry.weight)} %`).join(', '),
+          )
+          .join(' · '),
     },
     states: {
       deniedTitle: 'Dir fehlt eine Rolle',
@@ -219,6 +229,13 @@ export const segmentsMessages = defineMessages({
       criteria: 'Criteria and weights',
       criteriaSub: (impact: string, quality: string, size: number) =>
         `${impact} × ${quality} · ${size} × ${size}`,
+      criteriaWeights: (axes: { name: string; weight: number }[][]) =>
+        axes
+          .filter((axis) => axis.length > 0)
+          .map((axis) =>
+            axis.map((entry) => `${entry.name} ${Math.round(entry.weight)}%`).join(', '),
+          )
+          .join(' · '),
     },
     states: {
       deniedTitle: 'You are missing a role',

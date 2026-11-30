@@ -571,7 +571,8 @@ describe('BZ-01 Linse Segmente (K2-b.5, Vorlage K2-Segmente)', () => {
       screen.getByText('5 Fokuslieferanten, 2 von Hand ergänzt · bestätigt von Sara Ost'),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: /Kriterien und Gewicht/ }).textContent).toContain(
-      'Versorgungsrisiko × Wertbeitrag · 2 × 2',
+      // K2-e.5a (E-K2-30): Gewichte der Kriterien je Achse
+      'Versorgungsrisiko 100 % · Wertbeitrag 36 %, Qualität 36 %, Innovation 29 %',
     );
     expect(screen.getByText(/Lieferanten sehen weder Bewertung noch Segment/)).toBeTruthy();
     for (const [name, href] of [

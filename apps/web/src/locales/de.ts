@@ -4555,10 +4555,7 @@ export const de = {
         addin: 'abgelegt mit dem Add-in',
         forward: 'weitergeleitet',
         sent: 'über Reziproq gesendet',
-      } as Record<
-        string,
-        string
-      >,
+      } as Record<string, string>,
       attachmentCount: (count: number) => (count === 1 ? '1 Anhang' : `${count} Anhänge`),
       summaryHeading: 'Zusammengefasst von Reziproq',
       sourcesLabel: 'Quelle',
@@ -5157,6 +5154,12 @@ export const de = {
     weightTitle: 'Gewichte anpassen',
     boundaryTitle: 'Grenzen der Stufen ändern',
     typeTitle: 'Beziehungstyp bearbeiten',
+    // E-K0-17, E-K2-30 (K2-e.5a): Gewicht des Segments in Heute
+    triageWeight: 'Gewicht in Heute',
+    triageWeightHint:
+      'Wie stark Themen von Lieferanten in diesem Segment in Heute zählen: 0,1 bis 10, Start 1,0. Es gilt, sobald der Entwurf aktiv ist.',
+    invalidWeight: 'Gib ein Gewicht von 0,1 bis 10 an, in Schritten von 0,1.',
+    cellWeight: (value: string) => `Gewicht in Heute ${value}`,
     name: 'Name',
     description: 'Beschreibung',
     weight: 'Gewichtung in Prozent',

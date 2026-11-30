@@ -400,7 +400,15 @@ function CriteriaRow({
     <Row
       href="/einstellungen/segmentmodell"
       title={text.aside.criteria}
-      detail={text.aside.criteriaSub(model.impactLabel, model.qualityLabel, model.gridSize)}
+      detail={
+        // K2-e.5a (E-K2-30): Gewichte der Kriterien je Achse; ohne Kriterien Achsen und Raster
+        model.criteria.length > 0
+          ? text.aside.criteriaWeights([
+              model.criteria.filter((entry) => entry.axis === 'impact'),
+              model.criteria.filter((entry) => entry.axis === 'quality'),
+            ])
+          : text.aside.criteriaSub(model.impactLabel, model.qualityLabel, model.gridSize)
+      }
       wrap
       renderLink={routerLink}
     />

@@ -2,7 +2,6 @@ import {
   type SegmentAxis,
   type SegmentModel,
   type SegmentModelResponse,
-  type SegmentType,
   segmentGridSizes,
   updateSegmentBoundariesSchema,
   updateSegmentCriterionSchema,
@@ -537,20 +536,33 @@ function TypesMatrix({ model, canManage }: { model: SegmentModel; canManage: boo
   );
 }
 
+type ModelType = SegmentModel['types'][number];
+
+/** Gewicht mit einer Nachkommastelle, z. B. „2,0“ */
+const weightText = (value: number, locale: string) =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+    value,
+  );
+
 function TypeCell({
   type,
   canManage,
   t,
 }: {
-  type: SegmentType;
+  type: ModelType;
   canManage: boolean;
   t: ReturnType<typeof useT>;
 }) {
+  const { locale } = useLocale();
   const label = canManage ? t.segmentModel.editType(type.name) : type.name;
   const content = (
     <>
       <span className="font-medium">{type.name}</span>
       <span className="mt-1 block text-muted-foreground text-sm">{type.description}</span>
+      {/* E-K2-30 (K2-e.5a): Gewicht in Heute */}
+      <span className="mt-1 block text-muted-foreground text-sm">
+        {t.segmentModel.cellWeight(weightText(type.triageWeight, locale))}
+      </span>
     </>
   );
   return canManage
@@ -1030,13 +1042,16 @@ function TypeForm({
   accessToken,
   canManage,
 }: {
-  type: SegmentType;
+  type: ModelType;
   accessToken: string;
   canManage: boolean;
 }) {
   const t = useT();
+  const { locale } = useLocale();
   const [name, setName] = useState(type.name);
   const [description, setDescription] = useState(type.description);
+  const [weight, setWeight] = useState(weightText(type.triageWeight, locale));
+  const [weightInvalid, setWeightInvalid] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const { save, saving, failure } = useSegmentSave();
   const goBack = useGoBack(modelPath);
@@ -1047,12 +1062,19 @@ function TypeForm({
       className="flex max-w-xl flex-col gap-6"
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        const parsed = updateSegmentTypeSchema.safeParse({ name, description });
+        // Komma oder Punkt als Dezimalzeichen
+        const triageWeight = Number(weight.trim().replace(',', '.'));
+        const parsed = updateSegmentTypeSchema.safeParse({ name, description, triageWeight });
         if (!parsed.success) {
-          setInvalid(true);
+          const weightFailed = parsed.error.issues.some(
+            (issue) => issue.path[0] === 'triageWeight',
+          );
+          setWeightInvalid(weightFailed);
+          setInvalid(!weightFailed);
           return;
         }
         setInvalid(false);
+        setWeightInvalid(false);
         void save(() =>
           updateSegmentType(accessToken, type.impactLevel, type.qualityLevel, parsed.data),
         );
@@ -1083,6 +1105,22 @@ function TypeForm({
             value={description}
             maxLength={500}
             onChange={(event) => setDescription(event.target.value)}
+          />
+        )}
+      </FormField>
+      <FormField
+        label={t.segmentModel.triageWeight}
+        hint={t.segmentModel.triageWeightHint}
+        {...(weightInvalid ? { error: t.segmentModel.invalidWeight } : {})}
+      >
+        {(field) => (
+          <Input
+            {...field}
+            name="triageWeight"
+            inputMode="decimal"
+            value={weight}
+            className="max-w-32"
+            onChange={(event) => setWeight(event.target.value)}
           />
         )}
       </FormField>

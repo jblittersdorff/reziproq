@@ -490,6 +490,18 @@ export class RelationshipsService {
         .orderBy(desc(schema.segmentationRound.createdAt))
         .limit(1);
 
+      // K2-e.5a: Kriterien mit Gewicht je Achse
+      const criteria = model
+        ? await tx
+            .select({
+              name: schema.segmentCriterion.name,
+              axis: schema.segmentCriterion.axis,
+              weight: schema.segmentCriterion.weight,
+            })
+            .from(schema.segmentCriterion)
+            .where(eq(schema.segmentCriterion.modelId, model.id))
+            .orderBy(asc(schema.segmentCriterion.axis), asc(schema.segmentCriterion.position))
+        : [];
       return relationshipSegmentsSchema.parse({
         year,
         model: model
@@ -499,6 +511,7 @@ export class RelationshipsService {
               gridSize: model.gridSize,
               impactLabel: model.impactLabel,
               qualityLabel: model.qualityLabel,
+              criteria: criteria.map((entry) => ({ ...entry, weight: Number(entry.weight) })),
             }
           : null,
         portfolio: entries.length,

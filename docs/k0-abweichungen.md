@@ -10,7 +10,7 @@ Stand 24.11.2026. Grundlage: Spec-Paket „Reziproq KI-nativ“ (Kapitel 1 bis 8
 **Stand nach K1-c (24.11.2026), Auslegungen der Triage:**
 - **Strategischer Typ (E-K0-17).** Die Segmenttypen sind eine Matrix; einen Typ „strategisch“ gibt es nicht, und „Strategisch“ heißt sonst Fokuslieferant (E-K0-09).
   - Als strategischer Typ gilt deshalb die Zelle mit höchster Wirkung und bester Beziehung, bei 3 × 3 also 3/3. Sie startet mit dem Gewicht 2,0.
-  - Das Gewicht ist je Typ gespeichert. Ändern lässt es sich erst mit der Segment-Mappe (K2-e).
+  - Das Gewicht ist je Typ gespeichert. Seit K2-e.5a ändert es ein Admin in Einstellungen › Segmentmodell (E-K2-30).
 - **Punktzahl.** Die Triage rechnet nach HE-01 ohne den Faktor 2 für Fokuslieferanten aus KI-16. Die Liste der Hinweise sortiert weiter nach ihrer alten Punktzahl.
 - **Neue Spalte.** `focus_item` hat zusätzlich `href` (Ort der Erledigung), bis die Fokus-Mappe kommt (K1-e). Fokus-Themen verschwinden mit ihrer Beziehung.
 - **„Heute“ für Fristen.** Die Fristen zählen wie bisher auf Start nach dem Datum in UTC. 06:00 und 07:00 gelten in Berlin. Seit K1-e.1 rechnen Heute und Triage mit dem Datum in Berlin (Dringlichkeit, überfällig, „Diese Woche“). Die Module selbst setzen ihr „heute“ weiter in UTC, etwa für die Ersatzfrist eines Hinweises; das betrifft nur die Stunde nach Mitternacht.

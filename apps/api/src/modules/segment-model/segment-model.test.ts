@@ -223,13 +223,45 @@ describe('SEG-01 Segmentmodell über die API', () => {
       description: 'Hohes Versorgungsrisiko, hoher Wertbeitrag.',
     });
     expect(named.status).toBe(200);
+    // E-K2-30 (K2-e.5a): Gewicht in Heute 0,1 bis 10 in Schritten von 0,1; neue Typen starten
+    // mit 1,0, das beste Feld mit 2,0 (E-K0-17)
+    expect(
+      segmentModelResponseSchema
+        .parse(named.body)
+        .draft?.types.map((type) => [type.impactLevel, type.qualityLevel, type.triageWeight]),
+    ).toEqual([
+      [1, 1, 1],
+      [1, 2, 1],
+      [2, 1, 1],
+      [2, 2, 2],
+    ]);
+    for (const triageWeight of [0, 10.5, 1.25]) {
+      expect(
+        (
+          await call(users.admin, 'PATCH', '/segment-model/draft/types/2/2', {
+            name: 'Strategisch',
+            description: 'Hohes Versorgungsrisiko, hoher Wertbeitrag.',
+            triageWeight,
+          })
+        ).status,
+        String(triageWeight),
+      ).toBe(400);
+    }
+    const weighted = await call(users.admin, 'PATCH', '/segment-model/draft/types/2/2', {
+      name: 'Strategisch',
+      description: 'Hohes Versorgungsrisiko, hoher Wertbeitrag.',
+      triageWeight: 2.5,
+    });
+    expect(segmentModelResponseSchema.parse(weighted.body).draft?.types.at(-1)?.triageWeight).toBe(
+      2.5,
+    );
 
     const activated = await call(users.admin, 'POST', '/segment-model/draft/activate');
     expect(activated.status).toBe(201);
     response = segmentModelResponseSchema.parse(activated.body);
     expect(response.active).toMatchObject({ gridSize: 2, impactLabel: 'Versorgungsrisiko' });
     expect(response.active?.types).toHaveLength(4);
-    expect(response.active?.types.at(-1)?.name).toBe('Strategisch');
+    expect(response.active?.types.at(-1)).toMatchObject({ name: 'Strategisch', triageWeight: 2.5 });
 
     // Zurück zu 3 × 3: neun Typen, zwei Grenzen; nur Admins, nur 2 oder 3
     expect(

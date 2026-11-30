@@ -436,6 +436,13 @@ export const sampleSegments: RelationshipSegments = {
     gridSize: 2,
     impactLabel: 'Versorgungsrisiko',
     qualityLabel: 'Wertbeitrag',
+    // K2-e.5a: Gewichte wie im Seed Hollmann (BZ-01, K2-b.2)
+    criteria: [
+      { name: 'Versorgungsrisiko', axis: 'impact', weight: 100 },
+      { name: 'Wertbeitrag', axis: 'quality', weight: 35.71 },
+      { name: 'Qualität', axis: 'quality', weight: 35.71 },
+      { name: 'Innovation', axis: 'quality', weight: 28.58 },
+    ],
   },
   portfolio: 46,
   rated: 38,

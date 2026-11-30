@@ -190,7 +190,12 @@ export class SegmentModelService {
       const modelId = await this.ensureDraft(tx, organization.id);
       const rows = await tx
         .update(schema.segmentType)
-        .set({ name: input.name, description: input.description })
+        .set({
+          name: input.name,
+          description: input.description,
+          // E-K2-30 (K2-e.5a): Gewicht in Heute, gilt mit der Aktivierung des Entwurfs
+          ...(input.triageWeight !== undefined ? { triageWeight: input.triageWeight } : {}),
+        })
         .where(
           and(
             eq(schema.segmentType.modelId, modelId),

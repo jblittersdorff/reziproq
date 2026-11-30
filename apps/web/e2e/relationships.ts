@@ -147,6 +147,7 @@ export function segmentsResponse(
       gridSize: 2,
       impactLabel: 'Versorgungsrisiko',
       qualityLabel: 'Wertbeitrag',
+      criteria: [],
     },
     portfolio: 5,
     rated: 4,

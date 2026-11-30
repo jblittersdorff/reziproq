@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { hintSeverities } from './hints.js';
 import { moneySchema } from './money.js';
-import { relationshipStatuses } from './suppliers.js';
 import { segmentSuggestionSchema } from './segment-proposal.js';
+import { relationshipStatuses } from './suppliers.js';
 
 // BZ-01 (K2-b): Seite Lieferanten `/beziehungen` mit den Linsen Liste und Segmente. Die Liste zeigt
 // die aktiven Beziehungen, mit „Mehr Filter: Portfolio“ auch die importierten ohne Anbindung (Entwurf,
@@ -261,6 +261,14 @@ export const relationshipSegmentsSchema = z.object({
       gridSize: z.union([z.literal(2), z.literal(3)]),
       impactLabel: z.string(),
       qualityLabel: z.string(),
+      /** K2-e.5a (E-K2-30): Kriterien mit Gewicht in Prozent je Achse, für „Kriterien und Gewicht“ */
+      criteria: z.array(
+        z.object({
+          name: z.string(),
+          axis: z.enum(['impact', 'quality']),
+          weight: z.number().min(0).max(100),
+        }),
+      ),
     })
     .nullable(),
   /** Kopf: „46 Lieferanten im Portfolio · 38 bewertet · Bewertungsrunde 2027 läuft bis …“ */

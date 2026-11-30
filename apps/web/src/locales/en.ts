@@ -334,7 +334,8 @@ export const en: Messages = {
           'A category decided later than the overall view. Please review the overall decision.',
         ratings_open: 'Ratings of the latest round are missing.',
         not_consolidated: 'All ratings are in, the decision is missing.',
-        deviation: (limit: number) => `The ratings of a criterion are ${limit} steps or more apart.`,
+        deviation: (limit: number) =>
+          `The ratings of a criterion are ${limit} steps or more apart.`,
       },
       progress: (done: number, total: number) => `${done} of ${total} ratings`,
       deviation: (steps: string) => `Span ${steps} steps`,
@@ -5030,6 +5031,11 @@ export const en: Messages = {
     weightTitle: 'Adjust weights',
     boundaryTitle: 'Change level boundaries',
     typeTitle: 'Edit relationship type',
+    triageWeight: 'Weight in Today',
+    triageWeightHint:
+      'How strongly topics of suppliers in this segment count in Today: 0.1 to 10, starting at 1.0. It applies once the draft is active.',
+    invalidWeight: 'Enter a weight from 0.1 to 10, in steps of 0.1.',
+    cellWeight: (value: string) => `Weight in Today ${value}`,
     name: 'Name',
     description: 'Description',
     weight: 'Weight in percent',

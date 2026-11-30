@@ -25,6 +25,19 @@ export const segmentTypeSchema = z.object({
   description: modelText(500),
 });
 
+/** E-K0-17, E-K2-30: Gewicht des Segmenttyps in Heute (Triage), 0,1 bis 10 in Schritten von 0,1 */
+export const triageWeightSchema = z
+  .number()
+  .min(0.1)
+  .max(10)
+  .refine((value) => Math.abs(value * 10 - Math.round(value * 10)) < 1e-9, 'Schritte von 0,1');
+
+/** Typ eines gespeicherten Modells, mit Gewicht in Heute */
+export const segmentModelTypeSchema = segmentTypeSchema.extend({
+  // Ältere Antworten ohne Gewicht gelten als 1,0 (E-K0-17)
+  triageWeight: triageWeightSchema.default(1),
+});
+
 const gridSizeSchema = z.union([z.literal(2), z.literal(3)]);
 const axisLabel = modelText(80);
 
@@ -44,7 +57,7 @@ export const segmentModelSchema = z.object({
   createdAt: z.iso.datetime(),
   activatedAt: z.iso.datetime().nullable(),
   criteria: z.array(segmentCriterionSchema),
-  types: z.array(segmentTypeSchema),
+  types: z.array(segmentModelTypeSchema),
 });
 
 export const segmentModelResponseSchema = z.object({
@@ -93,6 +106,8 @@ export const updateSegmentBoundariesSchema = z
 export const updateSegmentTypeSchema = z.object({
   name: modelText(120),
   description: modelText(500),
+  /** E-K2-30: Gewicht in Heute; ohne Angabe bleibt es */
+  triageWeight: triageWeightSchema.optional(),
 });
 
 /** E-K0-33: Raster und Namen der Achsen des Entwurfs; ein anderes Raster legt die Typen neu an */
