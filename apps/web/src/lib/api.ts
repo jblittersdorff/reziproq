@@ -158,6 +158,7 @@ import {
   initiativesSchema,
   integrationsSchema,
   invitationListSchema,
+  invitationSendTokenSchema,
   jbpApprovalViewSchema,
   jbpPreparationSchema,
   jbpTopicCandidatesSchema,
@@ -223,6 +224,7 @@ import {
   portfolioOpenSchema,
   portfolioSchema,
   preparedFeedbackWaveSchema,
+  preparedInvitationSchema,
   preReadDraftSchema,
   promptEventSchema,
   publicInvitationSchema,
@@ -2711,6 +2713,34 @@ export const revokeInvitation = (accessToken: string, relationshipId: string, id
     invitationListSchema,
     accessToken,
   );
+
+/** K2-f.4 (E-K2-47): „Einladen“ an einem Ansprechpartner legt den Entwurf in Kurz prüfen an */
+export const prepareInvitation = (accessToken: string, relationshipId: string, contactId: string) =>
+  sendJson(
+    'POST',
+    `/suppliers/${relationshipId}/einladungen/vorbereiten`,
+    { contactId },
+    preparedInvitationSchema,
+    accessToken,
+  );
+
+/** K2-f.4 (E-K2-48): bereitliegende Einladung senden; holt erst den Token (invitation.send) */
+export async function sendInvitation(accessToken: string, relationshipId: string, draftId: string) {
+  const { send } = await sendJson(
+    'POST',
+    `/suppliers/${relationshipId}/einladungen/senden-token`,
+    { draftId },
+    invitationSendTokenSchema,
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/suppliers/${relationshipId}/einladungen/senden`,
+    { draftId, token: send },
+    invitationListSchema,
+    accessToken,
+  );
+}
 
 /** Ohne Login: Der Token im Link ist der einzige Schlüssel. */
 export const publicInvitationQueryOptions = (token: string) =>

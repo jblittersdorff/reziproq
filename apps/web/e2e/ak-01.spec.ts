@@ -341,8 +341,12 @@ test('Von Rheintal (K2-c.4): Geteiltes von Rheintal, was Rheintal sieht und nie 
     page.getByRole('region', { name: 'Pflichten von Rheintal Elektronik' }),
   ).toContainText('Kapazität jedes Quartal melden');
   const people = page.getByRole('region', { name: 'Rheintal Elektronik in Reziproq' });
-  await expect(people).toContainText('Kim KaiserSponsoraktiv');
-  await expect(people).toContainText('noch nicht eingeladen');
+  await expect(people).toContainText('Kim KaiserSponsor bei Rheintal Elektronikaktiv');
+  // K2-f.4 (E-K2-50, Vorlage K2-Akte-Geteilt): Lea Brandt eingeladen, Entwurf für Nils Ott
+  await expect(people).toContainText(
+    'Lea BrandtEinladung läuft am 24.11. ab · Reziproq erinnert heuteeingeladen',
+  );
+  await expect(people).toContainText('nicht eingeladen · Einladung für Nils Ott als Entwurf');
   await page.waitForLoadState('networkidle');
   expect(await sideOverflow(page)).toEqual([]);
   if (process.env.UX_SHOTS) {
@@ -399,7 +403,7 @@ test('Blätter (K2-c.5): Spielregeln aus Gemeinsam, Kennzahl aus der Scorecard, 
     profile.getByRole('region', { name: 'Kontakte bei Rheintal Elektronik · 5' }),
   ).toBeVisible();
   await expect(profile.getByRole('region', { name: 'Team in Reziproq' })).toContainText(
-    'Kim KaiserSponsoraktiv',
+    'Kim KaiserSponsor bei Rheintal Elektronikaktiv',
   );
   if (process.env.UX_SHOTS) {
     await page.screenshot({ path: `${process.env.UX_SHOTS}/ak-01-profil-1440.png` });
@@ -805,4 +809,101 @@ test('Spielregeln teilen (K2-f.3): Blatt mit Als Nächstes, So sieht Rheintal es
       where relationship_id = ${rheintal.id}`)
   ).rows;
   expect(shared?.version).toBe(2);
+});
+
+test('Einladung (K2-f.4): Entwurf in Kurz prüfen, Senden im Profil-Blatt, Seite L5-Einladung', async ({
+  page,
+}, testInfo) => {
+  if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+  const { sql, hollmannPeople, demoInvitationTokens, supplierPeople } = await import(
+    '../../../packages/db/src/index.js'
+  );
+  const [rheintal] = (
+    await testApp.adminDb.execute<{ id: string }>(sql`
+      select r.id from relationship r join organization o on o.id = r.supplier_org_id
+      where o.name = 'Rheintal Elektronik' and r.buyer_org_id = (
+        select organization_id from app_user where id = ${hollmannPeople.janLuka.id})`)
+  ).rows;
+  if (!rheintal) throw new Error('Rheintal fehlt im Seed');
+  /** Bilder auf 1440 und 390 Pixeln; im Blatt (eigener Bildlauf) der Ausschnitt ab `scrollTo` */
+  const shoot = async (name: string, scrollTo?: ReturnType<Page['locator']>) => {
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1100 });
+      await page.waitForTimeout(300);
+      expect(await sideOverflow(page)).toEqual([]);
+      if (scrollTo) await scrollTo.evaluate((element) => element.scrollIntoView());
+      const fullPage = !scrollTo;
+      const path = testInfo.outputPath(`${name}-${width}.png`);
+      await page.screenshot({ path, fullPage });
+      await testInfo.attach(`${name}-${width}`, { path, contentType: 'image/png' });
+      if (process.env.UX_SHOTS) {
+        await page.screenshot({ path: `${process.env.UX_SHOTS}/${name}-${width}.png`, fullPage });
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 1100 });
+  };
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await routeToRealApi(page);
+  await page.goto('/demo/als/hollmann-jan-luka');
+  await expect(page).not.toHaveURL(/\/demo\/als\//);
+  // Profil-Blatt: Team je Person nach Vorlage K2-Profil, Nils Ott als Entwurf
+  await page.goto(`/beziehungen/${rheintal.id}/profil#team`);
+  const profile = page.getByRole('dialog', { name: 'Profil' });
+  const team = profile.getByRole('region', { name: 'Team in Reziproq' });
+  await expect(team).toContainText(
+    'Lea BrandtEinladung läuft am 24.11. ab · Reziproq erinnert heuteeingeladen',
+  );
+  const nils = team.getByRole('link', { name: /Nils Ott einladen/ });
+  await expect(nils).toContainText('sieht danach Gemeinsam, nie Nur für dich');
+  await expect(team.getByRole('button', { name: 'Tom Weber einladen' })).toBeVisible();
+  await shoot('k2f4-profil-entwurf', profile.locator('#team'));
+  // Der Entwurf in Kurz prüfen: Anlass, Rolle, Ablauf, Mail
+  await nils.click();
+  await expect(page).toHaveURL(/\/kurz-pruefen\?entwurf=/);
+  await expect(
+    page.getByRole('heading', { level: 2, name: /Nils Ott in Reziproq einladen/ }),
+  ).toBeVisible();
+  const details = page.locator('[data-slot="invitation-preview"]');
+  await expect(details).toContainText('Mitglied · Qualität · beim Annehmen änderbar');
+  await expect(details).toContainText('‹persönlicher Link›');
+  await shoot('k2f4-kurz-pruefen');
+  await page.getByRole('button', { name: 'Übernehmen' }).click();
+  // Heute nennt das Senden, das Profil-Blatt hat es als Nächstes
+  await page.goto('/heute?ansicht=alles');
+  await expect(page.getByText('Einladung an Nils Ott senden').first()).toBeVisible();
+  await page.goto(`/beziehungen/${rheintal.id}/profil#team`);
+  await expect(profile.locator('[data-slot="next-card"]')).toContainText(
+    'Einladung an Nils Ott senden',
+  );
+  await shoot('k2f4-profil-senden', profile.locator('#team'));
+  await profile.getByRole('button', { name: 'Senden' }).click();
+  await expect(profile.getByText('Gesendet: Nils Ott ist eingeladen.')).toBeVisible();
+  await expect(team).toContainText('Nils OttEinladung läuft am 30.11. abeingeladen');
+  const [sent] = (
+    await testApp.adminDb.execute<{ team_role_suggested: string }>(sql`
+      select team_role_suggested from invitation
+      where relationship_id = ${rheintal.id} and email = ${supplierPeople.nilsOtt.email}`)
+  ).rows;
+  expect(sent?.team_role_suggested).toBe('member');
+  // Die alte Adresse „Person einladen“ führt ins Profil-Blatt (E-K2-47)
+  await page.goto(`/lieferanten/${rheintal.id}/beziehung/team/einladen`);
+  await expect(page).toHaveURL(new RegExp(`/beziehungen/${rheintal.id}/profil#team$`));
+  // Seite L5-Einladung ohne Anmeldung, mit dem Link von Lea Brandt aus dem Seed
+  await page.goto(`/einladung/${demoInvitationTokens.leaBrandt}`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Eure gemeinsame Akte mit Hollmann Antriebe' }),
+  ).toBeVisible();
+  await expect(page.getByText('Schritt 1 von 2')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Mitglied' })).toBeChecked();
+  await expect(
+    page.getByText(`von ${hollmannPeople.janLuka.name} vorgeschlagen, du kannst sie ändern`),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Der Link gilt bis 24.11. · Danach öffnet sich die Akte direkt.'),
+  ).toBeVisible();
+  await shoot('k2f4-einladung');
+  // Zurücksetzen für die folgenden Tests
+  await testApp.adminDb.execute(sql`
+    delete from invitation where relationship_id = ${rheintal.id}
+      and email = ${supplierPeople.nilsOtt.email}`);
 });

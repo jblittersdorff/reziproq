@@ -2,8 +2,8 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (21): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (148): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **aktiv** (22): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (147): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
 - **bleibt** (111): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
@@ -166,7 +166,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/lieferanten/$id/beziehung/spielregeln/vorschlag` | – (Vorschlag aus dem Segment, vom Blatt aus) | K2-f.3 | bleibt |
 | `/lieferanten/$id/beziehung/team` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/team/bearbeiten` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
-| `/lieferanten/$id/beziehung/team/einladen` | offen (Einladung als Entwurf) | K2-f | geplant |
+| `/lieferanten/$id/beziehung/team/einladen` | `/beziehungen/$id/profil#team` (Einladung als Entwurf aus dem Profil-Blatt) | K2-f.4 | aktiv |
 | `/lieferanten/$id/beziehung/team/sro` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/plan` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
 | `/lieferanten/$id/plan/freigabe` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |

@@ -115,14 +115,84 @@ describe('AK-01 Blatt Profil (Vorlage K2-Profil)', () => {
         'Euer Team · 3Jan-Luka (SRO), Ida Roth, Max Klein (Leser) · Rollen sieht nur ihr',
       ),
     );
-    expect(team.textContent).toContain('Kim KaiserSponsoraktiv');
-    expect(team.textContent).toContain('Nils Ott, Tom Weber');
+    expect(team.textContent).toContain('Kim KaiserSponsor bei Rheintal Elektronikaktiv');
+    // K2-f.4 (Vorlage K2-Profil): je Person, mit Entwurf oder „Einladen“
+    expect(team.textContent).toContain('Nils Ott einladen');
+    expect(team.textContent).toContain('Tom Weber');
     expect(within(profile).getByRole('link', { name: 'Bearbeiten' }).getAttribute('href')).toBe(
       `/lieferanten/${id}/strategie/profil/bearbeiten`,
     );
     expect(within(profile).getByRole('link', { name: 'Import öffnen' }).getAttribute('href')).toBe(
       '/lieferanten/importieren',
     );
+  });
+
+  it('T2-I24, E-K2-47, E-K2-48: Team je Person, Einladen als Entwurf, Senden mit Token', async () => {
+    const counterpart = api.akteCounterpart;
+    if (!counterpart) throw new Error('Beispiel fehlt');
+    const draftId = '0190a0a0-0000-7000-8000-000000000990';
+    counterpart.invitations.ready = [
+      {
+        draftId: '0190a0a0-0000-7000-8000-000000000991',
+        contactId: '0190a0a0-0000-7000-8000-000000000992',
+        name: 'Mia Kuhn',
+        email: 'mia-kuhn@rheintal.example',
+        function: 'Werksleitung',
+        teamRole: 'member',
+        validUntil: '2026-11-30',
+        mail: {
+          subject: 'Einladung zur Zusammenarbeit: Hollmann Antriebe',
+          text: 'Hallo Mia,\n\nJan-Luka von Hollmann Antriebe lädt dich ein.\n\n‹persönlicher Link›',
+        },
+        acceptedBy: 'Anna Schmidt',
+      },
+    ];
+    const calls: string[] = [];
+    api.handle = (request) => {
+      if (request.url.endsWith('/einladungen/vorbereiten')) {
+        calls.push(`vorbereiten ${(request.body as { contactId: string }).contactId}`);
+        return Response.json({ draftId });
+      }
+      if (request.url.endsWith('/einladungen/senden-token')) {
+        calls.push('token');
+        return Response.json({ send: '0190a0a0-0000-7000-8000-000000000993' });
+      }
+      if (request.url.endsWith('/einladungen/senden')) {
+        calls.push('senden');
+        counterpart.invitations.ready = [];
+        return Response.json(counterpart.invitations);
+      }
+      return undefined;
+    };
+    const router = renderAt(`${akte}/profil`);
+    const profile = await sheet('Profil');
+    const team = await within(profile).findByRole('region', { name: 'Team in Reziproq' });
+    await waitFor(() =>
+      expect(team.textContent).toContain(
+        'Lea BrandtEinladung läuft am 24.11. ab · Reziproq erinnert heuteeingeladen',
+      ),
+    );
+    expect(team.textContent).toContain(
+      'Mia KuhnEinladung liegt bereit · Mitglied · senden im Profilbereit',
+    );
+    const nils = within(team).getByRole('link', { name: /Nils Ott einladen/ });
+    expect(nils.textContent).toContain(
+      'Einladung von Anna Schmidt als Entwurf · sieht danach Gemeinsam, nie Nur für dichEntwurf',
+    );
+    expect(nils.getAttribute('href')).toMatch(/^\/kurz-pruefen\?entwurf=/);
+    // Als Nächstes: senden, darunter die Mail mit Platzhalter statt Link
+    expect(
+      await within(profile).findByRole('heading', { name: 'Einladung an Mia Kuhn senden' }),
+    ).toBeTruthy();
+    expect(profile.textContent).toContain('‹persönlicher Link›');
+    fireEvent.click(within(profile).getByRole('button', { name: 'Senden' }));
+    expect(await within(profile).findByText('Gesendet: Mia Kuhn ist eingeladen.')).toBeTruthy();
+    expect(calls).toEqual(['token', 'senden']);
+    // Einladen am Ansprechpartner: Reziproq schreibt den Entwurf, er öffnet sich in Kurz prüfen
+    fireEvent.click(within(team).getByRole('button', { name: 'Tom Weber einladen' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/kurz-pruefen'));
+    expect(router.state.location.search).toEqual({ entwurf: draftId });
+    expect(calls[2]).toMatch(/^vorbereiten /);
   });
 
   it('„···“ öffnet das Profil über derselben Sicht; Schließen und Esc führen in sie zurück', async () => {

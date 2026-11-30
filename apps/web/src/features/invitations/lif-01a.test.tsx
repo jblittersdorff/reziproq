@@ -165,36 +165,10 @@ describe('LIF-01a einladen', () => {
     expect(requests.some((request) => request.url.endsWith('/zurueckziehen'))).toBe(true);
   });
 
-  it('das Formular schlägt Kontakte vor und schickt E-Mail und Nachricht', async () => {
-    const router = renderAt(`${teamPath}/einladen`);
-    const email = await screen.findByLabelText('E-Mail');
-    expect(document.querySelector('datalist option')?.getAttribute('value')).toBe(
-      'kim@rheintal.example',
-    );
-    fireEvent.change(email, { target: { value: 'kim@rheintal.example' } });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Persönliche Nachricht' }), {
-      target: { value: 'Hallo Kim' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Einladen' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(teamPath));
-    expect(
-      await screen.findByText('Die Einladung an kim@rheintal.example ist unterwegs.'),
-    ).toBeDefined();
-    expect(requests.find((request) => request.method === 'POST')?.body).toEqual({
-      email: 'kim@rheintal.example',
-      message: 'Hallo Kim',
-    });
-  });
-
-  it('eine ungültige oder schon eingeladene Adresse zeigt einen Fehler am Feld', async () => {
-    renderAt(`${teamPath}/einladen`);
-    const email = await screen.findByLabelText('E-Mail');
-    fireEvent.change(email, { target: { value: 'keine-adresse' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Einladen' }));
-    expect(await screen.findByText('Keine gültige E-Mail-Adresse.')).toBeDefined();
-    fireEvent.change(email, { target: { value: 'doppelt@rheintal.example' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Einladen' }));
-    expect(await screen.findByText('Diese Person ist schon eingeladen.')).toBeDefined();
+  it('K2-f.4 (E-K2-47): „Lieferant einladen“ führt ins Profil-Blatt, Team', async () => {
+    renderAt(teamPath);
+    const link = await screen.findByRole('link', { name: 'Lieferant einladen' });
+    expect(link.getAttribute('href')).toBe(`/beziehungen/${id}/profil#team`);
   });
 });
 
@@ -203,58 +177,68 @@ describe('LIF-01a annehmen ohne Login', () => {
     auth.state = { ...signedIn, isAuthenticated: false, user: null };
   });
 
-  it('in drei Schritten: Begrüßung mit Kunde und SRO, nur Name und Rolle, dann Passkey', async () => {
+  it('L5-Einladung (E-K2-49): ein Schritt mit Name und vorgeschlagener Rolle, dann der Passkey', async () => {
+    preview = { ...openInvitation, teamRole: 'member', inviter: 'Sara Ost' };
     const assign = vi.fn();
     vi.stubGlobal('location', { ...window.location, assign });
-    const router = renderAt(`/einladung/${token}`);
+    renderAt(`/einladung/${token}`);
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Test-OEM (Demo) lädt dich ein' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Eure gemeinsame Akte mit Test-OEM (Demo)',
+      }),
     ).toBeDefined();
     expect(
       screen.getByText(
-        'Lena Berger von Test-OEM (Demo) möchte mit euch in Reziproq zusammenarbeiten.',
+        'Sara Ost lädt Rheintal Elektronik GmbH (Demo) ein, die Zusammenarbeit an einem Ort zu führen.',
       ),
     ).toBeDefined();
-    expect(screen.getByText('Schritt 1 von 3')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/einladung/${token}/name`));
-
-    // Nur Name und Rolle; ohne Angaben geht es nicht weiter.
-    const form = (await screen.findByRole('textbox', { name: 'Dein Name' })).closest('form');
-    expect(form?.querySelectorAll('input[type="text"], input:not([type]), textarea')).toHaveLength(
-      1,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
-    expect(await screen.findByText('Bitte gib deinen Namen ein.')).toBeDefined();
+    expect(screen.getByText('Schritt 1 von 2')).toBeDefined();
+    // Vom Einladenden vorgeschlagen, änderbar
+    expect(screen.getByRole('radio', { name: 'Mitglied' })).toHaveProperty('checked', true);
+    expect(screen.getByText('von Sara Ost vorgeschlagen, du kannst sie ändern')).toBeDefined();
+    expect(screen.getByText('Was du bekommst')).toBeDefined();
+    expect(screen.getByText('Was Test-OEM (Demo) nie sieht')).toBeDefined();
+    expect(
+      screen.getByText('Der Link gilt bis 08.11. · Danach öffnet sich die Akte direkt.'),
+    ).toBeDefined();
+    // Ohne Namen geht es nicht weiter
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter zum Passkey' }));
+    expect(
+      await screen.findByText('Bitte deinen Namen eingeben (mindestens zwei Zeichen).'),
+    ).toBeDefined();
+    expect(requests.some((request) => request.url.endsWith('/annahme'))).toBe(false);
     fireEvent.change(screen.getByRole('textbox', { name: 'Dein Name' }), {
       target: { value: 'Kim Kaiser' },
     });
-    fireEvent.click(screen.getByRole('radio', { name: /Key Account Manager/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/einladung/${token}/passkey`));
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Passkey einrichten' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Sponsor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter zum Passkey' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/start'));
     expect(requests.find((request) => request.url.endsWith('/annahme'))?.body).toEqual({
       name: 'Kim Kaiser',
-      teamRole: 'sro',
+      teamRole: 'sponsor',
       locale: 'de',
     });
   });
 
-  it('gibt es schon einen Key Account Manager, steht die Rolle nicht zur Wahl', async () => {
+  it('ohne Vorschlag muss die Person die Rolle wählen; Key Account ist vergeben', async () => {
     preview = { ...openInvitation, kamTaken: true };
-    renderAt(`/einladung/${token}/name`);
-    await screen.findByRole('textbox', { name: 'Dein Name' });
-    expect(screen.queryByRole('radio', { name: /Key Account Manager/ })).toBeNull();
-    expect(
-      screen.getByText('Einen Key Account Manager gibt es für diese Beziehung schon.'),
-    ).toBeDefined();
+    renderAt(`/einladung/${token}`);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Dein Name' }), {
+      target: { value: 'Kim Kaiser' },
+    });
+    expect(screen.getByRole('radio', { name: 'Key Account' })).toHaveProperty('disabled', true);
+    expect(screen.getByText('Key Account gibt es bei dieser Beziehung schon.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter zum Passkey' }));
+    expect(await screen.findByText('Wähle deine Rolle.')).toBeDefined();
   });
 
-  it('nach einem Neuladen im Passkey-Schritt geht es zurück zu Name und Rolle', async () => {
-    const router = renderAt(`/einladung/${token}/passkey`);
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/einladung/${token}/name`));
+  it('die früheren Schritte …/name und …/passkey führen auf die eine Seite', async () => {
+    for (const step of ['name', 'passkey']) {
+      const router = renderAt(`/einladung/${token}/${step}`);
+      await waitFor(() => expect(router.state.location.pathname).toBe(`/einladung/${token}`));
+      router.history.destroy?.();
+    }
   });
 
   it.each([
@@ -265,7 +249,7 @@ describe('LIF-01a annehmen ohne Login', () => {
     preview = { ...openInvitation, status };
     renderAt(`/einladung/${token}`);
     expect(await screen.findByText(title)).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Weiter' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Weiter zum Passkey' })).toBeNull();
   });
 
   it('ein unbekannter Link zeigt einen Hinweis statt eines Fehlers', async () => {
@@ -276,13 +260,12 @@ describe('LIF-01a annehmen ohne Login', () => {
 
   it('scheitert die Annahme, bleibt die Person auf der Seite und sieht den Grund', async () => {
     acceptStatus = 503;
-    renderAt(`/einladung/${token}/name`);
+    preview = { ...openInvitation, teamRole: 'member' };
+    renderAt(`/einladung/${token}`);
     fireEvent.change(await screen.findByRole('textbox', { name: 'Dein Name' }), {
       target: { value: 'Kim Kaiser' },
     });
-    fireEvent.click(screen.getByRole('radio', { name: /Mitglied im Team/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Passkey einrichten' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter zum Passkey' }));
     expect(
       await screen.findByText(
         'Die Annahme ist hier noch nicht eingerichtet. Bitte versuche es später.',

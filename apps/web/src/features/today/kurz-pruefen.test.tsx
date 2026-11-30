@@ -332,6 +332,73 @@ describe('HE-01 Kurz prüfen', () => {
     ]);
   });
 
+  it('T2-I24: Einladung zeigt Anlass, Rolle, Ablauf und Mail; Anpassen ändert die Nachricht (K2-f.4)', async () => {
+    const message =
+      'Du verantwortest „8D-Bericht Charge 4711“. In unserer gemeinsamen Akte siehst du deine Zusagen.';
+    const invitation = item(7, {
+      kind: 'invitation',
+      objectType: 'supplier_contact',
+      title: 'Nils Ott in Reziproq einladen',
+      lines: [
+        'Nils Ott verantwortet „8D-Bericht Charge 4711“, fällig 05.11., zweimal erinnert',
+        'Rolle bei Rheintal Elektronik: Mitglied (Qualität), beim Annehmen änderbar',
+      ],
+      sources: ['Zusage „8D-Bericht Charge 4711“', 'Kontakt Nils Ott'],
+      adjust: 'text',
+      text: message,
+      href: `/beziehungen/${rheintal}/profil#team`,
+      invitation: {
+        name: 'Nils Ott',
+        email: 'nils-ott@rheintal.example',
+        function: 'Qualität',
+        teamRole: 'member',
+        validUntil: '2026-11-30',
+        mail: {
+          subject: 'Einladung zur Zusammenarbeit: Hollmann Antriebe',
+          text: `Hallo Nils,\n\n${message}\n\n‹persönlicher Link›`,
+        },
+      },
+    });
+    api.handle = (request) => {
+      if (/^\/api\/kurz-pruefen(\?|$)/.test(request.url)) {
+        return Response.json({ items: [invitation], minutes: 1 });
+      }
+      if (request.method === 'POST' && request.url.startsWith('/api/kurz-pruefen/')) {
+        decisions.push({ url: request.url, body: request.body });
+        return Response.json({ state: 'accepted' });
+      }
+      return undefined;
+    };
+    renderAt('/kurz-pruefen');
+    expect(
+      await screen.findByRole('heading', { name: /Nils Ott in Reziproq einladen/ }),
+    ).toBeTruthy();
+    const details = document.querySelector('[data-slot="invitation-preview"]') as HTMLElement;
+    expect(details.textContent).toContain('Mitglied · Qualität · beim Annehmen änderbar');
+    expect(details.textContent).toContain('Der Link gilt bis Mo 30.11.');
+    expect(details.textContent).toContain('Einladung zur Zusammenarbeit: Hollmann Antriebe');
+    expect(details.textContent).toContain('‹persönlicher Link›');
+    // E-K2-48: Übernehmen schickt nichts an Rheintal
+    expect(
+      screen.getByText(
+        'Die Einladung liegt bereit. Sie geht erst hinaus, wenn du sie im Profil sendest.',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Anpassen' }));
+    const field = await screen.findByLabelText('Persönliche Nachricht anpassen');
+    expect((field as HTMLTextAreaElement).value).toBe(message);
+    fireEvent.change(field, { target: { value: 'Hallo Nils, bis Freitag?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Angepasst übernehmen' }));
+    await waitFor(() =>
+      expect(decisions).toEqual([
+        {
+          url: `/api/kurz-pruefen/${uuid(7)}`,
+          body: { decision: 'uebernehmen', text: 'Hallo Nils, bis Freitag?' },
+        },
+      ]),
+    );
+  });
+
   it('K2-e.4: ?entwurf= nimmt auch den Entwurf selbst (Weg aus der Karte der Runde)', async () => {
     renderAt(`/kurz-pruefen?entwurf=${uuid(42)}`);
     expect(await screen.findByText('Entwurf 1 von 4')).toBeTruthy();

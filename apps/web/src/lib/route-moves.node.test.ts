@@ -87,6 +87,10 @@ describe('Weiterleitungen alt → neu (TN-07)', () => {
     expect(movedTo(`/lieferanten/${rel}/beziehung/spielregeln/teilen`)).toBe(
       `/beziehungen/${rel}/spielregeln#teilen`,
     );
+    // K2-f.4 (E-K2-47): Einladen geht im Profil-Blatt am Ansprechpartner
+    expect(movedTo(`/lieferanten/${rel}/beziehung/team/einladen`)).toBe(
+      `/beziehungen/${rel}/profil#team`,
+    );
     // Die übrigen bleiben bis zu ihrem Paket: Überblick (Zielkarte, K4-c), Bearbeiten der
     // Spielregeln (Ablauf), Pflege, Unterseiten
     for (const path of [
@@ -100,7 +104,9 @@ describe('Weiterleitungen alt → neu (TN-07)', () => {
     }
     expect(routeMoveFor(`/lieferanten/${rel}`)?.move.package).toBe('K4-c');
     expect(routeMoveFor(`/lieferanten/${rel}/beziehung/spielregeln`)?.move.package).toBe('K2-f.3');
-    expect(routeMoveFor(`/lieferanten/${rel}/beziehung/team/einladen`)?.move.package).toBe('K2-f');
+    expect(routeMoveFor(`/lieferanten/${rel}/beziehung/team/einladen`)?.move.package).toBe(
+      'K2-f.4',
+    );
     expect(routeMoveFor(`/lieferanten/${rel}/strategie/spend`)?.move.package).toBe('offen');
     expect(movedTo('/heute')).toBeNull();
     // MA-01 T1-MA5 (K1-f.5): keine Seite Agenten mehr; ein Lauf steht im Warum

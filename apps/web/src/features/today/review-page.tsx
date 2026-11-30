@@ -16,6 +16,8 @@ import { ScaleDots } from '@/components/ui/scale-dots';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
 import { WavePreviewDetails } from '@/features/feedback/wave-preview';
+import { invitationMessages } from '@/features/invitations/invitation-messages';
+import { InvitationPreviewDetails } from '@/features/invitations/invitation-preview';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { shortDate } from '@/features/start/next-action';
@@ -85,6 +87,7 @@ function inboundLines(
  */
 export function ReviewPage({ start }: { start?: string | undefined }) {
   const text = useMessages(reviewMessages);
+  const invitation = useMessages(invitationMessages);
   useDocumentTitle(text.title);
   const auth = useAuth();
   const accessToken = auth.user?.access_token ?? '';
@@ -166,6 +169,12 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
                   <>
                     <Row title={text.accept} detail={text.effects.waveAccept} wrap />
                     <Row title={text.adjustRound} detail={text.effects.waveAdjust} wrap />
+                  </>
+                ) : current?.invitation ? (
+                  // K2-f.4 (E-K2-48): Übernehmen legt bereit, gesendet wird im Profil-Blatt
+                  <>
+                    <Row title={text.accept} detail={invitation.effectAccept} wrap />
+                    <Row title={text.adjust} detail={invitation.effectAdjust} wrap />
                   </>
                 ) : (
                   <>
@@ -257,6 +266,7 @@ function DraftCard({
   onDecided: (result: 'accepted' | 'discarded' | 'snoozed') => void;
 }) {
   const text = useMessages(reviewMessages);
+  const invitation = useMessages(invitationMessages);
   const t = useT();
   const { locale } = useLocale();
   const auth = useAuth();
@@ -481,7 +491,11 @@ function DraftCard({
                 }}
               >
                 <label htmlFor={fieldId} className="font-semibold text-sm">
-                  {item.adjust === 'title' ? text.titleLabel : text.textLabel}
+                  {item.adjust === 'title'
+                    ? text.titleLabel
+                    : item.invitation
+                      ? invitation.messageLabel
+                      : text.textLabel}
                 </label>
                 <Textarea
                   id={fieldId}
@@ -603,6 +617,8 @@ function DraftCard({
           {item.wave && (
             <WavePreviewDetails wave={item.wave} counterpart={item.counterpart ?? ''} />
           )}
+          {/* K2-f.4 (T2-I24): Rolle, Ablauf des Links und die Mail */}
+          {item.invitation && <InvitationPreviewDetails invitation={item.invitation} />}
         </div>
       </AiDraft>
     </div>

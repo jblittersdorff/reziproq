@@ -178,33 +178,31 @@ test('LIF-01a Team-Seite zeigt Personen des Lieferanten und führt zum Einladen'
   await expect(page.getByText('Aktiv', { exact: true })).toBeVisible();
   await shoot(page, testInfo, 'lif-01a-team');
 
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: 'Lieferant einladen' }).click();
-  await expect(page.locator('#inhalt h1')).toHaveText('Lieferant einladen');
-  await expect(page.getByLabel('E-Mail')).toBeVisible();
-  await shoot(page, testInfo, 'lif-01a-formular');
+  // K2-f.4 (E-K2-47): Einladen geht im Profil-Blatt am Ansprechpartner; die Seite „Person einladen“
+  // gibt es nicht mehr
+  await expect(page.getByRole('link', { name: 'Lieferant einladen' })).toHaveAttribute(
+    'href',
+    `/beziehungen/${id}/profil#team`,
+  );
 });
 
-test('LIF-01a Annahme in drei Schritten ohne Login', async ({ page }, testInfo) => {
+test('LIF-01a Annahme in einem Schritt ohne Login (L5-Einladung, E-K2-49)', async ({
+  page,
+}, testInfo) => {
   await mockInvitation(page);
   await page.route('**/api/health', (route) => route.fulfill({ json: { status: 'ok' } }));
   await page.goto(`/einladung/${token}`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test-OEM (Demo) lädt dich ein');
-  await shoot(page, testInfo, 'lif-01a-willkommen');
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Eure gemeinsame Akte mit Test-OEM (Demo)',
+  );
+  await expect(page.getByText('Schritt 1 von 2')).toBeVisible();
   await page.getByRole('textbox', { name: 'Dein Name' }).fill('Kim Kaiser');
-  await page.getByRole('radio', { name: /Key Account Manager/ }).check();
-  await shoot(page, testInfo, 'lif-01a-name');
+  await page.getByText('Key Account', { exact: true }).click();
+  await shoot(page, testInfo, 'lif-01a-einladung');
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await expect(page.getByRole('button', { name: 'Passkey einrichten' })).toBeVisible();
-  await shoot(page, testInfo, 'lif-01a-passkey');
-
   const accepted = page.waitForRequest(`**/api/einladungen/${token}/annahme`);
-  await page.getByRole('button', { name: 'Passkey einrichten' }).click();
+  await page.getByRole('button', { name: 'Weiter zum Passkey' }).click();
   expect((await accepted).postDataJSON()).toEqual({
     name: 'Kim Kaiser',
     teamRole: 'sro',

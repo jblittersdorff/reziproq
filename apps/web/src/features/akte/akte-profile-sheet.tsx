@@ -1,11 +1,14 @@
 import { displayNameOf } from '@reziproq/shared';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Monogram } from '@/components/ui/monogram';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SoWhat, type SoWhatPoint } from '@/components/ui/so-what';
+import { StatusLine } from '@/components/ui/status-line';
+import { InvitationSend } from '@/features/invitations/invitation-send';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { useSupplier } from '@/features/suppliers/use-supplier';
@@ -61,6 +64,8 @@ export function ProfileSheet({ relationshipId }: { relationshipId: string }) {
     : (data?.materialGroups ?? []);
   const units = assignment.data?.businessUnits.map((unit) => unit.name) ?? [];
   const list = contacts.data ?? [];
+  // Die Meldung nach dem Senden bleibt, auch wenn die Karte danach verschwindet (wie K2-f.3b)
+  const [sent, setSent] = useState<string | null>(null);
 
   return (
     <AkteSheet
@@ -117,10 +122,15 @@ export function ProfileSheet({ relationshipId }: { relationshipId: string }) {
               ))
             )}
           </RowGroup>
-          <RowGroup id="team" label={profile.team}>
-            <OwnTeam relationshipId={relationshipId} />
-            <CounterpartPeopleRows relationshipId={relationshipId} name={name} />
-          </RowGroup>
+          {/* K2-f.4 (E-K2-48): übernommene Einladung senden; #team zeigt Karte und Team */}
+          <div id="team" className="flex scroll-mt-6 flex-col gap-2.5">
+            {sent && <StatusLine message={sent} onHidden={() => setSent(null)} />}
+            <InvitationSend relationshipId={relationshipId} onSent={setSent} />
+            <RowGroup label={profile.team}>
+              <OwnTeam relationshipId={relationshipId} />
+              <CounterpartPeopleRows relationshipId={relationshipId} name={name} detailed />
+            </RowGroup>
+          </div>
           <div className="flex flex-wrap gap-2">
             {data.permissions.edit &&
               routerLink({

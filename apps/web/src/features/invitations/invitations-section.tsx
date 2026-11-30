@@ -56,8 +56,9 @@ export function InvitationsSection({ relationshipId }: { relationshipId: string 
 
   const data = invitations.data;
   const inviteButton = data?.canInvite ? (
+    // K2-f.4 (E-K2-47): Einladen am Ansprechpartner im Profil-Blatt, als Entwurf
     <Button asChild variant="outline">
-      <Link to="/lieferanten/$id/beziehung/team/einladen" params={{ id: relationshipId }}>
+      <Link to="/beziehungen/$id/profil" params={{ id: relationshipId }} hash="team">
         <MailPlusIcon />
         {text.invite}
       </Link>

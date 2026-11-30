@@ -184,12 +184,15 @@ export const routeMoves: readonly RouteMove[] = [
     'aktiv',
     'Feedback als Objekt',
   ),
+  // AK-01 (K2-f.4, E-K2-47): Einladen geht im Profil-Blatt am Ansprechpartner; Reziproq schreibt den
+  // Entwurf, er öffnet sich in Kurz prüfen. Abweichung von AK-01 (Ziel Kurz prüfen), weil es den
+  // Entwurf erst nach „Einladen“ gibt
   move(
     '/lieferanten/$id/beziehung/team/einladen',
-    null,
-    'K2-f',
-    'geplant',
-    'Einladung als Entwurf',
+    '/beziehungen/$id/profil#team',
+    'K2-f.4',
+    'aktiv',
+    'Einladung als Entwurf aus dem Profil-Blatt',
   ),
   // AK-01 (K2-f.3, E-K2-45): Übersicht und Teilen leiten ins Blatt Spielregeln (Teilen auf „So sieht
   // <Lieferant> es“); Freigeben geht über Kurz prüfen (E-K2-43). Bearbeiten und Vorschlag bleiben

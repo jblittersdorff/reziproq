@@ -59,6 +59,11 @@ describe('Weiterleitungen mit 301 (TN-07)', () => {
         '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/spielregeln/teilen',
         '/beziehungen/550e8400-e29b-41d4-a716-446655440010/spielregeln#teilen',
       ],
+      // AK-01 T2-15 (K2-f.4, E-K2-47): Einladen geht im Profil-Blatt
+      [
+        '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/team/einladen',
+        '/beziehungen/550e8400-e29b-41d4-a716-446655440010/profil#team',
+      ],
       // AK-01 T2-15 (K2-f.1): Liste und Welle des Käufers sind das Objekt Feedback
       [
         '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/feedback',

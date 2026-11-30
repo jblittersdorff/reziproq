@@ -158,18 +158,24 @@ describe('AK-01 Von Rheintal: rechte Spalte', () => {
     renderAt(geteilt);
     const people = await region('Rheintal Elektronik in Reziproq');
     await within(people).findByText('Kim Kaiser');
-    expect(people.textContent).toContain('Kim KaiserSponsoraktiv');
-    expect(
-      within(people).getByRole('link', { name: /lea-brandt@rheintal.example/ }).textContent,
-    ).toContain('Einladung läuft am 24.11.2026 abeingeladen');
+    expect(people.textContent).toContain('Kim KaiserSponsor bei Rheintal Elektronikaktiv');
+    // K2-f.4 (Vorlage K2-Akte-Geteilt, E-K2-50): Name aus den Kontakten, Erinnerung am Vortag
+    const lea = within(people).getByRole('link', { name: /Lea Brandt/ });
+    expect(lea.textContent).toContain(
+      'Einladung läuft am 24.11. ab · Reziproq erinnert heuteeingeladen',
+    );
+    expect(lea.getAttribute('href')).toBe(`/beziehungen/${id}/profil#team`);
     expect(
       within(people).getByRole('link', { name: /mia-kuhn@rheintal.example/ }).textContent,
-    ).toContain('Einladung am 03.11.2026 abgelaufenabgelaufen');
+    ).toContain('Einladung am 03.11. abgelaufenabgelaufen');
     // Angenommene Einladungen stehen als Mitglied da, nicht noch einmal
     expect(within(people).queryByText('kim-kaiser@rheintal.example')).toBeNull();
+    // E-K2-47: eine Zeile für die Ansprechpartner ohne Einladung, mit dem Entwurf in Kurz prüfen
     const missing = within(people).getByRole('link', { name: /Nils Ott, Tom Weber/ });
-    expect(missing.textContent).toContain('noch nicht eingeladen · im Team einladen');
-    expect(missing.getAttribute('href')).toBe(`/lieferanten/${id}/beziehung/team`);
+    expect(missing.textContent).toContain(
+      'nicht eingeladen · Einladung für Nils Ott als EntwurfEntwurf',
+    );
+    expect(missing.getAttribute('href')).toMatch(/^\/kurz-pruefen\?entwurf=/);
   });
 });
 

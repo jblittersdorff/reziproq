@@ -119,14 +119,15 @@ const invitations: InvitationList = {
     {
       id: id(1961),
       email: 'lea-brandt@rheintal.example',
-      name: null,
+      // K2-f.4 (Vorlagen K2-Akte-Geteilt, K2-Profil): Name aus den Kontakten, erinnert heute
+      name: 'Lea Brandt',
       status: 'open',
       invitedBy: 'Sara Ost',
       createdAt: '2026-11-10T09:00:00.000Z',
       expiresAt: '2026-11-24T09:00:00.000Z',
       acceptedAt: null,
-      teamRole: null,
-      remindsToday: false,
+      teamRole: 'member',
+      remindsToday: true,
     },
     {
       id: id(1962),
@@ -166,8 +167,14 @@ const invitations: InvitationList = {
       id: id(1972),
       name: 'Nils Ott',
       email: 'nils-ott@rheintal.example',
-      function: null,
-      draft: null,
+      function: 'Qualität',
+      // K2-f.4 (E-K2-47): Entwurf in Kurz prüfen von Anna
+      draft: {
+        id: id(1982),
+        state: 'draft',
+        owner: 'Anna Schmidt',
+        review: `/kurz-pruefen?entwurf=${id(1982)}`,
+      },
     },
     {
       id: id(1973),

@@ -192,7 +192,6 @@ import { Route as AppLieferantenIdBeziehungSpielregelnBearbeitenRouteImport } fr
 import { Route as AppLieferantenIdBeziehungSpielregelnVorschlagRouteImport } from './routes/_app/lieferanten/$id/beziehung/spielregeln/vorschlag'
 import { Route as AppLieferantenIdBeziehungTeamIndexRouteImport } from './routes/_app/lieferanten/$id/beziehung/team/index'
 import { Route as AppLieferantenIdBeziehungTeamBearbeitenRouteImport } from './routes/_app/lieferanten/$id/beziehung/team/bearbeiten'
-import { Route as AppLieferantenIdBeziehungTeamEinladenRouteImport } from './routes/_app/lieferanten/$id/beziehung/team/einladen'
 import { Route as AppLieferantenIdBeziehungTeamSroRouteImport } from './routes/_app/lieferanten/$id/beziehung/team/sro'
 import { Route as AppLieferantenIdPlanInitiativenIndexRouteImport } from './routes/_app/lieferanten/$id/plan/initiativen/index'
 import { Route as AppLieferantenIdPlanInitiativenNeuRouteImport } from './routes/_app/lieferanten/$id/plan/initiativen/neu'
@@ -1313,12 +1312,6 @@ const AppLieferantenIdBeziehungTeamBearbeitenRoute =
     path: '/beziehung/team/bearbeiten',
     getParentRoute: () => AppLieferantenIdRouteRoute,
   } as any)
-const AppLieferantenIdBeziehungTeamEinladenRoute =
-  AppLieferantenIdBeziehungTeamEinladenRouteImport.update({
-    id: '/beziehung/team/einladen',
-    path: '/beziehung/team/einladen',
-    getParentRoute: () => AppLieferantenIdRouteRoute,
-  } as any)
 const AppLieferantenIdBeziehungTeamSroRoute =
   AppLieferantenIdBeziehungTeamSroRouteImport.update({
     id: '/beziehung/team/sro',
@@ -1979,7 +1972,6 @@ export interface FileRoutesByFullPath {
   '/lieferanten/$id/beziehung/spielregeln/bearbeiten': typeof AppLieferantenIdBeziehungSpielregelnBearbeitenRoute
   '/lieferanten/$id/beziehung/spielregeln/vorschlag': typeof AppLieferantenIdBeziehungSpielregelnVorschlagRoute
   '/lieferanten/$id/beziehung/team/bearbeiten': typeof AppLieferantenIdBeziehungTeamBearbeitenRoute
-  '/lieferanten/$id/beziehung/team/einladen': typeof AppLieferantenIdBeziehungTeamEinladenRoute
   '/lieferanten/$id/beziehung/team/sro': typeof AppLieferantenIdBeziehungTeamSroRoute
   '/lieferanten/$id/plan/initiativen/neu': typeof AppLieferantenIdPlanInitiativenNeuRoute
   '/lieferanten/$id/plan/scorecard/import': typeof AppLieferantenIdPlanScorecardImportRoute
@@ -2240,7 +2232,6 @@ export interface FileRoutesByTo {
   '/lieferanten/$id/beziehung/spielregeln/bearbeiten': typeof AppLieferantenIdBeziehungSpielregelnBearbeitenRoute
   '/lieferanten/$id/beziehung/spielregeln/vorschlag': typeof AppLieferantenIdBeziehungSpielregelnVorschlagRoute
   '/lieferanten/$id/beziehung/team/bearbeiten': typeof AppLieferantenIdBeziehungTeamBearbeitenRoute
-  '/lieferanten/$id/beziehung/team/einladen': typeof AppLieferantenIdBeziehungTeamEinladenRoute
   '/lieferanten/$id/beziehung/team/sro': typeof AppLieferantenIdBeziehungTeamSroRoute
   '/lieferanten/$id/plan/initiativen/neu': typeof AppLieferantenIdPlanInitiativenNeuRoute
   '/lieferanten/$id/plan/scorecard/import': typeof AppLieferantenIdPlanScorecardImportRoute
@@ -2507,7 +2498,6 @@ export interface FileRoutesById {
   '/_app/lieferanten/$id/beziehung/spielregeln/bearbeiten': typeof AppLieferantenIdBeziehungSpielregelnBearbeitenRoute
   '/_app/lieferanten/$id/beziehung/spielregeln/vorschlag': typeof AppLieferantenIdBeziehungSpielregelnVorschlagRoute
   '/_app/lieferanten/$id/beziehung/team/bearbeiten': typeof AppLieferantenIdBeziehungTeamBearbeitenRoute
-  '/_app/lieferanten/$id/beziehung/team/einladen': typeof AppLieferantenIdBeziehungTeamEinladenRoute
   '/_app/lieferanten/$id/beziehung/team/sro': typeof AppLieferantenIdBeziehungTeamSroRoute
   '/_app/lieferanten/$id/plan/initiativen/neu': typeof AppLieferantenIdPlanInitiativenNeuRoute
   '/_app/lieferanten/$id/plan/scorecard/import': typeof AppLieferantenIdPlanScorecardImportRoute
@@ -2774,7 +2764,6 @@ export interface FileRouteTypes {
     | '/lieferanten/$id/beziehung/spielregeln/bearbeiten'
     | '/lieferanten/$id/beziehung/spielregeln/vorschlag'
     | '/lieferanten/$id/beziehung/team/bearbeiten'
-    | '/lieferanten/$id/beziehung/team/einladen'
     | '/lieferanten/$id/beziehung/team/sro'
     | '/lieferanten/$id/plan/initiativen/neu'
     | '/lieferanten/$id/plan/scorecard/import'
@@ -3035,7 +3024,6 @@ export interface FileRouteTypes {
     | '/lieferanten/$id/beziehung/spielregeln/bearbeiten'
     | '/lieferanten/$id/beziehung/spielregeln/vorschlag'
     | '/lieferanten/$id/beziehung/team/bearbeiten'
-    | '/lieferanten/$id/beziehung/team/einladen'
     | '/lieferanten/$id/beziehung/team/sro'
     | '/lieferanten/$id/plan/initiativen/neu'
     | '/lieferanten/$id/plan/scorecard/import'
@@ -3301,7 +3289,6 @@ export interface FileRouteTypes {
     | '/_app/lieferanten/$id/beziehung/spielregeln/bearbeiten'
     | '/_app/lieferanten/$id/beziehung/spielregeln/vorschlag'
     | '/_app/lieferanten/$id/beziehung/team/bearbeiten'
-    | '/_app/lieferanten/$id/beziehung/team/einladen'
     | '/_app/lieferanten/$id/beziehung/team/sro'
     | '/_app/lieferanten/$id/plan/initiativen/neu'
     | '/_app/lieferanten/$id/plan/scorecard/import'
@@ -4693,13 +4680,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLieferantenIdBeziehungTeamBearbeitenRouteImport
       parentRoute: typeof AppLieferantenIdRouteRoute
     }
-    '/_app/lieferanten/$id/beziehung/team/einladen': {
-      id: '/_app/lieferanten/$id/beziehung/team/einladen'
-      path: '/beziehung/team/einladen'
-      fullPath: '/lieferanten/$id/beziehung/team/einladen'
-      preLoaderRoute: typeof AppLieferantenIdBeziehungTeamEinladenRouteImport
-      parentRoute: typeof AppLieferantenIdRouteRoute
-    }
     '/_app/lieferanten/$id/beziehung/team/sro': {
       id: '/_app/lieferanten/$id/beziehung/team/sro'
       path: '/beziehung/team/sro'
@@ -5461,7 +5441,6 @@ interface AppLieferantenIdRouteRouteChildren {
   AppLieferantenIdBeziehungSpielregelnBearbeitenRoute: typeof AppLieferantenIdBeziehungSpielregelnBearbeitenRoute
   AppLieferantenIdBeziehungSpielregelnVorschlagRoute: typeof AppLieferantenIdBeziehungSpielregelnVorschlagRoute
   AppLieferantenIdBeziehungTeamBearbeitenRoute: typeof AppLieferantenIdBeziehungTeamBearbeitenRoute
-  AppLieferantenIdBeziehungTeamEinladenRoute: typeof AppLieferantenIdBeziehungTeamEinladenRoute
   AppLieferantenIdBeziehungTeamSroRoute: typeof AppLieferantenIdBeziehungTeamSroRoute
   AppLieferantenIdPlanInitiativenNeuRoute: typeof AppLieferantenIdPlanInitiativenNeuRoute
   AppLieferantenIdPlanScorecardImportRoute: typeof AppLieferantenIdPlanScorecardImportRoute
@@ -5553,8 +5532,6 @@ const AppLieferantenIdRouteRouteChildren: AppLieferantenIdRouteRouteChildren = {
     AppLieferantenIdBeziehungSpielregelnVorschlagRoute,
   AppLieferantenIdBeziehungTeamBearbeitenRoute:
     AppLieferantenIdBeziehungTeamBearbeitenRoute,
-  AppLieferantenIdBeziehungTeamEinladenRoute:
-    AppLieferantenIdBeziehungTeamEinladenRoute,
   AppLieferantenIdBeziehungTeamSroRoute: AppLieferantenIdBeziehungTeamSroRoute,
   AppLieferantenIdPlanInitiativenNeuRoute:
     AppLieferantenIdPlanInitiativenNeuRoute,

@@ -103,6 +103,12 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K2-f.2 Welle vorbereiten als Entwurf in Kurz prüfen (T2-I28).
   - K2-f.3 Spielregeln-Änderungen teilen als Entwurf (T2-I27).
   - K2-f.4 Einladung als Entwurf und annehmen (T2-I24, LP-01).
+- K2-f.4 fertig am 30.11.2026 (zwei Commits, K2-f.4a Backend und Seed, K2-f.4b Oberfläche); damit ist K2-f fertig:
+  - Reziproq entwirft täglich eine Einladung für Ansprechpartner mit offener, schon erinnerter Zusage, beim SRO; „Einladen“ im Profil-Blatt legt den Entwurf von Hand an (E-K2-47).
+  - Übernehmen in Kurz prüfen legt die Einladung bereit; gesendet wird im Profil-Blatt mit Token, bis dahin steht das Senden in Heute (E-K2-48).
+  - Annehmen in einem Schritt nach Vorlage L5-Einladung, Rolle vorgeschlagen und änderbar (E-K2-49).
+  - Am Tag vor dem Ablauf erinnert Reziproq mit einem zweiten Link; Seed wie die Vorlage mit Lea Brandt und dem Entwurf für Nils Ott, Kurz prüfen zeigt 6 (E-K2-50).
+  - T2-I24 ist erfüllt (AK-01 Umsetzung K2-f).
 - K2-f.3 fertig am 30.11.2026 (zwei Commits, K2-f.3a Backend, K2-f.3b Blatt und Weiterleitungen):
   - Speichern einer neuen Fassung der Spielregeln legt „Änderungen an den Spielregeln mit <Lieferant> teilen“ in Kurz prüfen an: neu, entfällt, geändert gegenüber der geteilten Fassung (E-K2-43).
   - Übernehmen gibt die Fassung frei. Geteilt wird im Blatt mit „Mit <Lieferant> teilen“ und Token; bis dahin steht das Teilen in Heute (E-K2-44).

@@ -1,10 +1,14 @@
 import type { AkteCounterpart, AkteCounterpartItem } from '@reziproq/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Monogram } from '@/components/ui/monogram';
 import { PrivateNote } from '@/components/ui/private-note';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SoWhat, type SoWhatPoint } from '@/components/ui/so-what';
+import { invitationMessages } from '@/features/invitations/invitation-messages';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { NextActionCard } from '@/features/start/next-action';
@@ -12,12 +16,13 @@ import {
   akteCounterpartQueryOptions,
   invitationsQueryOptions,
   nextActionQueryOptions,
+  prepareInvitation,
   teamQueryOptions,
 } from '@/lib/api';
 import { appNow } from '@/lib/clock';
 import { useFormat } from '@/lib/format';
 import { useLocale, useMessages, useT } from '@/lib/i18n';
-import { excerpt, kindCounts, uninvited, waitingItems } from './akte-counterpart';
+import { excerpt, invitationSummary, kindCounts, waitingItems } from './akte-counterpart';
 import { akteCounterpartMessages } from './akte-counterpart-messages';
 import { sheetHref } from './akte-sheet';
 import { dayMonth, measureText, monthOf, oldPage } from './akte-view';
@@ -332,45 +337,68 @@ function People({
 
 /**
  * Zeilen „<Gegenüber> in Reziproq“ aus Team und Einladungen, auch im Blatt Profil (K2-c.5): geteilte
- * Mitglieder „aktiv“, offene und abgelaufene Einladungen, Ansprechpartner ohne Einladung
+ * Mitglieder „aktiv“, offene und abgelaufene Einladungen (mit „Reziproq erinnert heute“ am Tag vor dem
+ * Ablauf, E-K2-50), bereitliegende Einladungen und Ansprechpartner ohne Einladung. In der Akte stehen
+ * diese als eine Zeile mit dem Entwurf (Vorlage K2-Akte-Geteilt); im Profil-Blatt (`detailed`) je
+ * Person, mit „Einladen“ oder dem Entwurf (Vorlage K2-Profil, E-K2-47).
  */
 export function CounterpartPeopleRows({
   relationshipId,
   name,
+  detailed = false,
 }: {
   relationshipId: string;
   name: string;
+  detailed?: boolean;
 }) {
   const t = useT();
-  const text = useMessages(akteCounterpartMessages);
-  const format = useFormat();
+  const base = useMessages(akteCounterpartMessages);
+  const text = useMessages(invitationMessages);
+  const { locale } = useLocale();
   const accessToken = useToken();
   const enabled = accessToken !== '';
+  const navigate = useNavigate();
   const team = useQuery({ ...teamQueryOptions(accessToken, relationshipId), enabled });
   const invitations = useQuery({
     ...invitationsQueryOptions(accessToken, relationshipId),
     enabled,
   });
-  const href = oldPage(relationshipId, '/beziehung/team');
+  const [failed, setFailed] = useState(false);
+  const prepare = useMutation({
+    mutationFn: (contactId: string) => prepareInvitation(accessToken, relationshipId, contactId),
+    onSuccess: ({ draftId }) =>
+      void navigate({ to: '/kurz-pruefen', search: { entwurf: draftId } }),
+    onError: () => setFailed(true),
+  });
+  const profile = sheetHref(relationshipId, 'profil', 'gemeinsam', 'team');
   const members = team.data?.counterpart ?? [];
-  const open = (invitations.data?.invitations ?? []).filter(
+  const list = invitations.data;
+  const open = (list?.invitations ?? []).filter(
     (entry) => entry.status === 'open' || entry.status === 'expired',
   );
-  const missing = uninvited(invitations.data?.suggestions ?? [], members);
-  const ready = team.data !== undefined || team.isError;
-  if (!ready) return <Row title={text.loading} />;
-  if (team.isError) return <Row title={text.failed} />;
-  if (members.length === 0 && open.length === 0 && missing.names.length === 0) {
+  const ready = list?.ready ?? [];
+  const date = (iso: string) => dayMonth(iso, locale);
+  const key = (value: string) => value.trim().toLocaleLowerCase('de');
+  const inTeam = new Set(members.map((member) => key(member.name)));
+  const contacts = (list?.suggestions ?? []).filter(
+    (entry) => !inTeam.has(key(entry.name)) && entry.draft?.state !== 'ready',
+  );
+  const summary = invitationSummary(list?.suggestions ?? [], members);
+  const loaded = team.data !== undefined || team.isError;
+  if (!loaded) return <Row title={base.loading} />;
+  if (team.isError) return <Row title={base.failed} />;
+  if (members.length === 0 && open.length === 0 && ready.length === 0 && contacts.length === 0) {
     return (
       <Row
-        href={href}
-        title={text.people.none(name)}
-        detail={text.people.noneText}
+        {...(detailed ? {} : { href: profile })}
+        title={text.none(name)}
+        detail={text.noneText}
         wrap
         renderLink={routerLink}
       />
     );
   }
+  const link = detailed ? {} : { href: profile, renderLink: routerLink };
   return (
     <>
       {members.map((member) => (
@@ -378,40 +406,99 @@ export function CounterpartPeopleRows({
           key={member.name}
           lead={<Monogram name={member.name} tone="petrol" />}
           title={member.name}
-          detail={t.team.supplierRoles[member.teamRole] ?? member.teamRole}
-          value={<Badge variant="success">{text.people.active}</Badge>}
+          detail={text.roleAt(t.team.supplierRoles[member.teamRole] ?? member.teamRole, name)}
+          value={<Badge variant="success">{text.active}</Badge>}
           wrap
         />
       ))}
       {open.map((entry) => (
         <Row
           key={entry.id}
-          href={href}
-          lead={<Monogram name={entry.email} tone="petrol" />}
-          title={entry.email}
+          {...link}
+          lead={<Monogram name={entry.name ?? entry.email} tone="petrol" />}
+          title={entry.name ?? entry.email}
           detail={
             entry.status === 'open'
-              ? text.people.expires(format.date(entry.expiresAt))
-              : text.people.expiredOn(format.date(entry.expiresAt))
+              ? [text.expires(date(entry.expiresAt)), entry.remindsToday ? text.remindsToday : null]
+                  .filter(Boolean)
+                  .join(' · ')
+              : text.expiredOn(date(entry.expiresAt))
           }
           value={
             <Badge variant={entry.status === 'open' ? 'warning' : 'neutral'}>
-              {entry.status === 'open' ? text.people.invited : text.people.expired}
+              {entry.status === 'open' ? text.invited : text.expired}
             </Badge>
           }
           wrap
-          renderLink={routerLink}
         />
       ))}
-      {missing.names.length > 0 && (
+      {ready.map((entry) => (
         <Row
-          href={href}
-          title={text.people.uninvited(missing.names, missing.more)}
-          detail={text.people.uninvitedText}
+          key={entry.draftId}
+          {...link}
+          lead={<Monogram name={entry.name} tone="petrol" />}
+          title={entry.name}
+          detail={text.readyRow(text.roles[entry.teamRole])}
+          value={<Badge variant="shared">{text.ready}</Badge>}
           wrap
-          renderLink={routerLink}
         />
-      )}
+      ))}
+      {detailed ? (
+        contacts.map((contact) =>
+          contact.draft ? (
+            <Row
+              key={contact.id}
+              {...(contact.draft.review
+                ? { href: contact.draft.review, renderLink: routerLink }
+                : {})}
+              lead={<Monogram name={contact.name} tone="petrol" />}
+              title={text.inviteTitle(contact.name)}
+              detail={`${text.draftBy(contact.draft.owner)} · ${text.seesAfter}`}
+              value={<Badge variant="shared">{text.draft}</Badge>}
+              wrap
+            />
+          ) : (
+            <Row
+              key={contact.id}
+              lead={<Monogram name={contact.name} tone="petrol" />}
+              title={contact.name}
+              detail={[contact.function, text.notInvited].filter(Boolean).join(' · ')}
+              {...(list?.canInvite
+                ? {
+                    control: (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        aria-label={text.inviteLabel(contact.name)}
+                        loading={prepare.isPending && prepare.variables === contact.id}
+                        onClick={() => {
+                          setFailed(false);
+                          prepare.mutate(contact.id);
+                        }}
+                      >
+                        {text.invite}
+                      </Button>
+                    ),
+                  }
+                : {})}
+              wrap
+            />
+          ),
+        )
+      ) : summary.names.length > 0 ? (
+        <Row
+          href={summary.draft?.review ?? profile}
+          renderLink={routerLink}
+          title={base.people.uninvited(summary.names, summary.more)}
+          detail={[
+            text.notInvited,
+            summary.draft ? text.draftFor(summary.draft.name) : text.inviteInProfile,
+          ].join(' · ')}
+          {...(summary.draft ? { value: <Badge variant="shared">{text.draft}</Badge> } : {})}
+          wrap
+        />
+      ) : null}
+      {failed && <Row title={text.inviteFailed} wrap />}
     </>
   );
 }

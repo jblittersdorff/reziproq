@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { NameStep } from '@/features/invitations/accept-pages';
+import { AcceptRedirect } from '@/features/invitations/accept-pages';
 
-export const Route = createFileRoute('/einladung/$token/name')({ component: NameStep });
+// K2-f.4 (E-K2-49): früherer Schritt, führt auf die eine Seite /einladung/<token>
+export const Route = createFileRoute('/einladung/$token/name')({ component: AcceptRedirect });
