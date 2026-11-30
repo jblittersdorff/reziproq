@@ -123,6 +123,9 @@ describe('AK-01 Welle vorbereiten (K2-f.2)', () => {
     ]);
     expect(card?.wave?.mail.subject).toContain('Deine Einschätzung zur Zusammenarbeit');
     expect(card?.wave?.mail.text).toContain('anonym');
+    // Jede Person bekommt ihren eigenen Link; die Vorschau zeigt keine Adresse
+    expect(card?.wave?.mail.text).toContain('‹persönlicher Link je Person›');
+    expect(card?.wave?.mail.text).not.toContain('/umfrage/');
     // Die Feedback-Seite nennt den Entwurf in Kurz prüfen
     const object = await feedback();
     expect(object.prepared).toMatchObject({

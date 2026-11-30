@@ -153,15 +153,15 @@ export const routeMoves: readonly RouteMove[] = [
     'aktiv',
     'Segment-Mappe',
   ),
-  // AK-01 (K2-f.1): Liste und Welle leiten auf das Objekt Feedback. „Neu“ ersetzt K2-f.2 durch die
-  // vorbereitete Welle als Entwurf; Einladen und Frist der laufenden Welle bleiben, die Feedback-Seite
-  // führt für SRO und Admins zu ihnen.
+  // AK-01 (K2-f.1): Liste und Welle leiten auf das Objekt Feedback. Einladen und Frist der laufenden
+  // Welle bleiben, die Feedback-Seite führt für SRO und Admins zu ihnen. E-K2-41 (K2-f.2): Der Ablauf
+  // „Neue Welle“ bleibt nur für „Im Ablauf anpassen“ eines Entwurfs von Reziproq (?entwurf=)
   move(
     '/lieferanten/$id/beziehung/feedback/neu',
-    null,
+    '/lieferanten/$id/beziehung/feedback/neu',
     'K2-f.2',
-    'geplant',
-    'Welle vorbereiten als Entwurf',
+    'bleibt',
+    'Im Ablauf anpassen (E-K2-41)',
   ),
   move(
     '/lieferanten/$id/beziehung/feedback/$waveId/einladen',

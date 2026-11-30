@@ -646,3 +646,83 @@ test('Feedback (K2-f.1): Objekt nach Vorlage K2-Feedback, aus der Akte und von d
   await expect(page).toHaveURL(new RegExp(`${feedbackPage}$`));
   await expect(page.locator('#inhalt h1')).toHaveText('Feedback mit Rheintal Elektronik');
 });
+
+// AK-01 (K2-f.2, E-K2-39 bis E-K2-41, T2-I28): Moravia Plast hat keine Welle. „Welle vorbereiten“
+// legt den Entwurf an und öffnet ihn in Kurz prüfen; Übernehmen legt ihn bereit, „Freigeben“ auf der
+// Feedback-Seite (Token im Hintergrund) startet die Welle. Läuft zuletzt: es ändert Kurz prüfen.
+test('Welle vorbereiten (K2-f.2): Kurz prüfen mit Mail-Vorschau, Übernehmen, Freigeben', async ({
+  page,
+}, testInfo) => {
+  if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+  const { sql } = await import('../../../packages/db/src/index.js');
+  const [moravia] = (
+    await testApp.adminDb.execute<{ id: string }>(sql`
+      select r.id from relationship r join organization o on o.id = r.supplier_org_id
+      where o.name = 'Moravia Plast'`)
+  ).rows;
+  if (!moravia) throw new Error('Moravia Plast fehlt im Seed');
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await routeToRealApi(page);
+  await page.goto('/demo/als/hollmann-jan-luka');
+  await expect(page).not.toHaveURL(/\/demo\/als\//);
+  await page.goto(`/beziehungen/${moravia.id}/feedback`);
+  await expect(page.locator('#inhalt h1')).toHaveText('Feedback mit Moravia Plast');
+  await page.getByRole('button', { name: 'Welle vorbereiten' }).click();
+  await expect(page).toHaveURL(/\/kurz-pruefen\?entwurf=[0-9a-f-]{36}$/);
+  await expect(
+    page.getByRole('heading', { name: /^Puls Herbst 2026 vorbereitet: Frist 07\.12\./ }),
+  ).toBeVisible();
+  const preview = page.locator('[data-slot="wave-preview"]');
+  await expect(preview).toContainText('3 Fragen');
+  await expect(preview).toContainText('Jan-Luka von Blittersdorff');
+  await expect(preview).toContainText('So geht die Einladung hinaus');
+  await expect(preview).toContainText('Deine Einschätzung zur Zusammenarbeit');
+  await expect(
+    page.getByText('Die Welle liegt bereit. Die Einladungen gehen erst hinaus'),
+  ).toBeVisible();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.waitForTimeout(300);
+    expect(await sideOverflow(page)).toEqual([]);
+    const path = testInfo.outputPath(`k2f2-kurz-pruefen-${width}.png`);
+    await page.screenshot({ path, fullPage: true });
+    await testInfo.attach(`k2f2-kurz-pruefen-${width}`, { path, contentType: 'image/png' });
+    if (process.env.UX_SHOTS) {
+      await page.screenshot({
+        path: `${process.env.UX_SHOTS}/k2f2-kurz-pruefen-${width}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.getByRole('button', { name: 'Übernehmen' }).first().click();
+  await expect(page.getByRole('heading', { name: /^Puls Herbst 2026 vorbereitet/ })).toHaveCount(0);
+  // Bereit: Als Nächstes „Puls Herbst 2026 freigeben“ auf der Feedback-Seite
+  await page.goto(`/beziehungen/${moravia.id}/feedback`);
+  const next = page.locator('[data-slot="next-card"]');
+  await expect(next).toContainText('Puls Herbst 2026 freigeben');
+  await expect(page.locator('[data-slot="wave-preview"]')).toContainText('Mo 07.12.');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.waitForTimeout(300);
+    expect(await sideOverflow(page)).toEqual([]);
+    const path = testInfo.outputPath(`k2f2-freigeben-${width}.png`);
+    await page.screenshot({ path, fullPage: true });
+    await testInfo.attach(`k2f2-freigeben-${width}`, { path, contentType: 'image/png' });
+    if (process.env.UX_SHOTS) {
+      await page.screenshot({
+        path: `${process.env.UX_SHOTS}/k2f2-freigeben-${width}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await next.getByRole('button', { name: 'Freigeben' }).click();
+  await expect(page.getByText('Freigegeben: Die Einladungen sind unterwegs.')).toBeVisible();
+  await expect(page.getByText(/Puls Herbst 2026 läuft bis Mo 07\.12\./)).toBeVisible();
+  const [wave] = (
+    await testApp.adminDb.execute<{ prepared_by: string }>(sql`
+      select prepared_by from survey_wave where relationship_id = ${moravia.id}`)
+  ).rows;
+  expect(wave?.prepared_by).toBe('reziproq');
+});

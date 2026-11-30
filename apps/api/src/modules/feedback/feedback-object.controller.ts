@@ -13,6 +13,7 @@ import {
   type FeedbackObject,
   type FeedbackObjectQuery,
   type FeedbackReleaseToken,
+  type FeedbackWaveDraftContent,
   feedbackObjectQuerySchema,
   type PrepareFeedbackWave,
   prepareFeedbackWaveSchema,
@@ -44,6 +45,17 @@ export class FeedbackObjectController {
     @Query(new ZodValidationPipe(feedbackObjectQuerySchema)) query: FeedbackObjectQuery,
   ): Promise<FeedbackObject> {
     return this.feedback.read(auth, id, query);
+  }
+
+  /** E-K2-41: Inhalt eines offenen oder bereitliegenden Entwurfs für „Im Ablauf anpassen“ */
+  @Get('entwurf/:draftId')
+  @Requires('feedback.verwalten')
+  draft(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('draftId', ParseUUIDPipe) draftId: string,
+  ): Promise<FeedbackWaveDraftContent> {
+    return this.prepares.draftContent(auth, id, draftId);
   }
 
   /** E-K2-41: „Welle vorbereiten“ legt sofort einen Entwurf in Kurz prüfen an */

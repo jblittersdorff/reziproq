@@ -173,8 +173,6 @@ export const feedbackObjectMessages = defineMessages({
     },
     nextWave: {
       heading: 'Nächste Welle',
-      start: 'Welle starten',
-      startDetail: 'Puls oder Jahres-Feedback: Fragen, Personen, Frist',
     },
     noResult: {
       title: 'Noch kein Ergebnis',
@@ -331,8 +329,6 @@ export const feedbackObjectMessages = defineMessages({
     },
     nextWave: {
       heading: 'Next wave',
-      start: 'Start a wave',
-      startDetail: 'Pulse or annual feedback: questions, people, deadline',
     },
     noResult: {
       title: 'No result yet',

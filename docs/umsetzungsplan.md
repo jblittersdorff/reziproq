@@ -103,6 +103,11 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K2-f.2 Welle vorbereiten als Entwurf in Kurz prüfen (T2-I28).
   - K2-f.3 Spielregeln-Änderungen teilen als Entwurf (T2-I27).
   - K2-f.4 Einladung als Entwurf und annehmen (T2-I24, LP-01).
+- K2-f.2 fertig am 30.11.2026 (zwei Commits, K2-f.2a Backend und Seed, K2-f.2b Oberfläche):
+  - Reziproq bereitet vor QBR und JBP eine Feedback-Welle als Entwurf vor (E-K2-39), auf Knopfdruck auch sofort (E-K2-41).
+  - Kurz prüfen zeigt sie mit Fragen, Personen beider Seiten, Frist und Mail-Vorschau. Übernehmen legt sie bereit; die Einladungen gehen erst mit „Freigeben“ auf der Feedback-Seite hinaus, mit Token im Hintergrund (E-K2-35, E-K2-40). Bis dahin steht „<Welle> freigeben“ in Heute.
+  - Seed: QBR Q1 2027 mit Rheintal, „Puls Frühjahr 2027 · ab März“ (E-K2-42).
+  - T2-I28 ist erfüllt; damit hat jede Zeile des Inventars Kapitel 2 ihren Test (AK-01 Umsetzung K2-f).
 - K2-f.1 fertig am 30.11.2026:
   - Feedback als Objekt unter `/beziehungen/<id>/feedback` nach Vorlage K2-Feedback.
   - Die Seite zeigt Als Nächstes „Deine Antwort fehlt noch“, „Zusammengefasst von Reziproq“ mit Spiegel je Frage, „Daraus geworden“, Freitext nur zusammengefasst, alle Themen, Rücklauf mit Schwelle, frühere Wellen und die Eingeladenen (privat).

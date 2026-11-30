@@ -15,6 +15,7 @@ import { Row, RowGroup } from '@/components/ui/row-group';
 import { ScaleDots } from '@/components/ui/scale-dots';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
+import { WavePreviewDetails } from '@/features/feedback/wave-preview';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { shortDate } from '@/features/start/next-action';
@@ -160,6 +161,11 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
                   <>
                     <Row title={text.accept} detail={text.effects.roundAccept} wrap />
                     <Row title={text.adjustRound} detail={text.effects.roundAdjust} wrap />
+                  </>
+                ) : current?.adjust === 'wave' ? (
+                  <>
+                    <Row title={text.accept} detail={text.effects.waveAccept} wrap />
+                    <Row title={text.adjustRound} detail={text.effects.waveAdjust} wrap />
                   </>
                 ) : (
                   <>
@@ -523,7 +529,7 @@ function DraftCard({
                     >
                       {text.adjust}
                     </Button>
-                  ) : item.adjust === 'round' ? (
+                  ) : item.adjust === 'round' || item.adjust === 'wave' ? (
                     <Button
                       className="shell:order-1"
                       variant="secondary"
@@ -592,6 +598,10 @@ function DraftCard({
                 ))}
               </ul>
             )
+          )}
+          {/* K2-f.2 (T2-I28): Fragen, Personen beider Seiten, Frist, Mail-Vorschau, Anonymität */}
+          {item.wave && (
+            <WavePreviewDetails wave={item.wave} counterpart={item.counterpart ?? ''} />
           )}
         </div>
       </AiDraft>

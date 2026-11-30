@@ -24,7 +24,7 @@ import { env } from '../../config/env.js';
 import { consumeConfirmToken } from '../agents/binding-guard.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
-import { renderEmail } from '../email/templates.js';
+import { buildEmailLink, renderEmail } from '../email/templates.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
 import { berlinDate } from '../today/berlin.js';
 import { addDays, feedbackBlocked, laterDate } from './feedback-prepare.js';
@@ -59,6 +59,10 @@ export function mailPreview(
     timeZone: 'UTC',
   }).format(new Date(`${content.dueDate}T00:00:00Z`));
   const supplier = content.participants.find((entry) => entry.side === 'supplier' && entry.name);
+  // Jede Person bekommt einen eigenen Link; die Vorschau zeigt statt einer Adresse einen Platzhalter
+  const path = '/umfrage/persoenlicher-link-je-person';
+  const placeholder =
+    locale === 'en' ? '‹personal link per person›' : '‹persönlicher Link je Person›';
   const rendered = renderEmail(
     {
       template: 'survey',
@@ -66,11 +70,14 @@ export function mailPreview(
       ...(supplier?.name ? { firstName: supplier.name.split(' ')[0] } : {}),
       title: `${names.buyer} · ${names.supplier}`,
       deadline,
-      link: '/umfrage/persoenlicher-link-je-person',
+      link: path,
     },
     env.WEB_APP_URL,
   );
-  return { subject: rendered.subject, text: rendered.text };
+  return {
+    subject: rendered.subject,
+    text: rendered.text.replace(buildEmailLink(env.WEB_APP_URL, path), placeholder),
+  };
 }
 
 /** Vorschau eines Entwurfs für Kurz prüfen und die Feedback-Seite */

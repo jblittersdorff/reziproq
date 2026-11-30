@@ -3,8 +3,8 @@
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
 - **aktiv** (19): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (153): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (108): Die Adresse gilt auch nach NAV-10 2.0.
+- **geplant** (152): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **bleibt** (109): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -156,7 +156,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/lieferanten/$id/beziehung/feedback/*` | `/beziehungen/$id/feedback` (Feedback als Objekt) | K2-f.1 | aktiv |
 | `/lieferanten/$id/beziehung/feedback/$waveId/einladen` | – (Weitere einladen, von der Feedback-Seite) | K2-f.1 | bleibt |
 | `/lieferanten/$id/beziehung/feedback/$waveId/frist` | – (Frist ändern, von der Feedback-Seite) | K2-f.1 | bleibt |
-| `/lieferanten/$id/beziehung/feedback/neu` | offen (Welle vorbereiten als Entwurf) | K2-f.2 | geplant |
+| `/lieferanten/$id/beziehung/feedback/neu` | – (Im Ablauf anpassen (E-K2-41)) | K2-f.2 | bleibt |
 | `/lieferanten/$id/beziehung/kontaktpunkte` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/kontaktpunkte/$touchpointId` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/kontaktpunkte/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |

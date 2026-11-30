@@ -1,4 +1,11 @@
-import { ConflictException, ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { currentTime, schema, sql, type TenantTransaction } from '@reziproq/db';
 import {
   type FeedbackWaveDraftContent,
@@ -524,6 +531,16 @@ export class FeedbackPrepareService {
     };
   }
 
+  /** Inhalt eines offenen oder bereitliegenden Entwurfs (SRO oder Admin), für den Ablauf */
+  draftContent(auth: AuthContext, relationshipId: string, draftId: string) {
+    return this.waves.buyer(auth, relationshipId, async (scope) => {
+      if (!this.waves.canLead(scope)) throw forbidden();
+      const draft = await this.readyDraft(scope.tx, scope.orgId, relationshipId, draftId);
+      if (!draft) throw new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
+      return draft.content;
+    });
+  }
+
   /** Scope für Freigeben am Objekt */
   scope<T>(auth: AuthContext, relationshipId: string, work: (scope: WaveScope) => Promise<T>) {
     return this.waves.buyer(auth, relationshipId, work);
@@ -560,7 +577,7 @@ function claimsOf(
   const fromPrevious = content.participants.some((entry) => entry.source === 'previous');
   claims.push({
     key: 'people',
-    text: `${buyers} Personen bei euch, ${suppliers} bei ${supplier}${fromPrevious ? ', wie in der letzten Welle' : ', aus Team und Kontakten'}`,
+    text: `${buyers} ${buyers === 1 ? 'Person' : 'Personen'} bei euch, ${suppliers} bei ${supplier}${fromPrevious ? ', wie in der letzten Welle' : ', aus Team und Kontakten'}`,
     source: content.previous
       ? { type: 'survey_wave', id: content.previous.id, title: 'Letzte Welle' }
       : fromPrevious

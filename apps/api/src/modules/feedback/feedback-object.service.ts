@@ -76,7 +76,6 @@ export class FeedbackObjectService {
         waves.filter((row) => row.id !== current?.id),
       ),
       invited: await this.invitedOf(scope, current ?? waves[0] ?? null),
-      start: this.waves.canLead(scope) ? `${base}/neu` : null,
       prepared,
       nextWave: !prepared && !current ? await this.releases.nextWave(scope) : null,
       canPrepare: this.waves.canLead(scope) && !prepared && !running,

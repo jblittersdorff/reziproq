@@ -21,6 +21,7 @@ const kindsDe: Record<string, string> = {
   pre_read: 'Vorab-Info',
   plan_summary: 'Lieferantenplan · Zusammenfassung',
   feedback_themes: 'Feedback · Themen',
+  feedback_wave: 'Feedback · Welle vorbereitet',
   deviation_explanation: 'Bewertung · Erklärung der Abweichung',
   agent_result: 'Eigener Agent · Ergebnis',
   qbr_topics: 'QBR-Vorbereitung · Themen',
@@ -45,6 +46,7 @@ const kindsEn: Record<string, string> = {
   pre_read: 'Pre-read',
   plan_summary: 'Supplier plan · Summary',
   feedback_themes: 'Feedback · Themes',
+  feedback_wave: 'Feedback · Wave prepared',
   deviation_explanation: 'Rating · Deviation explanation',
   agent_result: 'Custom agent · Result',
   qbr_topics: 'QBR preparation · Topics',
@@ -126,6 +128,11 @@ export const reviewMessages = defineMessages({
       roundAccept: 'Die Runde startet; jede bewertende Person bekommt eine Einladung.',
       roundAdjust:
         'Die Runde entsteht als Entwurf; Lieferanten, Bewertende und Frist änderst du im Ablauf.',
+      // K2-f.2 (E-K2-35, E-K2-41): vorbereitete Feedback-Welle
+      waveAccept:
+        'Die Welle liegt bereit. Die Einladungen gehen erst hinaus, wenn du sie auf der Feedback-Seite freigibst.',
+      waveAdjust:
+        'Art, Frist und Personen änderst du im bisherigen Ablauf; Starten dort gibt frei.',
     },
     // BZ-01 (K2-e.1): vorausgefüllte Bewertung, Vorlage K2-Bewertung
     rating: {
@@ -233,6 +240,9 @@ export const reviewMessages = defineMessages({
       roundAccept: 'The round starts; every rater gets an invitation.',
       roundAdjust:
         'The round is created as a draft; change suppliers, raters and due date in the wizard.',
+      waveAccept:
+        'The wave is ready. The invitations go out only when you release it on the feedback page.',
+      waveAdjust: 'Change type, deadline and people in the wizard; starting there releases it.',
     },
     rating: {
       context: (round: string, open: number) =>

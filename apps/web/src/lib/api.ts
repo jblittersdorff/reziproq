@@ -118,7 +118,9 @@ import {
   type ForbiddenCode,
   type FreezeBaseline,
   feedbackObjectSchema,
+  feedbackReleaseTokenSchema,
   feedbackThemesSchema,
+  feedbackWaveDraftContentSchema,
   filedMailBodySchema,
   fileMailResultSchema,
   financialImportResultSchema,
@@ -220,6 +222,7 @@ import {
   portfolioMatrixSchema,
   portfolioOpenSchema,
   portfolioSchema,
+  preparedFeedbackWaveSchema,
   preReadDraftSchema,
   promptEventSchema,
   publicInvitationSchema,
@@ -235,6 +238,7 @@ import {
   ratingDetailSchema,
   relationshipSegmentsSchema,
   relationshipsResponseSchema,
+  releasedFeedbackWaveSchema,
   reviewResultSchema,
   reviewStackSchema,
   roleDescriptionSchema,
@@ -3801,6 +3805,55 @@ export const feedbackObjectQueryOptions = (
         accessToken,
       );
     },
+    retry: retryUnlessDenied,
+  });
+
+/** K2-f.2 (E-K2-41): „Welle vorbereiten“; der Entwurf liegt danach in Kurz prüfen */
+export const prepareFeedbackWave = (accessToken: string, relationshipId: string) =>
+  sendJson(
+    'POST',
+    `/beziehungen/${relationshipId}/feedback/vorbereiten`,
+    {},
+    preparedFeedbackWaveSchema,
+    accessToken,
+  );
+
+/** K2-f.2 (E-K2-40): Freigeben holt erst den Token, dann gehen die Einladungen hinaus */
+export async function releaseFeedbackWave(
+  accessToken: string,
+  relationshipId: string,
+  draftId: string,
+) {
+  const { release } = await sendJson(
+    'POST',
+    `/beziehungen/${relationshipId}/feedback/freigabe-token`,
+    {},
+    feedbackReleaseTokenSchema,
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/beziehungen/${relationshipId}/feedback/freigeben`,
+    { draftId, token: release },
+    releasedFeedbackWaveSchema,
+    accessToken,
+  );
+}
+
+/** K2-f.2 (E-K2-41): Inhalt eines Entwurfs für den vorausgefüllten Ablauf */
+export const feedbackWaveDraftQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  draftId: string,
+) =>
+  queryOptions({
+    queryKey: ['beziehungen', relationshipId, 'feedback', 'entwurf', draftId],
+    queryFn: () =>
+      getJson(
+        `/beziehungen/${relationshipId}/feedback/entwurf/${draftId}`,
+        feedbackWaveDraftContentSchema,
+        accessToken,
+      ),
     retry: retryUnlessDenied,
   });
 

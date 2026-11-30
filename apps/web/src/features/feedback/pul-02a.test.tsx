@@ -87,6 +87,33 @@ const suggestions: SurveySuggestions = {
 let detail: SurveyWaveDetail;
 let canStart: boolean;
 let sent: { method: string; url: string; body: unknown }[];
+/** K2-f.2: vorbereitete Welle mit Personen beider Seiten und Funktionen */
+const preparedContent = {
+  kind: 'annual',
+  name: 'Jahres-Feedback 2099',
+  dueDate: '2099-06-15',
+  sendBy: '2099-06-01',
+  occasion: null,
+  templateVersion: 1,
+  questions: [],
+  participants: [
+    {
+      side: 'buyer',
+      email: 'ida@oem.example',
+      name: 'Ida Roth',
+      function: 'logistics',
+      source: 'previous',
+    },
+    {
+      side: 'supplier',
+      email: 'kim@rheintal.example',
+      name: 'Kim Kaiser',
+      function: 'sales',
+      source: 'previous',
+    },
+  ],
+  previous: null,
+};
 
 beforeEach(() => {
   auth.state = signedIn;
@@ -118,6 +145,10 @@ beforeEach(() => {
     // jsdom
   }
   api.handle = (request) => {
+    // K2-f.2 (E-K2-41): Entwurf von Reziproq für „Im Ablauf anpassen“
+    if (request.url === `/api/beziehungen/${rel}/feedback/entwurf/${uuid(50)}`) {
+      return Response.json(preparedContent);
+    }
     if (request.url === `/api/suppliers/${rel}`) return Response.json(supplier);
     if (request.url.startsWith(`/api/suppliers/${rel}/overview`)) {
       return Response.json({
@@ -232,6 +263,44 @@ describe('PUL-02a Feedback-Welle in der Oberfläche', () => {
             function: 'sales',
           },
           { side: 'supplier', email: 'ole@rheintal.example', name: null, function: 'quality' },
+        ],
+      },
+    });
+  });
+
+  it('K2-f.2 (E-K2-41): „Im Ablauf anpassen“ füllt Art, Frist und Personen aus dem Entwurf vor; Starten gibt ihn frei', async () => {
+    const router = renderAt(`${base}/neu?entwurf=${uuid(50)}`);
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('radio', { name: /Jahres-Feedback/ }) as HTMLInputElement).checked,
+      ).toBe(true),
+    );
+    expect((screen.getByLabelText('Frist') as HTMLInputElement).value).toBe('2099-06-15');
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ schritt: 2, entwurf: uuid(50) }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ schritt: 3, entwurf: uuid(50) }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Starten' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      method: 'POST',
+      url: `/api/suppliers/${rel}/feedback`,
+      body: {
+        kind: 'annual',
+        dueDate: '2099-06-15',
+        draftId: uuid(50),
+        participants: [
+          { side: 'buyer', email: 'ida@oem.example', name: 'Ida Roth', function: 'logistics' },
+          {
+            side: 'supplier',
+            email: 'kim@rheintal.example',
+            name: 'Kim Kaiser',
+            function: 'sales',
+          },
         ],
       },
     });

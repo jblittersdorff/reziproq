@@ -141,14 +141,47 @@ const sample = (): FeedbackObject => ({
     },
   ],
   invited: { count: 10, names: ['Sara Ost', 'Tom Berg', 'Kim Kaiser', 'Nils Ott'] },
-  start: `/lieferanten/${rel}/beziehung/feedback/neu`,
   prepared: null,
   nextWave: null,
   canPrepare: false,
 });
 
+/** K2-f.2: vorbereitete Welle, wie das Objekt sie liefert */
+const prepared = (ready: boolean): NonNullable<FeedbackObject['prepared']> => ({
+  draftId: uuid(40),
+  kind: 'pulse',
+  name: 'Puls Frühjahr 2027',
+  dueDate: '2027-04-07',
+  sendBy: '2027-03-24',
+  occasion: {
+    meetingId: uuid(41),
+    title: 'QBR Q1 2027',
+    startsAt: '2027-04-14T08:00:00.000Z',
+    type: 'quarterly_review',
+  },
+  questions: [
+    {
+      key: 'pulse_trust',
+      labelDe: 'Wie sehr vertrauen wir einander?',
+      labelEn: 'How much do we trust each other?',
+    },
+  ],
+  participants: {
+    buyer: ['Sara Ost', 'Tom Berg', 'Jan-Luka von Blittersdorff', 'Ida Roth', 'Jonas Feld'],
+    supplier: ['Kim Kaiser', 'Nils Ott', 'Tom Weber', 'Lea Brandt', 'Mia Kuhn'],
+  },
+  mail: {
+    subject: 'Deine Einschätzung zur Zusammenarbeit: Hollmann · Rheintal',
+    text: 'Hallo Kim,\n\nDeine Antworten bleiben anonym.',
+  },
+  ready,
+  canRelease: ready,
+  review: ready ? null : `/kurz-pruefen?entwurf=${uuid(40)}`,
+  adjust: `/lieferanten/${rel}/beziehung/feedback/neu?entwurf=${uuid(40)}`,
+});
+
 let data: FeedbackObject;
-let sent: { method: string; url: string }[];
+let sent: { method: string; url: string; body?: unknown }[];
 
 beforeEach(() => {
   auth.state = signedIn;
@@ -157,9 +190,21 @@ beforeEach(() => {
   data = sample();
   sent = [];
   api.handle = (request) => {
-    if (request.url.startsWith(`/api/beziehungen/${rel}/feedback`)) return Response.json(data);
+    if (request.method === 'GET' && request.url.startsWith(`/api/beziehungen/${rel}/feedback`)) {
+      return Response.json(data);
+    }
     if (request.method === 'POST') {
-      sent.push({ method: request.method, url: request.url });
+      sent.push({ method: request.method, url: request.url, body: request.body });
+      if (request.url.endsWith('/feedback/freigabe-token')) {
+        return Response.json({ release: uuid(42) });
+      }
+      if (request.url.endsWith('/feedback/freigeben')) {
+        data = { ...data, prepared: null };
+        return Response.json({ waveId: uuid(43) });
+      }
+      if (request.url.endsWith('/feedback/vorbereiten')) {
+        return Response.json({ draftId: uuid(44) });
+      }
       if (request.url === `/api/heute/${focus}/morgen`) {
         return Response.json({ snoozedUntil: '2026-11-24T05:00:00.000Z' });
       }
@@ -273,7 +318,9 @@ describe('AK-01 Feedback als Objekt (Vorlage K2-Feedback)', () => {
     renderAt(page);
     fireEvent.click(await screen.findByRole('button', { name: 'Morgen erinnern' }));
     await waitFor(() =>
-      expect(sent).toEqual([{ method: 'POST', url: `/api/heute/${focus}/morgen` }]),
+      expect(sent.map(({ method, url }) => ({ method, url }))).toEqual([
+        { method: 'POST', url: `/api/heute/${focus}/morgen` },
+      ]),
     );
     expect(await screen.findByText('Reziproq erinnert dich morgen früh.')).toBeTruthy();
   });
@@ -318,7 +365,7 @@ describe('AK-01 Feedback als Objekt (Vorlage K2-Feedback)', () => {
     renderAt(page);
     fireEvent.click(await screen.findByRole('button', { name: 'Zusammenfassen lassen' }));
     await waitFor(() =>
-      expect(sent).toEqual([
+      expect(sent.map(({ method, url }) => ({ method, url }))).toEqual([
         { method: 'POST', url: `/api/suppliers/${rel}/feedback/${annual}/themen` },
       ]),
     );
@@ -330,5 +377,95 @@ describe('AK-01 Feedback als Objekt (Vorlage K2-Feedback)', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Feedback mit Rheintal Elektronik' }),
     ).toBeTruthy();
+  });
+
+  it('K2-f.2 (E-K2-40): Als Nächstes „Puls Frühjahr 2027 freigeben“; Freigeben holt den Token, dann gehen die Einladungen hinaus', async () => {
+    data = { ...sample(), current: null, prepared: prepared(true), canPrepare: false };
+    renderAt(page);
+    const next = (await screen.findByText('Puls Frühjahr 2027 freigeben')).closest(
+      '[data-slot="next-card"]',
+    ) as HTMLElement;
+    expect(next.textContent).toContain(
+      'Als Nächstes · vorbereitet von Reziproq · freigeben bis Mi 24.03.',
+    );
+    expect(next.textContent).toContain(
+      'Frist Mi 07.04. · 5 Personen bei euch, 5 bei Rheintal Elektronik.',
+    );
+    expect(
+      within(next).getByRole('link', { name: 'Im Ablauf anpassen' }).getAttribute('href'),
+    ).toBe(`/lieferanten/${rel}/beziehung/feedback/neu?entwurf=${uuid(40)}`);
+    // T2-I28: die bereitliegende Welle mit Fragen, Personen, Frist und Mail-Vorschau
+    const details = document.querySelector('[data-slot="wave-preview"]') as HTMLElement;
+    expect(details.textContent).toContain('Wie sehr vertrauen wir einander?');
+    expect(details.textContent).toContain('Bei Rheintal Elektronik · 5 Personen');
+    expect(details.textContent).toContain('Deine Einschätzung zur Zusammenarbeit');
+    expect(screen.getByText(/Übernommen · Puls Frühjahr 2027 wartet aufs Freigeben/)).toBeTruthy();
+    fireEvent.click(within(next).getByRole('button', { name: 'Freigeben' }));
+    await waitFor(() =>
+      expect(sent.map(({ url }) => url)).toEqual([
+        `/api/beziehungen/${rel}/feedback/freigabe-token`,
+        `/api/beziehungen/${rel}/feedback/freigeben`,
+      ]),
+    );
+    expect(sent[1]?.body).toEqual({ draftId: uuid(40), token: uuid(42) });
+    expect(await screen.findByText('Freigegeben: Die Einladungen sind unterwegs.')).toBeTruthy();
+    expectPageLimits();
+  });
+
+  it('K2-f.2: auch ohne frühere Welle steht „Freigeben“ als Nächstes', async () => {
+    data = {
+      ...sample(),
+      current: null,
+      shown: null,
+      earlier: [],
+      invited: null,
+      prepared: prepared(true),
+      canPrepare: false,
+    };
+    renderAt(page);
+    const next = (await screen.findByText('Puls Frühjahr 2027 freigeben')).closest(
+      '[data-slot="next-card"]',
+    ) as HTMLElement;
+    expect(within(next).getByRole('button', { name: 'Freigeben' })).toBeTruthy();
+    expect(screen.queryByText('Noch kein Feedback mit Rheintal Elektronik')).toBeNull();
+  });
+
+  it('K2-f.2: Liegt der Entwurf noch in Kurz prüfen, führt „Nächste Welle“ dorthin', async () => {
+    data = { ...sample(), current: null, prepared: prepared(false), canPrepare: false };
+    renderAt(page);
+    const next = await screen.findByRole('region', { name: 'Nächste Welle' });
+    expect(
+      within(next)
+        .getByRole('link', { name: /Puls Frühjahr 2027 liegt als Entwurf in Kurz prüfen/ })
+        .getAttribute('href'),
+    ).toBe(`/kurz-pruefen?entwurf=${uuid(40)}`);
+    expect(screen.getByText(/Vorbereitet von Reziproq · Puls Frühjahr 2027/)).toBeTruthy();
+    // Kein Freigeben, solange er nicht übernommen ist
+    expect(screen.queryByRole('button', { name: 'Freigeben' })).toBeNull();
+  });
+
+  it('K2-f.2 (E-K2-39, E-K2-41): „Nächste Welle“ nennt die Regel; „Welle vorbereiten“ öffnet den Entwurf in Kurz prüfen', async () => {
+    data = {
+      ...sample(),
+      current: null,
+      prepared: null,
+      nextWave: {
+        kind: 'pulse',
+        name: 'Puls Frühjahr 2027',
+        occasion: { title: 'QBR Q1 2027', startsAt: '2027-04-14T08:00:00.000Z' },
+        from: '2027-03-03',
+      },
+      canPrepare: true,
+    };
+    const router = renderAt(page);
+    const next = await screen.findByRole('region', { name: 'Nächste Welle' });
+    expect(next.textContent).toContain(
+      'Reziproq bereitet ihn vor dem Termin „QBR Q1 2027“ am Mi 14.04. vor: Fragen, Personen, Frist · als Entwurf',
+    );
+    expect(next.textContent).toContain('ab März');
+    fireEvent.click(within(next).getByRole('button', { name: 'Welle vorbereiten' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/kurz-pruefen'));
+    expect(router.state.location.search).toEqual({ entwurf: uuid(44) });
+    expect(sent.map(({ url }) => url)).toEqual([`/api/beziehungen/${rel}/feedback/vorbereiten`]);
   });
 });

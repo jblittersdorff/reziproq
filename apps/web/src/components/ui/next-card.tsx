@@ -1,5 +1,6 @@
 import type * as React from 'react';
 import { cn } from '@/lib/utils';
+import { Button } from './button';
 import { defaultRenderLink, type RenderLink } from './nav-link';
 
 /** Ziel ohne Inhalt oder nur „#“: eine Karte „Als Nächstes“ ohne Ziel ist ein Fehler (UX-20). */
@@ -8,6 +9,11 @@ export function assertNextTarget(href: string | undefined): asserts href is stri
     throw new Error('NextCard braucht ein Ziel: ein Hauptknopf ohne Ziel ist eine Sackgasse.');
   }
 }
+
+/** Hauptaktion: ein Ziel oder (K2-f.2) eine Handlung wie „Freigeben“, die selbst wirkt */
+type NextAction =
+  | { label: string; href: string; ariaLabel?: string }
+  | { label: string; onClick: () => void; loading?: boolean; ariaLabel?: string };
 
 /**
  * „Als Nächstes“ (UX-20 `NextCard`, Designsprache 2, Vorlage `Main.dc.html`): Tinte-Karte mit
@@ -31,8 +37,11 @@ function NextCard({
   kicker: React.ReactNode;
   title: React.ReactNode;
   text?: React.ReactNode;
-  /** `ariaLabel`, wenn der Text allein das Ziel nicht nennt (z. B. „Öffnen“) */
-  action: { label: string; href: string; ariaLabel?: string };
+  /**
+   * `ariaLabel`, wenn der Text allein das Ziel nicht nennt (z. B. „Öffnen“). Mit `onClick` statt
+   * `href` ist die Hauptaktion ein Knopf, etwa „Freigeben“ mit Token im Hintergrund (K2-f.2).
+   */
+  action: NextAction;
   /** Höchstens ein Zweitknopf neben dem Hauptknopf */
   secondary?: React.ReactNode;
   sticky?: boolean;
@@ -40,18 +49,34 @@ function NextCard({
   renderLink?: RenderLink;
   className?: string;
 }) {
-  assertNextTarget(action.href);
-  const primary = renderLink({
-    href: action.href,
-    ...(action.ariaLabel ? { 'aria-label': action.ariaLabel } : {}),
-    className:
-      'flex min-h-13 w-full items-center justify-center rounded-md bg-mint px-7 font-semibold text-ink text-lg no-underline hover:bg-mint/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-mint/60 shell:w-auto',
-    children: action.label,
-  });
+  const primaryClass =
+    'flex min-h-13 w-full items-center justify-center rounded-md bg-mint px-7 font-semibold text-ink text-lg no-underline hover:bg-mint/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-mint/60 shell:w-auto';
+  let primary: React.ReactNode;
+  if ('href' in action) {
+    assertNextTarget(action.href);
+    primary = renderLink({
+      href: action.href,
+      ...(action.ariaLabel ? { 'aria-label': action.ariaLabel } : {}),
+      className: primaryClass,
+      children: action.label,
+    });
+  } else {
+    primary = (
+      <Button
+        variant="mint"
+        className={cn(primaryClass, 'h-auto')}
+        loading={action.loading ?? false}
+        onClick={action.onClick}
+        {...(action.ariaLabel ? { 'aria-label': action.ariaLabel } : {})}
+      >
+        {action.label}
+      </Button>
+    );
+  }
   const card = (
     <section
       data-slot="next-card"
-      data-href={action.href}
+      data-href={'href' in action ? action.href : undefined}
       className={cn(
         // Vorlage Main: Kurzzeile, Titel und Satz untereinander, darunter die Knöpfe
         'flex flex-col gap-3 rounded-xl bg-ink p-5 text-on-dark shell:p-6',

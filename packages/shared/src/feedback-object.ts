@@ -109,8 +109,6 @@ export const feedbackObjectSchema = z.object({
   ),
   /** Eingeladene der eigenen Seite zur laufenden oder letzten Welle (privat) */
   invited: z.object({ count: z.number().int(), names: z.array(z.string()) }).nullable(),
-  /** Neue Welle starten (bis K2-f.2 die Welle als Entwurf vorbereitet) */
-  start: z.string().nullable(),
   /**
    * K2-f.2 (E-K2-40): vorbereitete Welle. ready: in Kurz prüfen übernommen, wartet aufs Freigeben;
    * sonst liegt der Entwurf noch in Kurz prüfen (href). Freigeben dürfen SRO und Admins.

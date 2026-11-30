@@ -248,6 +248,90 @@ describe('HE-01 Kurz prüfen', () => {
     ]);
   });
 
+  it('T2-I28: Welle vorbereitet zeigt Fragen, Personen beider Seiten, Frist, Mail-Vorschau; „Im Ablauf anpassen“ öffnet den Ablauf (K2-f.2)', async () => {
+    const adjustHref = `/lieferanten/${rheintal}/beziehung/feedback/neu?entwurf=${uuid(46)}`;
+    const wave = item(6, {
+      kind: 'feedback_wave',
+      objectType: 'meeting',
+      title: 'Puls Frühjahr 2027 vorbereitet: Frist 07.04., 5 und 5 Personen',
+      lines: [
+        'Puls Frühjahr 2027 vor dem Termin „QBR Q1 2027“ am 14.04.',
+        'Frist 07.04., 3 Fragen aus eurem Puls (Version 1)',
+      ],
+      sources: ['QBR Q1 2027', 'Fragebogen Puls'],
+      adjust: 'wave',
+      text: null,
+      href: null,
+      wave: {
+        draftId: uuid(46),
+        kind: 'pulse',
+        name: 'Puls Frühjahr 2027',
+        dueDate: '2027-04-07',
+        sendBy: '2027-03-24',
+        occasion: {
+          meetingId: uuid(81),
+          title: 'QBR Q1 2027',
+          startsAt: '2027-04-14T08:00:00.000Z',
+          type: 'quarterly_review',
+        },
+        questions: [
+          {
+            key: 'pulse_trust',
+            labelDe: 'Wie sehr vertrauen wir einander?',
+            labelEn: 'How much do we trust each other?',
+          },
+        ],
+        participants: { buyer: ['Sara Ost', 'Jan-Luka'], supplier: ['Kim Kaiser'] },
+        mail: {
+          subject: 'Deine Einschätzung zur Zusammenarbeit: Hollmann · Rheintal',
+          text: 'Hallo Kim,\n\nWie läuft die Zusammenarbeit? Deine Antworten bleiben anonym.',
+        },
+        ready: false,
+      },
+    });
+    api.handle = (request) => {
+      if (/^\/api\/kurz-pruefen(\?|$)/.test(request.url)) {
+        return Response.json({ items: [wave], minutes: 1 });
+      }
+      if (request.method === 'POST' && request.url.startsWith('/api/kurz-pruefen/')) {
+        decisions.push({ url: request.url, body: request.body });
+        return Response.json({ state: 'accepted', href: adjustHref });
+      }
+      return undefined;
+    };
+    const router = renderAt('/kurz-pruefen');
+    expect(
+      await screen.findByRole('heading', {
+        name: /Puls Frühjahr 2027 vorbereitet: Frist 07\.04\., 5 und 5 Personen/,
+      }),
+    ).toBeTruthy();
+    const details = document.querySelector('[data-slot="wave-preview"]') as HTMLElement;
+    expect(details.textContent).toContain('Wie sehr vertrauen wir einander?');
+    expect(details.textContent).toContain('Bei euch · 2 Personen');
+    expect(details.textContent).toContain('Sara Ost, Jan-Luka');
+    expect(details.textContent).toContain('Bei Rheintal Elektronik · 1 Person');
+    expect(details.textContent).toContain('Mi 07.04. · freigeben bis Mi 24.03.');
+    expect(details.textContent).toContain(
+      'Deine Einschätzung zur Zusammenarbeit: Hollmann · Rheintal',
+    );
+    expect(details.textContent).toContain('Antworten sind anonym.');
+    // E-K2-35: Übernehmen schickt nichts an Rheintal
+    expect(
+      screen.getByText(
+        'Die Welle liegt bereit. Die Einladungen gehen erst hinaus, wenn du sie auf der Feedback-Seite freigibst.',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Im Ablauf anpassen' }));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        `/lieferanten/${rheintal}/beziehung/feedback/neu`,
+      ),
+    );
+    expect(decisions).toEqual([
+      { url: `/api/kurz-pruefen/${uuid(6)}`, body: { decision: 'uebernehmen', asDraft: true } },
+    ]);
+  });
+
   it('K2-e.4: ?entwurf= nimmt auch den Entwurf selbst (Weg aus der Karte der Runde)', async () => {
     renderAt(`/kurz-pruefen?entwurf=${uuid(42)}`);
     expect(await screen.findByText('Entwurf 1 von 4')).toBeTruthy();

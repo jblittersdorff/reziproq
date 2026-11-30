@@ -1,7 +1,9 @@
 import type { FeedbackObject, FeedbackOutcome, SurveyDimension } from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useAuth } from 'react-oidc-context';
+import { AiDraft } from '@/components/ui/ai-draft';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { BrandMark } from '@/components/ui/brand-mark';
@@ -24,13 +26,18 @@ import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { shortDate } from '@/features/start/next-action';
 import {
+  ApiError,
   closeSurveyWave,
   feedbackObjectQueryOptions,
+  prepareFeedbackWave,
+  releaseFeedbackWave,
   snoozeTopic,
   summarizeFreeTexts,
 } from '@/lib/api';
 import { useLocale, useMessages } from '@/lib/i18n';
 import { feedbackObjectMessages } from './feedback-object-messages';
+import { WavePreviewDetails } from './wave-preview';
+import { wavePreviewMessages } from './wave-preview-messages';
 
 // AK-01 (K2-f.1, T2-13, T2-I29), nach Vorlage K2-Feedback: Feedback als Objekt der Beziehung.
 // Links Als Nächstes (die eigene Antwort fehlt), Zusammengefasst mit dem Spiegel je Frage des Themas
@@ -40,12 +47,17 @@ import { feedbackObjectMessages } from './feedback-object-messages';
 // Bewusste Abweichungen von der Vorlage: „Alle Themen der Welle“ steht zusätzlich links, weil das
 // Inventar das Ergebnis je Thema und Frage verlangt (T2-I29); ein Thema öffnet seinen Spiegel. Die
 // Erinnerung an Rheintal („erinnert am 25.11. erneut“) gibt es nicht; der Tag der Aufdeckung ist der
-// Tag nach der Frist (So 29.11. statt Mo 30.11.), wie app_survey_reveal ihn rechnet. „Nächste Welle“
-// startet bis K2-f.2 den bisherigen Ablauf, statt eine vorbereitete Welle zu zeigen.
+// Tag nach der Frist (So 29.11. statt Mo 30.11.), wie app_survey_reveal ihn rechnet.
+//
+// K2-f.2 (E-K2-39 bis E-K2-41, T2-I28): Liegt eine übernommene Welle bereit, heißt Als Nächstes
+// „<Welle> freigeben“ (Token im Hintergrund); darunter die Welle mit Fragen, Personen, Frist und
+// Mail-Vorschau. „Nächste Welle“ nennt die Regel („ab März“) und „Welle vorbereiten“. Ohne Vorlage
+// für die bereitliegende Welle nach den Regeln: Entwurf von Reziproq mit Mint-Rand (Designsprache).
 
 type Text = (typeof feedbackObjectMessages)['de'];
 type Shown = NonNullable<FeedbackObject['shown']>;
 type Current = NonNullable<FeedbackObject['current']>;
+type Prepared = NonNullable<FeedbackObject['prepared']>;
 
 /** Adresse der Seite mit gezeigter Welle und gezeigtem Thema */
 const pageHref = (relationshipId: string, welle?: string, thema?: string) => {
@@ -121,6 +133,7 @@ export function FeedbackObjectPage({
 function Feedback({ data, back }: { data: FeedbackObject; back: React.ReactNode }) {
   const text = useMessages(feedbackObjectMessages);
   const { locale } = useLocale();
+  const [released, setReleased] = useState<string | null>(null);
   const { current, shown } = data;
   const name = data.relationship.name;
   const relationshipId = data.relationship.id;
@@ -137,19 +150,29 @@ function Feedback({ data, back }: { data: FeedbackObject; back: React.ReactNode 
     return (
       <div className="flex flex-col gap-5.5">
         <PageTitle title={text.title(name)} where={text.none} back={back} />
-        <EmptyState
-          title={text.empty.title(name)}
-          description={text.empty.text}
-          {...(data.start
-            ? {
-                action: routerLink({
-                  href: data.start,
-                  className: buttonVariants(),
-                  children: text.nextWave.start,
-                }),
-              }
-            : {})}
-        />
+        {/* K2-f.2: auch ohne frühere Welle Freigeben bzw. der Weg zum Entwurf in Kurz prüfen */}
+        {data.prepared?.ready && data.prepared.canRelease && (
+          <ReleaseNext
+            prepared={data.prepared}
+            name={name}
+            relationshipId={relationshipId}
+            onReleased={setReleased}
+          />
+        )}
+        {data.prepared ? (
+          <>
+            <PreparedWave prepared={data.prepared} name={name} />
+            <NextWave data={data} heading={text.nextWave.heading} />
+          </>
+        ) : (
+          <EmptyState
+            title={text.empty.title(name)}
+            description={text.empty.text}
+            {...(data.canPrepare
+              ? { action: <PrepareButton relationshipId={relationshipId} variant="default" /> }
+              : {})}
+          />
+        )}
       </div>
     );
   }
@@ -158,7 +181,18 @@ function Feedback({ data, back }: { data: FeedbackObject; back: React.ReactNode 
       <PageTitle title={text.title(name)} where={where.join(' · ') || text.none} back={back} />
       <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5.5">
-          {current?.mine && <AnswerNext current={current} text={text} />}
+          {released && <StatusLine message={released} onHidden={() => setReleased(null)} />}
+          {data.prepared?.ready && data.prepared.canRelease ? (
+            <ReleaseNext
+              prepared={data.prepared}
+              name={name}
+              relationshipId={relationshipId}
+              onReleased={setReleased}
+            />
+          ) : (
+            current?.mine && <AnswerNext current={current} text={text} />
+          )}
+          {data.prepared && <PreparedWave prepared={data.prepared} name={name} />}
           {shown ? (
             <>
               <Result shown={shown} name={name} text={text} />
@@ -218,21 +252,187 @@ function Feedback({ data, back }: { data: FeedbackObject; back: React.ReactNode 
               )}
             </PrivateNote>
           )}
-          {data.start && (
-            <RowGroup label={text.nextWave.heading}>
-              <Row
-                href={data.start}
-                title={text.nextWave.start}
-                detail={text.nextWave.startDetail}
-                wrap
-                renderLink={routerLink}
-              />
-            </RowGroup>
-          )}
+          <NextWave data={data} heading={text.nextWave.heading} />
         </aside>
       </div>
     </div>
   );
+}
+
+/** Als Nächstes (E-K2-40): die bereitliegende Welle freigeben; der Token kommt im Hintergrund */
+function ReleaseNext({
+  prepared,
+  name,
+  relationshipId,
+  onReleased,
+}: {
+  prepared: Prepared;
+  name: string;
+  relationshipId: string;
+  onReleased: (message: string) => void;
+}) {
+  const text = useMessages(wavePreviewMessages);
+  const { locale } = useLocale();
+  const auth = useAuth();
+  const accessToken = auth.user?.access_token ?? '';
+  const client = useQueryClient();
+  const release = useMutation({
+    mutationFn: () => releaseFeedbackWave(accessToken, relationshipId, prepared.draftId),
+    onSuccess: async () => {
+      onReleased(text.released);
+      await client.invalidateQueries({ queryKey: ['beziehungen', relationshipId, 'feedback'] });
+      void client.invalidateQueries({ queryKey: ['heute'] });
+    },
+  });
+  const code =
+    release.error instanceof ApiError
+      ? (release.error.body as { code?: string } | null)?.code
+      : undefined;
+  return (
+    <div className="flex flex-col gap-2">
+      <NextCard
+        kicker={text.nextKicker(shortDate(locale, prepared.sendBy))}
+        title={text.nextTitle(prepared.name)}
+        text={text.nextText(
+          shortDate(locale, prepared.dueDate),
+          prepared.participants.buyer.length,
+          name,
+          prepared.participants.supplier.length,
+        )}
+        action={{
+          label: text.release,
+          onClick: () => release.mutate(),
+          loading: release.isPending,
+        }}
+        {...(prepared.adjust
+          ? {
+              secondary: routerLink({
+                href: prepared.adjust,
+                className: buttonVariants({
+                  variant: 'dark',
+                  size: 'lg',
+                  className: 'w-full shell:w-auto',
+                }),
+                children: text.adjust,
+              }),
+            }
+          : {})}
+        renderLink={routerLink}
+      />
+      {release.isError && (
+        <StatusLine
+          message={code === 'frist_vergangen' ? text.expired : text.releaseFailed}
+          tone="warning"
+        />
+      )}
+    </div>
+  );
+}
+
+/** Vorbereitete Welle (T2-I28): Entwurf von Reziproq, nach Übernehmen bestätigt */
+function PreparedWave({ prepared, name }: { prepared: Prepared; name: string }) {
+  const text = useMessages(wavePreviewMessages);
+  return (
+    <div id="vorbereitet" className="scroll-mt-6">
+      <AiDraft
+        heading={
+          prepared.ready ? text.readyHeading(prepared.name) : text.preparedHeading(prepared.name)
+        }
+        sourcesLabel={text.sources}
+        sources={prepared.occasion ? [{ key: 'occasion', label: prepared.occasion.title }] : []}
+        confirmed={prepared.ready}
+      >
+        <WavePreviewDetails wave={prepared} counterpart={name} />
+      </AiDraft>
+    </div>
+  );
+}
+
+/** „Welle vorbereiten“ (E-K2-41): Reziproq legt den Entwurf an, er öffnet sich in Kurz prüfen */
+function PrepareButton({
+  relationshipId,
+  variant = 'secondary',
+}: {
+  relationshipId: string;
+  variant?: 'default' | 'secondary';
+}) {
+  const text = useMessages(wavePreviewMessages);
+  const auth = useAuth();
+  const accessToken = auth.user?.access_token ?? '';
+  const navigate = useNavigate();
+  const prepare = useMutation({
+    mutationFn: () => prepareFeedbackWave(accessToken, relationshipId),
+    onSuccess: ({ draftId }) =>
+      void navigate({ to: '/kurz-pruefen', search: { entwurf: draftId } }),
+  });
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Button variant={variant} loading={prepare.isPending} onClick={() => prepare.mutate()}>
+        {text.prepare}
+      </Button>
+      {prepare.isError && (
+        <p role="alert" className="text-destructive text-sm">
+          {text.prepareFailed}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Nächste Welle: Entwurf in Kurz prüfen, bereit, nach der Regel (E-K2-39) oder vorbereiten */
+function NextWave({ data, heading }: { data: FeedbackObject; heading: string }) {
+  const text = useMessages(wavePreviewMessages);
+  const { locale } = useLocale();
+  const { prepared, nextWave } = data;
+  const rows: React.ReactNode[] = [];
+  if (prepared && !prepared.ready && prepared.review) {
+    rows.push(
+      <Row
+        key="review"
+        href={prepared.review}
+        title={text.inReview(prepared.name)}
+        detail={text.inReviewDetail}
+        wrap
+        renderLink={routerLink}
+      />,
+    );
+  }
+  if (prepared?.ready && !prepared.canRelease) {
+    rows.push(
+      <Row
+        key="ready"
+        title={text.readyRow(prepared.name)}
+        detail={text.readyDetail(shortDate(locale, prepared.sendBy))}
+        wrap
+      />,
+    );
+  }
+  if (nextWave) {
+    rows.push(
+      <Row
+        key="next"
+        title={text.nextWave(nextWave.name)}
+        detail={text.nextWaveDetail(
+          nextWave.occasion.title,
+          shortDate(locale, nextWave.occasion.startsAt.slice(0, 10)),
+        )}
+        value={<Badge variant="neutral">{text.nextWaveFrom(nextWave.from)}</Badge>}
+        wrap
+      />,
+    );
+  }
+  if (data.canPrepare) {
+    rows.push(
+      <Row
+        key="prepare"
+        title={text.prepareTitle}
+        detail={text.prepareDetail}
+        control={<PrepareButton relationshipId={data.relationship.id} />}
+      />,
+    );
+  }
+  if (rows.length === 0) return null;
+  return <RowGroup label={heading}>{rows}</RowGroup>;
 }
 
 /** Als Nächstes: die eigene Antwort fehlt; „Morgen erinnern“ stellt das Thema in Heute zurück */

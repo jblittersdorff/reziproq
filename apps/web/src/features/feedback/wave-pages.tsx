@@ -35,6 +35,7 @@ import {
   ApiError,
   closeSurveyWave,
   extendSurveyWave,
+  feedbackWaveDraftQueryOptions,
   inviteSurveyParticipants,
   startSurveyWave,
   surveySuggestionsQueryOptions,
@@ -455,6 +456,8 @@ interface WaveDraft {
   participants: DraftParticipant[];
   /** Vorschläge einmal vorausgewählt */
   seeded: boolean;
+  /** K2-f.2 (E-K2-41): aus diesem Entwurf von Reziproq vorausgefüllt */
+  fromDraft?: string;
 }
 
 const inDays = (days: number) =>
@@ -496,7 +499,16 @@ function useDraft(relationshipId: string) {
   return [draft, setDraft, clear] as const;
 }
 
-export function NewWavePage({ relationshipId, step }: { relationshipId: string; step: number }) {
+export function NewWavePage({
+  relationshipId,
+  step,
+  draftId,
+}: {
+  relationshipId: string;
+  step: number;
+  /** K2-f.2 (E-K2-41): „Im Ablauf anpassen“ aus Kurz prüfen oder von der Feedback-Seite */
+  draftId?: string | undefined;
+}) {
   const t = useT();
   const text = t.feedback;
   const accessToken = useToken();
@@ -511,9 +523,30 @@ export function NewWavePage({ relationshipId, step }: { relationshipId: string; 
     ...surveySuggestionsQueryOptions(accessToken, 'buyer', relationshipId),
     enabled: accessToken !== '',
   });
-  // Vorschläge aus Team und Kontakten sind beim ersten Mal vorausgewählt.
+  // K2-f.2: Der Entwurf von Reziproq füllt Art, Frist und Personen vor; Starten gibt ihn frei.
+  const prepared = useQuery({
+    ...feedbackWaveDraftQueryOptions(accessToken, relationshipId, draftId ?? ''),
+    enabled: accessToken !== '' && !!draftId,
+  });
   useEffect(() => {
-    if (!suggestions.data || draft.seeded) return;
+    if (!draftId || !prepared.data || draft.fromDraft === draftId) return;
+    const content = prepared.data;
+    setDraft({
+      kind: content.kind,
+      dueDate: content.dueDate,
+      seeded: true,
+      fromDraft: draftId,
+      participants: content.participants.map((entry) => ({
+        side: entry.side,
+        email: entry.email,
+        name: entry.name ?? '',
+        function: entry.function,
+      })),
+    });
+  }, [draftId, prepared.data, draft.fromDraft, setDraft]);
+  // Vorschläge aus Team und Kontakten sind beim ersten Mal vorausgewählt; mit Entwurf gilt dieser.
+  useEffect(() => {
+    if (draftId || !suggestions.data || draft.seeded) return;
     setDraft((current) => ({
       ...current,
       seeded: true,
@@ -524,11 +557,14 @@ export function NewWavePage({ relationshipId, step }: { relationshipId: string; 
         function: entry.function ?? '',
       })),
     }));
-  }, [suggestions.data, draft.seeded, setDraft]);
+  }, [draftId, suggestions.data, draft.seeded, setDraft]);
   const current = step === 2 || step === 3 ? step : 1;
   const goTo = (next: number) => {
     setError(null);
-    void navigate({ to: `${base}/neu`, search: { schritt: next } });
+    void navigate({
+      to: `${base}/neu`,
+      search: { schritt: next, ...(draftId ? { entwurf: draftId } : {}) },
+    });
   };
   const stepTitles = [text.steps.kind, text.steps.participants, text.steps.review];
   const counts = (side: SurveySide) =>
@@ -546,6 +582,7 @@ export function NewWavePage({ relationshipId, step }: { relationshipId: string; 
         kind: draft.kind,
         dueDate: draft.dueDate,
         participants: ready.participants,
+        ...(draft.fromDraft ? { draftId: draft.fromDraft } : {}),
       });
       clearDraft();
       await queryClient.invalidateQueries({ queryKey: ['feedback', 'buyer', relationshipId] });
