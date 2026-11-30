@@ -15,7 +15,6 @@ import type {
 
 const id = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 export const aktePrivateRelationship = id(1);
-const base = `/lieferanten/${aktePrivateRelationship}`;
 
 const criterion = (key: string, axis: 'impact' | 'quality', name: string, position: number) => ({
   key,
@@ -390,7 +389,7 @@ const activities: ActivityFeed = {
       actor: { type: 'person', name: 'Sara Ost' },
       title: 'QBR Q3 mit Rheintal',
       meta: 'Teams',
-      href: `${base}/umsetzung/termine/${id(600)}`,
+      href: `/termine/${id(600)}`,
     }),
     entry({
       id: `mail:${id(641)}`,

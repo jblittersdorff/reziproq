@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { and, currentTime, desc, eq, or, schema, sql, type TenantTransaction } from '@reziproq/db';
-import { type AgentRun, agentStepKeys, type StartAgent } from '@reziproq/shared';
+import { type AgentRun, agentStepKeys, meetingHref, type StartAgent } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import { readAiSettings } from '../ai-gateway/ai-settings.js';
 import { ModelGateway } from '../ai-gateway/model-gateway.js';
@@ -503,7 +503,7 @@ export class AgentsService {
                 })
                 .at(-1)
             : undefined;
-        const sourceHref = `/lieferanten/${context.relationshipId}/umsetzung/termine/${context.meetingId}`;
+        const sourceHref = meetingHref(context.meetingId, 'vorbereiten');
         const draftHref = existing && !run.isTest ? sourceHref : null;
         const outbound = schema.agentOutboundQuery;
         const outboundQueries = await tx

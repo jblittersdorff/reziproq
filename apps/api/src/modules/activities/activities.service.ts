@@ -5,6 +5,7 @@ import {
   type ActivityFilter,
   type ActivityItem,
   activityFeedSchema,
+  meetingHref,
   type NotePatch,
   type NoteRequest,
   noteRequestSchema,
@@ -30,7 +31,7 @@ const draftHref = (relationshipId: string, kind: string, objectId: string) => {
     case 'plan_summary':
       return `${base}/strategie/lieferantenplan`;
     case 'pre_read':
-      return `${base}/umsetzung/termine/${objectId}`;
+      return meetingHref(objectId, 'vorbereiten');
     default:
       return null;
   }
@@ -117,7 +118,7 @@ export class ActivitiesService {
           // IN-03: Herkunft „aus Outlook“, „aus dem Kalender“ …
           code: meeting.source === 'reziproq' ? null : meeting.source,
           meta: meeting.location,
-          href: `/lieferanten/${relationshipId}/umsetzung/termine/${meeting.id}`,
+          href: meetingHref(meeting.id),
           visibility: 'team',
           pinned: false,
           mine: false,

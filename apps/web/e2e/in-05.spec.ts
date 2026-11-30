@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { MeetingCapture, MeetingTranscriptState, TranscriptSettings } from '@reziproq/shared';
+import { routeMeetingObject } from './meeting-object.js';
 import { id, signIn } from './route-walk.js';
 
 // IN-05: Transkript im Reiter Ergebnisse und Einstellungen › Anbindungen › Transkripte, auf
@@ -49,6 +50,7 @@ const settings: TranscriptSettings = {
 
 async function meetingPage(page: Page) {
   await signIn(page, { locale: 'de' });
+  await routeMeetingObject(page, mid, id, { phase: 'danach', status: 'held' });
   await page.route('**/api/me/permissions', (route) =>
     route.fulfill({
       json: {
@@ -134,7 +136,7 @@ for (const width of [390, 1440]) {
   test(`Transkript im Reiter Ergebnisse ohne seitliches Scrollen (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await meetingPage(page);
-    await page.goto(`/lieferanten/${id}/umsetzung/termine/${mid}?reiter=ergebnisse`);
+    await page.goto(`/termine/${mid}?phase=danach`);
     await expect(page.getByText('Transkript aus Teams übernommen.')).toBeVisible();
     await page.getByRole('button', { name: 'Transkript ansehen' }).click();
     await expect(page.getByText('Wir verlängern den Rahmenvertrag bis Ende März.')).toBeVisible();

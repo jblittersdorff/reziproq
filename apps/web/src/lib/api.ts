@@ -1,6 +1,5 @@
 import {
   type AcceptInvitationRequest,
-  type ChangeMandate,
   type AcceptPreRead,
   type ActionReminderSetting,
   type ActivityFeed,
@@ -47,6 +46,7 @@ import {
   type CategoryLabel,
   type CategorySegmentation,
   type ChangeAssumptions,
+  type ChangeMandate,
   type ColumnMap,
   type CommentObjectType,
   type CommitmentEvidence,
@@ -160,8 +160,6 @@ import {
   integrationsSchema,
   invitationListSchema,
   invitationSendTokenSchema,
-  mandateTokenSchema,
-  mandateViewSchema,
   jbpApprovalViewSchema,
   jbpPreparationSchema,
   jbpTopicCandidatesSchema,
@@ -181,6 +179,8 @@ import {
   type MilestoneRequest,
   mailApprovalTokensSchema,
   mailCommitmentsViewSchema,
+  mandateTokenSchema,
+  mandateViewSchema,
   marketAnalysisSchema,
   materialGroupDetailSchema,
   materialGroupImportPreviewSchema,
@@ -191,6 +191,7 @@ import {
   meetingCaptureSchema,
   meetingDetailSchema,
   meetingListSchema,
+  meetingObjectSchema,
   meetingTranscriptStateSchema,
   meResponseSchema,
   myActionsSchema,
@@ -3011,6 +3012,14 @@ export const meetingQueryOptions = (accessToken: string, base: MeetingBase, meet
   queryOptions({
     queryKey: ['meetings', base, meetingId],
     queryFn: () => getJson(`${base}/termine/${meetingId}`, meetingDetailSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** TE-01 (K3-a): Kopf und Phase des Termins unter /termine/<id>, beim Käufer */
+export const meetingObjectQueryOptions = (accessToken: string, meetingId: string) =>
+  queryOptions({
+    queryKey: ['meeting-object', meetingId],
+    queryFn: () => getJson(`/termine/${meetingId}`, meetingObjectSchema, accessToken),
     retry: retryUnlessDenied,
   });
 

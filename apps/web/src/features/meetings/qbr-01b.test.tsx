@@ -2,7 +2,15 @@
 import type { MeetingDetail } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
+import {
+  actionsFor,
+  api,
+  meetingObject,
+  renderAt,
+  setUpApp,
+  signedIn,
+  tearDownApp,
+} from '@/testing/app-harness';
 
 // Tests zu docs/specs/QBR-01.md, Teil b, in der Oberfläche: Live-Abschnitte, Abschließen mit
 // Bestätigung auf der Seite, eingefrorener Stand.
@@ -81,6 +89,12 @@ beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
   api.permissions = actionsFor.admin;
+  // TE-01 (K3-a.2): Kopf der Seite /termine/<id>
+  api.meetingObjects[mid] = meetingObject(mid, rel, {
+    title: 'Quartalsreview Q1',
+    type: 'quarterly_review',
+    phase: 'im_termin',
+  });
   current = open();
   posted = [];
   api.handle = (request) => {
@@ -106,7 +120,7 @@ beforeEach(() => {
 
 afterEach(tearDownApp);
 
-const page = `/lieferanten/${rel}/umsetzung/termine/${mid}`;
+const page = `/termine/${mid}`;
 
 describe('QBR-01b Termin abschließen', () => {
   it('die Live-Abschnitte zeigen den Stand aus ihrem Ort', async () => {

@@ -21,6 +21,7 @@ import { LocalBar, LocalBarProgress } from '@/components/ui/local-bar';
 import { MeterBar } from '@/components/ui/meter-bar';
 import { Monogram } from '@/components/ui/monogram';
 import { NextStep, NextStepArrow } from '@/components/ui/next-step';
+import { PhaseSwitch } from '@/components/ui/phase-switch';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ShareStack } from '@/components/ui/share-stack';
 import { StepProgress } from '@/components/ui/step-progress';
@@ -315,6 +316,18 @@ function StepsExample() {
           doneLabel={s.done}
         />
       </div>
+      {/* TE-01 (K3-a.2, Vorlage Termin-Briefing): Phasen-Umschalter mit Schrittkreisen */}
+      <PhaseSwitch
+        label={s.phasesLabel}
+        items={s.phases.map((label, index) => ({
+          key: String(index),
+          label,
+          href: `#phase-${index + 1}`,
+        }))}
+        shown="0"
+        current="0"
+        currentLabel={s.phaseNow}
+      />
     </div>
   );
 }

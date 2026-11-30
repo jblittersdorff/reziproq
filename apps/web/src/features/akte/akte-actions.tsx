@@ -1,4 +1,4 @@
-import type { AkteHead } from '@reziproq/shared';
+import { type AkteHead, meetingHref } from '@reziproq/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
@@ -100,7 +100,7 @@ export function useAkteActions({
           await client.invalidateQueries({ queryKey: ['termine', meetingId, 'briefing'] });
         }
       }
-      await router.navigate({ href: oldPage(relationshipId, `/umsetzung/termine/${meetingId}`) });
+      await router.navigate({ href: meetingHref(meetingId, 'vorbereiten') });
     } catch {
       setBriefFailed(true);
       setBriefBusy(false);

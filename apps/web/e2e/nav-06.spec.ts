@@ -11,11 +11,13 @@ const base = `/lieferanten/${id}`;
 const url = (path: string) => `http://localhost:5174${path}`;
 // NAV-10 1.1: Lieferantenkopf mit vier Bereichen und dem Knopf „···“ für das Profil
 const areas = [
-  // K2-c.7: Der Verlauf steht in der Akte; im alten Rahmen führt Aktivitäten zu den Terminen
-  ['Aktivitäten', 'umsetzung/termine'],
-  ['Plan', 'plan/vorbereitung'],
-  ['Ergebnisse', 'wirkung/bruecke'],
-  ['Profil, Segmentierung und Team', 'strategie/profil'],
+  ['Plan', `${base}/plan/vorbereitung`],
+  ['Ergebnisse', `${base}/wirkung/bruecke`],
+  ['Profil, Segmentierung und Team', `${base}/strategie/profil`],
+  // K2-c.7: Der Verlauf steht in der Akte; im alten Rahmen führte Aktivitäten zu den Terminen.
+  // TE-01, E-K3-10 (K3-a.2): Die Liste der Termine steht in der Akte, die Adresse leitet dorthin;
+  // die Akte hat ihren eigenen Kopf, deshalb zuletzt.
+  ['Aktivitäten', `/beziehungen/${id}`],
 ] as const;
 
 async function signIn(page: Page) {
@@ -95,10 +97,10 @@ test('NAV-10: Die Reiter führen zu ihren Seiten; der Wechsel lädt die Seite ni
   await page.evaluate(() => {
     (window as unknown as { nav06: boolean }).nav06 = true;
   });
-  for (const [label, segment] of areas) {
+  for (const [label, target] of areas) {
     await header(page).getByRole('link', { name: label, exact: true }).click();
-    await expect(page).toHaveURL(url(`${base}/${segment}`));
-    await expect(page.locator('#inhalt h1')).toBeVisible();
+    await expect(page).toHaveURL(url(target));
+    await expect(page.locator('#inhalt h1').first()).toBeVisible();
   }
   expect(await page.evaluate(() => (window as unknown as { nav06?: boolean }).nav06)).toBe(true);
 });

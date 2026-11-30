@@ -100,7 +100,7 @@ describe('AK-01 Feedback als Objekt (K2-f.1)', () => {
       ['topic', 'Prognosen früher teilen', 'supplier', 'Kim Kaiser'],
     ]);
     // Das Thema führt zum JBP-Termin mit Rheintal
-    expect(shown?.outcomes[1]?.href).toMatch(/\/umsetzung\/termine\/[0-9a-f-]{36}$/);
+    expect(shown?.outcomes[1]?.href).toMatch(/^\/termine\/[0-9a-f-]{36}$/);
     expect(shown?.freeText).toMatchObject({ withText: 6, draft: null, canSummarize: false });
     expect(shown?.freeText.themes).toEqual([
       {

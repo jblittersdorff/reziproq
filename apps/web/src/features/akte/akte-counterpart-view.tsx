@@ -1,4 +1,4 @@
-import type { AkteCounterpart, AkteCounterpartItem } from '@reziproq/shared';
+import { type AkteCounterpart, type AkteCounterpartItem, meetingHref } from '@reziproq/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -168,7 +168,7 @@ function hrefOf(item: AkteCounterpartItem, relationshipId: string): string | und
       return oldPage(relationshipId, '/plan/scorecard');
     case 'comment':
       return item.objectType === 'meeting'
-        ? oldPage(relationshipId, `/umsetzung/termine/${item.objectId}`)
+        ? meetingHref(item.objectId)
         : item.objectType === 'commitment'
           ? oldPage(relationshipId, `/umsetzung/massnahmen/${item.objectId}`)
           : item.objectType === 'rule_set'

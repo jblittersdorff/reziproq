@@ -25,6 +25,7 @@ import {
   defaultInviteNotice,
   type MeetingTranscriptState,
   maxCaptureChars,
+  meetingHref,
   type SaveTranscriptSettings,
   saveTranscriptSettingsSchema,
   type TranscriptEntry,
@@ -829,7 +830,7 @@ export class TranscriptsService {
         objectId: meeting.id,
         title: `${meeting.title}: Transkription in Teams starten`,
         line: 'Für diesen Termin ist „Transkript übernehmen“ an.',
-        href: `/lieferanten/${meeting.relationshipId}/umsetzung/termine/${meeting.id}`,
+        href: meetingHref(meeting.id),
         relationshipId: meeting.relationshipId,
       });
       sent += 1;

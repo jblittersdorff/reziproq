@@ -15,6 +15,7 @@ import {
   desc,
   eq,
   schema,
+  sql,
   type TenantTransaction,
 } from '@reziproq/db';
 import {
@@ -23,10 +24,13 @@ import {
   type LiveSection,
   type MeetingDetail,
   type MeetingList,
+  type MeetingObject,
   type MeetingSide,
   type MeetingSummary,
   meetingDetailSchema,
   meetingListSchema,
+  meetingObjectSchema,
+  meetingPhase,
   type SaveAgenda,
   type SaveMeetingNote,
   type SaveProtocol,
@@ -312,6 +316,68 @@ export class MeetingsService {
         }
       }
       return changed;
+    });
+  }
+
+  /**
+   * TE-01 (K3-a, E-K3-9): Kopf der Seite /termine/<id>. Die Adresse nennt keine Beziehung; der
+   * Käufer findet sie über den Termin, die Zeilensicherheit lässt nur eigene Beziehungen durch.
+   * Die Phase rechnet der Server mit der Uhr des Mandanten (Demo-Uhr im Demo).
+   */
+  async object(auth: AuthContext, meetingId: string): Promise<MeetingObject> {
+    const organization = auth.organization;
+    if (!organization?.buyer) throw forbidden();
+    const relationshipId = await this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      async (tx) => {
+        const [row] = await tx
+          .select({ relationshipId: schema.meeting.relationshipId })
+          .from(schema.meeting)
+          .innerJoin(schema.relationship, eq(schema.relationship.id, schema.meeting.relationshipId))
+          .where(
+            and(
+              eq(schema.meeting.id, meetingId),
+              eq(schema.relationship.buyerOrgId, organization.id),
+            ),
+          );
+        return row?.relationshipId;
+      },
+    );
+    if (!relationshipId) throw notFound();
+    return this.buyer(auth, relationshipId, async (scope) => {
+      const { tx } = scope;
+      const meeting = await this.meetingRow(scope, meetingId);
+      const participants = await tx
+        .select({ id: schema.meetingParticipant.id })
+        .from(schema.meetingParticipant)
+        .where(eq(schema.meetingParticipant.meetingId, meetingId));
+      const attendees = await tx
+        .select({ id: schema.meetingAttendee.id })
+        .from(schema.meetingAttendee)
+        .where(eq(schema.meetingAttendee.meetingId, meetingId));
+      const [supplier] = await tx
+        .execute<{ name: string }>(sql`
+          select coalesce(s.display_name, o.name) as name from relationship r
+          join organization o on o.id = r.supplier_org_id
+          left join relationship_side s on s.relationship_id = r.id and s.org_id = ${scope.orgId}
+          where r.id = ${relationshipId}`)
+        .then((result) => result.rows);
+      return meetingObjectSchema.parse({
+        id: meeting.id,
+        relationshipId,
+        supplier: supplier?.name ?? '',
+        title: meeting.title,
+        type: meeting.type,
+        startsAt: meeting.startsAt.toISOString(),
+        durationMinutes: meeting.durationMinutes,
+        location: meeting.location,
+        online: meeting.onlineMeetingUrl !== null,
+        // Teilnehmende des Termins; aus dem Kalender die Eingeladenen, wenn keine gepflegt sind
+        participants: Math.max(participants.length, attendees.length),
+        source: meeting.source,
+        status: meeting.status,
+        phase: meetingPhase(meeting, currentTime()),
+      });
     });
   }
 

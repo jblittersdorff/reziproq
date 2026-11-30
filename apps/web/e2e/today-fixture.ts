@@ -155,7 +155,7 @@ const drafts = [
   counterpart,
   relationshipId: counterpart === 'Alpen Kunststofftechnik' ? alpen : counterpart ? rheintal : null,
   createdAt: at(0, time ?? '06:00'),
-  href: `/lieferanten/${rheintal}/umsetzung/termine/${id(40)}`,
+  href: `/termine/${id(40)}`,
 }));
 
 const waiting = [
@@ -441,7 +441,7 @@ export const reviewStack = () => ({
       reviewSeconds: 75,
       adjust: entry.adjust,
       text: entry.text,
-      href: `/lieferanten/${rheintal}/umsetzung/termine/${id(40)}`,
+      href: `/termine/${id(40)}`,
       canAccept: true,
       inbound: null,
     }))
@@ -527,10 +527,7 @@ export const doneList = () => {
     action: fields.action,
     subject: fields.subject,
     counterpart: fields.counterpart,
-    href:
-      fields.href === undefined
-        ? `/lieferanten/${rheintal}/umsetzung/termine/${id(40)}`
-        : fields.href,
+    href: fields.href === undefined ? `/termine/${id(40)}` : fields.href,
     openDrafts: fields.openDrafts ?? 0,
     undo: {
       possible: fields.action === 'inbound_assign' && !fields.blocker,

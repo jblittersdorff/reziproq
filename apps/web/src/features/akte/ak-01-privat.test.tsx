@@ -143,7 +143,7 @@ describe('AK-01 Nur für dich: Verlauf (T2-I19)', () => {
       within(september)
         .getByRole('link', { name: /QBR Q3 mit Rheintal/ })
         .getAttribute('href'),
-    ).toBe(`/lieferanten/${id}/umsetzung/termine/${sample.activities.items[4]?.id.slice(8)}`);
+    ).toBe(`/termine/${sample.activities.items[4]?.id.slice(8)}`);
     fireEvent.click(within(history).getByRole('button', { name: /Weniger anzeigen/ }));
     expect(screen.queryByRole('region', { name: 'Oktober 2026' })).toBeNull();
   });

@@ -195,7 +195,8 @@ describe('UX-20 Phase 2: Mein Tag und Terminschiene über die API', () => {
       counterpart: `P2-Sichtbar ${run}`,
     });
     expect(meeting?.href).toMatch(
-      new RegExp(`^/lieferanten/${rels.seen}/umsetzung/termine/[0-9a-f-]{36}$`),
+      // TE-01 (K3-a.2): der Termin als Objekt
+      /^\/termine\/[0-9a-f-]{36}$/,
     );
     // Eine Zusage ohne Gemeinsamen Plan öffnet bis zur Akte (K2-c) die Maßnahmen-Seite.
     const commitment = mine.find((item) => item.title === `Heute ${run}`);

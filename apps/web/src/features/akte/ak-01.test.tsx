@@ -247,7 +247,7 @@ describe('AK-01 Sicht Gemeinsam (Vorlage L-Ueberblick)', () => {
       within(weeks)
         .getByRole('link', { name: /JBP Rheintal 2027/ })
         .getAttribute('href'),
-    ).toBe(`/lieferanten/${id}/umsetzung/termine/00000000-0000-7000-8000-000000000501`);
+    ).toBe('/termine/00000000-0000-7000-8000-000000000501');
     expect(weeks.textContent).toContain('Zusage Rheintal Elektronik · offen');
     const plan = group(/Plan und Spielregeln/);
     expect(plan.textContent).toContain('Gemeinsamer Plan 2026');

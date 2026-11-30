@@ -1,9 +1,11 @@
 import {
   defaultMeetingMinutes,
   type MeetingDetail,
+  type MeetingPhase,
   type MeetingSide,
   type MeetingSummary,
   type MeetingType,
+  meetingHref,
 } from '@reziproq/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -69,10 +71,23 @@ const actionsPath = ({ side, relationshipId }: MeetingPlace) =>
     ? `/lieferanten/${relationshipId}/umsetzung/massnahmen`
     : `/kunden/${relationshipId}/umsetzung/massnahmen`;
 
+/** Pfade für Neu und Bearbeiten; sie bleiben bis zu ihren Paketen (E-K3-10) */
 const webBase = ({ side, relationshipId }: MeetingPlace) =>
   side === 'buyer'
     ? `/lieferanten/${relationshipId}/umsetzung/termine`
     : `/kunden/${relationshipId}/umsetzung/termine`;
+
+/** Ein Termin: beim Käufer seit K3-a das Objekt /termine/<id> (TE-01, E-K3-10) */
+export const meetingPath = (place: MeetingPlace, meetingId: string) =>
+  place.side === 'buyer' ? meetingHref(meetingId) : `${webBase(place)}/${meetingId}`;
+
+/** Wohin „zurück zur Liste“ führt: beim Käufer die Akte (E-K3-10), beim Lieferanten die Liste */
+const listPath = (place: MeetingPlace) =>
+  place.side === 'buyer' ? `/beziehungen/${place.relationshipId}` : webBase(place);
+
+/** Pfad-Glied „Termine“; beim Käufer gibt es die Liste nicht mehr (E-K3-10) */
+const listCrumb = (place: MeetingPlace, label: string) =>
+  place.side === 'buyer' ? [] : [{ label, href: webBase(place) }];
 
 function useToken() {
   const auth = useAuth();
@@ -253,7 +268,7 @@ function MeetingsContent({ place }: { place: MeetingPlace }) {
           {meetings.map((meeting) => (
             <li key={meeting.id}>
               {routerLink({
-                href: `${webBase(place)}/${meeting.id}`,
+                href: meetingPath(place, meeting.id),
                 className:
                   'flex flex-col gap-1 py-3 hover:text-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex-row sm:items-center sm:justify-between',
                 children: (
@@ -294,7 +309,7 @@ export function NewMeetingPage({ place }: { place: MeetingPlace }) {
   return (
     <MeetingFrame
       place={place}
-      trail={[{ label: text.title, href: webBase(place) }]}
+      trail={listCrumb(place, text.title)}
       current={text.new}
       header={<PageHeader title={text.new} purpose={text.newPurpose} />}
     >
@@ -375,7 +390,7 @@ function NewMeetingForm({ place }: { place: MeetingPlace }) {
       });
       await refresh();
       flash.set(text.saved);
-      await navigate({ to: `${webBase(place)}/${created.meeting.id}` });
+      await navigate({ to: meetingPath(place, created.meeting.id) });
     } catch {
       setFailed(true);
       setSaving(false);
@@ -471,7 +486,7 @@ function NewMeetingForm({ place }: { place: MeetingPlace }) {
         <Button
           type="button"
           variant="secondary"
-          onClick={() => void navigate({ to: webBase(place) })}
+          onClick={() => void navigate({ to: listPath(place) })}
         >
           {text.cancel}
         </Button>
@@ -534,12 +549,7 @@ export function MeetingPage({
   const query = useMeeting(place, meetingId);
   const title = query.data?.meeting.title ?? text.title;
   return (
-    <MeetingFrame
-      place={place}
-      trail={[{ label: text.title, href: webBase(place) }]}
-      current={title}
-      header={null}
-    >
+    <MeetingFrame place={place} trail={listCrumb(place, text.title)} current={title} header={null}>
       <MeetingContent place={place} meetingId={meetingId} initialTab={initialTab} />
       {query.data && <CommentsSection place={place} objectType="meeting" objectId={meetingId} />}
     </MeetingFrame>
@@ -593,14 +603,46 @@ function PreReadButton({
   );
 }
 
+/** TE-01 (K3-a, E-K3-9): je Phase der bisherige Inhalt; Vorbereiten folgt der Vorlage mit K3-b */
+const phaseTabs = {
+  vorbereiten: 'prep',
+  im_termin: 'agenda',
+  danach: 'results',
+} as const satisfies Record<MeetingPhase, MeetingTab>;
+
+/**
+ * Inhalt einer Phase unter dem Kopf von /termine/<id> (K3-a.2): ohne eigenen Titel und ohne
+ * Reiter; Kopf und Phasen-Umschalter stehen auf der Seite des Termins.
+ */
+export function MeetingPhaseContent({
+  place,
+  meetingId,
+  phase,
+  resultsLater,
+}: {
+  place: MeetingPlace;
+  meetingId: string;
+  phase: MeetingPhase;
+  /** Text, wenn Danach vor dem Beginn angesehen wird */
+  resultsLater: string;
+}) {
+  return (
+    <MeetingContent place={place} meetingId={meetingId} phase={phase} resultsLater={resultsLater} />
+  );
+}
+
 function MeetingContent({
   place,
   meetingId,
   initialTab,
+  phase,
+  resultsLater,
 }: {
   place: MeetingPlace;
   meetingId: string;
   initialTab?: MeetingTab | undefined;
+  phase?: MeetingPhase;
+  resultsLater?: string;
 }) {
   const t = useT();
   const text = t.meetings;
@@ -620,10 +662,12 @@ function MeetingContent({
     ...briefQueryOptions(query.accessToken, place.relationshipId, meetingId),
     enabled: query.accessToken !== '' && place.side === 'buyer',
   });
+  // Unter dem Kopf von /termine/<id> steht kein zweiter Titel (K3-a.2)
+  const headless = phase !== undefined;
   if (query.isError) {
     return (
       <>
-        <PageHeader title={text.title} />
+        {!headless && <PageHeader title={text.title} />}
         <ErrorState title={text.notFound} />
       </>
     );
@@ -631,7 +675,7 @@ function MeetingContent({
   if (!query.data) {
     return (
       <>
-        <PageHeader title={text.title} />
+        {!headless && <PageHeader title={text.title} />}
         <LoadingState label={text.loading} />
       </>
     );
@@ -647,45 +691,50 @@ function MeetingContent({
   );
   // KI-17: Ergebnisse gibt es ab Beginn des Termins.
   const started = meeting.status !== 'planned' || new Date(meeting.startsAt) <= appNow();
-  const shownTab: MeetingTab =
-    place.side !== 'buyer'
+  const shownTab: MeetingTab = phase
+    ? phaseTabs[phase]
+    : place.side !== 'buyer'
       ? 'agenda'
       : tab === 'results' && !started
         ? 'agenda'
         : (tab ?? (hasBrief && !started ? 'prep' : 'agenda'));
   return (
     <>
-      <PageHeader
-        title={meeting.title}
-        purpose={[
-          dateTime(meeting.startsAt),
-          text.brief.minutes(meeting.durationMinutes),
-          meeting.location,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-        badge={
-          <Badge variant={meeting.status === 'closed' ? 'success' : 'neutral'}>
-            {text.statuses[meeting.status]}
-          </Badge>
-        }
-      />
+      {!headless && (
+        <PageHeader
+          title={meeting.title}
+          purpose={[
+            dateTime(meeting.startsAt),
+            text.brief.minutes(meeting.durationMinutes),
+            meeting.location,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          badge={
+            <Badge variant={meeting.status === 'closed' ? 'success' : 'neutral'}>
+              {text.statuses[meeting.status]}
+            </Badge>
+          }
+        />
+      )}
       {message && <StatusLine message={message} onHidden={hideMessage} />}
       {closedMessage && (
         <StatusLine message={closedMessage} onHidden={() => setClosedMessage(null)} />
       )}
       {meeting.status === 'closed' && <StatusLine message={text.closedHint} tone="warning" />}
-      <div className="flex flex-col gap-1 text-muted-foreground text-sm">
-        <p>
-          {text.types[meeting.type]} · {text.ownerSide[meeting.ownerSide]} ·{' '}
-          {text.createdBy(meeting.createdByName)}
-        </p>
-        {participants.length > 0 && (
+      {!headless && (
+        <div className="flex flex-col gap-1 text-muted-foreground text-sm">
           <p>
-            {text.participants}: {participants.map((entry) => entry.name).join(', ')}
+            {text.types[meeting.type]} · {text.ownerSide[meeting.ownerSide]} ·{' '}
+            {text.createdBy(meeting.createdByName)}
           </p>
-        )}
-      </div>
+          {participants.length > 0 && (
+            <p>
+              {text.participants}: {participants.map((entry) => entry.name).join(', ')}
+            </p>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         {canEditMeeting &&
           routerLink({
@@ -698,7 +747,7 @@ function MeetingContent({
       {meeting.status !== 'closed' && (
         <PreReadSummary base={apiBase(place)} side={place.side} meetingId={meetingId} />
       )}
-      {place.side === 'buyer' && (
+      {place.side === 'buyer' && !headless && (
         <SegmentedControl
           label={text.brief.tabsLabel}
           value={shownTab}
@@ -711,7 +760,9 @@ function MeetingContent({
           className="self-start"
         />
       )}
-      {shownTab === 'results' ? (
+      {shownTab === 'results' && !started ? (
+        <EmptyState title={text.capture.tab} description={resultsLater ?? ''} />
+      ) : shownTab === 'results' ? (
         <div className="flex flex-col gap-5">
           {/* IN-05: Transkript vor den Entwürfen; ohne Transkript Upload oder Notizen */}
           <MeetingTranscriptPanel
@@ -930,8 +981,8 @@ export function MeetingEditPage({
     <MeetingFrame
       place={place}
       trail={[
-        { label: text.title, href: webBase(place) },
-        { label: query.data?.meeting.title ?? text.title, href: `${webBase(place)}/${meetingId}` },
+        ...listCrumb(place, text.title),
+        { label: query.data?.meeting.title ?? text.title, href: meetingPath(place, meetingId) },
       ]}
       current={title}
       header={
@@ -1023,8 +1074,7 @@ function EditForm({
 }) {
   const text = useT().meetings;
   const refresh = useRefreshMeetings(place);
-  const meetingHref = `${webBase(place)}/${detail.meeting.id}`;
-  const goBack = useGoBack(meetingHref);
+  const goBack = useGoBack(meetingPath(place, detail.meeting.id));
   const owner = detail.meeting.ownerSide === place.side;
   const [title, setTitle] = useState(detail.meeting.title);
   const [startsAt, setStartsAt] = useState(toLocalInput(detail.meeting.startsAt));

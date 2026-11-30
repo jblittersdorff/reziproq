@@ -2,7 +2,15 @@
 import type { MeetingDetail, PreReadDraft } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
+import {
+  actionsFor,
+  api,
+  meetingObject,
+  renderAt,
+  setUpApp,
+  signedIn,
+  tearDownApp,
+} from '@/testing/app-harness';
 
 // Tests zu docs/specs/QBR-07.md in der Oberfläche: Entwurf als KI-Entwurf, vor dem Übernehmen
 // bearbeitbar, höchstens 200 Wörter; übernommen fest mit dem Hinweis, dass nur die eigene Seite ihn
@@ -78,6 +86,12 @@ beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
   api.permissions = actionsFor.admin;
+  // TE-01 (K3-a.2): Kopf der Seite /termine/<id>
+  api.meetingObjects[mid] = meetingObject(mid, rel, {
+    title: 'Quartalsreview Q1',
+    type: 'quarterly_review',
+    phase: 'im_termin',
+  });
   current = open();
   sent = [];
   summary = { canDraft: true, draft: null, accepted: null };
@@ -127,7 +141,7 @@ beforeEach(() => {
 
 afterEach(tearDownApp);
 
-const page = `/lieferanten/${rel}/umsetzung/termine/${mid}`;
+const page = `/termine/${mid}`;
 
 describe('QBR-07 KI-Entwurf für den Pre-Read', () => {
   it('der Entwurf lässt sich bearbeiten und übernehmen; übernommen ist er fest', async () => {

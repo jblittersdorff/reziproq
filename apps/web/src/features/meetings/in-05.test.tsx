@@ -7,7 +7,15 @@ import type {
 } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
+import {
+  actionsFor,
+  api,
+  meetingObject,
+  renderAt,
+  setUpApp,
+  signedIn,
+  tearDownApp,
+} from '@/testing/app-harness';
 
 // Tests zu docs/specs/IN-05.md in der Oberfläche: Schalter „Transkript übernehmen“, Stand nach dem
 // Termin mit Dauer, Sprechern und Löschdatum, Grund mit Upload, Rohtext mit Fundstellen;
@@ -83,6 +91,8 @@ beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
   api.permissions = actionsFor.admin;
+  // TE-01 (K3-a.2): Kopf der Seite /termine/<id>
+  api.meetingObjects[mid] = meetingObject(mid, rel, { title: 'JBP mit Rheintal', phase: 'danach' });
   state = fetched;
   sent = [];
   api.handle = (request) => {
@@ -120,7 +130,7 @@ afterEach(tearDownApp);
 
 describe('IN-05 Transkript am Termin', () => {
   it('zeigt Quelle, Dauer, Sprecher und Löschdatum; der Rohtext markiert Fundstellen', async () => {
-    renderAt(`/lieferanten/${rel}/umsetzung/termine/${mid}?reiter=ergebnisse`);
+    renderAt(`/termine/${mid}?phase=danach`);
     expect(await screen.findByText('Transkript aus Teams übernommen.')).toBeTruthy();
     expect(screen.getByText(/52 Minuten · 2 Sprecher · wird am/)).toBeTruthy();
     expect(screen.getByText('Sara Ost, Teilnehmer 1')).toBeTruthy();
@@ -144,7 +154,7 @@ describe('IN-05 Transkript am Termin', () => {
         unavailableReason: 'Euer Microsoft-365-Mandant erlaubt den Zugriff auf Transkripte nicht.',
       },
     };
-    renderAt(`/lieferanten/${rel}/umsetzung/termine/${mid}?reiter=ergebnisse`);
+    renderAt(`/termine/${mid}?phase=danach`);
     expect(
       await screen.findByText(
         'Euer Microsoft-365-Mandant erlaubt den Zugriff auf Transkripte nicht.',
@@ -161,7 +171,7 @@ describe('IN-05 Transkript am Termin', () => {
 
   it('der Schalter „Transkript übernehmen“ steht im Reiter Vorbereitung', async () => {
     state = { ...fetched, optIn: false, transcript: null };
-    renderAt(`/lieferanten/${rel}/umsetzung/termine/${mid}?reiter=vorbereitung`);
+    renderAt(`/termine/${mid}?phase=vorbereiten`);
     const toggle = await screen.findByRole('switch', { name: 'Transkript übernehmen' });
     fireEvent.click(toggle);
     await waitFor(() => expect(sent[0]).toMatchObject({ method: 'PUT', body: { optIn: true } }));

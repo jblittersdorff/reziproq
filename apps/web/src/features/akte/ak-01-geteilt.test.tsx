@@ -74,7 +74,7 @@ describe('AK-01 Von Rheintal: Das Wichtigste und das Geteilte', () => {
       'Nils Ott · 18.11. · „@Jan-Luka Können wir die Kapazitätsplanung 2028 im JBP vorziehen? Der 8D-Bericht zur …“',
     );
     expect(row(/Kommentar zu/).getAttribute('href')).toBe(
-      `/lieferanten/${id}/umsetzung/termine/00000000-0000-7000-8000-000000000501`,
+      '/termine/00000000-0000-7000-8000-000000000501',
     );
     expect(row(/Kapazität 2028/).textContent).toContain('vorgeschlagen');
     expect(row(/Prognosen früher teilen/).textContent).toContain('im JBP');

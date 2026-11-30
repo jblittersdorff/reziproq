@@ -190,6 +190,34 @@ export const meetingDetailSchema = z.object({
   canClose: z.boolean(),
 });
 
+/**
+ * Kopf der Seite `/termine/<id>` (TE-01, K3-a, E-K3-9): wo der Termin hängt, was die graue Zeile
+ * nennt und die Phase nach der Uhr des Mandanten. Nur für die Käuferseite; die Lieferantensicht
+ * folgt mit LP-01.
+ */
+export const meetingObjectSchema = z.object({
+  id: z.uuid(),
+  relationshipId: z.uuid(),
+  /** Name des Lieferanten, wie der Käufer ihn führt */
+  supplier: z.string(),
+  title: z.string(),
+  type: z.enum(meetingTypes),
+  startsAt: z.iso.datetime({ offset: true }),
+  durationMinutes: z.number().int(),
+  location: z.string().nullable(),
+  online: z.boolean(),
+  participants: z.number().int(),
+  source: z.enum(['reziproq', 'outlook_addin', 'inbound_mail', 'calendar_sync']),
+  status: z.enum(meetingStatuses),
+  phase: z.enum(meetingPhases),
+});
+export type MeetingObject = z.infer<typeof meetingObjectSchema>;
+
+/** Adresse eines Termins beim Käufer (TE-01); mit Phase, wenn der Link eine bestimmte öffnet */
+export function meetingHref(meetingId: string, phase?: MeetingPhase): string {
+  return `/termine/${meetingId}${phase ? `?phase=${phase}` : ''}`;
+}
+
 /** Nächster Termin für Start und den Kopf (QBR-01b, Termin-Quelle). */
 export const nextMeetingSchema = z.object({
   id: z.uuid(),

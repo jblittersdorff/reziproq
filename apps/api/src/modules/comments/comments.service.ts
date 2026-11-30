@@ -27,6 +27,7 @@ import {
   type DueItem,
   type EditComment,
   type MeetingSide,
+  meetingHref,
   type SaveComment,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
@@ -54,6 +55,20 @@ export interface CommentScope {
 }
 
 type CommentRow = typeof schema.comment.$inferSelect;
+
+/**
+ * Adresse des Objekts beim Käufer: unter /lieferanten/<id>, ein Termin seit K3-a als Objekt
+ * /termine/<id> (TE-01, E-K3-10)
+ */
+export function commentBuyerHref(
+  relationshipId: string,
+  type: CommentObjectType,
+  objectId: string,
+): string {
+  return type === 'meeting'
+    ? meetingHref(objectId)
+    : `/lieferanten/${relationshipId}${commentObjectPath(type, objectId)}`;
+}
 
 /** Adresse des Objekts unter /lieferanten/<id> bzw. /kunden/<id> */
 export function commentObjectPath(type: CommentObjectType, objectId: string): string {
@@ -348,7 +363,7 @@ export class CommentsService {
     for (const userId of mentions) {
       await scope.tx.execute(
         sql`select app_kommentar_erwaehnen(${created.id}::uuid, ${userId}, ${title},
-          ${`/lieferanten/${scope.relationshipId}${path}`},
+          ${commentBuyerHref(scope.relationshipId, type, objectId)},
           ${`/kunden/${scope.relationshipId}${path}`})`,
       );
     }
@@ -467,7 +482,11 @@ export class CommentsService {
             supplier: entry.counterpart,
             detail: row.authorName,
             dueDate: row.createdAt.toISOString().slice(0, 10),
-            href: `${entry.base}${commentObjectPath(row.objectType, row.objectId)}`,
+            href: entry.base.startsWith('/lieferanten/')
+              ? commentBuyerHref(entry.relationshipId, row.objectType, row.objectId)
+              : `${entry.base}${commentObjectPath(row.objectType, row.objectId)}`,
+            // TE-01 (K3-a.2): /termine/<id> nennt keine Beziehung; Heute und Akte ordnen hierüber zu
+            relationshipId: entry.relationshipId,
           });
         }
       },

@@ -5,6 +5,7 @@ import type {
   AkteHead,
   AkteShared,
   CustomersResponse,
+  MeetingObject,
   MeResponse,
   MyDay,
   OrganizationResponse,
@@ -784,8 +785,37 @@ export const sampleOrganization: OrganizationResponse = {
 };
 
 /** Antworten der nachgebauten API; jeder Test kann sie vor dem Rendern ändern. */
+/**
+ * Kopf eines Termins für GET /api/termine/<id> (TE-01, K3-a.2): wie ein JBP mit Rheintal, vor dem
+ * Termin; ein Test setzt Beziehung, Titel und Phase.
+ */
+export function meetingObject(
+  id: string,
+  relationshipId: string,
+  extra: Partial<MeetingObject> = {},
+): MeetingObject {
+  return {
+    id,
+    relationshipId,
+    supplier: 'Rheintal Elektronik',
+    title: 'JBP mit Rheintal Elektronik',
+    type: 'jbp',
+    startsAt: '2026-12-04T09:00:00.000Z',
+    durationMinutes: 120,
+    location: null,
+    online: true,
+    participants: 7,
+    source: 'outlook_addin',
+    status: 'planned',
+    phase: 'vorbereiten',
+    ...extra,
+  };
+}
+
 export const api = {
   me: anna as MeResponse,
+  /** GET /api/termine/<id> (TE-01, K3-a.2): Kopf je Termin; ohne Eintrag 404 */
+  meetingObjects: {} as Record<string, MeetingObject>,
   /** Antwort von GET /api/me/permissions */
   permissions: actionsFor.member as Action[],
   /** Status von GET /api/me; alles außer 200 lässt die Anfrage scheitern. */
@@ -910,6 +940,11 @@ function fakeApi(input: RequestInfo | URL, init?: RequestInit) {
     return Response.json({ connections: [], available: ['microsoft365', 'google_workspace'] });
   }
   if (url === '/api/organisation') return Response.json(api.organization);
+  const meetingObjectUrl = /^\/api\/termine\/([0-9a-f-]{36})$/.exec(url);
+  if (meetingObjectUrl && (init?.method ?? 'GET') === 'GET') {
+    const found = api.meetingObjects[meetingObjectUrl[1] ?? ''];
+    return found ? Response.json(found) : Response.json({ statusCode: 404 }, { status: 404 });
+  }
   if (url === '/api/prompt') {
     api.promptRequests.push(JSON.parse(String(init?.body)));
     if (api.prompt.status !== 200) {
@@ -1150,6 +1185,7 @@ let consoleError: ReturnType<typeof vi.spyOn> | undefined;
 /** In beforeEach aufrufen: setzt API, Browser-Ersatz und Konsolen-Wächter zurück. */
 export function setUpApp() {
   api.me = anna;
+  api.meetingObjects = {};
   api.permissions = actionsFor.member;
   api.meStatus = 200;
   api.suppliers = { status: 200, body: sampleSuppliers };

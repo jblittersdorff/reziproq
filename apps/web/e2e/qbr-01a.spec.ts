@@ -1,5 +1,6 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
+import { routeMeetingObject } from './meeting-object.js';
 
 // Browsertests zu docs/specs/QBR-01.md, Teil a: Termin-Liste, Termin-Seite und Bearbeiten.
 
@@ -81,6 +82,11 @@ const detail = {
 
 async function mockBuyer(page: Page) {
   await fakeZitadel(page);
+  await routeMeetingObject(page, mid, rel, {
+    title: 'Quartalsreview Q1 2027',
+    type: 'quarterly_review',
+    phase: 'im_termin',
+  });
   await page.route('**/api/me', (route) =>
     route.fulfill({
       json: {
@@ -182,12 +188,9 @@ async function shoot(page: Page, testInfo: TestInfo, name: string) {
 
 test('QBR-01a Termine beim Käufer', async ({ page }, testInfo) => {
   await mockBuyer(page);
-  await page.goto(`/lieferanten/${rel}/umsetzung/termine`);
-  await expect(page.locator('#inhalt h1')).toHaveText('Termine');
-  await shoot(page, testInfo, 'qbr-01a-liste');
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: /Quartalsreview Q1 2027/ }).click();
+  // TE-01, E-K3-10 (K3-a.2): Die Liste steht in der Akte; der alte Termin-Link leitet auf das Objekt
+  await page.goto(`/lieferanten/${rel}/umsetzung/termine/${mid}`);
+  await expect(page).toHaveURL(new RegExp(`/termine/${mid}$`));
   await expect(page.locator('#inhalt h1')).toHaveText('Quartalsreview Q1 2027');
   await shoot(page, testInfo, 'qbr-01a-termin');
 

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
+import { routeMeetingObject } from './meeting-object.js';
 
 // QBR-07: Zusammenfassung für den Pre-Read auf Telefonbreite und am Schreibtisch, ohne seitliches
 // Scrollen; Entwurf gestrichelt, übernommene Zusammenfassung fest.
@@ -74,6 +75,11 @@ const draft = (status: 'draft' | 'accepted') => ({
 
 async function mock(page: Page) {
   await fakeZitadel(page);
+  await routeMeetingObject(page, mid, id, {
+    title: 'Quartalsreview Q1',
+    type: 'quarterly_review',
+    phase: 'im_termin',
+  });
   await page.route('**/api/me', (route) =>
     route.fulfill({
       json: {
@@ -150,7 +156,7 @@ for (const width of [390, 1440]) {
   test(`Zusammenfassung für den Pre-Read ohne seitliches Scrollen (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mock(page);
-    await page.goto(`/lieferanten/${id}/umsetzung/termine/${mid}`);
+    await page.goto(`/termine/${mid}`);
     const section = page.getByRole('region', { name: 'Zusammenfassung für den Pre-Read' });
     await expect(section.getByText('KI-Entwurf, bitte prüfen')).toBeVisible();
     // Designsprache 2: Entwurf mit 1 px Mint-Rand und Doppelring, bestätigt ohne Doppelring
@@ -177,7 +183,7 @@ for (const width of [390, 1440]) {
     await expect(accepted.getByText('Liefertreue oberhalb des Zielwerts')).toBeVisible();
     await expect(accepted.getByRole('link', { name: 'Quelle öffnen' })).toHaveAttribute(
       'href',
-      `/lieferanten/${id}/umsetzung/termine/${mid}`,
+      `/termine/${mid}`,
     );
     await page.waitForLoadState('networkidle');
     expect(

@@ -6,6 +6,7 @@ import {
   actionsFor,
   anna,
   api,
+  meetingObject,
   renderAt,
   setUpApp,
   signedIn,
@@ -90,6 +91,12 @@ beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
   api.permissions = actionsFor.admin;
+  // TE-01 (K3-a.2): der Kopf der Seite /termine/<id>, mitten im Termin
+  api.meetingObjects[mid] = meetingObject(mid, rel, {
+    title: 'Quartalsreview Q1',
+    type: 'quarterly_review',
+    phase: 'im_termin',
+  });
   sent = [];
   list = {
     upcoming: [summary],
@@ -122,13 +129,13 @@ afterEach(tearDownApp);
 const buyerBase = `/lieferanten/${rel}/umsetzung/termine`;
 
 describe('QBR-01a beim Käufer', () => {
-  it('die Liste zeigt kommende Termine mit Art und Seite', async () => {
-    renderAt(buyerBase);
-    const upcoming = await screen.findByRole('region', { name: 'Kommende Termine' });
-    expect(within(upcoming).getByText('Quartalsreview Q1')).toBeDefined();
-    // Eigene Termine tragen kein Kennzeichen, nur die der anderen Seite.
-    expect(within(upcoming).queryByText('Wir')).toBeNull();
-    expect(screen.getByText('Noch kein vergangener Termin.')).toBeDefined();
+  it('E-K3-10 (K3-a.2): Liste und Umsetzung des Käufers führen in die Akte, der Termin auf /termine/<id>', async () => {
+    const router = renderAt(buyerBase);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/beziehungen/${rel}`));
+    await router.navigate({ href: `/lieferanten/${rel}/umsetzung` });
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/beziehungen/${rel}`));
+    await router.navigate({ href: `${buyerBase}/${mid}` });
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/termine/${mid}`));
   });
 
   it('ein neuer Termin nimmt Art, Datum, Ort und Teilnehmende; Formate aus den Spielregeln stehen zur Wahl', async () => {
@@ -144,7 +151,7 @@ describe('QBR-01a beim Käufer', () => {
       target: { value: 'Sara Ost\n\nTom Krüger' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Termin anlegen' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`${buyerBase}/${mid}`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/termine/${mid}`));
     expect(sent[0]?.body).toMatchObject({
       type: 'format',
       ruleSetItemId: uuid(20),
@@ -162,11 +169,11 @@ describe('QBR-01a beim Käufer', () => {
   });
 
   it('die Termin-Seite zeigt Agenda, Protokoll und Beschlüsse und die interne Notiz mit Kennzeichen', async () => {
-    renderAt(`${buyerBase}/${mid}`);
+    renderAt(`/termine/${mid}`);
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Quartalsreview Q1' }),
     ).toBeDefined();
-    const agenda = screen.getByRole('region', { name: 'Agenda' });
+    const agenda = await screen.findByRole('region', { name: 'Agenda' });
     expect(within(agenda).getByText('Neue Kapazitäten')).toBeDefined();
     expect(within(agenda).getByText('Lieferant')).toBeDefined();
     expect(screen.getByText('Liefertreue bei 97 %.')).toBeDefined();
@@ -183,7 +190,7 @@ describe('QBR-01a beim Käufer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Punkt hinzufügen' }));
     fireEvent.change(screen.getByLabelText('Punkt 2'), { target: { value: 'Preise 2027' } });
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`${buyerBase}/${mid}`));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/termine/${mid}`));
     expect(sent[0]).toMatchObject({
       method: 'PUT',
       url: `/api/suppliers/${rel}/termine/${mid}/agenda`,

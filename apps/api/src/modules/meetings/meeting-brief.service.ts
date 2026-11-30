@@ -34,6 +34,7 @@ import {
   type MeetingBrief,
   type MeetingType,
   meetingBriefSchema,
+  meetingHref,
   meetingTypes,
   numbersIn,
   planAgendaMinutes,
@@ -1139,7 +1140,7 @@ export class MeetingBriefService {
         objectId: meetingId,
         title: `${inputs.meeting.title} am ${day}.: Briefing steht`,
         line: `${count('goals')} Ziele, Agenda mit ${count('agenda')} Punkten, ${questions} offene Fragen`,
-        href: `/lieferanten/${relationshipId}/umsetzung/termine/${meetingId}`,
+        href: meetingHref(meetingId, 'vorbereiten'),
         relationshipId,
       });
     });

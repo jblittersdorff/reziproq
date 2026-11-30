@@ -43,6 +43,7 @@ export const routeMoves: readonly RouteMove[] = [
   move('/beziehungen/$id', '/beziehungen/$id', 'K2-c', 'bleibt', 'Akte mit drei Sichten'),
   move('/beziehungen/$id/profil', '/beziehungen/$id/profil', 'K2-c', 'bleibt', 'Blatt Profil'),
   move('/beziehungen/$id/mandat', '/beziehungen/$id/mandat', 'K2-g.2', 'bleibt', 'Mandat (MD-01)'),
+  move('/termine/$meetingId', '/termine/$meetingId', 'K3-a.2', 'bleibt', 'Termin mit drei Phasen'),
   move(
     '/beziehungen/$id/feedback',
     '/beziehungen/$id/feedback',
@@ -142,8 +143,45 @@ export const routeMoves: readonly RouteMove[] = [
     'geplant',
     'Überblick; nur die Zielkarte (AW-01) fehlt der Akte noch',
   ),
-  move('/lieferanten/$id/umsetzung', null, 'K3-a', 'geplant', 'führt zu den Terminen'),
-  move('/lieferanten/$id/umsetzung/termine/*', null, 'K3-a', 'geplant', 'Termin /termine/<id>'),
+  // TE-01, E-K3-10 (K3-a.2): Der Termin ist ein Objekt unter /termine/<id>; die Liste steht in der
+  // Akte („Nächste Wochen“). Neu, Bearbeiten, Agenda, Notiz und Protokoll bleiben bis zu ihren Paketen.
+  move('/lieferanten/$id/umsetzung', '/beziehungen/$id', 'K3-a.2', 'aktiv', 'Termine in der Akte'),
+  move(
+    '/lieferanten/$id/umsetzung/termine',
+    '/beziehungen/$id',
+    'K3-a.2',
+    'aktiv',
+    'Termine in der Akte',
+  ),
+  move('/lieferanten/$id/umsetzung/termine/neu', null, 'K3-b', 'geplant', 'Termin anlegen'),
+  move(
+    '/lieferanten/$id/umsetzung/termine/$meetingId',
+    '/termine/$meetingId',
+    'K3-a.2',
+    'aktiv',
+    'Termin als Objekt (TE-01)',
+  ),
+  move(
+    '/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten',
+    null,
+    'K3-b',
+    'geplant',
+    'Kopf des Termins',
+  ),
+  move(
+    '/lieferanten/$id/umsetzung/termine/$meetingId/agenda',
+    null,
+    'K3-c',
+    'geplant',
+    'Agenda in Vorbereiten',
+  ),
+  move(
+    '/lieferanten/$id/umsetzung/termine/$meetingId/*',
+    null,
+    'K3-e',
+    'geplant',
+    'Notiz und Protokoll in Im Termin und Danach',
+  ),
   move('/lieferanten/$id/plan/*', '/beziehungen/$id/plan', 'K4-e', 'geplant', 'Gemeinsamer Plan'),
   move('/lieferanten/$id/wirkung/*', '/beziehungen/$id/wert', 'K4-b', 'geplant', 'Wertkonto'),
   // E-K2-32 (K2-e.5b): die Segment-Mappe übernimmt Segmentierung, Konsolidieren und Kriterien

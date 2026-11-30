@@ -106,6 +106,11 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
 - K3-a: Umfang am 30.11.2026 (Go des Gründers, E-K3-8 bis E-K3-11). Schritte:
   - K3-a.1 Datenmodell: `meeting_goal`, private Verknüpfung Agendapunkt → Ziel, Agenda mit Uhrzeit, Minuten und wer führt, `agenda_shared_at`, `contributions_due`; Phase nach der Uhr je Mandant.
   - K3-a.2 `/termine/<id>` mit Kopf und Phasen-Umschalter, Weiterleitungen, alle Links.
+- K3-a fertig am 30.11.2026 (zwei Commits: K3-a.1, K3-a.2):
+  - Agenda mit Uhrzeit, Minuten, wer führt und Thema; private Ziele und Verknüpfung Punkt → Ziel, für den Lieferanten in keiner Abfrage (T3-03).
+  - `/termine/<id>` mit eigenem Kopf nach Vorlage Termin-Briefing; Phase nach der Uhr je Mandant, `?phase=` für den Blick in eine andere (T3-01); darunter je Phase der bisherige Inhalt.
+  - Weiterleitungen mit 301: Termin → `/termine/<id>`, Liste und Umsetzung → Akte; Neu, Bearbeiten, Agenda, Notiz und Protokoll bleiben bis K3-b, K3-c und K3-e (T3-15 für K3-a).
+  - Abweichung von der Vorlage: „Präsentation starten“ fehlt bis Deck und Moderation (K3-d, K3-e).
 - K2-g fertig am 30.11.2026 (fünf Commits: K2-g.1a, K2-g.1b, K2-g.2, K2-g.3, K2-g.4); damit ist Kapitel 2 fertig:
   - Mandat je Beziehung mit Versionen; Entwurf aus Lieferantenplan und Spielregeln, Modell liest, Code prüft (E-K2-52); Bestätigen und Ändern nur mit Token (T2-MD1).
   - Seite Mandat nach Vorlage K2-Mandat, Heute „Mandat bestätigen“ für Fokuslieferanten, Zeile im Profil-Blatt (E-K2-51).

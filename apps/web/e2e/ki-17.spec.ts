@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
+import { routeMeetingObject } from './meeting-object.js';
 
 // KI-17: Ergebnisse nach dem Termin auf Telefonbreite und am Schreibtisch, ohne seitliches
 // Scrollen; private Punkte grau mit Schloss, geteilte Mint, Protokoll als Vorschau.
@@ -188,6 +189,11 @@ const capture = {
 
 async function mock(page: Page) {
   await fakeZitadel(page);
+  await routeMeetingObject(page, mid, id, {
+    startsAt: '2020-12-04T09:00:00.000Z',
+    status: 'held',
+    phase: 'danach',
+  });
   await page.route('**/api/me', (route) =>
     route.fulfill({
       json: {
@@ -268,7 +274,7 @@ for (const width of [390, 1440]) {
   test(`Ergebnisse nach dem Termin ohne seitliches Scrollen (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mock(page);
-    await page.goto(`/lieferanten/${id}/umsetzung/termine/${mid}?reiter=ergebnisse`);
+    await page.goto(`/termine/${mid}?phase=danach`);
     await expect(
       page.getByRole('heading', { level: 2, name: 'Zusagen', exact: true }),
     ).toBeVisible();

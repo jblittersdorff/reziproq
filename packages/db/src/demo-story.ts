@@ -733,7 +733,7 @@ async function demoNotifications(
       status: 'sent',
       title: 'Quartalsreview: Briefing steht',
       line: '3 Ziele, Agenda mit 6 Punkten, 8 offene Fragen',
-      href: `/lieferanten/${first}/umsetzung/termine`,
+      href: `/beziehungen/${first}`,
       sentAt: sent,
       createdAt: sent,
     },

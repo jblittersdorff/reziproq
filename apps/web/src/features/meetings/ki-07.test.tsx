@@ -7,7 +7,15 @@ import {
 } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
+import {
+  actionsFor,
+  api,
+  meetingObject,
+  renderAt,
+  setUpApp,
+  signedIn,
+  tearDownApp,
+} from '@/testing/app-harness';
 
 // Tests zu docs/specs/KI-07.md in der Oberfläche (Termin-Briefing): Reiter Vorbereitung mit Lage,
 // nächstem Schritt, Zielen „nur für euch“, Agenda mit Zeiten, Fragen in drei Gruppen, Risiken und
@@ -233,6 +241,11 @@ beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
   api.permissions = actionsFor.admin;
+  // TE-01 (K3-a.2): Kopf der Seite /termine/<id>
+  api.meetingObjects[mid] = meetingObject(mid, rel, {
+    title: 'JBP mit Rheintal',
+    phase: 'vorbereiten',
+  });
   brief = full();
   sent = [];
   api.handle = (request) => {
@@ -284,7 +297,7 @@ beforeEach(() => {
 
 afterEach(tearDownApp);
 
-const page = `/lieferanten/${rel}/umsetzung/termine/${mid}`;
+const page = `/termine/${mid}`;
 
 describe('KI-07 Termin-Briefing', () => {
   it('zeigt Lage, nächsten Schritt, Ziele nur für euch, Agenda mit Zeiten, Fragen, Risiken und offene Punkte', async () => {
@@ -356,7 +369,7 @@ describe('KI-07 Termin-Briefing', () => {
     expect(body.items.map((item) => item.minutes)).toEqual([15, 90, 15]);
   });
 
-  it('ohne Briefing beginnt die Seite bei der Agenda; die Vorbereitung nennt den Vorlauf', async () => {
+  it('ohne Briefing nennt Vorbereiten den Vorlauf; Im Termin zeigt die Agenda', async () => {
     brief = {
       ...full(),
       parts: Object.fromEntries(
@@ -365,12 +378,13 @@ describe('KI-07 Termin-Briefing', () => {
       freshness: { runId: null, preparedAt: null, unchanged: false, running: false },
     };
     renderAt(page);
-    expect(await screen.findByRole('heading', { level: 2, name: 'Agenda' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('radio', { name: 'Vorbereitung' }));
+    // TE-01 (K3-a.2): vor dem Termin steht die Seite in Vorbereiten, auch ohne Briefing
     expect(
       await screen.findByText('Reziproq bereitet diesen Termin 7 Tage vorher vor.'),
     ).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Jetzt vorbereiten' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Im Termin' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Agenda' })).toBeTruthy();
   });
 
   it('Admins stellen in den Einstellungen KI den Vorlauf je Termintyp ein', async () => {

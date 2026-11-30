@@ -502,7 +502,7 @@ export function DatesCard({ relationshipId }: { relationshipId: string }) {
     <ChartCard
       label={text.label}
       title={text.title}
-      link={{ label: text.all, href: `/lieferanten/${relationshipId}/umsetzung/termine` }}
+      link={{ label: text.all, href: `/beziehungen/${relationshipId}` }}
       renderLink={routerLink}
     >
       {items.length > 0 ? (

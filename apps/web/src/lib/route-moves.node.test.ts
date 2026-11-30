@@ -108,6 +108,22 @@ describe('Weiterleitungen alt → neu (TN-07)', () => {
       'K2-f.4',
     );
     expect(routeMoveFor(`/lieferanten/${rel}/strategie/spend`)?.move.package).toBe('offen');
+    // TE-01 T3-15 (K3-a.2, E-K3-10): der Termin ist ein Objekt, Liste und Umsetzung führen zur Akte;
+    // ein alter `?reiter=` geht mit, die Seite öffnet die passende Phase
+    const meeting = '550e8400-e29b-41d4-a716-446655440060';
+    expect(movedTo(`/lieferanten/${rel}/umsetzung/termine/${meeting}`)).toBe(`/termine/${meeting}`);
+    expect(movedTo(`/lieferanten/${rel}/umsetzung/termine/${meeting}`, 'reiter=ergebnisse')).toBe(
+      `/termine/${meeting}?reiter=ergebnisse`,
+    );
+    expect(movedTo(`/lieferanten/${rel}/umsetzung/termine`)).toBe(`/beziehungen/${rel}`);
+    expect(movedTo(`/lieferanten/${rel}/umsetzung`)).toBe(`/beziehungen/${rel}`);
+    for (const path of ['neu', `${meeting}/bearbeiten`, `${meeting}/agenda`, `${meeting}/notiz`]) {
+      expect(movedTo(`/lieferanten/${rel}/umsetzung/termine/${path}`), path).toBeNull();
+    }
+    expect(
+      routeMoveFor(`/lieferanten/${rel}/umsetzung/termine/${meeting}/protokoll`)?.move.package,
+    ).toBe('K3-e');
+    expect(movedTo(`/kunden/${rel}/umsetzung/termine/${meeting}`)).toBeNull();
     expect(movedTo('/heute')).toBeNull();
     // MA-01 T1-MA5 (K1-f.5): keine Seite Agenten mehr; ein Lauf steht im Warum
     expect(movedTo('/einstellungen/ki/agenten/neu')).toBe('/mein-agent');

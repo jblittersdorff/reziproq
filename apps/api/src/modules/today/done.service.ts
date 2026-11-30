@@ -14,6 +14,7 @@ import {
   type DoneRow,
   doneListSchema,
   doneWithoutUndo,
+  meetingHref,
   type UndoBlocker,
   type UndoPayload,
   undoDays,
@@ -126,10 +127,7 @@ export class DoneService {
               action: 'inbound_assign',
               subject: payload.data.subject,
               counterpart: names.get(payload.data.relationshipId) ?? counterpart,
-              href:
-                meeting && !row.undone_at
-                  ? `/lieferanten/${payload.data.relationshipId}/umsetzung/termine/${meeting.id}`
-                  : null,
+              href: meeting && !row.undone_at ? meetingHref(meeting.id) : null,
               openDrafts: 0,
               undo: { possible: blocker === null, blocker },
             });
@@ -198,9 +196,9 @@ export class DoneService {
             });
             continue;
           }
-          const meetingHref =
+          const meetingLink =
             row.context_type === 'meeting' && relationshipId && row.context_id
-              ? `/lieferanten/${relationshipId}/umsetzung/termine/${row.context_id}`
+              ? meetingHref(row.context_id)
               : null;
           result.push({
             id: row.id,
@@ -211,7 +209,7 @@ export class DoneService {
             action: row.drafts > 0 ? 'prepared' : 'run',
             subject: row.meeting_title,
             counterpart,
-            href: row.open_drafts > 0 ? '/kurz-pruefen' : meetingHref,
+            href: row.open_drafts > 0 ? '/kurz-pruefen' : meetingLink,
             openDrafts: row.open_drafts,
             undo: { possible: false, blocker },
           });

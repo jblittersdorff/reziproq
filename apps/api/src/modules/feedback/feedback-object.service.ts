@@ -8,6 +8,7 @@ import {
   feedbackThemeOf,
   feedbackThemesOf,
   feedbackThreshold,
+  meetingHref,
   minFreeTextsForThemes,
   type SurveyDimension,
   sortByGap,
@@ -279,7 +280,7 @@ export class FeedbackObjectService {
         dueDate: null,
         status: topic.status,
         visibility: 'shared' as const,
-        href: jbp ? `/lieferanten/${relationshipId}/umsetzung/termine/${jbp.id}` : null,
+        href: jbp ? meetingHref(jbp.id) : null,
       })),
     ];
   }

@@ -2,7 +2,15 @@
 import type { CaptureItem, MeetingCapture, MeetingDetail } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
+import {
+  actionsFor,
+  api,
+  meetingObject,
+  renderAt,
+  setUpApp,
+  signedIn,
+  tearDownApp,
+} from '@/testing/app-harness';
 
 // Tests zu docs/specs/KI-17.md in der Oberfläche: Reiter Ergebnisse nach dem Termin, Notizen
 // auswerten, Entwürfe mit Fundstelle und Schalter „Für den Lieferanten sichtbar“, Alle geteilten
@@ -158,6 +166,12 @@ beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
   api.permissions = actionsFor.admin;
+  // TE-01 (K3-a.2): Kopf der Seite /termine/<id>
+  api.meetingObjects[mid] = meetingObject(mid, rel, {
+    title: 'JBP mit Rheintal',
+    phase: 'danach',
+    status: 'held',
+  });
   current = capture();
   detail = meeting();
   sent = [];
@@ -199,7 +213,7 @@ beforeEach(() => {
 
 afterEach(tearDownApp);
 
-const page = `/lieferanten/${rel}/umsetzung/termine/${mid}?reiter=ergebnisse`;
+const page = `/termine/${mid}?phase=danach`;
 
 describe('KI-17 Ergebnisse nach dem Termin', () => {
   it('zeigt Entwürfe in Gruppen mit Fundstelle, Hinweis „Verantwortlich unklar“ und das Protokoll als Vorschau', async () => {
@@ -272,10 +286,13 @@ describe('KI-17 Ergebnisse nach dem Termin', () => {
     expect(await within(protocol).findByText(/Geteilt am/)).toBeTruthy();
   });
 
-  it('vor dem Termin gibt es den Reiter Ergebnisse nicht', async () => {
+  it('TE-01 (K3-a.2): vor dem Beginn sagt Danach, dass Ergebnisse erst ab Beginn entstehen', async () => {
     detail = meeting('2099-12-04T09:00:00Z');
+    api.meetingObjects[mid] = meetingObject(mid, rel, { phase: 'vorbereiten' });
     renderAt(page);
-    expect(await screen.findByRole('radio', { name: 'Agenda' })).toBeTruthy();
-    expect(screen.queryByRole('radio', { name: 'Ergebnisse' })).toBeNull();
+    expect(
+      await screen.findByText('Ergebnisse erfasst Reziproq ab Beginn des Termins.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Zusagen' })).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
+import { routeMeetingObject } from './meeting-object.js';
 
 // KI-07: Termin-Briefing auf Telefonbreite und am Schreibtisch, ohne seitliches Scrollen; Ziele und
 // interne Fragen privat, die Agenda wird erst nach Übernahme geteilt.
@@ -274,6 +275,7 @@ const brief = {
 
 async function mock(page: Page) {
   await fakeZitadel(page);
+  await routeMeetingObject(page, mid, id);
   await page.route('**/api/me', (route) =>
     route.fulfill({
       json: {
@@ -360,7 +362,7 @@ for (const width of [390, 1440]) {
   test(`Termin-Briefing ohne seitliches Scrollen (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mock(page);
-    await page.goto(`/lieferanten/${id}/umsetzung/termine/${mid}`);
+    await page.goto(`/termine/${mid}`);
     await expect(
       page.getByRole('heading', { level: 2, name: 'Ziele für das Gespräch' }),
     ).toBeVisible();
@@ -380,6 +382,64 @@ for (const width of [390, 1440]) {
         path: `${process.env.KI07_SHOTS}/briefing-${width}.png`,
         fullPage: true,
       });
+    }
+  });
+}
+
+// TE-01 (K3-a.2, E-K3-9, Vorlage Termin-Briefing): Kopf des Termins mit ‹ Beziehung, Datumskreis,
+// grauer Zeile und Frag zum Termin; der Phasen-Umschalter zeigt die Phase nach der Uhr als Schritt
+// (T3-01) und erlaubt den Blick in jede andere.
+for (const width of [390, 1440]) {
+  test(`TE-01 Termin mit Kopf und Phasen ohne seitliches Scrollen (${width})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mock(page);
+    await page.goto(`/termine/${mid}`);
+    const main = page.locator('#inhalt');
+    await expect(main.getByRole('heading', { level: 1, name: 'JBP mit Rheintal' })).toBeVisible();
+    await expect(
+      main.getByRole('link', { name: 'Rheintal Elektronik GmbH (Demo)' }),
+    ).toHaveAttribute('href', `/beziehungen/${id}`);
+    await expect(
+      main.getByText(
+        '04.12.2099, 10:00 bis 12:00 · Online · 7 Teilnehmende · Termintyp Joint Business Planning · aus Outlook über das Add-in',
+      ),
+    ).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Frag zum Termin' })).toBeVisible();
+    const phases = main.getByRole('navigation', { name: 'Phase des Termins' });
+    await expect(phases.getByRole('link', { name: 'Vorbereiten (jetzt)' })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    for (const name of ['Vorbereiten (jetzt)', 'Im Termin', 'Danach']) {
+      const box = await phases.getByRole('link', { name }).boundingBox();
+      expect(box?.height, name).toBeGreaterThanOrEqual(44);
+    }
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Ziele für das Gespräch' }),
+    ).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    if (process.env.TE01_SHOTS) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: `${process.env.TE01_SHOTS}/termin-${width}.png` });
+    }
+    // Blick in eine andere Phase: der Schritt nach der Uhr bleibt markiert
+    await phases.getByRole('link', { name: 'Im Termin' }).click();
+    await expect(page).toHaveURL(new RegExp(`/termine/${mid}\\?phase=im_termin$`));
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Agenda', exact: true }),
+    ).toBeVisible();
+    await expect(phases.getByRole('link', { name: 'Vorbereiten (jetzt)' })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    if (process.env.TE01_SHOTS) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: `${process.env.TE01_SHOTS}/termin-im-termin-${width}.png` });
     }
   });
 }

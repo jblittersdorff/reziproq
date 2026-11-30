@@ -193,7 +193,8 @@ test('K2-c.6a: „Briefing JBP“ öffnet das vorbereitete Briefing aus dem Seed
     .getByRole('navigation', { name: 'Aktionen von Reziproq' })
     .getByRole('button', { name: 'Briefing JBP' })
     .click();
-  await expect(page).toHaveURL(/\/lieferanten\/[0-9a-f-]{36}\/umsetzung\/termine\/[0-9a-f-]{36}$/);
+  // TE-01 (K3-a.2): der Termin als Objekt, in der Phase Vorbereiten
+  await expect(page).toHaveURL(/\/termine\/[0-9a-f-]{36}\?phase=vorbereiten$/);
   await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('JBP Rheintal 2027');
   expect(starts).toEqual([]);
 });
@@ -435,9 +436,10 @@ test('Aktionen (K2-c.6): „Wert finden“ startet den Wertfinder, „Briefing J
   if (process.env.UX_SHOTS) {
     await page.screenshot({ path: `${process.env.UX_SHOTS}/ak-01-wert-finden-1440.png` });
   }
-  // Das Briefing zum JBP am 04.12. öffnet die Termin-Seite (bis K3)
+  // Das Briefing zum JBP am 04.12. öffnet die Termin-Seite
   await actions.getByRole('button', { name: 'Briefing JBP' }).click();
-  await expect(page).toHaveURL(/\/lieferanten\/[0-9a-f-]{36}\/umsetzung\/termine\/[0-9a-f-]{36}$/);
+  // TE-01 (K3-a.2): der Termin als Objekt, in der Phase Vorbereiten
+  await expect(page).toHaveURL(/\/termine\/[0-9a-f-]{36}\?phase=vorbereiten$/);
   await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('JBP Rheintal 2027');
 });
 

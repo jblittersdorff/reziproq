@@ -1,4 +1,4 @@
-import { type AkteShared, displayNameOf } from '@reziproq/shared';
+import { type AkteShared, displayNameOf, meetingHref } from '@reziproq/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { LockIcon, SearchXIcon } from 'lucide-react';
@@ -527,7 +527,7 @@ function Weeks({
           date: berlinDay(entry.startsAt),
           title: entry.title,
           sub: text.aside.meeting(weekdayTime(locale, entry.startsAt), entry.location),
-          href: old(relationshipId, `/umsetzung/termine/${entry.id}`),
+          href: meetingHref(entry.id),
         }
       : {
           key: entry.id,

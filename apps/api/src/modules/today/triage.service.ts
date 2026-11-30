@@ -28,6 +28,7 @@ import {
   type Hint,
   impactOf,
   maxVisibleFocus,
+  meetingHref,
   type NextAction,
   nextActionSchema,
   relationshipOfHref,
@@ -930,7 +931,7 @@ async function draftsOf(tx: TenantTransaction, auth: AuthContext): Promise<Draft
               ? // PO-01 (K2-d.3b): eigene Seite zum Entwurf „Zusagen aus Mail“
                 `/mappe/mail/${row.id}`
               : meetingPage
-                ? `/lieferanten/${relationshipId}/umsetzung/termine/${row.object_id}`
+                ? meetingHref(row.object_id, 'danach')
                 : preparedHref(row.kind, row.object_id, relationshipId),
     };
   });

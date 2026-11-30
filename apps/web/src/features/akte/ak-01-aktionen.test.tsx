@@ -155,11 +155,7 @@ describe('AK-01 Aktionen von Reziproq (K2-c.6)', () => {
   it('„Briefing JBP“ startet das Briefing, wenn es fehlt, und öffnet den Termin', async () => {
     const router = renderAt(akte);
     fireEvent.click(await (await actions()).findByRole('button', { name: 'Briefing JBP' }));
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(
-        `/lieferanten/${id}/umsetzung/termine/${meetingId}`,
-      ),
-    );
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/termine/${meetingId}`));
     expect(calls).toContainEqual({ method: 'POST', url: `/api/ki/agenten/${agentId}/starten` });
   });
 
@@ -172,11 +168,7 @@ describe('AK-01 Aktionen von Reziproq (K2-c.6)', () => {
     };
     const router = renderAt(akte);
     fireEvent.click(await (await actions()).findByRole('button', { name: 'Briefing JBP' }));
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(
-        `/lieferanten/${id}/umsetzung/termine/${meetingId}`,
-      ),
-    );
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/termine/${meetingId}`));
     expect(calls.some((call) => call.url.endsWith('/starten'))).toBe(false);
   });
 });

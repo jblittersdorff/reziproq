@@ -1,4 +1,4 @@
-import type { AiDraft, DraftSource } from '@reziproq/shared';
+import { type AiDraft, type DraftSource, meetingHref } from '@reziproq/shared';
 import { useFormat } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 
@@ -7,7 +7,7 @@ function linkOf(relationshipId: string, source: DraftSource) {
   const base = `/lieferanten/${relationshipId}`;
   switch (source.objectType) {
     case 'meeting':
-      return `${base}/umsetzung/termine/${source.objectId}`;
+      return source.objectId ? meetingHref(source.objectId) : null;
     case 'survey_wave':
       // AK-01 (K2-f.1): Feedback als Objekt der Beziehung, die Welle über die Adresse
       return `/beziehungen/${relationshipId}/feedback?welle=${source.objectId}`;

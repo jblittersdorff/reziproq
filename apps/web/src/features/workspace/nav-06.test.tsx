@@ -247,12 +247,14 @@ describe('Arbeitsbereich eines Lieferanten', () => {
       ['strategie', 'strategie/profil'],
       ['beziehung', 'beziehung/team'],
       ['plan', 'plan/vorbereitung'],
-      ['umsetzung', 'umsetzung/termine'],
       ['wirkung', 'wirkung/bruecke'],
     ] as const) {
       const router = renderAgain(`${base}/${old}`);
       await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/${target}`));
     }
+    // TE-01, E-K3-10 (K3-a.2): Umsetzung führt zur Akte, dort stehen die Termine
+    const router = renderAgain(`${base}/umsetzung`);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/beziehungen/${id}`));
   });
 
   it('Kopf und Zeilen zeigen die Werte aus ihrem Ort. Ein Test ändert den SRO im Team und prüft die Zeile.', async () => {

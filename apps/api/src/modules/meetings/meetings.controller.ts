@@ -4,6 +4,7 @@ import {
   createMeetingSchema,
   type MeetingDetail,
   type MeetingList,
+  type MeetingObject,
   type SaveAgenda,
   type SaveMeetingNote,
   type SaveProtocol,
@@ -18,6 +19,21 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { MeetingsService } from './meetings.service.js';
+
+/** TE-01 (K3-a): der Termin als Objekt unter /termine/<id>, beim Käufer. */
+@Controller('termine')
+export class MeetingObjectController {
+  constructor(@Inject(MeetingsService) private readonly meetings: MeetingsService) {}
+
+  @Get(':meetingId')
+  @Requires('termine.sehen')
+  object(
+    @CurrentUser() auth: AuthContext,
+    @Param('meetingId', ParseUUIDPipe) meetingId: string,
+  ): Promise<MeetingObject> {
+    return this.meetings.object(auth, meetingId);
+  }
+}
 
 /** Termine beim Käufer (QBR-01a). */
 @Controller('suppliers/:id/termine')

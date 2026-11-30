@@ -2,9 +2,9 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (22): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (147): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (112): Die Adresse gilt auch nach NAV-10 2.0.
+- **aktiv** (25): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (144): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **bleibt** (113): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -218,17 +218,17 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/lieferanten/$id/strategie/spend/$eintrag` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/strategie/spend/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/strategie/warengruppen` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
-| `/lieferanten/$id/umsetzung` | offen (führt zu den Terminen) | K3-a | geplant |
+| `/lieferanten/$id/umsetzung` | `/beziehungen/$id` (Termine in der Akte) | K3-a.2 | aktiv |
 | `/lieferanten/$id/umsetzung/massnahmen` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/umsetzung/massnahmen/$actionId` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/umsetzung/massnahmen/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
-| `/lieferanten/$id/umsetzung/termine` | offen (Termin /termine/<id>) | K3-a | geplant |
-| `/lieferanten/$id/umsetzung/termine/$meetingId` | offen (Termin /termine/<id>) | K3-a | geplant |
-| `/lieferanten/$id/umsetzung/termine/$meetingId/agenda` | offen (Termin /termine/<id>) | K3-a | geplant |
-| `/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten` | offen (Termin /termine/<id>) | K3-a | geplant |
-| `/lieferanten/$id/umsetzung/termine/$meetingId/notiz` | offen (Termin /termine/<id>) | K3-a | geplant |
-| `/lieferanten/$id/umsetzung/termine/$meetingId/protokoll` | offen (Termin /termine/<id>) | K3-a | geplant |
-| `/lieferanten/$id/umsetzung/termine/neu` | offen (Termin /termine/<id>) | K3-a | geplant |
+| `/lieferanten/$id/umsetzung/termine` | `/beziehungen/$id` (Termine in der Akte) | K3-a.2 | aktiv |
+| `/lieferanten/$id/umsetzung/termine/$meetingId` | `/termine/$meetingId` (Termin als Objekt (TE-01)) | K3-a.2 | aktiv |
+| `/lieferanten/$id/umsetzung/termine/$meetingId/agenda` | offen (Agenda in Vorbereiten) | K3-c | geplant |
+| `/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten` | offen (Kopf des Termins) | K3-b | geplant |
+| `/lieferanten/$id/umsetzung/termine/$meetingId/notiz` | offen (Notiz und Protokoll in Im Termin und Danach) | K3-e | geplant |
+| `/lieferanten/$id/umsetzung/termine/$meetingId/protokoll` | offen (Notiz und Protokoll in Im Termin und Danach) | K3-e | geplant |
+| `/lieferanten/$id/umsetzung/termine/neu` | offen (Termin anlegen) | K3-b | geplant |
 | `/lieferanten/$id/wirkung` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
 | `/lieferanten/$id/wirkung/bruecke` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
 | `/lieferanten/$id/wirkung/initiativen` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
@@ -274,6 +274,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/start/faellig` | `/heute?ansicht=alles` (beim Käufer schon Alles) | K5-b | geplant |
 | `/start/massnahmen` | `/heute?ansicht=alles` (Zusagen und Aufgaben) | K5-b | geplant |
 | `/styleguide` | `/bausteine` | K1-d.3 | geplant |
+| `/termine/$meetingId` | – (Termin mit drei Phasen) | K3-a.2 | bleibt |
 | `/uebersicht` | `/wert` | K1-d | aktiv |
 | `/uebersicht/ergebnisse` | `/wert` | K4-b | geplant |
 | `/uebersicht/wertpotenziale` | offen (Wertfinder) | K4-d | geplant |

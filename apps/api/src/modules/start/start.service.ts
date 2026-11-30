@@ -33,11 +33,11 @@ import { hintRuleReviewDue, openHintCount } from '../hints/hint-count.js';
 import { ValidationService } from '../impact/validation.service.js';
 import { IntegrationsService } from '../integrations/integrations.service.js';
 import { InvitationsService } from '../invitations/invitations.service.js';
-import { MandatesService } from '../mandates/mandates.service.js';
 import { JbpApprovalService } from '../jbp/jbp-approval.service.js';
 import { JbpCommitmentsService } from '../jbp/jbp-commitments.service.js';
 import { JbpScorecardService } from '../jbp/jbp-scorecard.service.js';
 import { MailDraftsService } from '../mails/mail-drafts.service.js';
+import { MandatesService } from '../mandates/mandates.service.js';
 import { StrategyService } from '../material-groups/strategy.service.js';
 import { nextMeetingOf } from '../meetings/next-meeting.js';
 import { OrganizationService } from '../organizations/organization.service.js';
@@ -503,7 +503,8 @@ export class StartService {
               : [];
             const waiting = await waitingOnOthers(tx, viewer, relationships, addDays(today, 14));
             return {
-              weight: (item: DueItem) => weights.get(relationshipOfHref(item.href) ?? '') ?? 0,
+              weight: (item: DueItem) =>
+                weights.get(item.relationshipId ?? relationshipOfHref(item.href) ?? '') ?? 0,
               done: await doneToday(tx, viewer, today),
               prepared,
               waiting,
@@ -561,7 +562,7 @@ export class StartService {
             await visibleRelationships(tx, viewer),
             due,
             isoToday(),
-            (item) => relationshipOfHref(item.href),
+            (item) => item.relationshipId ?? relationshipOfHref(item.href),
           ),
         }),
       { readOnly: true },

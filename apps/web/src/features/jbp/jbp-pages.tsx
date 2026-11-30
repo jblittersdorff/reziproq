@@ -1,4 +1,4 @@
-import type { JbpPreparation, MeetingSide } from '@reziproq/shared';
+import { type JbpPreparation, type MeetingSide, meetingHref } from '@reziproq/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { HandshakeIcon } from 'lucide-react';
@@ -33,10 +33,11 @@ export const preparationPath = ({ side, relationshipId }: MeetingPlace) =>
     ? `/lieferanten/${relationshipId}/plan/vorbereitung`
     : `/kunden/${relationshipId}/plan/vorbereitung`;
 
-const meetingsPath = ({ side, relationshipId }: MeetingPlace) =>
+/** Ein Termin: beim Käufer seit K3-a das Objekt /termine/<id> (TE-01, E-K3-10) */
+const meetingPath = ({ side, relationshipId }: MeetingPlace, meetingId: string) =>
   side === 'buyer'
-    ? `/lieferanten/${relationshipId}/umsetzung/termine`
-    : `/kunden/${relationshipId}/umsetzung/termine`;
+    ? meetingHref(meetingId)
+    : `/kunden/${relationshipId}/umsetzung/termine/${meetingId}`;
 
 export function useToken() {
   const auth = useAuth();
@@ -221,7 +222,7 @@ function PreparationContent({ place }: { place: MeetingPlace }) {
               </span>
             </div>
             {routerLink({
-              href: `${meetingsPath(place)}/${data.meeting.id}`,
+              href: meetingPath(place, data.meeting.id),
               className: buttonVariants({ variant: 'outline' }),
               children: text.toMeeting,
             })}

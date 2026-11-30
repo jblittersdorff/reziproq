@@ -15,6 +15,7 @@ import {
   type EditCaptureItem,
   type MeetingCapture,
   meetingCaptureSchema,
+  meetingHref,
   type SaveCapture,
 } from '@reziproq/shared';
 import { generateText } from 'ai';
@@ -430,7 +431,7 @@ export class MeetingCaptureService {
           objectId: meetingId,
           title: `${meeting.title}: ${created} Ergebnisse zum Übernehmen`,
           line: null,
-          href: `/lieferanten/${relationshipId}/umsetzung/termine/${meetingId}`,
+          href: meetingHref(meetingId, 'danach'),
           relationshipId,
         });
       }

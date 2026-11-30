@@ -1,6 +1,7 @@
 import { eq, schema, sql, type TenantTransaction } from '@reziproq/db';
 import {
   type DueItem,
+  meetingHref,
   type OrgModules,
   type PreparedDraft,
   resolveOrgModules,
@@ -89,7 +90,7 @@ export async function timelineItems(
         detail: row.location,
         startsAt: startsAt.toISOString(),
         progress: null,
-        href: `/lieferanten/${row.relationship_id}/umsetzung/termine/${row.id}`,
+        href: meetingHref(row.id),
         relationshipId: row.relationship_id,
         categoryId: null,
       });
@@ -243,7 +244,7 @@ export async function doneToday(
 export function preparedHref(kind: string, objectId: string, relationshipId: string): string {
   const base = `/lieferanten/${relationshipId}`;
   if (kind.startsWith('brief_') || kind === 'pre_read') {
-    return `${base}/umsetzung/termine/${objectId}`;
+    return meetingHref(objectId, 'vorbereiten');
   }
   switch (kind) {
     case 'deviation_explanation':
