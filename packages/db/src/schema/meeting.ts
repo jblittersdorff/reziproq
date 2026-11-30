@@ -7,6 +7,7 @@ import {
   jsonb,
   pgTable,
   text,
+  time,
   timestamp,
   unique,
   uuid,
@@ -75,6 +76,10 @@ export const meeting = pgTable(
     transcriptOptIn: boolean().notNull().default(false),
     briefOptIn: boolean().notNull().default(true),
     insertAgenda: boolean().notNull().default(false),
+    // TE-01 (K3-a, E-K3-8): wann die Agenda mit der anderen Seite geteilt wurde und bis wann
+    // Beiträge da sein sollen (BE-01, K3-c). Ob ein Transkript entsteht, sagt transcript_opt_in.
+    agendaSharedAt: timestamp({ withTimezone: true }),
+    contributionsDue: timestamp({ withTimezone: true }),
   },
   (table) => [
     check(
@@ -121,6 +126,13 @@ export const meetingAgendaItem = pgTable(
     position: integer().notNull(),
     linkedObjectType: text(),
     linkedObjectId: uuid(),
+    // TE-01 (K3-a, E-K3-8): Beginn als Uhrzeit, Länge in Minuten, wer führt (Namen beider Seiten,
+    // Personen ohne Konto eingeschlossen) und das Thema, aus dem der Punkt kommt. Das Ziel eines
+    // Punktes steht privat in meeting_agenda_goal; der Lieferant sieht den Verweis nie.
+    startsAt: time(),
+    minutes: integer(),
+    leads: jsonb().notNull().default(sql`'[]'::jsonb`),
+    topicRef: uuid(),
     // ZA-01: Herkunft und Bestätigung
     ...originColumns(),
     ...confirmColumns(),
@@ -128,7 +140,76 @@ export const meetingAgendaItem = pgTable(
   (table) => [
     originConstraint('meeting_agenda_item', table.origin),
     confirmConstraint('meeting_agenda_item', table.confirmState),
+    check(
+      'meeting_agenda_item_minutes',
+      sql`${table.minutes} is null or ${table.minutes} between 1 and 600`,
+    ),
+    check('meeting_agenda_item_leads', sql`jsonb_typeof(${table.leads}) = 'array'`),
     index('meeting_agenda_item_meeting').on(table.meetingId),
+  ],
+);
+
+/**
+ * Ziel eines Termins (TE-01, K3-a, E-K3-1, E-K3-8), nur für den Käufer: Titel, „erreicht, wenn …“
+ * und der Bezug zu einem Wert (WK-01, ab K4). Herkunft reziproq (Briefing) oder human.
+ */
+export const meetingGoal = pgTable(
+  'meeting_goal',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    relationshipId: uuid()
+      .notNull()
+      .references(() => relationship.id),
+    meetingId: uuid()
+      .notNull()
+      .references(() => meeting.id, { onDelete: 'cascade' }),
+    position: integer().notNull(),
+    title: text().notNull(),
+    achievedWhen: text(),
+    valueRef: uuid(),
+    origin: text({ enum: ['reziproq', 'human'] })
+      .notNull()
+      .default('human'),
+    // E-K0-03: neue Tabellen tragen ihren Raum als Spalte
+    space: text({ enum: ['buyer_private'] })
+      .notNull()
+      .default('buyer_private'),
+    createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+  },
+  (table) => [
+    check('meeting_goal_title', sql`length(trim(${table.title})) between 1 and 300`),
+    check('meeting_goal_origin', sql`${table.origin} in ('reziproq', 'human')`),
+    check('meeting_goal_space', sql`${table.space} = 'buyer_private'`),
+    unique('meeting_goal_position').on(table.meetingId, table.position),
+    index('meeting_goal_meeting').on(table.meetingId),
+  ],
+);
+
+/**
+ * Welches private Ziel ein geteilter Agendapunkt verfolgt (TE-01, E-K3-8). Eigene private Zeile,
+ * weil geteilte Tabellen nie auf private verweisen (CLAUDE.md) und der Lieferant den Verweis nicht
+ * sehen darf. Höchstens ein Ziel je Punkt.
+ */
+export const meetingAgendaGoal = pgTable(
+  'meeting_agenda_goal',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    relationshipId: uuid()
+      .notNull()
+      .references(() => relationship.id),
+    agendaItemId: uuid()
+      .notNull()
+      .references(() => meetingAgendaItem.id, { onDelete: 'cascade' }),
+    goalId: uuid()
+      .notNull()
+      .references(() => meetingGoal.id, { onDelete: 'cascade' }),
+    space: text({ enum: ['buyer_private'] })
+      .notNull()
+      .default('buyer_private'),
+  },
+  (table) => [
+    check('meeting_agenda_goal_space', sql`${table.space} = 'buyer_private'`),
+    unique('meeting_agenda_goal_once').on(table.agendaItemId),
   ],
 );
 

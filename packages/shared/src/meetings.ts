@@ -96,6 +96,26 @@ export const agendaTemplates: Record<MeetingType, { de: string[]; en: string[] }
   },
 };
 
+/**
+ * TE-01 (K3-a, E-K3-9): Phase eines Termins, nie gespeichert, sondern mit der Uhr des Mandanten
+ * berechnet: Vorbereiten, solange jetzt vor dem Beginn liegt; Im Termin bis 15 Minuten nach dem
+ * Ende; danach Danach. Ein abgeschlossener Termin ist immer Danach.
+ */
+export const meetingPhases = ['vorbereiten', 'im_termin', 'danach'] as const;
+export type MeetingPhase = (typeof meetingPhases)[number];
+export const meetingPhaseGraceMinutes = 15;
+
+export function meetingPhase(
+  meeting: { startsAt: string | Date; durationMinutes: number; status?: string },
+  now: Date,
+): MeetingPhase {
+  if (meeting.status === 'closed') return 'danach';
+  const start = new Date(meeting.startsAt).getTime();
+  if (now.getTime() < start) return 'vorbereiten';
+  const end = start + (meeting.durationMinutes + meetingPhaseGraceMinutes) * 60_000;
+  return now.getTime() < end ? 'im_termin' : 'danach';
+}
+
 export const meetingSummarySchema = z.object({
   id: z.uuid(),
   type: z.enum(meetingTypes),

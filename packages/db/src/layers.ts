@@ -236,6 +236,22 @@ export const layerRegister: Record<string, LayerEntry> = {
       position: 1,
     }),
   },
+  // TE-01 (K3-a, E-K3-8): Ziele eines Termins und welches Ziel ein Agendapunkt verfolgt, nur Käufer
+  meeting_goal: {
+    kind: 'buyer_private',
+    testValues: ({ buyer, probe }) => ({
+      meeting_id: buyer && probe('meeting', buyer),
+      title: 'Probe',
+      position: 1,
+    }),
+  },
+  meeting_agenda_goal: {
+    kind: 'buyer_private',
+    testValues: ({ buyer, probe }) => ({
+      agenda_item_id: buyer && probe('meeting_agenda_item', buyer),
+      goal_id: buyer && probe('meeting_goal', buyer),
+    }),
+  },
   meeting_decision: {
     kind: 'shared',
     testValues: ({ buyer, probe }) => ({
