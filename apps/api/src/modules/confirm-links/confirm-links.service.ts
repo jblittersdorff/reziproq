@@ -128,7 +128,27 @@ export class ConfirmLinksService {
             confirmed: entry.confirmState === 'both_confirmed',
           }))
         : null,
+      purpose: row.purpose,
+      contributions: row.contributions,
     });
+  }
+
+  /**
+   * BE-01 (K3-c.3, T3-05): „Beitrag senden“. Nur mit der Sitzung aus dem Passkey, nur für die
+   * Anfragen dieses Links und bis zur Frist; danach zeigt der Link „gesendet“ mit Datum.
+   */
+  async sendContribution(
+    token: string,
+    session: string | null,
+    answers: Record<string, Record<string, string>>,
+  ): Promise<ConfirmLinkView> {
+    if (!tokenPattern.test(token)) throw notFound();
+    if (!session) throw databaseErrors.confirm_session?.() ?? notFound();
+    const done = await translated(() =>
+      this.store.sendContribution(hash(token), hash(session), answers),
+    );
+    if (!done) throw notFound();
+    return this.view(token, null);
   }
 
   async view(token: string, session: string | null): Promise<ConfirmLinkView> {
@@ -249,6 +269,10 @@ export class ConfirmLinksService {
   ): Promise<ConfirmLinkView> {
     if (!tokenPattern.test(token)) throw notFound();
     if (!session) throw databaseErrors.confirm_session?.() ?? notFound();
+    // BE-01: Ein Link für Beiträge bestätigt nichts; er sendet nur den Beitrag
+    if ((await this.row(token)).purpose !== 'commitment') {
+      throw databaseErrors.confirm_result_invalid?.() ?? notFound();
+    }
     const done = await translated(() =>
       this.store.finish(hash(token), hash(session), result, reason),
     );

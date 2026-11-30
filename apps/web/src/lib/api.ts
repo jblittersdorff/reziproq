@@ -2482,6 +2482,14 @@ export const confirmLogin = (token: string, response: Record<string, unknown>) =
 export const confirmAllCommitments = (token: string, session: string) =>
   confirmLinkJson('POST', linkPath(token, '/bestaetigen'), confirmLinkViewSchema, session, {});
 
+/** BE-01 (K3-c.3): „Beitrag senden“ mit den Werten je Anfrage */
+export const sendContribution = (
+  token: string,
+  session: string,
+  answers: Record<string, Record<string, string>>,
+) =>
+  confirmLinkJson('POST', linkPath(token, '/beitrag'), confirmLinkViewSchema, session, { answers });
+
 export const declineCommitments = (token: string, session: string, reason: string) =>
   confirmLinkJson('POST', linkPath(token, '/ablehnen'), confirmLinkViewSchema, session, {
     reason,

@@ -1177,6 +1177,13 @@
       "when": 1796065687495,
       "tag": "0167_k3c_freigabe",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1796069073020,
+      "tag": "0168_k3c_beitrag_link",
+      "breakpoints": true
     }
   ]
 }

@@ -26,6 +26,40 @@ export const confirmLinkCommitmentSchema = z.object({
 });
 export type ConfirmLinkCommitment = z.infer<typeof confirmLinkCommitmentSchema>;
 
+/**
+ * BE-01 (K3-c.3): Anfrage für einen Beitrag, wie die Person sie über den Link sieht: Frage, Felder,
+ * Frist und der Punkt im Termin. Nur ihre eigenen Anfragen (T3-05).
+ */
+export const confirmLinkContributionSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  question: z.string().nullable(),
+  fields: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      unit: z.string().nullable().default(null),
+      hint: z.string().nullable().default(null),
+    }),
+  ),
+  answer: z.record(z.string(), z.string()).nullable(),
+  status: z.enum(['automatisch', 'liegt_vor', 'offen', 'angefragt', 'fehlt']),
+  dueAt: z.string().nullable(),
+  meetingTitle: z.string(),
+  meetingStartsAt: z.string(),
+  agendaPosition: z.number().int(),
+  agendaTitle: z.string(),
+});
+export type ConfirmLinkContribution = z.infer<typeof confirmLinkContributionSchema>;
+
+/** „Beitrag senden“: je Anfrage die Werte der Felder */
+export const sendContributionSchema = z
+  .object({
+    answers: z.record(z.uuid(), z.record(z.string().max(40), z.string().max(1000))),
+  })
+  .strict();
+export type SendContribution = z.infer<typeof sendContributionSchema>;
+
 export const confirmLinkViewSchema = z.object({
   status: z.enum(confirmLinkStatuses),
   stage: z.enum(confirmLinkStages),
@@ -44,6 +78,9 @@ export const confirmLinkViewSchema = z.object({
   result: z.enum(['confirmed', 'declined']).nullable(),
   /** Nur mit Passkey-Sitzung (T2-BL1); sonst null */
   commitments: z.array(confirmLinkCommitmentSchema).nullable(),
+  /** BE-01 (K3-c.3): wofür der Link gilt; bei Beiträgen die Anfragen der Person */
+  purpose: z.enum(['commitment', 'contribution']).default('commitment'),
+  contributions: z.array(confirmLinkContributionSchema).nullable().default(null),
 });
 export type ConfirmLinkView = z.infer<typeof confirmLinkViewSchema>;
 

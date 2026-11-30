@@ -6,10 +6,20 @@ import {
   sql,
   supplierPeople,
 } from '@reziproq/db';
-import { agendaReleaseSchema, meetingBriefSchema, meetingDetailSchema } from '@reziproq/shared';
+import {
+  agendaReleaseSchema,
+  confirmLinkViewSchema,
+  confirmRegistrationSchema,
+  confirmSessionHeader,
+  confirmSessionSchema,
+  meetingBriefSchema,
+  meetingDetailSchema,
+} from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
+import { SoftPasskey } from '../../testing/soft-passkey.js';
 import { startTestApp } from '../../testing/test-app.js';
+import { relyingParty } from '../confirm-links/passkeys.js';
 
 // BE-01 (K3-c.2, E-K3-2) gegen den Demo-Mandanten Hollmann: „Agenda freigeben“ für den JBP mit
 // Rheintal. Ohne Token abgelehnt; mit Token ist die Agenda geteilt, 2 Anfragen gehen als Link an
@@ -42,6 +52,55 @@ describe('BE-01 Agenda freigeben (Hollmann, JBP Rheintal)', () => {
           join meeting_agenda_item a on a.id = c.agenda_item_id
           where c.meeting_id = ${jbp} order by a.position, c.side`,
     );
+
+  const linkFor: { tom?: string; lea?: string } = {};
+  const origin = relyingParty().origin;
+
+  /** Der Link steht nur in der Mail an die Person (Ausgangspost, Vorlage contribution_link) */
+  async function tokenFor(email: string) {
+    const [row] = (
+      await db.execute<{ link: string }>(sql`
+        select email_link as link from outbox_event
+        where org_id = ${hollmann.org.id} and email_template = 'contribution_link'
+          and email_recipient = ${email}
+        order by id desc limit 1`)
+    ).rows;
+    return (row?.link ?? '').replace('/b/', '');
+  }
+
+  async function link(method: string, path: string, body?: unknown, session?: string) {
+    const response = await fetch(`${app.baseUrl}/api/bestaetigen/${path}`, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(session ? { [confirmSessionHeader]: session } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, body: (await response.json().catch(() => null)) as unknown };
+  }
+
+  /** Code aus der Mail, dann Passkey: die Sitzung der Person (BL-01, E-K3-18) */
+  async function signUp(token: string, email: string) {
+    expect((await link('POST', `${token}/code`)).status).toBe(200);
+    const [code] = (
+      await db.execute<{ code: string }>(sql`
+        select email_title as code from outbox_event
+        where org_id = ${hollmann.org.id} and email_template = 'confirm_code'
+          and email_recipient = ${email}
+        order by id desc limit 1`)
+    ).rows;
+    const registration = confirmRegistrationSchema.parse(
+      (await link('POST', `${token}/code/pruefen`, { code: code?.code ?? '' })).body,
+    ).registration;
+    return confirmSessionSchema.parse(
+      (
+        await link('POST', `${token}/passkey`, {
+          response: new SoftPasskey().register(registration, origin),
+        })
+      ).body,
+    ).session;
+  }
 
   beforeAll(async () => {
     app = await startTestApp();
@@ -135,12 +194,81 @@ describe('BE-01 Agenda freigeben (Hollmann, JBP Rheintal)', () => {
       (await db.execute<{ id: string }>(sql`select id from task where title like 'Beitrag zum %'`))
         .rows[0]?.id,
     );
+    linkFor.tom = await tokenFor(supplierPeople.tomWeber.email);
+    linkFor.lea = await tokenFor(supplierPeople.leaBrandt.email);
     // Ein zweites Mal geht nicht
     const again = await call(janLuka, 'POST', `${base}/freigabe`, {
       token: preview.token,
       skip: [],
     });
     expect(again.status).toBe(403);
+  });
+
+  it('T3-05: Beitrag per Link zeigt nur die Anfrage dieser Person; senden legt ihn vor', async () => {
+    const token = linkFor.tom ?? '';
+    const session = await signUp(token, supplierPeople.tomWeber.email);
+    const view = confirmLinkViewSchema.parse((await link('GET', token, undefined, session)).body);
+    expect(view.purpose).toBe('contribution');
+    expect(view.commitments).toBeNull();
+    expect(view.contributions?.map((entry) => entry.title)).toEqual([
+      'Machbarkeit 6 Wochen Lieferzeit',
+    ]);
+    const [request] = view.contributions ?? [];
+    expect(request?.fields.map((field) => field.key)).toEqual([
+      'lieferzeit',
+      'ab',
+      'bedingung',
+      'braucht',
+    ]);
+    expect(request).toMatchObject({
+      meetingTitle: 'JBP mit Rheintal Elektronik',
+      agendaPosition: 3,
+      agendaTitle: 'Prognose, Preis und Lieferzeit',
+    });
+    // Ein Link für Beiträge bestätigt nichts
+    expect((await link('POST', `${token}/bestaetigen`, undefined, session)).status).toBe(400);
+    const sent = await link(
+      'POST',
+      `${token}/beitrag`,
+      {
+        answers: {
+          [request?.id ?? '']: {
+            lieferzeit: '6',
+            ab: 'Q2 2027',
+            bedingung: 'Abweichung der Prognose höchstens 15 %',
+            fremd: 'wird nicht gespeichert',
+          },
+        },
+      },
+      session,
+    );
+    expect(sent.status).toBe(200);
+    expect(confirmLinkViewSchema.parse(sent.body).status).toBe('used');
+    const [row] = (
+      await db.execute<{ status: string; answer: Record<string, string> }>(
+        sql`select status, answer from contribution where id = ${request?.id ?? ''}`,
+      )
+    ).rows;
+    expect(row).toEqual({
+      status: 'liegt_vor',
+      answer: {
+        lieferzeit: '6',
+        ab: 'Q2 2027',
+        bedingung: 'Abweichung der Prognose höchstens 15 %',
+      },
+    });
+    // Beim Käufer: Spiegel Rheintal 3 von 4
+    const brief = meetingBriefSchema.parse((await call(janLuka, 'GET', base)).body);
+    expect(brief.mirror.supplier).toEqual({ done: 3, total: 4 });
+  });
+
+  it('T3-05: nach der Frist ist der Link geschlossen', async () => {
+    await db.execute(
+      sql`update organization set demo_now = '2026-11-27T12:00:00Z' where id = ${hollmann.org.id}`,
+    );
+    const token = linkFor.lea ?? '';
+    expect(confirmLinkViewSchema.parse((await link('GET', token)).body).status).toBe('expired');
+    expect((await link('POST', `${token}/code`)).status).toBe(410);
   });
 });
 

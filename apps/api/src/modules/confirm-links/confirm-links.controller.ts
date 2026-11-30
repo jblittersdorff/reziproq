@@ -12,6 +12,8 @@ import {
   confirmCredentialResponseSchema,
   confirmDeclineSchema,
   confirmSessionHeader,
+  type SendContribution,
+  sendContributionSchema,
 } from '@reziproq/shared';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { Public } from '../auth/public.decorator.js';
@@ -80,6 +82,17 @@ export class ConfirmLinksController {
     @Headers(confirmSessionHeader) session: string | undefined,
   ): Promise<ConfirmLinkView> {
     return this.links.finish(token, session ?? null, 'confirmed', null);
+  }
+
+  /** BE-01 (K3-c.3, T3-05): „Beitrag senden“ für die Anfragen dieses Links */
+  @Post(':token/beitrag')
+  @HttpCode(200)
+  sendContribution(
+    @Param('token') token: string,
+    @Headers(confirmSessionHeader) session: string | undefined,
+    @Body(new ZodValidationPipe(sendContributionSchema)) body: SendContribution,
+  ): Promise<ConfirmLinkView> {
+    return this.links.sendContribution(token, session ?? null, body.answers);
   }
 
   @Post(':token/ablehnen')

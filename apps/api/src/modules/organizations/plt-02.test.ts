@@ -105,6 +105,8 @@ describe('PLT-02 über die API', () => {
       'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/anmelden',
       'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/bestaetigen',
       'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/ablehnen',
+      // BE-01 (K3-c.3): Beitrag per Link
+      'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/beitrag',
     ];
     const routes = discoverRoutes(testApp.app).filter(
       (route) =>

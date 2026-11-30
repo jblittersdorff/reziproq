@@ -6,8 +6,8 @@ import { lockHollmann } from './hollmann-lock.js';
 // Hollmann (Mo 23.11., 07:45). Schritt 1: Jan-Luka öffnet den Termin aus Heute („Agenda an Rheintal
 // senden“) und sieht Vorbereiten mit Briefing, Zielen und Agenda (Vorlage Termin-Briefing, E-K3-11,
 // E-K3-15) und dem Spiegel der Beiträge (2 von 3 zu 2 von 4, K3-c.1). Schritt 2: „Agenda
-// freigeben“ mit Token, Agenda geteilt, drei Anfragen raus (K3-c.2). Die Schritte 3 bis 10 folgen mit
-// K3-c bis K3-f.
+// freigeben“ mit Token, Agenda geteilt, drei Anfragen raus (K3-c.2). Schritt 3: Tom Weber öffnet
+// seinen Beitrag per Link mit Vorschau und sendet nicht (K3-c.3). Die übrigen folgen mit K3-c bis K3-f.
 
 test.use({
   locale: 'de-DE',
@@ -231,4 +231,77 @@ test('Drehbuch K3 Schritt 1: Termin aus Heute, Vorbereiten mit Briefing, Zielen 
     await expect(agenda).toContainText('angefragt · Jonas Feld');
     await shot(page, '2-geteilt-1440');
   });
+
+  await test.step('Schritt 3: Tom Weber öffnet seinen Beitrag per Link, mit Vorschau, sendet nicht', async () => {
+    // Die Rolle in der Regie kommt mit K3-f; hier öffnet der Test den Link aus Toms Mail direkt
+    const tom = await context.newPage();
+    const cdp = await context.newCDPSession(tom);
+    await cdp.send('WebAuthn.enable');
+    await cdp.send('WebAuthn.addVirtualAuthenticator', {
+      options: {
+        protocol: 'ctap2',
+        transport: 'internal',
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+      },
+    });
+    await tom.setViewportSize({ width: 390, height: 900 });
+    await tom.goto(await mailLink('tom'));
+    await expect(
+      tom.getByRole('heading', { level: 1, name: 'Hollmann Antriebe bittet Sie um einen Beitrag' }),
+    ).toBeVisible();
+    await expect(tom.locator('[data-slot="app-shell"]')).toHaveCount(0);
+    await tom.getByRole('button', { name: 'Code senden' }).click();
+    await expect(tom.getByLabel('Code aus der Mail')).toBeVisible();
+    await tom.getByLabel('Code aus der Mail').fill(await codeFor('tom'));
+    await tom.getByRole('button', { name: 'Weiter' }).click();
+    await tom.getByRole('button', { name: 'Passkey anlegen' }).click();
+    await expect(
+      tom.getByRole('heading', {
+        level: 1,
+        name: 'Ihr Beitrag zum Termin am 04.12.: Machbarkeit 6 Wochen Lieferzeit',
+      }),
+    ).toBeVisible();
+    // Nur seine Anfrage (T3-05), nicht die von Lea Brandt
+    await expect(tom.locator('[data-slot="contribution-request"]')).toHaveCount(1);
+    await expect(tom.getByText('Kupferentwicklung')).toHaveCount(0);
+    await tom.getByLabel('Lieferzeit mit 12-Monats-Prognose (Wochen)').fill('6');
+    await tom.getByLabel('Ab wann').fill('Q2 2027');
+    await expect(tom.getByText('6 Wochen, Q2 2027')).toBeVisible();
+    expect(
+      await tom.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    await shot(tom, '3-beitrag-390');
+    await tom.close();
+  });
 });
+
+/** Link und Code stehen nur in den Mails an die Person (Ausgangspost) */
+async function mailLink(person: 'tom' | 'lea') {
+  if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+  const { hollmann, sql } = await import('../../../packages/db/src/index.js');
+  const [row] = (
+    await testApp.adminDb.execute<{ link: string }>(sql`
+      select email_link as link from outbox_event
+      where org_id = ${hollmann.org.id} and email_template = 'contribution_link'
+        and email_recipient like ${`${person}%`}
+      order by id desc limit 1`)
+  ).rows;
+  return row?.link ?? '';
+}
+
+async function codeFor(person: 'tom' | 'lea') {
+  if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+  const { hollmann, sql } = await import('../../../packages/db/src/index.js');
+  const [row] = (
+    await testApp.adminDb.execute<{ code: string }>(sql`
+      select email_title as code from outbox_event
+      where org_id = ${hollmann.org.id} and email_template = 'confirm_code'
+        and email_recipient like ${`${person}%`}
+      order by id desc limit 1`)
+  ).rows;
+  return row?.code ?? '';
+}

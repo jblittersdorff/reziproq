@@ -593,6 +593,8 @@ describe('PLT-05a: Rollen und Rechte über die API', () => {
         '/api/bestaetigen/00000000-0000-7000-8000-000000000000/anmelden',
         '/api/bestaetigen/00000000-0000-7000-8000-000000000000/bestaetigen',
         '/api/bestaetigen/00000000-0000-7000-8000-000000000000/ablehnen',
+        // BE-01 (K3-c.3): Beitrag per Link
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000/beitrag',
       ]),
     );
   });

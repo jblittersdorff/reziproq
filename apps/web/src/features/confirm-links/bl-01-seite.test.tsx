@@ -44,6 +44,32 @@ const base: ConfirmLinkView = {
   usedAt: null,
   result: null,
   commitments: null,
+  purpose: 'commitment',
+  contributions: null,
+};
+
+/** BE-01 (K3-c.3): Anfrage für einen Beitrag, wie Tom Weber sie sieht (K3-Beitrag-Mobil) */
+const contribution: NonNullable<ConfirmLinkView['contributions']>[number] = {
+  id: '0190a0a0-0000-7000-8000-0000000c0001',
+  title: 'Machbarkeit 6 Wochen Lieferzeit',
+  question:
+    'Sind 6 statt 8 Wochen Lieferzeit machbar, wenn ihr eine Prognose über 12 Monate bekommt?',
+  fields: [
+    {
+      key: 'lieferzeit',
+      label: 'Lieferzeit mit 12-Monats-Prognose',
+      unit: 'Wochen',
+      hint: 'heute 8 Wochen ab Bestellung',
+    },
+    { key: 'ab', label: 'Ab wann', unit: null, hint: null },
+  ],
+  answer: null,
+  status: 'angefragt',
+  dueAt: '2026-11-27T11:00:00.000Z',
+  meetingTitle: 'JBP mit Rheintal Elektronik',
+  meetingStartsAt: '2026-12-04T09:00:00.000Z',
+  agendaPosition: 3,
+  agendaTitle: 'Prognose, Preis und Lieferzeit',
 };
 const commitments: ConfirmLinkView['commitments'] = [
   {
@@ -87,6 +113,14 @@ function serve(overrides: Partial<ConfirmLinkView> = {}) {
     });
     const rest = request.url.slice(`/api/bestaetigen/${token}`.length);
     if (request.method === 'GET') {
+      if (withSession === session && overrides.purpose === 'contribution') {
+        return Response.json({
+          ...base,
+          ...overrides,
+          stage: 'ready',
+          contributions: [contribution],
+        });
+      }
       if (withSession === session) return Response.json({ ...base, stage: 'ready', commitments });
       return Response.json({ ...base, stage: passkey ? 'login' : 'code', ...overrides });
     }
@@ -103,6 +137,16 @@ function serve(overrides: Partial<ConfirmLinkView> = {}) {
     }
     if (rest === '/anmeldung') return Response.json({ authentication: { challenge: 'd' } });
     if (rest === '/anmelden') return Response.json({ session });
+    if (rest === '/beitrag') {
+      return Response.json({
+        ...base,
+        purpose: 'contribution',
+        status: 'used',
+        stage: 'login',
+        usedAt: '2026-11-24T09:30:00.000Z',
+        result: 'confirmed',
+      });
+    }
     if (rest === '/bestaetigen' || rest === '/ablehnen') {
       return Response.json({
         ...base,
@@ -233,5 +277,59 @@ describe('BL-01 Seite /b/<token> (K2-d.5b)', () => {
         : undefined;
     renderAt(page);
     expect(await screen.findByText('Diesen Link gibt es nicht')).toBeTruthy();
+  });
+
+  it('BE-01 (K3-c.3): Beitrag per Link fragt mit eigenen Worten nach dem Code', async () => {
+    serve({ purpose: 'contribution', name: 'Tom Weber' });
+    renderAt(page);
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Hollmann Antriebe bittet Sie um einen Beitrag',
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Damit nur Sie Ihre Anfrage sehen, schicken wir einen Code an k•••@rheintal.example.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('BE-01 (K3-c.3, T3-05): mit Passkey Frage, Felder und Vorschau; senden schickt die Werte', async () => {
+    sessionStorage.setItem(`reziproq:bestaetigen:${token}`, session);
+    serve({ purpose: 'contribution', name: 'Tom Weber' });
+    renderAt(page);
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Ihr Beitrag zum Termin am 04.12.: Machbarkeit 6 Wochen Lieferzeit',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('Guten Tag Tom Weber · Frist Fr 27.11., 12:00')).toBeTruthy();
+    expect(
+      screen.getByText('Punkt 3 · Prognose, Preis und Lieferzeit · JBP mit Rheintal Elektronik'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Hollmann Antriebe fragt: Sind 6 statt 8 Wochen Lieferzeit machbar, wenn ihr eine Prognose über 12 Monate bekommt?',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText('Noch leer')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Lieferzeit mit 12-Monats-Prognose (Wochen)'), {
+      target: { value: '6' },
+    });
+    fireEvent.change(screen.getByLabelText('Ab wann'), { target: { value: 'Q2 2027' } });
+    expect(screen.getByText('6 Wochen, Q2 2027')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Beitrag senden' }));
+    await waitFor(() =>
+      expect(sent.find((entry) => entry.url.endsWith('/beitrag'))).toMatchObject({
+        method: 'POST',
+        session,
+        body: { answers: { [contribution.id]: { lieferzeit: '6', ab: 'Q2 2027' } } },
+      }),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Beitrag gesendet am 24.11.2026' }),
+    ).toBeTruthy();
   });
 });

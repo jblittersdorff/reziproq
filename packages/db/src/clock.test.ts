@@ -15,6 +15,8 @@ const realTimeFunctions = [
   // BL-01 (K2-d.5): Links ohne Mandanten-Session. Code, Challenge und Sitzung laufen auf Echtzeit,
   // die Frist des Links auf der Uhr seines Mandanten (app_bestaetigen_jetzt)
   'app_bestaetigen_abschliessen',
+  // BE-01 (K3-c.3): Beitrag per Link wie BL-01
+  'app_beitrag_senden',
   'app_bestaetigen_anmelden',
   'app_bestaetigen_anmeldung',
   'app_bestaetigen_code_pruefen',

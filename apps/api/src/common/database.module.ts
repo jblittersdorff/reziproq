@@ -457,6 +457,9 @@ export interface LinkRow {
   challenge: string | null;
   credentials: StoredCredential[];
   commitments: StoredCommitment[] | null;
+  /** BE-01 (K3-c.3): Zweck des Links und bei Beiträgen die Anfragen der Person */
+  purpose: 'commitment' | 'contribution';
+  contributions: Record<string, unknown>[] | null;
 }
 
 export interface CodeTarget {
@@ -536,6 +539,18 @@ export class ConfirmLinkStore {
     await this.db.execute(sql`
       select app_bestaetigen_anmelden(${input.tokenHash}, ${input.challenge}, ${input.credentialId},
         ${input.counter}, ${input.sessionHash})`);
+  }
+
+  /** BE-01 (K3-c.3): „Beitrag senden“ mit den Werten je Anfrage */
+  async sendContribution(
+    tokenHash: string,
+    sessionHash: string,
+    answers: Record<string, Record<string, string>>,
+  ): Promise<{ link_id: string; answered: number } | null> {
+    const rows = await this.db.execute<{ link_id: string; answered: number }>(sql`
+      select link_id, answered from app_beitrag_senden(${tokenHash}, ${sessionHash},
+        ${JSON.stringify(answers)}::jsonb)`);
+    return rows.rows[0] ?? null;
   }
 
   async finish(

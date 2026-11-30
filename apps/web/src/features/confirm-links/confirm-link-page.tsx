@@ -1,4 +1,8 @@
-import type { ConfirmLinkCommitment, ConfirmLinkView } from '@reziproq/shared';
+import type {
+  ConfirmLinkCommitment,
+  ConfirmLinkContribution,
+  ConfirmLinkView,
+} from '@reziproq/shared';
 import {
   browserSupportsWebAuthn,
   startAuthentication,
@@ -31,10 +35,12 @@ import {
   declineCommitments,
   registerConfirmPasskey,
   requestConfirmCode,
+  sendContribution,
 } from '@/lib/api';
 import { useLocale, useMessages } from '@/lib/i18n';
 import { localeTags } from '@/lib/money';
 import { confirmLinkMessages } from './confirm-link-messages';
+import { contributionLinkMessages } from './contribution-link-messages';
 
 /**
  * BL-01 (K2-d.5b): Bestätigen per Link nach der Vorlage K2-Bestaetigen-Mobil, ohne Seitenleiste und
@@ -59,6 +65,25 @@ function writeSession(token: string, session: string | null) {
   } catch {}
 }
 
+/** BE-01 (K3-c.3): Bei einem Link für Beiträge gelten die Texte der Anfrage */
+function useLinkTexts(view: ConfirmLinkView | null) {
+  const base = useMessages(confirmLinkMessages);
+  const contribution = useMessages(contributionLinkMessages);
+  if (view?.purpose !== 'contribution') return base;
+  return {
+    ...base,
+    documentTitle: contribution.documentTitle,
+    askTitle: contribution.askTitle,
+    codeIntro: contribution.codeIntro,
+    loginIntro: contribution.loginIntro,
+    privacy: contribution.privacy,
+    doneTitle: contribution.doneTitle,
+    doneDetail: contribution.doneDetail,
+    expiredTitle: contribution.expiredTitle,
+    expiredDetail: contribution.expiredDetail,
+  };
+}
+
 const codeOf = (error: unknown) =>
   error instanceof ApiError ? (error.body as { code?: string } | null)?.code : undefined;
 
@@ -80,10 +105,10 @@ function Frame({ supplier, children }: { supplier: string | null; children: Reac
 }
 
 export function ConfirmLinkPage({ token }: { token: string }) {
-  const text = useMessages(confirmLinkMessages);
-  useDocumentTitle(text.documentTitle);
   const [session, setSession] = useState<string | null>(() => readSession(token));
   const query = useQuery(confirmLinkQueryOptions(token, session));
+  const text = useLinkTexts(query.data ?? null);
+  useDocumentTitle(text.documentTitle);
   const remember = (value: string | null) => {
     writeSession(token, value);
     setSession(value);
@@ -140,7 +165,7 @@ function LinkState({
   session: string | null;
   remember: (value: string | null) => void;
 }) {
-  const text = useMessages(confirmLinkMessages);
+  const text = useLinkTexts(view);
   const { locale } = useLocale();
   const day = (iso: string) =>
     new Intl.DateTimeFormat(localeTags[locale], {
@@ -168,6 +193,19 @@ function LinkState({
       ? ended(text.declinedTitle(date), text.declinedDetail(view.buyer))
       : ended(text.doneTitle(date), text.doneDetail(view.buyer));
   }
+  if (view.purpose === 'contribution') {
+    return view.stage === 'ready' && view.contributions && session ? (
+      <Contributions
+        view={view}
+        contributions={view.contributions}
+        token={token}
+        session={session}
+        remember={remember}
+      />
+    ) : (
+      <SignIn view={view} token={token} remember={remember} />
+    );
+  }
   return view.stage === 'ready' && view.commitments && session ? (
     <Commitments
       view={view}
@@ -191,7 +229,7 @@ function SignIn({
   token: string;
   remember: (value: string | null) => void;
 }) {
-  const text = useMessages(confirmLinkMessages);
+  const text = useLinkTexts(view);
   const { locale } = useLocale();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -455,6 +493,149 @@ function Commitments({
       )}
       <p className="text-muted-foreground text-sm">
         {text.privacy(view.buyer, shortDate(locale, view.expiresAt.slice(0, 10)))}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * BE-01 (K3-c.3, Vorlage K3-Beitrag-Mobil): die Anfragen dieser Person (T3-05), je mit Frage,
+ * Feldern und Vorschau, wie der Beitrag im Termin erscheint. „Beitrag senden“ legt ihn vor; danach
+ * ist der Link geschlossen.
+ */
+function Contributions({
+  view,
+  contributions,
+  token,
+  session,
+  remember,
+}: {
+  view: ConfirmLinkView;
+  contributions: ConfirmLinkContribution[];
+  token: string;
+  session: string;
+  remember: (value: string | null) => void;
+}) {
+  const own = useMessages(contributionLinkMessages);
+  const { locale } = useLocale();
+  const client = useQueryClient();
+  const [values, setValues] = useState<Record<string, Record<string, string>>>(() =>
+    Object.fromEntries(contributions.map((entry) => [entry.id, { ...(entry.answer ?? {}) }])),
+  );
+  const [message, setMessage] = useState<string | null>(null);
+  const send = useMutation({
+    mutationFn: () => sendContribution(token, session, values),
+    onSuccess: (result) => {
+      client.setQueryData(confirmLinkQueryOptions(token, null).queryKey, result);
+      remember(null);
+    },
+    onError: (error) => {
+      if (codeOf(error) === 'sitzung_abgelaufen') {
+        remember(null);
+        return;
+      }
+      setMessage(codeOf(error) === 'ungueltig' ? own.needsValue : own.failed);
+    },
+  });
+  const format = (iso: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(localeTags[locale], { ...options, timeZone: 'Europe/Berlin' }).format(
+      new Date(iso),
+    );
+  const first = contributions[0];
+  const day = first ? format(first.meetingStartsAt, { day: '2-digit', month: '2-digit' }) : '';
+  // „Fr 27.11., 12:00“ wie in der Vorlage
+  const due = first?.dueAt
+    ? `${format(first.dueAt, { weekday: 'short' }).replace('.', '')} ${format(first.dueAt, {
+        day: '2-digit',
+        month: '2-digit',
+      })}, ${format(first.dueAt, { hour: '2-digit', minute: '2-digit' })}`
+    : null;
+  const preview = (entry: ConfirmLinkContribution) =>
+    entry.fields
+      .flatMap((field) => {
+        const value = values[entry.id]?.[field.key]?.trim();
+        return value ? [field.unit ? `${value} ${field.unit}` : value] : [];
+      })
+      .join(', ');
+  const filled = contributions.some((entry) =>
+    Object.values(values[entry.id] ?? {}).some((value) => value.trim() !== ''),
+  );
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageTitle
+        back={<p className="text-muted-foreground text-sm">{own.greeting(view.name, due)}</p>}
+        title={
+          contributions.length === 1 && first
+            ? own.title(day, first.title)
+            : own.titleMany(day, contributions.length)
+        }
+      />
+      {message && <StatusLine message={message} tone="warning" />}
+      <form
+        className="flex flex-col gap-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!filled) {
+            setMessage(own.needsValue);
+            return;
+          }
+          send.mutate();
+        }}
+      >
+        {contributions.map((entry) => (
+          <section
+            key={entry.id}
+            aria-label={entry.title}
+            className="flex flex-col gap-4"
+            data-slot="contribution-request"
+          >
+            {contributions.length > 1 && (
+              <h2 className="font-display font-semibold text-ink text-section tracking-section">
+                {entry.title}
+              </h2>
+            )}
+            <p className="text-muted-foreground text-sm">
+              {own.context(entry.agendaPosition, entry.agendaTitle, entry.meetingTitle)}
+            </p>
+            {entry.question && <p className="text-base">{own.asks(view.buyer, entry.question)}</p>}
+            {entry.fields.map((field) => (
+              <FormField
+                key={field.key}
+                label={field.unit ? `${field.label} (${field.unit})` : field.label}
+                {...(field.hint ? { hint: field.hint } : {})}
+              >
+                {(props) => (
+                  <Input
+                    {...props}
+                    value={values[entry.id]?.[field.key] ?? ''}
+                    maxLength={1000}
+                    onChange={(event) =>
+                      setValues((current) => ({
+                        ...current,
+                        [entry.id]: { ...current[entry.id], [field.key]: event.target.value },
+                      }))
+                    }
+                  />
+                )}
+              </FormField>
+            ))}
+            <RowGroup tone="shared" label={own.preview}>
+              <Row
+                lead={<Monogram name={view.supplier} tone="petrol" />}
+                title={preview(entry) || own.previewEmpty}
+                detail={own.previewOf(view.supplier)}
+                wrap
+              />
+            </RowGroup>
+          </section>
+        ))}
+        <Button type="submit" size="touch" loading={send.isPending}>
+          {contributions.length === 1 ? own.send : own.sendMany(contributions.length)}
+        </Button>
+      </form>
+      <p className="text-muted-foreground text-sm">
+        {own.privacy(view.buyer, shortDate(locale, view.expiresAt.slice(0, 10)))}
       </p>
     </div>
   );
