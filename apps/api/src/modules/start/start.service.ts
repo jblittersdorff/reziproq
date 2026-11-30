@@ -32,6 +32,7 @@ import { MyFeedbackService } from '../feedback/my-feedback.service.js';
 import { hintRuleReviewDue, openHintCount } from '../hints/hint-count.js';
 import { ValidationService } from '../impact/validation.service.js';
 import { IntegrationsService } from '../integrations/integrations.service.js';
+import { InvitationsService } from '../invitations/invitations.service.js';
 import { JbpApprovalService } from '../jbp/jbp-approval.service.js';
 import { JbpCommitmentsService } from '../jbp/jbp-commitments.service.js';
 import { JbpScorecardService } from '../jbp/jbp-scorecard.service.js';
@@ -111,6 +112,7 @@ export class StartService {
     @Inject(MyFeedbackService) private readonly feedback: MyFeedbackService,
     @Inject(FeedbackReleaseService) private readonly feedbackRelease: FeedbackReleaseService,
     @Inject(RuleSetsService) private readonly ruleSets: RuleSetsService,
+    @Inject(InvitationsService) private readonly invitations: InvitationsService,
     @Inject(StrategyService) private readonly strategies: StrategyService,
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
@@ -164,6 +166,8 @@ export class StartService {
     const ruleShares = can(subject, 'spielregeln.festlegen')
       ? await this.ruleSets.dueItems(auth)
       : [];
+    // K2-f.4 (E-K2-48): übernommene Einladung senden, bis sie hinausgeht
+    const invitationSends = await this.invitations.dueItems(auth);
     // WG-04: der nächste offene Schritt jeder Warengruppenstrategie im Entwurf
     const strategies = await this.strategies.dueItems(auth);
     const budget =
@@ -233,6 +237,7 @@ export class StartService {
       ...feedback,
       ...releases,
       ...ruleShares,
+      ...invitationSends,
       ...strategies,
     ];
     return items.sort(

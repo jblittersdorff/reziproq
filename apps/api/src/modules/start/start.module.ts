@@ -7,6 +7,7 @@ import { CustomersModule } from '../customers/customers.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { ImpactModule } from '../impact/impact.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
+import { InvitationsModule } from '../invitations/invitations.module.js';
 import { JbpModule } from '../jbp/jbp.module.js';
 import { MailsModule } from '../mails/mails.module.js';
 import { MaterialGroupsModule } from '../material-groups/material-groups.module.js';
@@ -34,6 +35,8 @@ import { StartService } from './start.service.js';
     CommentsModule,
     CommitmentsModule,
     FeedbackModule,
+    // K2-f.4 (E-K2-48): „Einladung an <Person> senden“
+    InvitationsModule,
     MaterialGroupsModule,
     IntegrationsModule,
     OrganizationsModule,

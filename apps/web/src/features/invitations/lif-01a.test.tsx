@@ -40,11 +40,14 @@ const invitation = (
 ): InvitationList['invitations'][number] => ({
   id: `0190a0a0-0000-7000-8000-00000000010${n}`,
   email: `person${n}@rheintal.example`,
+  name: null,
   status,
   invitedBy: 'Lena Berger',
   createdAt: '2026-11-01T08:00:00Z',
   expiresAt: '2026-11-08T08:00:00Z',
   acceptedAt: status === 'accepted' ? '2026-11-02T08:00:00Z' : null,
+  teamRole: null,
+  remindsToday: false,
 });
 const openInvitation: PublicInvitation = {
   status: 'open',
@@ -52,6 +55,9 @@ const openInvitation: PublicInvitation = {
   sro: 'Lena Berger',
   supplier: 'Rheintal Elektronik GmbH (Demo)',
   kamTaken: false,
+  inviter: 'Lena Berger',
+  teamRole: null,
+  expiresAt: '2026-11-08T08:00:00Z',
 };
 
 let requests: { method: string; url: string; body: unknown }[] = [];
@@ -67,7 +73,16 @@ beforeEach(() => {
   list = {
     invitations: [invitation(1, 'accepted'), invitation(2, 'open')],
     canInvite: true,
-    suggestions: [{ name: 'Kim Kaiser', email: 'kim@rheintal.example' }],
+    suggestions: [
+      {
+        id: '0190a0a0-0000-7000-8000-000000000201',
+        name: 'Kim Kaiser',
+        email: 'kim@rheintal.example',
+        function: null,
+        draft: null,
+      },
+    ],
+    ready: [],
   };
   preview = openInvitation;
   acceptStatus = 200;

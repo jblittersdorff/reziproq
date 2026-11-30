@@ -72,6 +72,8 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   feedback_release: 'freigabe',
   // K2-f.3 (E-K2-44): Spielregeln teilen
   rules_share: 'freigabe',
+  // K2-f.4 (E-K2-48): übernommene Einladung senden
+  invitation_send: 'freigabe',
 };
 
 /** Art aus der Frist des Moduls; ohne Frist aus der Art des Fokus-Themas */

@@ -249,7 +249,10 @@ export class AccountStore {
   }
 }
 
-/** Zeile aus app_einladung_lesen (LIF-01a): status open, expired, used oder revoked. */
+/**
+ * Zeile aus app_einladung_lesen (LIF-01a): status open, expired, used oder revoked. Erster Link oder
+ * Link der Erinnerung (K2-f.4).
+ */
 export interface InvitationLookup {
   status: 'open' | 'expired' | 'used' | 'revoked';
   customer: string;
@@ -258,7 +261,11 @@ export interface InvitationLookup {
   supplier_org_id: string;
   zitadel_org_id: string | null;
   email: string;
+  expires_at: Date | string;
   kam_taken: boolean;
+  /** K2-f.4 (E-K2-49): wer einlädt und die vorgeschlagene Rolle */
+  inviter: string | null;
+  team_role_suggested: 'sro' | 'sponsor' | 'member' | null;
 }
 
 /**

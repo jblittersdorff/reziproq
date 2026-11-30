@@ -19,6 +19,7 @@ import {
   acceptPreReadSchema,
   editCaptureItemSchema,
   feedbackWaveDraftContentSchema,
+  invitationDraftContentSchema,
   type ReviewAdjust,
   type ReviewDecision,
   type ReviewItem,
@@ -33,6 +34,7 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { CalendarIntakeService } from '../calendar/calendar.service.js';
 import { wavePreview } from '../feedback/feedback-release.js';
 import { FeedbackThemesService } from '../feedback/feedback-themes.service.js';
+import { previewOf } from '../invitations/invitation-content.js';
 import { MeetingBriefService } from '../meetings/meeting-brief.service.js';
 import { MeetingCaptureService } from '../meetings/meeting-capture.service.js';
 import { PreReadDraftService } from '../meetings/pre-read-draft.service.js';
@@ -116,11 +118,22 @@ function adjustOf(kind: string): ReviewAdjust {
   if (kind === 'feedback_wave') return 'wave';
   // K2-f.3 (E-K2-43): „Änderungen teilen“ passt man am Ort an (Bearbeiten der Fassung)
   if (kind === 'rules_share') return 'place';
+  // K2-f.4 (E-K2-47): Anpassen ändert die persönliche Nachricht der Einladung
+  if (kind === 'invitation') return 'text';
   if (['plan_summary', 'deviation_explanation', 'pre_read', 'feedback_themes'].includes(kind)) {
     return 'text';
   }
   if (kind.startsWith('capture_')) return 'title';
   return 'place';
+}
+
+/** Inhalt eines Entwurfs „Einladung“ (K2-f.4), sonst null */
+function invitationContent(content: string | null) {
+  try {
+    return invitationDraftContentSchema.parse(JSON.parse(content ?? ''));
+  } catch {
+    return null;
+  }
 }
 
 function captureTitle(content: string | null): string | null {
@@ -207,6 +220,19 @@ export class ReviewService {
               admin: auth.orgRole === 'admin',
             })
           : new Map<string, string>();
+        // K2-f.4: Absender der Einladung ist der SRO der Beziehung (wie beim Senden)
+        const senders = new Map<string, string>();
+        for (const row of rows.rows) {
+          if (row.kind !== 'invitation' || !row.relationship_id) continue;
+          const [sro] = (
+            await tx.execute<{ name: string }>(sql`
+              select u.name from relationship_member m join app_user u on u.id = m.user_id
+              where m.relationship_id = ${row.relationship_id} and m.org_id = ${organization.id}
+                and m.team_role = 'sro'
+              order by u.name limit 1`)
+          ).rows;
+          if (sro) senders.set(row.relationship_id, sro.name);
+        }
         // K2-e.1: vorausgefüllte Bewertungen mit Kriterien, Runde und eigenen Bewertungen
         const ratings = new Map<string, ReviewRating>();
         for (const row of rows.rows) {
@@ -300,11 +326,13 @@ export class ReviewService {
               reviewSeconds,
               adjust,
               text:
-                adjust === 'text'
-                  ? (row.content ?? '')
-                  : adjust === 'title'
-                    ? captureTitle(row.content)
-                    : null,
+                row.kind === 'invitation'
+                  ? (invitationContent(row.content)?.message ?? '')
+                  : adjust === 'text'
+                    ? (row.content ?? '')
+                    : adjust === 'title'
+                      ? captureTitle(row.content)
+                      : null,
               href: row.href,
               canAccept: true,
               inbound: null,
@@ -315,6 +343,22 @@ export class ReviewService {
                       { id: row.source_id, status: 'draft' },
                       feedbackWaveDraftContentSchema.parse(JSON.parse(row.content ?? '{}')),
                       { buyer: organization.name, supplier: counterpart ?? '' },
+                      locale,
+                    ),
+                  }
+                : {}),
+              ...(row.kind === 'invitation' && invitationContent(row.content)
+                ? {
+                    invitation: previewOf(
+                      invitationContent(row.content) as NonNullable<
+                        ReturnType<typeof invitationContent>
+                      >,
+                      {
+                        buyer: organization.name,
+                        sender:
+                          (row.relationship_id && senders.get(row.relationship_id)) ||
+                          organization.name,
+                      },
                       locale,
                     ),
                   }
@@ -477,6 +521,11 @@ export class ReviewService {
     // K2-f.2 (E-K2-35, E-K2-41): Übernehmen legt die Welle bereit; Anpassen öffnet den Ablauf
     if (record.kind === 'feedback_wave' && decision.decision === 'uebernehmen') {
       return this.acceptWave(auth, record, decision.asDraft === true);
+    }
+    // K2-f.4 (E-K2-47): Übernehmen legt die Einladung bereit; gesendet wird im Profil-Blatt
+    if (record.kind === 'invitation' && decision.decision === 'uebernehmen') {
+      await this.acceptInvitation(auth, record, decision.text);
+      return undefined;
     }
     // K2-f.3 (E-K2-43): Übernehmen gibt die Spielregeln intern frei; geteilt wird im Blatt
     if (record.kind === 'rules_share' && decision.decision === 'uebernehmen') {
@@ -676,6 +725,58 @@ export class ReviewService {
     return asDraft
       ? `/lieferanten/${relationshipId}/beziehung/feedback/neu?entwurf=${record.sourceId}`
       : undefined;
+  }
+
+  /**
+   * K2-f.4 (E-K2-47, E-K2-48): Die Einladung liegt danach bereit; sie geht erst mit „Senden“ im
+   * Profil-Blatt hinaus. Angepasst wird die persönliche Nachricht. Die Entwürfe anderer SROs zur
+   * selben Person sind damit erledigt.
+   */
+  private async acceptInvitation(auth: AuthContext, record: DraftRecord, text?: string) {
+    const session = this.session(auth);
+    const organization = auth.organization;
+    if (!session || !organization || !record.relationshipId) throw notFound();
+    const relationshipId = record.relationshipId;
+    const content = invitationContent(record.content);
+    if (!content) throw notFound();
+    const message = text?.trim();
+    if (message !== undefined && message.length > 500) throw unprocessable('text_ungueltig');
+    const edited = message !== undefined && message !== content.message;
+    await this.tenant.run(session, async (tx) => {
+      const now = currentTime();
+      const changed = await tx
+        .update(schema.aiDraft)
+        .set({
+          status: 'accepted',
+          edited,
+          decidedBy: auth.userId,
+          decidedAt: now,
+          ...(edited ? { content: JSON.stringify({ ...content, message }) } : {}),
+        })
+        .where(
+          and(
+            eq(schema.aiDraft.id, record.sourceId),
+            eq(schema.aiDraft.createdBy, auth.userId),
+            eq(schema.aiDraft.status, 'draft'),
+          ),
+        )
+        .returning({ id: schema.aiDraft.id });
+      if (changed.length === 0) {
+        throw new ConflictException({ statusCode: 409, code: 'nicht_offen' });
+      }
+      await tx
+        .update(schema.aiDraft)
+        .set({ status: 'discarded', dismissReason: 'Einladung bereit', decidedAt: now })
+        .where(
+          and(
+            eq(schema.aiDraft.orgId, organization.id),
+            eq(schema.aiDraft.relationshipId, relationshipId),
+            eq(schema.aiDraft.kind, 'invitation'),
+            eq(schema.aiDraft.status, 'draft'),
+            sql`${schema.aiDraft.content}::jsonb->>'contactId' = ${content.contactId}`,
+          ),
+        );
+    });
   }
 
   /**

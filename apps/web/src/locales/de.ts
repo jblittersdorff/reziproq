@@ -165,6 +165,7 @@ export const de = {
       call: 'Gespräch führen',
       feedback_release: 'Feedback-Welle freigeben',
       rules_share: 'Spielregeln teilen',
+      invitation_send: 'Einladung senden',
       hint_rule_review: 'Schwelle einer Hinweisregel prüfen',
       hint: 'Hinweis entscheiden',
       connection_renew: 'Verbindung erneuern',

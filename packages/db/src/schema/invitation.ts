@@ -35,10 +35,25 @@ export const invitation = pgTable(
     acceptedAt: timestamp({ withTimezone: true }),
     acceptedUserId: text().references(() => appUser.id),
     revokedAt: timestamp({ withTimezone: true }),
+    // AK-01, LP-01 (K2-f.4, E-K2-49): vom Einladenden vorgeschlagene Rolle (Key Account, Sponsor,
+    // Mitglied); die Person kann sie beim Annehmen ändern
+    teamRoleSuggested: text({ enum: ['sro', 'sponsor', 'member'] }),
+    // E-K2-50: Erinnerung am Tag vor dem Ablauf mit einem zweiten Link; der erste bleibt gültig,
+    // beide enden mit expires_at. Gespeichert ist nur der SHA-256.
+    reminderTokenHash: text().unique('invitation_reminder_token_hash'),
+    remindedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     check('invitation_role', sql`${table.role} in ('admin', 'member')`),
     check('invitation_token_hash_form', sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'invitation_team_role_suggested',
+      sql`${table.teamRoleSuggested} IS NULL OR ${table.teamRoleSuggested} in ('sro', 'sponsor', 'member')`,
+    ),
+    check(
+      'invitation_reminder_token_hash_form',
+      sql`${table.reminderTokenHash} IS NULL OR ${table.reminderTokenHash} ~ '^[0-9a-f]{64}$'`,
+    ),
     check('invitation_message_length', sql`length(${table.message}) <= 500`),
     check(
       'invitation_accepted_or_revoked',

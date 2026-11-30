@@ -4,6 +4,7 @@ import { CommitmentsModule } from '../commitments/commitments.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { HintsModule } from '../hints/hints.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
+import { InvitationsModule } from '../invitations/invitations.module.js';
 import { OpportunitiesModule } from '../opportunities/opportunities.module.js';
 import { RatingsModule } from '../ratings/ratings.module.js';
 import { TodayModule } from '../today/today.module.js';
@@ -24,6 +25,7 @@ import { DemoRegieService } from './demo-regie.service.js';
     OpportunitiesModule,
     RatingsModule,
     FeedbackModule,
+    InvitationsModule,
     TodayModule,
   ],
   controllers: [DemoController, DemoRegieController],

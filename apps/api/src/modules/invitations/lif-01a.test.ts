@@ -197,6 +197,10 @@ describe('LIF-01a Lieferanten einladen über die API', () => {
       sro: 'Sara Ost',
       supplier: `LIF-Lieferant ${run}`,
       kamTaken: false,
+      // K2-f.4 (E-K2-49): wer einlädt, vorgeschlagene Rolle (ohne Entwurf keine), Ablauf
+      inviter: 'Sara Ost',
+      teamRole: null,
+      expiresAt: expect.any(String),
     });
     expect((await call(null, 'GET', `/einladungen/${'x'.repeat(43)}`)).status).toBe(404);
     expect((await call(null, 'GET', '/einladungen/zu-kurz')).status).toBe(404);

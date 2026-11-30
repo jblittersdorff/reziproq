@@ -160,6 +160,8 @@ describe('MA-01 Leitplanken: bindende Werkzeuge nur mit dem Token eines Menschen
         'deal.send',
         'deck.share',
         'feedback.release',
+        // K2-f.4 (E-K2-48): Senden einer Einladung
+        'invitation.send',
         'mail.send',
         'protocol.share',
         'rule.freeze_baseline',

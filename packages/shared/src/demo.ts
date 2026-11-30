@@ -59,6 +59,8 @@ export const demoRunKeys = [
   'bewertung',
   // K2-f.2 (E-K2-39): Feedback vorbereiten um 06:00, vor der Triage
   'feedback',
+  // K2-f.4 (E-K2-47, E-K2-50): Einladen vorbereiten und an ablaufende Einladungen erinnern, 06:00
+  'einladung',
   'triage',
   'hinweise',
 ] as const;

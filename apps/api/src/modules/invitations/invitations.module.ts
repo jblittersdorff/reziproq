@@ -7,6 +7,8 @@ import {
   type IdentityProvisioner,
   UnavailableIdentityProvisioner,
 } from './identity-provisioner.js';
+import { InvitationDraftsService } from './invitation-drafts.js';
+import { InvitationPrepareWorker } from './invitation-prepare.worker.js';
 import {
   PublicInvitationsController,
   SupplierInvitationsController,
@@ -34,10 +36,14 @@ export function identityProvisionerFor(
   controllers: [SupplierInvitationsController, PublicInvitationsController],
   providers: [
     InvitationsService,
+    // K2-f.4 (E-K2-47): Einladung als Entwurf, täglicher Lauf mit Erinnerung (E-K2-50)
+    InvitationDraftsService,
+    InvitationPrepareWorker,
     {
       provide: IDENTITY_PROVISIONER,
       useFactory: () => identityProvisionerFor(env),
     },
   ],
+  exports: [InvitationsService, InvitationDraftsService],
 })
 export class InvitationsModule {}

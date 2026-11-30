@@ -84,7 +84,16 @@ async function mockBuyer(page: Page) {
     route.fulfill({
       json: {
         canInvite: true,
-        suggestions: [{ name: 'Kim Kaiser', email: 'kim.kaiser@rheintal-elektronik.example' }],
+        suggestions: [
+          {
+            id: '0190a0a0-0000-7000-8000-000000000201',
+            name: 'Kim Kaiser',
+            email: 'kim.kaiser@rheintal-elektronik.example',
+            function: null,
+            draft: null,
+          },
+        ],
+        ready: [],
         invitations: [
           {
             id: '0190a0a0-0000-7000-8000-000000000101',
@@ -94,6 +103,9 @@ async function mockBuyer(page: Page) {
             createdAt: '2026-11-01T08:00:00Z',
             expiresAt: '2026-11-08T08:00:00Z',
             acceptedAt: null,
+            name: null,
+            teamRole: null,
+            remindsToday: false,
           },
           {
             id: '0190a0a0-0000-7000-8000-000000000102',
@@ -103,6 +115,9 @@ async function mockBuyer(page: Page) {
             createdAt: '2026-10-20T08:00:00Z',
             expiresAt: '2026-10-27T08:00:00Z',
             acceptedAt: '2026-10-21T08:00:00Z',
+            name: null,
+            teamRole: null,
+            remindsToday: false,
           },
         ],
       },
@@ -120,6 +135,9 @@ async function mockInvitation(page: Page) {
         sro: 'Lena Berger',
         supplier: supplierName,
         kamTaken: false,
+        inviter: 'Lena Berger',
+        teamRole: null,
+        expiresAt: '2026-11-08T08:00:00Z',
       },
     }),
   );
@@ -205,6 +223,9 @@ test('LIF-01a ein abgelaufener Link zeigt einen klaren Hinweis', async ({ page }
         sro: 'Lena Berger',
         supplier: supplierName,
         kamTaken: false,
+        inviter: 'Lena Berger',
+        teamRole: null,
+        expiresAt: '2026-11-08T08:00:00Z',
       },
     }),
   );

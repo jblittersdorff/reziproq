@@ -1142,6 +1142,13 @@
       "when": 1796038074791,
       "tag": "0162_k2f_spielregeln_teilen",
       "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1796041652386,
+      "tag": "0163_k2f_einladung_entwurf",
+      "breakpoints": true
     }
   ]
 }

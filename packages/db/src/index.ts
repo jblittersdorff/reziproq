@@ -22,6 +22,7 @@ export {
   seedHollmann,
   supplierPeople,
 } from './hollmann.js';
+export { demoInvitationTokens } from './hollmann-einladung.js';
 export {
   checkLayers,
   type LayerEntry,

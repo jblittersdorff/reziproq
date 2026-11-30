@@ -24,6 +24,8 @@ describe('MA-01 Registry der Aufgaben', () => {
       'import_assign',
       'rating_prefill',
       'feedback',
+      // K2-f.4 (E-K2-47): Einladen
+      'invitation',
       'segment_suggest',
       'early_warning',
       'value_finder',

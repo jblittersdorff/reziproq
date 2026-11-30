@@ -26,6 +26,12 @@ const workerNames: Record<string, { name: string; description: string }> = {
     name: 'Feedback',
     description: 'Bereitet vor QBR und JBP eine Feedback-Welle vor: Fragen, Personen, Frist.',
   },
+  // K2-f.4 (E-K2-47): Einladung als Entwurf; Senden bleibt Mensch
+  invitation: {
+    name: 'Einladen',
+    description:
+      'Lädt Ansprechpartner mit erinnerten Zusagen als Entwurf ein und erinnert vor dem Ablauf.',
+  },
   // K2-e.4b (E-K2-23): Qualität aus Zusagen, Wertbeitrag aus Spend, Rest aus der letzten Entscheidung
   segment_suggest: {
     name: 'Segment vorschlagen',

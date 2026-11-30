@@ -47,7 +47,7 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     await app.close();
   });
 
-  it('Schritt 1: Heute zeigt vier Fokus-Themen, fünf Entwürfe und 14 Vorgänge im Hintergrund', async () => {
+  it('Schritt 1: Heute zeigt vier Fokus-Themen, sechs Entwürfe und 14 Vorgänge im Hintergrund', async () => {
     const page = await today();
     expect(page.today).toBe('2026-11-23');
     // E-K2-16 (K2-d.7): Seit K2 steht „Ruf Nils Ott an“ als viertes Fokus-Thema vorn (Drehbuch K2).
@@ -62,8 +62,9 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
       art: 'gespraech',
       kind: 'conversation',
     });
-    // E-K2-21 (K2-e.1): dazu Jan-Lukas vorausgefüllte Bewertung von Baltic Logistics
-    expect(page.review.count).toBe(5);
+    // E-K2-21 (K2-e.1): dazu Jan-Lukas vorausgefüllte Bewertung von Baltic Logistics; E-K2-50
+    // (K2-f.4): dazu die Einladung für Nils Ott (Vorlage K2-Akte-Geteilt)
+    expect(page.review.count).toBe(6);
     expect(page.done.count).toBe(14);
   });
 
@@ -88,7 +89,7 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     expect((await done()).rows.find((row) => row.id === mail?.id)?.status).toBe('undone');
   });
 
-  it('Schritt 4: Kurz prüfen mit den fünf Entwürfen und der Mail, fünf übernehmen, einen verwerfen', async () => {
+  it('Schritt 4: Kurz prüfen mit den sechs Entwürfen und der Mail, sechs übernehmen, einen verwerfen', async () => {
     const stack = reviewStackSchema.parse((await call('GET', '/kurz-pruefen')).body);
     expect(stack.items.map((item) => item.title)).toEqual(
       expect.arrayContaining([
@@ -96,7 +97,11 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
         'Prognose ab Januar monatlich an Rheintal teilen',
       ]),
     );
-    expect(stack.items.filter((item) => item.source === 'ai_draft')).toHaveLength(5);
+    expect(stack.items.filter((item) => item.source === 'ai_draft')).toHaveLength(6);
+    // E-K2-50 (K2-f.4): die Einladung für Nils Ott
+    expect(stack.items.find((item) => item.kind === 'invitation')?.title).toBe(
+      'Nils Ott in Reziproq einladen',
+    );
     expect(stack.items.find((item) => item.kind === 'rating_prefill')?.title).toBe(
       'Deine Bewertung von Baltic Logistics, vorausgefüllt',
     );
@@ -196,7 +201,7 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     expect((await call('POST', '/demo/regie/zuruecksetzen')).status).toBe(200);
     const page = await today();
     expect(page.openFocus).toBe(5);
-    expect(page.review.count).toBe(5);
+    expect(page.review.count).toBe(6);
     expect(page.done.count).toBe(14);
   });
 });

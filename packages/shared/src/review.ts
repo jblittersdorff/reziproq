@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { feedbackWavePreviewSchema } from './feedback-wave-draft.js';
+import { invitationPreviewSchema } from './invitations.js';
 import { reviewRatingSchema } from './ratings.js';
 
 // HE-01 Kurz prüfen (K1-e.2): ein Entwurf von Reziproq nach dem anderen, mit Kontext, Text und
@@ -68,6 +69,8 @@ export const reviewItemSchema = z.object({
   rating: reviewRatingSchema.optional(),
   /** K2-f.2 (T2-I28): vorbereitete Feedback-Welle mit Fragen, Personen, Frist und Mail-Vorschau */
   wave: feedbackWavePreviewSchema.optional(),
+  /** K2-f.4 (T2-I24): Einladung mit Rolle, Ablauf und Mail-Vorschau */
+  invitation: invitationPreviewSchema.optional(),
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 

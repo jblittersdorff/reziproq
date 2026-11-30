@@ -157,6 +157,7 @@ export const en: Messages = {
       call: 'Have a conversation',
       feedback_release: 'Release a feedback wave',
       rules_share: 'Share rules',
+      invitation_send: 'Send an invitation',
       hint_rule_review: 'Review a hint rule threshold',
       hint: 'Decide on a hint',
       connection_renew: 'Renew a connection',

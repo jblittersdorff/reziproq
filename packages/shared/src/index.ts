@@ -32,6 +32,7 @@ export * from './import-demo.js';
 export * from './initiatives.js';
 export * from './insights.js';
 export * from './integrations.js';
+export * from './invitation-draft.js';
 export * from './invitations.js';
 export * from './jbp.js';
 export * from './levers.js';

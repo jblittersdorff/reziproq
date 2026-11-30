@@ -192,6 +192,24 @@ export const workers: readonly Worker[] = [
     ],
   },
   {
+    // AK-01 (K2-f.4, E-K2-47): Einladung für Ansprechpartner des Gegenübers, die offene, schon
+    // erinnerte Zusagen verantworten, als Entwurf; Senden bleibt Mensch (E-K2-48), Erinnern am
+    // Vortag des Ablaufs (E-K2-50)
+    key: 'invitation',
+    chapter: 2,
+    allowedLevels: ['suggest', 'prepare'],
+    defaultLevel: 'prepare',
+    liveLevels: ['prepare'],
+    draftKinds: ['invitation'],
+    enabledByDefault: true,
+    reviewSeconds: 20,
+    tools: [
+      free('invitation.draft'),
+      free('invitation.remind'),
+      bindsCounterpart('invitation.send'),
+    ],
+  },
+  {
     key: 'segment_suggest',
     chapter: 2,
     allowedLevels: ['suggest'],

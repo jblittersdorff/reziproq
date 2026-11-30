@@ -38,6 +38,8 @@ describe('MA-01 Stufen je Aufgabe', () => {
       'rating_prefill',
       // K2-f.2 (E-K2-39): Feedback wirkt auf Vorbereiten
       'feedback',
+      // K2-f.4 (E-K2-47): Einladen wirkt auf Vorbereiten
+      'invitation',
       // K2-e.4b: Segment vorschlagen wirkt auf Vorschlagen (E-K2-23)
       'segment_suggest',
       'early_warning',

@@ -53,6 +53,9 @@ export const dueKinds = [
   'feedback_release',
   // AK-01 (K2-f.3, E-K2-44): freigegebene Spielregeln mit dem Lieferanten teilen; führt ins Blatt
   'rules_share',
+  // AK-01 (K2-f.4, E-K2-48): übernommene Einladung senden; führt ins Profil-Blatt, dort „Senden“
+  // mit Token. detail ist „Einladung an <Person> senden“
+  'invitation_send',
 ] as const;
 
 export const dueItemSchema = z.object({

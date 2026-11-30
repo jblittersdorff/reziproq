@@ -1,6 +1,7 @@
 import { inArray, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 import { seedAkte, seedAktePrivate, seedAkteRules } from './hollmann-akte.js';
+import { seedInvitations } from './hollmann-einladung.js';
 import { seedFeedback } from './hollmann-feedback.js';
 import { seedMorning } from './hollmann-morgen.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
@@ -761,6 +762,32 @@ export async function seedHollmann(
         supplierPeople.leaBrandt,
         supplierPeople.miaKuhn,
       ].map(invitee),
+    });
+    // Rheintal in Reziproq (K2-f.4, E-K2-50): Einladung von Lea Brandt, Entwurf für Nils Ott
+    await seedInvitations(tx, {
+      nid,
+      hollmannOrgId: hollmann.org.id,
+      rheintal: { relationshipId: rheintal.relationshipId, name: rheintal.name },
+      janLuka: { id: janLuka.id, name: janLuka.name },
+      // Ansprechpartner wie oben unter supplier_contact (nid 722 und 724)
+      leaBrandt: {
+        id: nid(722),
+        name: supplierPeople.leaBrandt.name,
+        email: supplierPeople.leaBrandt.email,
+        function: null,
+      },
+      nilsOtt: {
+        id: nid(724),
+        name: supplierPeople.nilsOtt.name,
+        email: supplierPeople.nilsOtt.email,
+        function: 'Qualität',
+      },
+      commitment: {
+        id: nid(840),
+        title: '8D-Bericht Charge 4711',
+        dueDate: '2026-11-05',
+        reminders: 2,
+      },
     });
     await tx.execute(sql`select app_demo_schnappschuss(${hollmann.org.id}::uuid, 'start')`);
     return {

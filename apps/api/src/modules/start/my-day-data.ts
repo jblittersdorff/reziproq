@@ -260,6 +260,9 @@ export function preparedHref(kind: string, objectId: string, relationshipId: str
     // K2-f.3 (E-K2-43): „Änderungen teilen“ passt man in der Fassung an (Ablauf Bearbeiten)
     case 'rules_share':
       return `${base}/beziehung/spielregeln/bearbeiten`;
+    // K2-f.4 (E-K2-47): die Einladung steht im Profil-Blatt, Team
+    case 'invitation':
+      return `/beziehungen/${relationshipId}/profil#team`;
     case 'hint_explanation':
       return `/warum/${objectId}`;
     default:
