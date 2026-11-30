@@ -6,5 +6,9 @@
     "sourceMap": true,
     "customConditions": []
   },
-  "include": ["src/testing/test-app.ts", "src/testing/relationships.ts"]
+  "include": [
+    "src/testing/test-app.ts",
+    "src/testing/relationships.ts",
+    "src/testing/sample-files.ts"
+  ]
 }

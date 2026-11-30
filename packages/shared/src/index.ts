@@ -18,6 +18,7 @@ export * from './cycle.js';
 export * from './cycle-status.js';
 export * from './data-export.js';
 export * from './demo.js';
+export * from './documents.js';
 export * from './done.js';
 export * from './feedback-object.js';
 export * from './feedback-wave-draft.js';

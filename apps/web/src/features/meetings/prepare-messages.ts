@@ -128,6 +128,42 @@ const de = {
         ? 'Freigegeben. Die Agenda ist geteilt, 1 Anfrage ist gesendet.'
         : `Freigegeben. Die Agenda ist geteilt, ${count} Anfragen sind gesendet.`,
   },
+  // K3-d.1 (KI-18 schlank): Unterlagen zum Termin, Reziproq ordnet sie einem Punkt zu
+  documents: {
+    title: 'Unterlagen',
+    upload: 'Hochladen',
+    hint: 'PDF oder PowerPoint bis 20 MB. Reziproq liest den Text und ordnet die Datei einem Punkt zu.',
+    loading: 'Unterlagen werden geladen …',
+    failed: 'Unterlagen konnten nicht geladen werden.',
+    retry: 'Erneut versuchen',
+    empty: 'Noch keine Unterlagen',
+    emptyDetail: 'Hochgeladene Dateien sind über Frag Reziproq mit Seite oder Folie durchsuchbar.',
+    private: 'privat',
+    shared: 'geteilt',
+    kind: { pdf: 'PDF', pptx: 'PowerPoint' } as Record<'pdf' | 'pptx', string>,
+    pages: (kind: 'pdf' | 'pptx', shown: number, pages: number) =>
+      kind === 'pptx'
+        ? shown === pages
+          ? `${pages} ${pages === 1 ? 'Folie' : 'Folien'}`
+          : `${shown} von ${pages} Folien`
+        : `${pages} ${pages === 1 ? 'Seite' : 'Seiten'}`,
+    point: (position: number) => `Punkt ${position}`,
+    byReziproq: 'zugeordnet von Reziproq',
+    unassigned: 'ohne Punkt',
+    unreadable: 'kein Text gefunden',
+    fonts: (pages: number[]) =>
+      `${pages.length === 1 ? 'Folie' : 'Folien'} ${pages.join(', ')}: Schrift ersetzt, prüfen`,
+    assignLabel: (title: string) => `Punkt für ${title}`,
+    noPoint: 'Ohne Punkt',
+    option: (position: number, title: string) => `${position} · ${title}`,
+    errors: {
+      format_nicht_unterstuetzt: 'Nur PDF oder PowerPoint (PPTX).',
+      datei_zu_gross: 'Die Datei ist größer als 20 MB.',
+      datei_unlesbar: 'Die Datei lässt sich nicht lesen.',
+      datei_fehlt: 'Bitte eine Datei wählen.',
+      other: 'Das hat nicht geklappt. Bitte noch einmal versuchen.',
+    } as Record<string, string>,
+  },
 };
 
 export const prepareMessages = defineMessages({
@@ -252,6 +288,41 @@ export const prepareMessages = defineMessages({
         count === 1
           ? 'Released. The agenda is shared, 1 request was sent.'
           : `Released. The agenda is shared, ${count} requests were sent.`,
+    },
+    documents: {
+      title: 'Documents',
+      upload: 'Upload',
+      hint: 'PDF or PowerPoint up to 20 MB. Reziproq reads the text and assigns the file to an item.',
+      loading: 'Loading documents …',
+      failed: 'Documents could not be loaded.',
+      retry: 'Try again',
+      empty: 'No documents yet',
+      emptyDetail: 'Uploaded files are searchable in Ask Reziproq with page or slide.',
+      private: 'private',
+      shared: 'shared',
+      kind: { pdf: 'PDF', pptx: 'PowerPoint' },
+      pages: (kind: 'pdf' | 'pptx', shown: number, pages: number) =>
+        kind === 'pptx'
+          ? shown === pages
+            ? `${pages} ${pages === 1 ? 'slide' : 'slides'}`
+            : `${shown} of ${pages} slides`
+          : `${pages} ${pages === 1 ? 'page' : 'pages'}`,
+      point: (position: number) => `Item ${position}`,
+      byReziproq: 'assigned by Reziproq',
+      unassigned: 'no item',
+      unreadable: 'no text found',
+      fonts: (pages: number[]) =>
+        `${pages.length === 1 ? 'Slide' : 'Slides'} ${pages.join(', ')}: font replaced, check`,
+      assignLabel: (title: string) => `Item for ${title}`,
+      noPoint: 'No item',
+      option: (position: number, title: string) => `${position} · ${title}`,
+      errors: {
+        format_nicht_unterstuetzt: 'Only PDF or PowerPoint (PPTX).',
+        datei_zu_gross: 'The file is larger than 20 MB.',
+        datei_unlesbar: 'The file cannot be read.',
+        datei_fehlt: 'Please choose a file.',
+        other: 'That did not work. Please try again.',
+      },
     },
   } satisfies typeof de,
 });

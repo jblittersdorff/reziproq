@@ -11,6 +11,7 @@ import {
   type AiSettings,
   type AnalysisStep,
   type ApprovalSettings,
+  type AssignDocument,
   type AssignmentRequest,
   type AwardEligibility,
   type AwardRequest,
@@ -191,6 +192,7 @@ import {
   meetingBriefSchema,
   meetingCaptureSchema,
   meetingDetailSchema,
+  meetingDocumentsSchema,
   meetingListSchema,
   meetingObjectSchema,
   meetingTranscriptStateSchema,
@@ -4569,6 +4571,77 @@ export const briefQueryOptions = (accessToken: string, relationshipId: string, m
 /** BE-01 (K3-c.2): Dialog „Agenda freigeben“ mit Agenda, Anfragen und Token */
 export const agendaRelease = (accessToken: string, relationshipId: string, meetingId: string) =>
   getJson(`${briefPath(relationshipId, meetingId)}/freigabe`, agendaReleaseSchema, accessToken);
+
+/** K3-d.1 (KI-18 schlank): Unterlagen zu einem Termin, mit Punkt und Seiten */
+const documentsPath = (relationshipId: string, meetingId: string) =>
+  `/suppliers/${relationshipId}/termine/${meetingId}/unterlagen`;
+
+export const meetingDocumentsQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  queryOptions({
+    queryKey: ['termine', meetingId, 'unterlagen'],
+    queryFn: () =>
+      getJson(documentsPath(relationshipId, meetingId), meetingDocumentsSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** PDF oder PPTX hochladen; ohne Punkt ordnet Reziproq zu */
+export async function uploadMeetingDocument(
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  file: File,
+) {
+  const path = documentsPath(relationshipId, meetingId);
+  const form = new FormData();
+  form.append('file', file);
+  const res = await fetch(`/api${path}`, {
+    method: 'POST',
+    headers: { ...supportHeaders(), authorization: `Bearer ${accessToken}` },
+    body: form,
+  });
+  noteBusinessTime(res.headers);
+  if (!res.ok)
+    throw new ApiError(
+      path,
+      res.status,
+      await forbiddenCode(res),
+      await res.json().catch(() => null),
+    );
+  return meetingDocumentsSchema.parse(await res.json());
+}
+
+export const assignMeetingDocument = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  documentId: string,
+  input: AssignDocument,
+) =>
+  sendJson(
+    'PUT',
+    `${documentsPath(relationshipId, meetingId)}/${documentId}`,
+    input,
+    meetingDocumentsSchema,
+    accessToken,
+  );
+
+export const removeMeetingDocument = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  documentId: string,
+) =>
+  sendJson(
+    'DELETE',
+    `${documentsPath(relationshipId, meetingId)}/${documentId}`,
+    {},
+    meetingDocumentsSchema,
+    accessToken,
+  );
 
 /** T3-04: mit Token Agenda geteilt und Anfragen gesendet; abgewählte bleiben intern */
 export const releaseAgenda = (

@@ -120,6 +120,9 @@ describe('PLT-02 in der Datenbank', () => {
       'data_export',
       'demo_event',
       'demo_snapshot',
+      // KI-18 schlank (K3-d.1): Unterlagen zum Termin
+      'document',
+      'document_page',
       'email_log',
       'filed_mail',
       'filed_mail_attachment',

@@ -538,6 +538,85 @@ describe('KI-07 Termin-Briefing', () => {
     expect(screen.queryByRole('dialog', { name: 'Agenda freigeben' })).toBeNull();
   });
 
+  it('K3-d.1 (KI-18 schlank): Unterlagen hochladen, Reziproq ordnet zu, umhängen über die Auswahl', async () => {
+    const path = `/api/suppliers/${rel}/termine/${mid}/unterlagen`;
+    const agenda = [
+      { id: uuid(80), position: 2, title: 'Liefertreue und Qualität' },
+      { id: uuid(81), position: 6, title: 'Kapazität 2028 und zweite SMT-Linie' },
+    ];
+    const plan = {
+      id: uuid(82),
+      title: 'Kapazitätsplan 2028',
+      fileName: 'Rheintal_Kapazitaet_2028.pptx',
+      kind: 'pptx' as const,
+      pages: 6,
+      shownPages: 5,
+      status: 'ready' as const,
+      uploadedByName: 'Jan-Luka',
+      uploadedBySide: 'buyer' as const,
+      uploadedAt: '2026-11-25T08:00:00.000Z',
+      shared: false,
+      agendaItemId: uuid(81),
+      agendaPosition: 6,
+      agendaTitle: 'Kapazität 2028 und zweite SMT-Linie',
+      assignedBy: 'reziproq' as const,
+      fontPages: [3],
+    };
+    let documents = { canUpload: true, documents: [] as (typeof plan)[], agenda };
+    const calls: string[] = [];
+    const handle = api.handle;
+    api.handle = (request) => {
+      if (request.url === path && request.method === 'GET') return Response.json(documents);
+      if (request.url === path && request.method === 'POST') {
+        calls.push('upload');
+        documents = { ...documents, documents: [plan] };
+        return Response.json(documents);
+      }
+      if (request.url === `${path}/${plan.id}` && request.method === 'PUT') {
+        calls.push(JSON.stringify(request.body));
+        documents = {
+          ...documents,
+          documents: [
+            {
+              ...plan,
+              agendaItemId: uuid(80),
+              agendaPosition: 2,
+              agendaTitle: 'Liefertreue und Qualität',
+              assignedBy: 'human' as unknown as 'reziproq',
+            },
+          ],
+        };
+        return Response.json(documents);
+      }
+      return handle?.(request);
+    };
+    renderAt(page);
+    expect(await screen.findByText('Noch keine Unterlagen')).toBeTruthy();
+    const group = screen.getByRole('region', { name: 'Unterlagen' });
+    const input = group.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input.accept).toContain('.pptx');
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'Rheintal_Kapazitaet_2028.pptx')] },
+    });
+    expect(await within(group).findByText('Kapazitätsplan 2028')).toBeTruthy();
+    expect(
+      within(group).getByText(
+        'PowerPoint · 5 von 6 Folien · Punkt 6 · zugeordnet von Reziproq · Folie 3: Schrift ersetzt, prüfen',
+      ),
+    ).toBeTruthy();
+    // Privat mit Schloss: nur Hollmann sieht die Datei
+    expect(within(group).getByText('privat')).toBeTruthy();
+    fireEvent.change(within(group).getByLabelText('Punkt für Kapazitätsplan 2028'), {
+      target: { value: uuid(80) },
+    });
+    expect(
+      await within(group).findByText(
+        'PowerPoint · 5 von 6 Folien · Punkt 2 · Folie 3: Schrift ersetzt, prüfen',
+      ),
+    ).toBeTruthy();
+    expect(calls).toEqual(['upload', JSON.stringify({ agendaItemId: uuid(80) })]);
+  });
+
   it('Bearbeiten rechnet die Zeiten neu und speichert nur, wenn die Summe stimmt', async () => {
     renderAt(page);
     fireEvent.click(await screen.findByRole('button', { name: 'Bearbeiten' }));

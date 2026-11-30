@@ -5,6 +5,7 @@ import { ActivitiesService } from '../activities/activities.service.js';
 import { gatewayContext, ModelGateway } from '../ai-gateway/model-gateway.js';
 import { isNoRecording } from '../ai-gateway/recording.js';
 import type { AuthContext } from '../auth/auth.guard.js';
+import { DocumentsService } from '../documents/documents.service.js';
 import { SuppliersService } from '../suppliers/suppliers.service.js';
 import { AiSdkPromptModel } from './ai-sdk-model.js';
 import { PromptLog } from './prompt-log.js';
@@ -27,6 +28,7 @@ export class PromptService {
     @Inject(PromptLog) private readonly log: PromptLog,
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(ActivitiesService) private readonly activities: ActivitiesService,
+    @Inject(DocumentsService) private readonly documents: DocumentsService,
   ) {}
 
   /**
@@ -60,7 +62,7 @@ export class PromptService {
     try {
       const system = await this.systemFor(auth, request);
       const tools = createPromptTools((name, input) =>
-        invokePromptTool(name, input, auth, this.suppliers, emit, this.activities),
+        invokePromptTool(name, input, auth, this.suppliers, emit, this.activities, this.documents),
       );
       const context = gatewayContext(auth, 'prompt');
       const turnRequest: TurnRequest = {
@@ -68,7 +70,15 @@ export class PromptService {
         messages,
         tools,
         invokeTool: (name, input) =>
-          invokePromptTool(name, input, auth, this.suppliers, emit, this.activities),
+          invokePromptTool(
+            name,
+            input,
+            auth,
+            this.suppliers,
+            emit,
+            this.activities,
+            this.documents,
+          ),
         onText: (delta) => emit({ type: 'text', delta }),
         signal,
       };

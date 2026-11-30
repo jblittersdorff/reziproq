@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteRelationships, insertRelationships } from '../../testing/relationships.js';
 import { startTestApp } from '../../testing/test-app.js';
 import type { AuthContext } from '../auth/auth.guard.js';
+import { DocumentsService } from '../documents/documents.service.js';
 import { createPromptTools, invokePromptTool } from '../prompt/tools.js';
 import { SuppliersService } from '../suppliers/suppliers.service.js';
 import { ActivitiesService } from './activities.service.js';
@@ -59,6 +60,8 @@ describe('AK-01 T2-S03 Notizen „Nur ich“', () => {
     lieferanten_suchen: { name: supplierName },
     seite_oeffnen: { lieferant: supplierName },
     lieferant_mails: { lieferant: supplierName },
+    // K3-d.1: Unterlagen zu Terminen; die Notiz ist keine Unterlage, das Werkzeug findet sie nie
+    unterlagen_suchen: { suchbegriff: supplierName },
   };
 
   beforeAll(async () => {
@@ -135,6 +138,7 @@ describe('AK-01 T2-S03 Notizen „Nur ich“', () => {
           testApp.app.get(SuppliersService),
           () => {},
           testApp.app.get(ActivitiesService),
+          testApp.app.get(DocumentsService),
         );
         expect(JSON.stringify(result), `${name} für ${role}`).not.toContain(secret);
       }

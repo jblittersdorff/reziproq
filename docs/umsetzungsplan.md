@@ -115,6 +115,11 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K3-c.2 Dialog „Agenda freigeben“ mit Token: Agenda geteilt, Anfragen abwählbar, Links an den Lieferanten, interne Aufgabe (T3-04).
   - K3-c.3 Beitrag per Link nach Vorlage K3-Beitrag-Mobil (T3-05).
   - K3-c.4 Erinnern 2 Tage vor der Frist (T3-06), Drehbuch K3 Schritte 2 bis 4 als E2E.
+- K3-d: Umfang am 30.11.2026 (Go des Gründers, E-K3-22 bis E-K3-25). Schritte:
+  - K3-d.1 Dokumenten-Dienst schlank: Upload PDF und PPTX, Text je Seite oder Folie, Abschnitte mit Fundstelle, Volltextsuche in Frag Reziproq, Zuordnung zum Agendapunkt (Erledigen).
+  - K3-d.2 Datei als Beitrag per Link und intern; Seed Qualitätsbericht Oktober (PDF, 4 Seiten) und Kapazitätsplan 2028 (PPTX, 6 Folien, Folie 3 mit ersetzter Schrift); Drehbuch K3 Schritt 4 mit dem Upload von Mia Kuhn.
+  - K3-d.3 Deck bauen nach der Frist: `deck` und `slide`, 11 Folien, Lücken, Diagramme aus Standardtypen, Sprechernotizen privat; Seite Deck nach Vorlage J-Deck (T3-07, T3-08).
+  - K3-d.4 Prüfung vor dem Teilen, Teilen mit Token als Fassung, Ansicht beim Lieferanten nur lesen; Drehbuch K3 Schritte 5 und 6 (T3-09).
 - K3-c fertig am 30.11.2026 (vier Commits: K3-c.1 bis K3-c.4):
   - Beiträge je Agendapunkt: 2 automatisch, 4 in vorhandenen Unterlagen gefunden (mit Fundstelle und Datum), 3 offen; Spiegel und Stand je Punkt in Vorbereiten (E-K3-16, E-K3-17).
   - „Agenda freigeben“ mit Token: Agenda geteilt, Anfragen abwählbar, Links an Tom Weber und Lea Brandt, Aufgabe an Jonas Feld (T3-04).

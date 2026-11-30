@@ -19,6 +19,7 @@ import { ConfirmLinksModule } from './modules/confirm-links/confirm-links.module
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { DataExportModule } from './modules/data-export/data-export.module.js';
 import { DemoModule } from './modules/demo/demo.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
 import { EmailModule } from './modules/email/email.module.js';
 import { FeedbackModule } from './modules/feedback/feedback.module.js';
 import { FocusModule } from './modules/focus/focus.module.js';
@@ -101,6 +102,8 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     CustomersModule,
     PlaybookModule,
     MeetingsModule,
+    // K3-d.1 (KI-18 schlank): Unterlagen zu Terminen
+    DocumentsModule,
     ActionsModule,
     TouchpointsModule,
     CommentsModule,

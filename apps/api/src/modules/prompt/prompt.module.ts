@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { env } from '../../config/env.js';
 import { ActivitiesModule } from '../activities/activities.module.js';
 import { AiGatewayModule } from '../ai-gateway/ai-gateway.module.js';
+import { DocumentsModule } from '../documents/documents.module.js';
 import { SuppliersModule } from '../suppliers/suppliers.module.js';
 import { PromptController } from './prompt.controller.js';
 import { PromptService } from './prompt.service.js';
@@ -11,7 +12,7 @@ import { RATE_LIMIT, RateLimiter, type RateLimitOptions } from './rate-limiter.j
 import { TestPromptModel } from './test-model.js';
 
 @Module({
-  imports: [SuppliersModule, AiGatewayModule, ActivitiesModule],
+  imports: [SuppliersModule, AiGatewayModule, ActivitiesModule, DocumentsModule],
   controllers: [PromptController],
   providers: [
     // Testmodell für AI_PROVIDER=test; echte Modelle gibt das Gateway je Aufruf (KI-01).

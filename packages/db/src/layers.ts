@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 
@@ -262,6 +262,33 @@ export const layerRegister: Record<string, LayerEntry> = {
       kind: 'form',
       status: 'offen',
       title: 'Probe',
+    }),
+  },
+  // KI-18 schlank (K3-d.1): Unterlagen zu einem Termin und ihr Text je Seite
+  document: {
+    kind: 'shared',
+    testValues: ({ buyer, probe }) => ({
+      meeting_id: buyer && probe('meeting', buyer),
+      kind: 'pdf',
+      title: 'Probe',
+      file_name: 'probe.pdf',
+      mime: 'application/pdf',
+      size: 1,
+      file_hash: '0'.repeat(64),
+      pages: 1,
+      status: 'ready',
+      uploaded_by: 'probe',
+      uploaded_by_name: 'Probe',
+      uploaded_by_side: 'buyer',
+    }),
+  },
+  document_page: {
+    kind: 'shared',
+    testValues: ({ buyer, probe }) => ({
+      document_id: buyer && probe('document', buyer),
+      // Je Zeile eine eigene Seite derselben Probe-Datei (Einmal-Regel je Datei und Seite)
+      page: randomInt(1, 1_000_000_000),
+      text: 'Probe',
     }),
   },
   meeting_decision: {

@@ -43,6 +43,7 @@ import {
 } from '@/lib/api';
 import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { MeetingDocuments } from './meeting-documents';
 import { prepareMessages } from './prepare-messages';
 
 // TE-01 (K3-b.2, E-K3-12 bis E-K3-14, Vorlage Termin-Briefing): Phase Vorbereiten. Links Als
@@ -523,6 +524,8 @@ export function PreparePhase({
               })
             )}
           </RowGroup>
+          {/* K3-d.1: Unterlagen zum Termin, Reziproq ordnet sie einem Punkt zu */}
+          <MeetingDocuments relationshipId={relationshipId} meetingId={meetingId} />
           {brief.businessUpdates.length > 0 && (
             <RowGroup label={own.afterTitle}>
               {brief.businessUpdates.map((update) => (

@@ -20,6 +20,7 @@ import { ChartBars, ChartCard, ChartColumns, ChartFigures } from '@/components/u
 import { Collapsible } from '@/components/ui/collapsible';
 import { DateList } from '@/components/ui/date-list';
 import { CategoryHeader, SupplierHeader } from '@/components/ui/entity-header';
+import { FileButton } from '@/components/ui/file-button';
 import { FilterChips } from '@/components/ui/filter-chips';
 import { FormField } from '@/components/ui/form-field';
 import { FormGroup, FormPage } from '@/components/ui/form-page';
@@ -59,6 +60,7 @@ export function BlocksPage() {
   const [sent, setSent] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [release, setRelease] = useState(false);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [chip, setChip] = useState('alle');
   const [moreOpen, setMoreOpen] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -620,6 +622,18 @@ export function BlocksPage() {
             ))}
           </RowGroup>
         </Sheet>
+
+        {section('file-button', t.sections.fileButton)}
+        <div className="flex flex-col items-start gap-2">
+          <FileButton
+            label={t.fileButton.label}
+            accept=".pdf,.pptx"
+            onFile={(file) => setChosen(file.name)}
+          />
+          <p className="text-muted-foreground text-sm">
+            {chosen ? t.fileButton.chosen(chosen) : t.fileButton.hint}
+          </p>
+        </div>
 
         {section('release', t.sections.release)}
         <div className="flex flex-col items-start gap-2">

@@ -38,6 +38,7 @@ export const blocksMessages = defineMessages({
       dots: 'StatusDot · Ampelpunkt mit Text',
       sheet: 'Sheet · Blatt',
       release: 'ReleaseDialog · Agenda freigeben',
+      fileButton: 'FileButton · Datei wählen als Pille',
       ask: 'AskOverlay · Frag Reziproq',
       segmented: 'SegmentedControl · Schalter',
       sectionCard: 'SectionCard · Karte mit Label',
@@ -194,6 +195,12 @@ export const blocksMessages = defineMessages({
         ['Ansprechpartner', 'Nils Ott, Qualität'],
       ] as [string, string][],
       hint: 'Esc oder der runde Knopf schließen das Blatt; der Fokus bleibt darin.',
+    },
+    // K3-d.1: Datei wählen (Unterlagen zum Termin)
+    fileButton: {
+      label: 'Hochladen',
+      hint: 'Mit Tab erreichbar, Fokusring auf der Pille; gewählt: Unterlage.pdf',
+      chosen: (name: string) => `Gewählt: ${name}`,
     },
     // BE-01 (K3-c.2): Dialog „Agenda freigeben“, erlaubt nach E-K0-01
     release: {
@@ -400,6 +407,7 @@ export const blocksMessages = defineMessages({
       dots: 'StatusDot · status dot with text',
       sheet: 'Sheet · side sheet',
       release: 'ReleaseDialog · release agenda',
+      fileButton: 'FileButton · choose a file as a pill',
       ask: 'AskOverlay · Ask Reziproq',
       segmented: 'SegmentedControl · switch',
       sectionCard: 'SectionCard · card with label',
@@ -555,6 +563,11 @@ export const blocksMessages = defineMessages({
         ['Contact', 'Nils Ott, quality'],
       ] as [string, string][],
       hint: 'Esc or the round button close the sheet; focus stays inside.',
+    },
+    fileButton: {
+      label: 'Upload',
+      hint: 'Reachable with Tab, focus ring on the pill; chosen: Document.pdf',
+      chosen: (name: string) => `Chosen: ${name}`,
     },
     release: {
       open: 'Open the “Release agenda” dialog',

@@ -8,6 +8,7 @@ export * from './comment.js';
 export * from './confirm-link.js';
 export * from './data-export.js';
 export * from './demo.js';
+export * from './document.js';
 export * from './focus.js';
 export * from './hint.js';
 export * from './impact.js';
