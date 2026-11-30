@@ -1,4 +1,17 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  UploadedFiles,
+  UseInterceptors,
+} from '@nestjs/common';
+import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import {
   type ConfirmAuthentication,
   type ConfirmCodeCheck,
@@ -12,12 +25,14 @@ import {
   confirmCredentialResponseSchema,
   confirmDeclineSchema,
   confirmSessionHeader,
-  type SendContribution,
+  maxDocumentBytes,
   sendContributionSchema,
 } from '@reziproq/shared';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { Public } from '../auth/public.decorator.js';
 import { ConfirmLinksService } from './confirm-links.service.js';
+
+type LinkUpload = { fieldname: string; originalname: string; buffer: Buffer };
 
 /**
  * BL-01 (K2-d.5): Ohne Login, der Token im Pfad ist der einzige Schlüssel. Code, Passkey und Sitzung
@@ -84,15 +99,38 @@ export class ConfirmLinksController {
     return this.links.finish(token, session ?? null, 'confirmed', null);
   }
 
-  /** BE-01 (K3-c.3, T3-05): „Beitrag senden“ für die Anfragen dieses Links */
+  /**
+   * BE-01 (K3-c.3, T3-05): „Beitrag senden“ für die Anfragen dieses Links. K3-d.2: als Formular mit
+   * Dateien (je Anfrage höchstens eine, Feld datei_<Anfrage>) und den Werten als JSON im Feld
+   * answers; ohne Datei weiter als JSON.
+   */
   @Post(':token/beitrag')
   @HttpCode(200)
+  @UseInterceptors(
+    AnyFilesInterceptor({ limits: { fileSize: maxDocumentBytes, files: 20, fields: 2 } }),
+  )
   sendContribution(
     @Param('token') token: string,
     @Headers(confirmSessionHeader) session: string | undefined,
-    @Body(new ZodValidationPipe(sendContributionSchema)) body: SendContribution,
+    @Body() body: unknown,
+    @UploadedFiles() files: LinkUpload[] | undefined,
   ): Promise<ConfirmLinkView> {
-    return this.links.sendContribution(token, session ?? null, body.answers);
+    const raw = (body ?? {}) as { answers?: unknown };
+    let answers: unknown = raw.answers;
+    if (typeof answers === 'string') {
+      try {
+        answers = JSON.parse(answers);
+      } catch {
+        throw new BadRequestException({ statusCode: 400, code: 'ungueltig' });
+      }
+    }
+    const parsed = new ZodValidationPipe(sendContributionSchema).transform({ answers });
+    const attached = (files ?? []).map((file) => {
+      const id = file.fieldname.match(/^datei_([0-9a-f-]{36})$/)?.[1];
+      if (!id) throw new BadRequestException({ statusCode: 400, code: 'ungueltig' });
+      return { contributionId: id, file };
+    });
+    return this.links.sendContribution(token, session ?? null, parsed.answers, attached);
   }
 
   @Post(':token/ablehnen')

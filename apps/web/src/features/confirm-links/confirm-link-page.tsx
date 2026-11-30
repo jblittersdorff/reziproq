@@ -1,7 +1,8 @@
-import type {
-  ConfirmLinkCommitment,
-  ConfirmLinkContribution,
-  ConfirmLinkView,
+import {
+  type ConfirmLinkCommitment,
+  type ConfirmLinkContribution,
+  type ConfirmLinkView,
+  maxDocumentBytes,
 } from '@reziproq/shared';
 import {
   browserSupportsWebAuthn,
@@ -15,6 +16,7 @@ import { Logo } from '@/components/ui/brand-mark';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { FileButton } from '@/components/ui/file-button';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -523,8 +525,10 @@ function Contributions({
     Object.fromEntries(contributions.map((entry) => [entry.id, { ...(entry.answer ?? {}) }])),
   );
   const [message, setMessage] = useState<string | null>(null);
+  // K3-d.2: je Anfrage eine Datei; sie bleibt im Browser, bis „Beitrag senden“ sie mitschickt
+  const [files, setFiles] = useState<Record<string, File>>({});
   const send = useMutation({
-    mutationFn: () => sendContribution(token, session, values),
+    mutationFn: () => sendContribution(token, session, values, files),
     onSuccess: (result) => {
       client.setQueryData(confirmLinkQueryOptions(token, null).queryKey, result);
       remember(null);
@@ -557,9 +561,23 @@ function Contributions({
         return value ? [field.unit ? `${value} ${field.unit}` : value] : [];
       })
       .join(', ');
-  const filled = contributions.some((entry) =>
-    Object.values(values[entry.id] ?? {}).some((value) => value.trim() !== ''),
-  );
+  const filled =
+    Object.keys(files).length > 0 ||
+    contributions.some((entry) =>
+      Object.values(values[entry.id] ?? {}).some((value) => value.trim() !== ''),
+    );
+  const attach = (id: string, file: File) => {
+    if (file.size > maxDocumentBytes) {
+      setMessage(own.fileTooLarge);
+      return;
+    }
+    if (!/\.(pdf|pptx)$/i.test(file.name)) {
+      setMessage(own.fileFormat);
+      return;
+    }
+    setMessage(null);
+    setFiles((current) => ({ ...current, [id]: file }));
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -620,10 +638,45 @@ function Contributions({
                 )}
               </FormField>
             ))}
+            <div className="flex flex-col items-start gap-2">
+              {files[entry.id] ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-pretty text-sm">
+                    {own.attached(files[entry.id]?.name ?? '')}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setFiles((current) => {
+                        const { [entry.id]: _removed, ...rest } = current;
+                        return rest;
+                      })
+                    }
+                  >
+                    {own.removeFile}
+                  </Button>
+                </div>
+              ) : (
+                <FileButton
+                  label={own.attach}
+                  accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                  describedBy={`datei-${entry.id}`}
+                  onFile={(file) => attach(entry.id, file)}
+                />
+              )}
+              <p id={`datei-${entry.id}`} className="text-muted-foreground text-sm">
+                {own.attachHint}
+              </p>
+            </div>
             <RowGroup tone="shared" label={own.preview}>
               <Row
                 lead={<Monogram name={view.supplier} tone="petrol" />}
-                title={preview(entry) || own.previewEmpty}
+                title={
+                  [preview(entry), files[entry.id]?.name].filter(Boolean).join(' · ') ||
+                  own.previewEmpty
+                }
                 detail={own.previewOf(view.supplier)}
                 wrap
               />

@@ -28,15 +28,21 @@ const accept =
 export function MeetingDocuments({
   relationshipId,
   meetingId,
+  side = 'buyer',
+  customer,
 }: {
   relationshipId: string;
   meetingId: string;
+  /** supplier: Terminseite des Lieferanten (E-K3-26), nur Geteiltes, ohne Umhängen */
+  side?: 'buyer' | 'supplier';
+  /** Name des Kunden für den Hinweis beim Lieferanten */
+  customer?: string;
 }) {
   const text = useMessages(prepareMessages).documents;
   const accessToken = useToken();
   const client = useQueryClient();
   const hintId = useId();
-  const options = meetingDocumentsQueryOptions(accessToken, relationshipId, meetingId);
+  const options = meetingDocumentsQueryOptions(accessToken, relationshipId, meetingId, side);
   const query = useQuery({ ...options, enabled: accessToken !== '' });
   const [error, setError] = useState<string | null>(null);
   const onError = (failure: unknown) => {
@@ -47,7 +53,8 @@ export function MeetingDocuments({
     setError(text.errors[code ?? ''] ?? text.errors.other ?? '');
   };
   const upload = useMutation({
-    mutationFn: (file: File) => uploadMeetingDocument(accessToken, relationshipId, meetingId, file),
+    mutationFn: (file: File) =>
+      uploadMeetingDocument(accessToken, relationshipId, meetingId, file, side),
     onMutate: () => setError(null),
     onSuccess: (state) => client.setQueryData(options.queryKey, state),
     onError,
@@ -130,7 +137,8 @@ export function MeetingDocuments({
               }
               title={document.title}
               detail={detail(document)}
-              {...(state.canUpload
+              wrap
+              {...(state.canUpload && side === 'buyer'
                 ? {
                     control: (
                       <NativeSelect
@@ -160,7 +168,7 @@ export function MeetingDocuments({
       </RowGroup>
       {state.canUpload && (
         <p id={hintId} className="px-1 text-detail text-muted-foreground">
-          {text.hint}
+          {side === 'supplier' ? text.supplierHint(customer ?? '') : text.hint}
         </p>
       )}
       {error && (

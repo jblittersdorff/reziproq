@@ -103,6 +103,7 @@ Jede Spec verweist mit der Kennung (z. B. E-K2-4) auf diese Liste. Wer eine Ents
 | E-K3-23 | Wie viel von KI-18 baut K3-d? | Gründer am 30.11.2026: was K3 braucht. Upload, Text je Seite oder Folie, Abschnitte mit Fundstelle, Volltextsuche in Postgres für Frag Reziproq. Ohne Vertragsfelder (G-4), ohne OCR, ohne Embeddings und pgvector; der Reiter Dokumente und die Felder kommen mit ihrem Paket | KI-18 komplett | KI-18 |
 | E-K3-24 | Wie erscheinen Seiten aus Uploads im Deck? | Gründer am 30.11.2026: als Textseite, je Seite oder Folie Titel und Text aus der Datei mit Fundstelle; ersetzte Schriften aus der PPTX werden erkannt und als „prüfen“ markiert | Bild der Seite (LibreOffice im Worker) | DK-01 |
 | E-K3-25 | Wo sieht der Lieferant das geteilte Deck? | Gründer am 30.11.2026: nur lesen auf der heutigen Terminseite des Lieferanten (Fassung, Folien, Quellen); die neue Lieferantenseite kommt mit K5 | erst mit K5 | DK-01, LP-01 |
+| E-K3-26 | Wie lädt eine Person des Lieferanten mit Konto ohne Anfrage eine Datei hoch (Drehbuch K3 Schritt 4, Mia Kuhn)? | Gründer am 01.12.2026: auf der heutigen Terminseite des Lieferanten im Block „Unterlagen“ (geteilt). Reziproq ordnet zu und setzt den Beitrag des Lieferanten zum Punkt auf „liegt vor“ mit der Datei als Fundstelle; ein gefundener Beitrag wird so ersetzt (E-K3-5). Die neue Lieferantenseite mit Blatt über dem Termin bleibt K5 | nur Regie-Signal bis K5 | BE-01, DK-01 |
 
 ## Kapitel 4: Wert
 

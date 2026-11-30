@@ -133,6 +133,9 @@ const de = {
     title: 'Unterlagen',
     upload: 'Hochladen',
     hint: 'PDF oder PowerPoint bis 20 MB. Reziproq liest den Text und ordnet die Datei einem Punkt zu.',
+    // E-K3-26: beim Lieferanten ist jede hochgeladene Datei geteilt
+    supplierHint: (customer: string) =>
+      `PDF oder PowerPoint bis 20 MB. ${customer || 'Euer Kunde'} sieht die Datei; Reziproq ordnet sie einem Punkt zu.`,
     loading: 'Unterlagen werden geladen …',
     failed: 'Unterlagen konnten nicht geladen werden.',
     retry: 'Erneut versuchen',
@@ -293,6 +296,8 @@ export const prepareMessages = defineMessages({
       title: 'Documents',
       upload: 'Upload',
       hint: 'PDF or PowerPoint up to 20 MB. Reziproq reads the text and assigns the file to an item.',
+      supplierHint: (customer: string) =>
+        `PDF or PowerPoint up to 20 MB. ${customer || 'Your customer'} sees the file; Reziproq assigns it to an item.`,
       loading: 'Loading documents …',
       failed: 'Documents could not be loaded.',
       retry: 'Try again',

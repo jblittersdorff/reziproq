@@ -83,3 +83,35 @@ export class MeetingDocumentsController {
     return this.documents.remove(auth, id, meetingId, documentId);
   }
 }
+
+/**
+ * E-K3-26: Unterlagen auf der Terminseite des Lieferanten. Er sieht die geteilten und lädt selbst
+ * hoch (geteilt); Reziproq ordnet zu und setzt seinen Beitrag zum Punkt auf „liegt vor“.
+ */
+@Controller('kunden/:id/termine/:meetingId/unterlagen')
+export class SupplierMeetingDocumentsController {
+  constructor(@Inject(DocumentsService) private readonly documents: DocumentsService) {}
+
+  @Get()
+  @Requires('termine.sehen')
+  list(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('meetingId', ParseUUIDPipe) meetingId: string,
+  ): Promise<MeetingDocuments> {
+    return this.documents.listForSupplier(auth, id, meetingId);
+  }
+
+  @Post()
+  @HttpCode(200)
+  @Requires('termine.bearbeiten')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: maxDocumentBytes } }))
+  upload(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('meetingId', ParseUUIDPipe) meetingId: string,
+    @UploadedFile() file: Upload | undefined,
+  ): Promise<MeetingDocuments> {
+    return this.documents.uploadForSupplier(auth, id, meetingId, file);
+  }
+}

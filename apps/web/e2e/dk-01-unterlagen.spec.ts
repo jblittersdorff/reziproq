@@ -118,7 +118,8 @@ test('K3-d.1: Unterlage hochladen, Reziproq ordnet sie Punkt 6 zu', async ({ pag
 
   await test.step('Kapazitätsplan hochladen: Punkt 6, zugeordnet von Reziproq, Folie 3 prüfen', async () => {
     const group = main.getByRole('region', { name: 'Unterlagen' });
-    await expect(group).toContainText('Noch keine Unterlagen');
+    // K3-d.2: Den Qualitätsbericht aus dem Seed hat Reziproq mit der Agenda Punkt 2 zugeordnet
+    await expect(group).toContainText('PDF · 4 Seiten · Punkt 2 · zugeordnet von Reziproq');
     const { rheintalCapacityPlan } = (await import(
       new URL('../../api/dist/testing/sample-files.js', import.meta.url).href
     )) as { rheintalCapacityPlan: () => Uint8Array };

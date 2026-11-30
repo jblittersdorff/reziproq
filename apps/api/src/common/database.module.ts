@@ -546,10 +546,32 @@ export class ConfirmLinkStore {
     tokenHash: string,
     sessionHash: string,
     answers: Record<string, Record<string, string>>,
+    files: {
+      contributionId: string;
+      documentId: string;
+      title: string;
+      fileName: string;
+      kind: string;
+      mime: string;
+      size: number;
+      fileKey: string;
+      fileHash: string;
+      pages: number;
+      status: string;
+      pageTexts: {
+        page: number;
+        title: string | null;
+        text: string;
+        hidden: boolean;
+        fontsReplaced: string[];
+      }[];
+    }[] = [],
   ): Promise<{ link_id: string; answered: number } | null> {
+    // K3-d.2: Dateien mit ihren Seiten; die Funktion prüft Anfrage und Schlüssel der Ablage
+    const payload = files.map(({ pageTexts, ...file }) => ({ ...file, pageList: pageTexts }));
     const rows = await this.db.execute<{ link_id: string; answered: number }>(sql`
       select link_id, answered from app_beitrag_senden(${tokenHash}, ${sessionHash},
-        ${JSON.stringify(answers)}::jsonb)`);
+        ${JSON.stringify(answers)}::jsonb, ${JSON.stringify(payload)}::jsonb)`);
     return rows.rows[0] ?? null;
   }
 

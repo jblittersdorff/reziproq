@@ -106,6 +106,7 @@ const shot = async (page: Page, name: string, fullPage = true) => {
 test('Drehbuch K3 Schritte 1 bis 4: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern', async ({
   page,
   context,
+  browser,
 }) => {
   await useRealApi(context, page);
   await page.goto('/demo/als/hollmann-jan-luka');
@@ -327,7 +328,6 @@ test('Drehbuch K3 Schritte 1 bis 4: Termin aus Heute, Agenda freigeben, Beitrag 
   });
 
   await test.step('Schritt 4: Lea Brandt liefert die Kupferentwicklung über ihren Link', async () => {
-    // Mia Kuhns Kapazitätsplan als PPTX kommt mit dem Dokumenten-Dienst in K3-d (E-K3-19)
     const lea = await context.newPage();
     const cdp = await context.newCDPSession(lea);
     await cdp.send('WebAuthn.enable');
@@ -368,6 +368,57 @@ test('Drehbuch K3 Schritte 1 bis 4: Termin aus Heute, Agenda freigeben, Beitrag 
     await expect(agenda).not.toContainText('angefragt · Lea Brandt');
     await expect(agenda).toContainText('angefragt · Tom Weber');
     await shot(page, '4-vorbereiten-1440');
+  });
+
+  await test.step('Schritt 4: Mia Kuhn lädt zusätzlich den Kapazitätsplan hoch, Reziproq ordnet zu', async () => {
+    // E-K3-26 (K3-d.2): mit ihrem Konto auf der Terminseite von Rheintal; die Rolle in der Regie
+    // kommt mit K3-f
+    const { hollmannSuppliers } = await import('../../../packages/db/src/index.js');
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+    const { rheintalCapacityPlan } = (await import(
+      new URL('../../api/dist/testing/sample-files.js', import.meta.url).href
+    )) as { rheintalCapacityPlan: () => Uint8Array };
+    const miaContext = await browser.newContext({
+      locale: 'de-DE',
+      viewport: { width: 390, height: 900 },
+    });
+    const mia = await miaContext.newPage();
+    await useRealApi(miaContext, mia);
+    await mia.goto('/demo/als/rheintal-mia-kuhn');
+    await expect(mia).not.toHaveURL(/\/demo\/als\//);
+    await mia.goto(`/kunden/${rheintal?.relationshipId}/umsetzung/termine/${jbp}`);
+    const group = mia.locator('#inhalt').getByRole('region', { name: 'Unterlagen' });
+    // Den Qualitätsbericht von Tom Weber sieht Rheintal schon (Seed, geteilt)
+    await expect(group).toContainText('Qualitätsbericht Oktober 2026');
+    await group.locator('input[type="file"]').setInputFiles({
+      name: 'Rheintal_Kapazitaet_2028.pptx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      buffer: Buffer.from(rheintalCapacityPlan()),
+    });
+    await expect(group).toContainText(
+      'PowerPoint · 5 von 6 Folien · Punkt 6 · zugeordnet von Reziproq · Folie 3: Schrift ersetzt, prüfen',
+    );
+    await expect(group.getByText('geteilt').first()).toBeVisible();
+    expect(
+      await mia.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    await group.scrollIntoViewIfNeeded();
+    await shot(mia, '4-mia-390', false);
+    await miaContext.close();
+
+    // Bei Jan-Luka: geteilt in den Unterlagen, Punkt 6 von Rheintal liegt mit der Datei vor
+    await page.goto(`/termine/${jbp}?phase=vorbereiten`);
+    const main = page.locator('#inhalt');
+    const documents = main.getByRole('region', { name: 'Unterlagen' });
+    await expect(documents).toContainText('Kapazitätsplan 2028');
+    await expect(documents).toContainText('Qualitätsbericht Oktober 2026');
+    await expect(main.getByRole('region', { name: 'Agenda · geteilt' })).toContainText(
+      'Beitrag von Rheintal Elektronik: Kapazitätsplan 2028 von Mia Kuhn vom 25.11.',
+    );
+    await documents.scrollIntoViewIfNeeded();
+    await shot(page, '4-unterlagen-1440', false);
   });
 });
 

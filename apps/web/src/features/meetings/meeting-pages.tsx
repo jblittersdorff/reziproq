@@ -48,6 +48,7 @@ import { flash, useFlash } from '@/lib/flash';
 import { useFormat } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { MeetingCapturePanel } from './meeting-capture';
+import { MeetingDocuments } from './meeting-documents';
 import { MeetingTranscriptPanel } from './meeting-transcript';
 import { PreReadSummary } from './pre-read-summary';
 import { PreparePhase } from './prepare-phase';
@@ -621,6 +622,28 @@ export function MeetingPhaseContent({
   );
 }
 
+/**
+ * E-K3-26 (K3-d.2): Unterlagen beim Lieferanten, nach Regeln wie Vorbereiten beim Käufer. Die neue
+ * Lieferantenseite mit Blatt über dem Termin kommt mit K5.
+ */
+function SupplierDocuments({
+  relationshipId,
+  meetingId,
+}: {
+  relationshipId: string;
+  meetingId: string;
+}) {
+  const workspace = useCustomerWorkspace(relationshipId);
+  return (
+    <MeetingDocuments
+      relationshipId={relationshipId}
+      meetingId={meetingId}
+      side="supplier"
+      {...(workspace.data ? { customer: workspace.data.name } : {})}
+    />
+  );
+}
+
 function MeetingContent({
   place,
   meetingId,
@@ -796,6 +819,10 @@ function MeetingContent({
               </ol>
             )}
           </Section>
+          {/* E-K3-26 (K3-d.2): Unterlagen auf der Terminseite des Lieferanten, geteilt */}
+          {place.side === 'supplier' && (
+            <SupplierDocuments relationshipId={place.relationshipId} meetingId={meetingId} />
+          )}
           {live.sections.length > 0 && (
             <Section
               id="termin-live"

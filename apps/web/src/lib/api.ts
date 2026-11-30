@@ -2485,12 +2485,39 @@ export const confirmAllCommitments = (token: string, session: string) =>
   confirmLinkJson('POST', linkPath(token, '/bestaetigen'), confirmLinkViewSchema, session, {});
 
 /** BE-01 (K3-c.3): „Beitrag senden“ mit den Werten je Anfrage */
-export const sendContribution = (
+export async function sendContribution(
   token: string,
   session: string,
   answers: Record<string, Record<string, string>>,
-) =>
-  confirmLinkJson('POST', linkPath(token, '/beitrag'), confirmLinkViewSchema, session, { answers });
+  /** K3-d.2: je Anfrage höchstens eine Datei, geht mit dem Senden raus */
+  files: Record<string, File> = {},
+) {
+  if (Object.keys(files).length === 0) {
+    return confirmLinkJson('POST', linkPath(token, '/beitrag'), confirmLinkViewSchema, session, {
+      answers,
+    });
+  }
+  const path = linkPath(token, '/beitrag');
+  const form = new FormData();
+  form.append('answers', JSON.stringify(answers));
+  for (const [contributionId, file] of Object.entries(files)) {
+    form.append(`datei_${contributionId}`, file);
+  }
+  const res = await fetch(`/api/bestaetigen/${path}`, {
+    method: 'POST',
+    headers: { [confirmSessionHeader]: session },
+    body: form,
+  });
+  if (!res.ok) {
+    throw new ApiError(
+      `/bestaetigen/${path}`,
+      res.status,
+      undefined,
+      await res.json().catch(() => null),
+    );
+  }
+  return confirmLinkViewSchema.parse(await res.json());
+}
 
 export const declineCommitments = (token: string, session: string, reason: string) =>
   confirmLinkJson('POST', linkPath(token, '/ablehnen'), confirmLinkViewSchema, session, {
@@ -4573,18 +4600,24 @@ export const agendaRelease = (accessToken: string, relationshipId: string, meeti
   getJson(`${briefPath(relationshipId, meetingId)}/freigabe`, agendaReleaseSchema, accessToken);
 
 /** K3-d.1 (KI-18 schlank): Unterlagen zu einem Termin, mit Punkt und Seiten */
-const documentsPath = (relationshipId: string, meetingId: string) =>
-  `/suppliers/${relationshipId}/termine/${meetingId}/unterlagen`;
+/** K3-d.2 (E-K3-26): beim Lieferanten unter /kunden, nur geteilte Unterlagen */
+const documentsPath = (
+  relationshipId: string,
+  meetingId: string,
+  side: 'buyer' | 'supplier' = 'buyer',
+) =>
+  `/${side === 'supplier' ? 'kunden' : 'suppliers'}/${relationshipId}/termine/${meetingId}/unterlagen`;
 
 export const meetingDocumentsQueryOptions = (
   accessToken: string,
   relationshipId: string,
   meetingId: string,
+  side: 'buyer' | 'supplier' = 'buyer',
 ) =>
   queryOptions({
-    queryKey: ['termine', meetingId, 'unterlagen'],
+    queryKey: ['termine', meetingId, 'unterlagen', side],
     queryFn: () =>
-      getJson(documentsPath(relationshipId, meetingId), meetingDocumentsSchema, accessToken),
+      getJson(documentsPath(relationshipId, meetingId, side), meetingDocumentsSchema, accessToken),
     retry: retryUnlessDenied,
   });
 
@@ -4594,8 +4627,9 @@ export async function uploadMeetingDocument(
   relationshipId: string,
   meetingId: string,
   file: File,
+  side: 'buyer' | 'supplier' = 'buyer',
 ) {
-  const path = documentsPath(relationshipId, meetingId);
+  const path = documentsPath(relationshipId, meetingId, side);
   const form = new FormData();
   form.append('file', file);
   const res = await fetch(`/api${path}`, {

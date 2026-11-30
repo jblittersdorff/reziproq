@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -19,6 +19,14 @@ import {
   confirmLinkViewSchema,
 } from '@reziproq/shared';
 import { ConfirmLinkStore, type LinkRow, TenantDatabase } from '../../common/database.module.js';
+import { FILE_STORE, type FileStore } from '../../common/file-store.js';
+import type { DocumentPageText } from '../documents/document-text.js';
+import {
+  readUpload,
+  safeFileName,
+  titleOf,
+  type UploadedFile,
+} from '../documents/documents.service.js';
 import { EmailService } from '../email/email.service.js';
 import { confirmLinkAudit } from '../mails/audit.js';
 import {
@@ -85,12 +93,30 @@ async function translated<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Eine Datei zu einer Anfrage, gelesen und bereit für app_beitrag_senden */
+interface LinkFile {
+  contributionId: string;
+  documentId: string;
+  title: string;
+  fileName: string;
+  kind: 'pdf' | 'pptx';
+  mime: string;
+  size: number;
+  fileKey: string;
+  fileHash: string;
+  pages: number;
+  status: 'ready' | 'unreadable';
+  pageTexts: DocumentPageText[];
+  bytes: Buffer;
+}
+
 @Injectable()
 export class ConfirmLinksService {
   constructor(
     @Inject(ConfirmLinkStore) private readonly store: ConfirmLinkStore,
     @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
     @Inject(EmailService) private readonly email: EmailService,
+    @Inject(FILE_STORE) private readonly files: FileStore,
   ) {}
 
   private async row(token: string, session?: string | null): Promise<LinkRow> {
@@ -141,13 +167,61 @@ export class ConfirmLinksService {
     token: string,
     session: string | null,
     answers: Record<string, Record<string, string>>,
+    attached: { contributionId: string; file: UploadedFile }[] = [],
   ): Promise<ConfirmLinkView> {
     if (!tokenPattern.test(token)) throw notFound();
     if (!session) throw databaseErrors.confirm_session?.() ?? notFound();
-    const done = await translated(() =>
-      this.store.sendContribution(hash(token), hash(session), answers),
-    );
-    if (!done) throw notFound();
+    // K3-d.2: Dateien erst lesen, dann ablegen; die Datenbank legt sie mit dem Senden an. Scheitert
+    // das Senden, verschwinden die Dateien wieder aus der Ablage.
+    const files: LinkFile[] = [];
+    if (attached.length > 0) {
+      const link = await this.row(token, session);
+      this.open(link);
+      if (link.stage !== 'ready') throw databaseErrors.confirm_session?.() ?? notFound();
+      const seen = new Set<string>();
+      for (const { contributionId, file } of attached) {
+        if (seen.has(contributionId)) throw databaseErrors.confirm_result_invalid?.();
+        seen.add(contributionId);
+        const parsed = await readUpload(file);
+        const documentId = randomUUID();
+        const fileName = safeFileName(file.originalname);
+        files.push({
+          contributionId,
+          documentId,
+          title: titleOf(fileName, parsed),
+          fileName,
+          kind: parsed.kind,
+          mime:
+            parsed.kind === 'pdf'
+              ? 'application/pdf'
+              : 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          size: file.buffer.length,
+          fileKey: `${link.org_id}/unterlagen/${documentId}`,
+          fileHash: createHash('sha256').update(file.buffer).digest('hex'),
+          pages: parsed.pages.length,
+          status: parsed.pages.some((page) => page.text.trim() !== '' || page.title)
+            ? 'ready'
+            : 'unreadable',
+          pageTexts: parsed.pages,
+          bytes: file.buffer,
+        });
+      }
+      for (const file of files) await this.files.put(file.fileKey, file.bytes);
+    }
+    try {
+      const done = await translated(() =>
+        this.store.sendContribution(
+          hash(token),
+          hash(session),
+          answers,
+          files.map(({ bytes: _bytes, ...file }) => file),
+        ),
+      );
+      if (!done) throw notFound();
+    } catch (error) {
+      for (const file of files) await this.files.remove(file.fileKey);
+      throw error;
+    }
     return this.view(token, null);
   }
 

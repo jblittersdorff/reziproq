@@ -18,6 +18,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteRelationships, insertRelationships } from '../../testing/relationships.js';
 import { startTestApp } from '../../testing/test-app.js';
 import { type BriefInputs, MeetingBriefService } from '../meetings/meeting-brief.service.js';
+import { berlinDate } from '../today/berlin.js';
 import { AgentRunner } from './agent-runner.js';
 import { MeetingBriefWorker } from './meeting-brief.worker.js';
 
@@ -42,8 +43,10 @@ describe('KI-07 Termin-Briefing', () => {
   };
   const jbpId = randomUUID();
   const today = new Date();
+  // Kalendertag in Berlin wie im Briefing-Job; zwischen 00:00 und 01:00 in Berlin ist in UTC noch
+  // der Vortag
   const isoDay = (offset: number) => {
-    const date = new Date(today);
+    const date = new Date(`${berlinDate(today)}T12:00:00Z`);
     date.setUTCDate(date.getUTCDate() + offset);
     return date.toISOString().slice(0, 10);
   };

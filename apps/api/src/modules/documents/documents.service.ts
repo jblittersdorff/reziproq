@@ -11,10 +11,11 @@ import {
   asc,
   auditedChange,
   auditedObject,
+  currentTime,
   eq,
+  inArray,
   schema,
   sql,
-  type TenantTransaction,
 } from '@reziproq/db';
 import {
   type MeetingDocument,
@@ -30,7 +31,8 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { type MeetingScope, MeetingsService } from '../meetings/meetings.service.js';
 import { prefixQuery } from '../search/search.js';
-import { assignAgendaItem } from './document-assign.js';
+import { berlinDate } from '../today/berlin.js';
+import { bestAgendaItem } from './assign-open.js';
 import { type DocumentText, DocumentTooLarge, documentText } from './document-text.js';
 
 // KI-18 schlank (K3-d.1, E-K3-23): Unterlagen zu einem Termin hochladen, lesen, einem Punkt
@@ -86,7 +88,7 @@ export function safeFileName(name: string): string {
 }
 
 /** Titel aus der ersten Seite, sonst aus dem Dateinamen */
-function titleOf(fileName: string, parsed: DocumentText): string {
+export function titleOf(fileName: string, parsed: DocumentText): string {
   const first = parsed.pages.find((page) => !page.hidden && page.title)?.title;
   const fromName = fileName.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ');
   return (first ?? fromName).trim().slice(0, 200) || 'Unterlage';
@@ -133,6 +135,48 @@ export class DocumentsService {
     });
   }
 
+  /**
+   * Lieferant (E-K3-26): die geteilten Unterlagen des Termins auf seiner Terminseite. Die
+   * Zeilensicherheit zeigt ihm nur Geteiltes; interne Unterlagen des Käufers sieht er nie.
+   */
+  listForSupplier(
+    auth: AuthContext,
+    relationshipId: string,
+    meetingId: string,
+  ): Promise<MeetingDocuments> {
+    return this.meetings.supplier(auth, relationshipId, async (scope) => {
+      await this.meetingIn(scope, meetingId);
+      return this.state(scope, meetingId);
+    });
+  }
+
+  /**
+   * Lieferant mit Konto lädt hoch (E-K3-26, Drehbuch K3 Schritt 4): geteilt, im Besitz seiner
+   * Organisation; Reziproq ordnet zu und setzt seinen Beitrag zum Punkt auf „liegt vor“.
+   */
+  async uploadForSupplier(
+    auth: AuthContext,
+    relationshipId: string,
+    meetingId: string,
+    file: UploadedFile | undefined,
+  ): Promise<MeetingDocuments> {
+    const parsed = await readUpload(file);
+    return this.meetings.supplier(auth, relationshipId, async (scope) => {
+      if (!scope.canEdit) throw forbidden();
+      await this.meetingIn(scope, meetingId);
+      await this.store({
+        scope,
+        meetingId,
+        fileName: safeFileName(file?.originalname ?? ''),
+        bytes: file?.buffer ?? Buffer.alloc(0),
+        parsed,
+        agendaItemId: null,
+        contributionId: null,
+      });
+      return this.state(scope, meetingId);
+    });
+  }
+
   /** Umhängen: anderer Punkt oder keiner; danach gilt die Wahl der Person */
   assign(
     auth: AuthContext,
@@ -162,6 +206,7 @@ export class DocumentsService {
           result: undefined,
         };
       });
+      await this.linkContribution(scope, documentId, agendaItemId, row.title);
       return this.state(scope, meetingId);
     });
   }
@@ -206,8 +251,10 @@ export class DocumentsService {
       ? await this.positionOf(scope, meetingId, input.agendaItemId).then(() => input.agendaItemId)
       : null;
     const title = titleOf(input.fileName, parsed);
-    const assigned = chosen ?? (await this.autoAssign(scope.tx, meetingId, title, parsed));
+    const assigned = chosen ?? (await bestAgendaItem(scope.tx, meetingId, title, parsed.pages));
     const readable = parsed.pages.some((page) => page.text.trim() !== '' || page.title);
+    // Der Lieferant teilt, was er hochlädt (E-K3-26); beim Käufer bleibt es intern
+    const visibility = scope.side === 'supplier' ? ('shared' as const) : ('internal' as const);
     const actor = await actorOf(scope.tx, scope.auth, scope.orgId);
     const fileKey = `${scope.orgId}/unterlagen/${id}`;
     await auditedChange(scope.tx, actor, documentAudit, async () => {
@@ -215,7 +262,7 @@ export class DocumentsService {
         id,
         relationshipId: scope.relationshipId,
         ownerOrgId: scope.orgId,
-        visibility: 'internal',
+        visibility,
         meetingId,
         agendaItemId: assigned,
         contributionId: input.contributionId,
@@ -241,7 +288,7 @@ export class DocumentsService {
           parsed.pages.map((page) => ({
             relationshipId: scope.relationshipId,
             ownerOrgId: scope.orgId,
-            visibility: 'internal' as const,
+            visibility,
             documentId: id,
             page: page.page,
             title: page.title,
@@ -263,43 +310,65 @@ export class DocumentsService {
         result: undefined,
       };
     });
+    if (!input.contributionId) await this.linkContribution(scope, id, assigned, title);
     // Zuletzt die Datei: Scheitert sie, rollt die Transaktion zurück
     await this.files.put(fileKey, input.bytes);
     return id;
   }
 
-  /** Bester Punkt der Agenda für die Datei (Code, DK-01 Schritt 2) */
-  private async autoAssign(
-    tx: TenantTransaction,
-    meetingId: string,
+  /**
+   * Beitrag aus einer Unterlage (BE-01 Schritt 1, E-K3-5, E-K3-26). Beim Lieferanten setzt die
+   * Datenbank seinen Beitrag zum Punkt auf „liegt vor“ und ersetzt einen gefundenen; der Beitrag
+   * gehört dem Käufer (app_beitrag_unterlage). Beim Käufer gilt eine Datei nur für die eigene
+   * offene Anfrage der Person, die hochlädt (Jonas Feld lädt den Bedarf 2028 hoch).
+   */
+  private async linkContribution(
+    scope: MeetingScope,
+    documentId: string,
+    agendaItemId: string | null,
     title: string,
-    parsed: DocumentText,
-  ): Promise<string | null> {
-    const items = await tx
-      .select({
-        id: schema.meetingAgendaItem.id,
-        title: schema.meetingAgendaItem.title,
-        detail: schema.meetingAgendaItem.detail,
-      })
-      .from(schema.meetingAgendaItem)
-      .where(eq(schema.meetingAgendaItem.meetingId, meetingId));
-    const contributions = await tx
-      .select({
-        agendaItemId: schema.contribution.agendaItemId,
-        title: schema.contribution.title,
-        question: schema.contribution.question,
-      })
-      .from(schema.contribution)
-      .where(eq(schema.contribution.meetingId, meetingId));
-    return assignAgendaItem(
-      { title, pages: parsed.pages },
-      items.map((item) => ({
-        ...item,
-        contributions: contributions
-          .filter((entry) => entry.agendaItemId === item.id)
-          .flatMap((entry) => [entry.title, entry.question ?? '']),
-      })),
-    );
+  ) {
+    if (!agendaItemId) return;
+    let contributionId: string | null = null;
+    if (scope.side === 'supplier') {
+      const [row] = (
+        await scope.tx.execute<{ id: string | null }>(
+          sql`select app_beitrag_unterlage(${documentId}::uuid) as id`,
+        )
+      ).rows;
+      contributionId = row?.id ?? null;
+    } else {
+      const actor = await actorOf(scope.tx, scope.auth, scope.orgId);
+      const now = currentTime();
+      const [row] = await scope.tx
+        .update(schema.contribution)
+        .set({
+          status: 'liegt_vor',
+          foundRef: {
+            objectType: 'document',
+            objectId: documentId,
+            title: `${title.slice(0, 160)} von ${actor.name}`,
+          },
+          foundAt: berlinDate(now),
+          answeredAt: now,
+        })
+        .where(
+          and(
+            eq(schema.contribution.agendaItemId, agendaItemId),
+            eq(schema.contribution.side, 'buyer'),
+            eq(schema.contribution.personUserId, scope.auth.userId),
+            inArray(schema.contribution.status, ['offen', 'angefragt', 'fehlt']),
+          ),
+        )
+        .returning({ id: schema.contribution.id });
+      contributionId = row?.id ?? null;
+    }
+    if (contributionId) {
+      await scope.tx
+        .update(schema.document)
+        .set({ contributionId })
+        .where(eq(schema.document.id, documentId));
+    }
   }
 
   /** Was die Liste zeigt */

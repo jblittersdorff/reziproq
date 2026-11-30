@@ -332,4 +332,32 @@ describe('BL-01 Seite /b/<token> (K2-d.5b)', () => {
       await screen.findByRole('heading', { level: 1, name: 'Beitrag gesendet am 24.11.2026' }),
     ).toBeTruthy();
   });
+
+  it('K3-d.2 (BE-01): eine angehängte Datei steht in der Vorschau und geht erst mit dem Senden raus', async () => {
+    sessionStorage.setItem(`reziproq:bestaetigen:${token}`, session);
+    serve({ purpose: 'contribution', name: 'Tom Weber' });
+    renderAt(page);
+    const request = await screen.findByRole('region', {
+      name: 'Machbarkeit 6 Wochen Lieferzeit',
+    });
+    const input = request.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input.accept).toContain('.pptx');
+    expect(screen.getByText('PDF oder PowerPoint bis 20 MB, optional.')).toBeTruthy();
+    // Andere Formate nimmt die Seite nicht an
+    fireEvent.change(input, { target: { files: [new File(['x'], 'liste.xlsx')] } });
+    expect(await screen.findByText('Nur PDF oder PowerPoint (PPTX).')).toBeTruthy();
+    fireEvent.change(request.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [new File(['%PDF-1.4'], 'Lieferzeit_Rheintal.pdf')] },
+    });
+    expect(await screen.findByText('Angehängt: Lieferzeit_Rheintal.pdf')).toBeTruthy();
+    expect(screen.getByText('Lieferzeit_Rheintal.pdf', { selector: 'b' })).toBeTruthy();
+    // Nur die Datei, ohne Werte: das reicht zum Senden
+    expect(sent.some((entry) => entry.url.endsWith('/beitrag'))).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Beitrag senden' }));
+    await waitFor(() => expect(sent.some((entry) => entry.url.endsWith('/beitrag'))).toBe(true));
+    const body = sent.find((entry) => entry.url.endsWith('/beitrag'))?.body as FormData;
+    expect(body).toBeInstanceOf(FormData);
+    expect(JSON.parse(String(body.get('answers')))).toEqual({ [contribution.id]: {} });
+    expect((body.get(`datei_${contribution.id}`) as File).name).toBe('Lieferzeit_Rheintal.pdf');
+  });
 });

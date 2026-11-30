@@ -56,6 +56,7 @@ import {
 } from '../ai-drafts/evidence.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
+import { assignOpenDocuments } from '../documents/assign-open.js';
 import { type MeetingScope, MeetingsService } from './meetings.service.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
@@ -1735,6 +1736,8 @@ export class MeetingBriefService {
           position: schema.meetingAgendaItem.position,
         });
       await this.writeContributions(scope, meeting, agenda, inserted);
+      // K3-d.2 (DK-01 Schritt 2): Unterlagen ohne Punkt ordnet Reziproq jetzt zu
+      await assignOpenDocuments(scope.tx, meetingId, scope.orgId);
     }
     await this.linkGoals(scope, meetingId, goals, agenda);
   }

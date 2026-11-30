@@ -1,5 +1,13 @@
+import { createHash } from 'node:crypto';
 import type { BriefContent, BriefContribution } from '@reziproq/shared';
-import { aiDraft, aiSource, meetingParticipant, valueOpportunity } from './schema/index.js';
+import {
+  aiDraft,
+  aiSource,
+  document,
+  documentPage,
+  meetingParticipant,
+  valueOpportunity,
+} from './schema/index.js';
 
 type DraftKind = typeof aiDraft.$inferInsert.kind;
 
@@ -18,7 +26,9 @@ export interface JbpRefs {
   jbpMeetingId: string;
   rheintal: { orgId: string; relationshipId: string };
   buyer: Record<'janLuka' | 'saraOst' | 'idaRoth' | 'jonasFeld', { id: string; name: string }>;
-  supplier: Record<'tomWeber' | 'leaBrandt' | 'miaKuhn', { name: string }>;
+  supplier: Record<'leaBrandt' | 'miaKuhn', { name: string }> & {
+    tomWeber: { id: string; name: string };
+  };
   /** Lauf des Briefings von Hand am Fr 20.11. (hollmann-morgen.ts) */
   briefRun: string;
   briefAt: Date;
@@ -60,6 +70,56 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
       visibility: 'shared' as const,
       name,
       position: index < 4 ? index + 1 : index - 3,
+    })),
+  );
+
+  // ——— K3-d.2 (DM-01 Seed, Vorlage J-Deck): Qualitätsbericht Oktober von Tom Weber, PDF mit vier
+  // Seiten. Kam am 04.11. mit seiner Mail und liegt geteilt beim JBP; einen Punkt bekommt er, sobald
+  // die Agenda im Termin steht (Reziproq ordnet zu, DK-01 Schritt 2). Im Seed ohne Datei in der
+  // Ablage, nur mit dem Text der Seiten.
+  const report = nid(2440);
+  const reportPages: [string, string][] = [
+    ['Qualitätsbericht Oktober 2026', 'Rheintal Elektronik, Werk Lahr · für Hollmann Antriebe'],
+    [
+      'Liefertreue',
+      'Oktober 94 %, bester Monat des Jahres; Ziel 95 %. Ursache: zweite Schicht im Versand seit September.',
+    ],
+    [
+      'Reklamationen',
+      'Zwei Reklamationen im Oktober, beide geschlossen. Der 8D-Bericht zur Charge 4711 folgt.',
+    ],
+    ['Maßnahmen', 'Prüfplan Steckverbinder angepasst; Erstmuster Starrflex in KW 50.'],
+  ];
+  await tx.insert(document).values({
+    id: report,
+    relationshipId: rheintal.relationshipId,
+    ownerOrgId: orgId,
+    visibility: 'shared',
+    meetingId: refs.jbpMeetingId,
+    kind: 'pdf',
+    title: 'Qualitätsbericht Oktober 2026',
+    fileName: 'Qualitaetsbericht_Oktober_2026.pdf',
+    mime: 'application/pdf',
+    size: 48_213,
+    fileKey: null,
+    fileHash: createHash('sha256').update('Qualitaetsbericht_Oktober_2026.pdf').digest('hex'),
+    pages: reportPages.length,
+    status: 'ready',
+    uploadedBy: supplier.tomWeber.id,
+    uploadedByName: supplier.tomWeber.name,
+    uploadedBySide: 'supplier',
+    createdAt: berlin('2026-11-04', '09:12'),
+  });
+  await tx.insert(documentPage).values(
+    reportPages.map(([title, text], index) => ({
+      id: nid(2441 + index),
+      relationshipId: rheintal.relationshipId,
+      ownerOrgId: orgId,
+      visibility: 'shared' as const,
+      documentId: report,
+      page: index + 1,
+      title,
+      text: `${title}\n${text}`,
     })),
   );
 

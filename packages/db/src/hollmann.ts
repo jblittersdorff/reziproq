@@ -827,7 +827,7 @@ export async function seedHollmann(
         jonasFeld: named(hollmannPeople.jonasFeld),
       },
       supplier: {
-        tomWeber: { name: supplierPeople.tomWeber.name },
+        tomWeber: { id: supplierPeople.tomWeber.id, name: supplierPeople.tomWeber.name },
         leaBrandt: { name: supplierPeople.leaBrandt.name },
         miaKuhn: { name: supplierPeople.miaKuhn.name },
       },
