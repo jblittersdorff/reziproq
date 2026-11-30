@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, type Database, eq, schema, sql } from '@reziproq/db';
+import { and, type Database, eq, schema, sql, withTenant } from '@reziproq/db';
 import {
   agendaMinutes,
   agentRunDetailSchema,
@@ -8,6 +8,7 @@ import {
   type BriefPart,
   briefContentSchemas,
   briefParts,
+  contributionMirror,
   hasBindingCommitment,
   meetingBriefSchema,
   meetingDetailSchema,
@@ -522,6 +523,30 @@ describe('KI-07 Termin-Briefing', () => {
       items: ['Eigener Punkt'],
     });
     expect((await brief()).agenda.length).toBe(items.length);
+    // BE-01 (K3-c.1, E-K3-17): Die Beiträge des Plans stehen intern im Termin, je Punkt und Seite
+    // höchstens einer; Anfragen mit Person und Frist; der Lieferant sieht keinen davon
+    const plans = items.flatMap((item) => item.contributions);
+    expect(plans.length).toBeGreaterThan(0);
+    expect(plans.some((plan) => plan.kind === 'request' && plan.person)).toBe(true);
+    for (const item of items) {
+      expect(new Set(item.contributions.map((plan) => plan.side)).size).toBe(
+        item.contributions.length,
+      );
+    }
+    const rows = await db.execute<{ status: string; visibility: string; due_at: Date | null }>(
+      sql`select status, visibility, due_at from contribution where meeting_id = ${meetings.jbp}`,
+    );
+    expect(rows.rows).toHaveLength(plans.length);
+    expect(rows.rows.every((row) => row.visibility === 'internal')).toBe(true);
+    expect(rows.rows.filter((row) => row.status === 'offen').every((row) => row.due_at)).toBe(true);
+    expect(accepted.contributions).toHaveLength(plans.length);
+    expect(accepted.mirror).toEqual(contributionMirror(accepted.contributions));
+    const visible = await withTenant(
+      app.adminDb,
+      { userId: users.supplier, organizationId: orgs.supplier, customerOrganizationId: orgs.buyer },
+      (tx) => tx.execute(sql`select id from contribution where meeting_id = ${meetings.jbp}`),
+    );
+    expect(visible.rows).toEqual([]);
     // Die Verknüpfung Punkt → Ziel steht privat, je Punkt mit Ziel eine Zeile
     const links = await db.execute<{ n: number }>(
       sql`select count(*)::int as n from meeting_agenda_goal g

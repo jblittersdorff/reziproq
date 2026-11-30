@@ -120,6 +120,8 @@ export const workers: readonly Worker[] = [
       'qbr_risks',
       'qbr_open_points',
     ],
+    // BE-01 (K3-c.1, E-K3-17): Frage und Felder der Anfragen formuliert das Modell
+    features: ['contribution_request'],
     // KI-04, KI-07: Das Briefing ruft regelmäßig ein Modell auf; ein Admin schaltet es ein.
     enabledByDefault: false,
     reviewSeconds: 120,

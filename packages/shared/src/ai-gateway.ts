@@ -34,6 +34,8 @@ export const aiFeatureClasses = {
   mandate_derive: 'standard',
   // MD-01 (K2-g.3, E-K2-53): Bedingungen einer Mail (Preis, Prognose, Laufzeit) für die Prüfung
   mail_terms: 'small',
+  // BE-01 (K3-c.1, E-K3-17): Frage und Felder einer Anfrage für einen Beitrag
+  contribution_request: 'small',
   // KI-09: Prüfung der Aufgabe eines eigenen Agenten (keine Personenbewertung) und sein Lauf
   agent_check: 'small',
   custom_agent: 'standard',

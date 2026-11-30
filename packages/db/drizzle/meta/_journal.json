@@ -1163,6 +1163,13 @@
       "when": 1796050222127,
       "tag": "0165_k3a_termin",
       "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1796064672698,
+      "tag": "0166_k3c_beitraege",
+      "breakpoints": true
     }
   ]
 }

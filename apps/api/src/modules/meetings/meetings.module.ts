@@ -11,6 +11,7 @@ import {
   ScorecardLiveSource,
 } from '../jbp/jbp-sources.js';
 import { PrintModule } from '../print/print.module.js';
+import { ContributionRequestWriter } from './contribution-requests.js';
 import { MEETING_LIVE_SOURCES } from './live-sections.js';
 import { BriefSettingsController, MeetingBriefController } from './meeting-brief.controller.js';
 import { MeetingBriefService } from './meeting-brief.service.js';
@@ -47,6 +48,7 @@ import { PreReadDraftService } from './pre-read-draft.service.js';
   // Live-Quellen melden sich hier an, sobald ihr Modul gebaut ist.
   providers: [
     MeetingsService,
+    ContributionRequestWriter,
     PreReadDraftService,
     MeetingBriefService,
     MeetingCaptureService,
@@ -60,6 +62,12 @@ import { PreReadDraftService } from './pre-read-draft.service.js';
       ],
     },
   ],
-  exports: [MeetingsService, PreReadDraftService, MeetingBriefService, MeetingCaptureService],
+  exports: [
+    MeetingsService,
+    PreReadDraftService,
+    MeetingBriefService,
+    MeetingCaptureService,
+    ContributionRequestWriter,
+  ],
 })
 export class MeetingsModule {}

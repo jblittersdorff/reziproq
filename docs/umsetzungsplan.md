@@ -110,6 +110,11 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K3-b.1 Übernehmen schreibt in den Termin: Ziele in `meeting_goal`, Agenda intern mit Zeiten, wer führt und Ziel; Übernehmen teilt nichts mehr; Vorlauf JBP 10 Tage (E-K3-4); Sicht Vorbereiten in der API.
   - K3-b.2 Seite Vorbereiten nach Vorlage Termin-Briefing: Als Nächstes, Das Wichtigste, Ziele, Agenda, rechte Spalte, „Neu vorbereiten“.
   - K3-b.3 Seed JBP Rheintal nach Vorlage (E-K3-11, E-K3-15), Drehbuch K3 Schritt 1 als E2E.
+- K3-c: Umfang am 30.11.2026 (Go des Gründers, E-K3-16 bis E-K3-19). Schritte:
+  - K3-c.1 Tabelle `contribution`, Zuordnen je Punkt (automatisch, liegt vor mit Fundstelle, Anfrage), Spiegel und Stand je Punkt in Vorbereiten, Seed.
+  - K3-c.2 Dialog „Agenda freigeben“ mit Token: Agenda geteilt, Anfragen abwählbar, Links an den Lieferanten, interne Aufgabe (T3-04).
+  - K3-c.3 Beitrag per Link nach Vorlage K3-Beitrag-Mobil (T3-05).
+  - K3-c.4 Erinnern 2 Tage vor der Frist (T3-06), Drehbuch K3 Schritte 2 bis 4 als E2E.
 - K3-b fertig am 30.11.2026 (drei Commits: K3-b.1, K3-b.2 mit Nachtrag, K3-b.3):
   - Übernehmen schreibt Ziele (privat, mit Wert) und die interne Agenda in den Termin; geteilt wird erst mit der Freigabe (K3-c). Vorlauf JBP 10 Tage.
   - Phase Vorbereiten nach Vorlage Termin-Briefing; ohne Spiegel und Stand der Beiträge und ohne Deck (E-K3-14).

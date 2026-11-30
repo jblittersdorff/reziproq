@@ -112,6 +112,8 @@ describe('PLT-02 in der Datenbank', () => {
       'confirm_token',
       'connection',
       'connection_secret',
+      // BE-01 (K3-c): Beiträge je Agendapunkt
+      'contribution',
       'cycle',
       'cycle_reminder_sent',
       'cycle_setting',

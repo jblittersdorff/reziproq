@@ -233,6 +233,40 @@ const full = (): MeetingBrief =>
     },
     agendaShared: false,
     agendaDue: '2099-11-27T11:00:00Z',
+    // BE-01 (K3-c.1): Beiträge zu Punkt 2, ihr automatisch, Rheintal angefragt; Punkt 3 liegt vor
+    contributions: [
+      {
+        id: 'a1-buyer',
+        agendaPosition: 2,
+        side: 'buyer',
+        status: 'automatisch',
+        title: 'Liefertreue aus der Scorecard',
+        person: null,
+        found: null,
+        dueAt: null,
+      },
+      {
+        id: 'a1-supplier',
+        agendaPosition: 2,
+        side: 'supplier',
+        status: 'offen',
+        title: 'Ursachen bei Liefertreue',
+        person: 'Tom Weber',
+        found: null,
+        dueAt: null,
+      },
+      {
+        id: 'close-supplier',
+        agendaPosition: 3,
+        side: 'supplier',
+        status: 'liegt_vor',
+        title: 'Kapazitätsmeldung Q4',
+        person: null,
+        found: { title: 'Kapazitätsmeldung Q4 von Rheintal', date: '2099-11-18' },
+        dueAt: null,
+      },
+    ],
+    mirror: { buyer: { done: 0, total: 0 }, supplier: { done: 1, total: 2 } },
   }) as unknown as MeetingBrief;
 
 let brief: MeetingBrief;
@@ -381,6 +415,26 @@ describe('KI-07 Termin-Briefing', () => {
     expect(within(sources).getByText('seit 27.11., 06:10 unverändert')).toBeTruthy();
     // Neu vorbereiten gibt es erst, wenn sich Eingaben geändert haben
     expect(within(sources).queryByRole('button', { name: 'Neu vorbereiten' })).toBeNull();
+    // BE-01 (K3-c.1): Spiegel der Beiträge, Fehlt mit Person, Chips je Seite, Fundstelle mit Datum
+    expect(
+      within(important).getByRole('img', {
+        name: 'Beiträge: ihr 0 von 0, Rheintal Elektronik GmbH (Demo) 1 von 2',
+      }),
+    ).toBeTruthy();
+    expect(
+      within(important).getByText(
+        'Ursachen bei Liefertreue (Tom Weber) · Reziproq fragt mit der Agenda an',
+      ),
+    ).toBeTruthy();
+    expect(within(agenda).getByText('automatisch')).toBeTruthy();
+    expect(within(agenda).getByText('offen · Tom Weber')).toBeTruthy();
+    expect(within(agenda).getByText('liegt vor')).toBeTruthy();
+    expect(
+      within(agenda).getByText(
+        /Beitrag von Rheintal Elektronik GmbH \(Demo\): Kapazitätsmeldung Q4 von Rheintal vom 18\.11\./,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText('Je Punkt höchstens ein Beitrag pro Seite.')).toBeTruthy();
     // Fragen an Rheintal stehen nach der Freigabe am Agendapunkt (T3-I04), nicht hier
     expect(screen.queryByText('Was sind die Ursachen bei Liefertreue?')).toBeNull();
   });

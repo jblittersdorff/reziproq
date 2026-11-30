@@ -7,6 +7,7 @@ import { readAiSettings } from '../ai-gateway/ai-settings.js';
 import { BudgetExhaustedError } from '../ai-gateway/gateway-errors.js';
 import { estimateTokens, ModelGateway } from '../ai-gateway/model-gateway.js';
 import type { AuthContext } from '../auth/auth.guard.js';
+import { ContributionRequestWriter } from '../meetings/contribution-requests.js';
 import { MeetingBriefService } from '../meetings/meeting-brief.service.js';
 import { PreReadDraftService } from '../meetings/pre-read-draft.service.js';
 import { AgentTools } from './agent-tools.js';
@@ -75,6 +76,7 @@ export class AgentRunner {
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(PreReadDraftService) private readonly drafts: PreReadDraftService,
     @Inject(MeetingBriefService) private readonly brief: MeetingBriefService,
+    @Inject(ContributionRequestWriter) private readonly requests: ContributionRequestWriter,
   ) {}
 
   /** ZA-01: Ein Lauf trägt seine ID in der Session; ohne Token stellt er nichts in die Mitte. */
@@ -418,6 +420,8 @@ export class AgentRunner {
       job.runId,
       summary,
     );
+    // BE-01 (K3-c.1, E-K3-17): Frage und Felder der Anfragen formuliert das Modell
+    await this.requests.formulate(actor, context.relationshipId, context.meetingId, job.runId);
     return { draftId };
   }
 }

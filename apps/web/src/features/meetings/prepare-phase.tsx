@@ -5,6 +5,7 @@ import {
   type BriefPart,
   type BriefValue,
   briefContentSchemas,
+  type ContributionStatus,
   type AiDraft as Draft,
   type MeetingBrief,
   withStartTimes,
@@ -17,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
+import { Mirror } from '@/components/ui/mirror';
 import { Monogram } from '@/components/ui/monogram';
 import { NextCard } from '@/components/ui/next-card';
 import { PrivateNote } from '@/components/ui/private-note';
@@ -68,6 +70,18 @@ const sourcesOf = (draft: Draft): DraftSource[] => {
 };
 
 const zone = 'Europe/Berlin';
+
+/** Chip je Stand eines Beitrags (BE-01): liegt vor grün, offen gelb, automatisch Mint */
+const statusTone = {
+  automatisch: 'shared',
+  liegt_vor: 'success',
+  offen: 'warning',
+  angefragt: 'warning',
+  fehlt: 'danger',
+} as const satisfies Record<ContributionStatus, string>;
+
+/** „18.11.“ zu 2026-11-18 */
+const shortDate = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 
 function useDates() {
   const { locale } = useLocale();
@@ -306,6 +320,7 @@ export function PreparePhase({
           {!empty && (
             <Important
               brief={brief}
+              supplier={supplier}
               situation={situation}
               risks={risks?.data.risks ?? []}
               goals={goalRows.length}
@@ -333,6 +348,8 @@ export function PreparePhase({
           {(agenda || brief.agenda.length > 0) && (
             <AgendaPart
               brief={brief}
+              supplier={supplier}
+              ownName={ownName}
               agenda={agenda}
               busy={busy}
               stamp={dates.stamp}
@@ -495,6 +512,7 @@ export function PreparePhase({
 /** Das Wichtigste: Aussage aus Zielen und Werten, Lage mit Quellen, Bereit, Fehlt und Risiken */
 function Important({
   brief,
+  supplier,
   situation,
   risks,
   goals,
@@ -503,6 +521,7 @@ function Important({
   actions,
 }: {
   brief: MeetingBrief;
+  supplier: string;
   situation: { draft: Draft; data: BriefContent['situation'] } | null;
   risks: { key: string; text: string }[];
   goals: number;
@@ -516,6 +535,12 @@ function Important({
     brief.ready.planApproved ? own.readyItems.plan : null,
     brief.ready.feedbackRevealed ? own.readyItems.feedback : null,
   ].filter(Boolean);
+  const requested = brief.contributions
+    .filter((entry) => entry.status === 'offen' || entry.status === 'angefragt')
+    .map((entry) => own.requestOf(entry.title, entry.person));
+  const { mirror } = brief;
+  const percent = (side: { done: number; total: number }) =>
+    side.total > 0 ? Math.round((side.done / side.total) * 100) : null;
   const draft = situation?.draft;
   const when = brief.freshness.preparedAt ?? draft?.createdAt ?? null;
   const heading = when
@@ -533,15 +558,26 @@ function Important({
           },
         ]
       : []),
-    ...(brief.gaps.length > 0
+    // BE-01 (K3-c.1): Fehlt sind die offenen Anfragen; ohne sie die Datenlücken der Beziehung
+    ...(requested.length > 0
       ? [
           {
             key: 'missing',
             chip: <Badge variant="warning">{own.missing}</Badge>,
-            text: brief.gaps.slice(0, 3).join(' · '),
+            text: brief.agendaShared
+              ? requested.join(', ')
+              : own.missingRequests(requested.join(', ')),
           },
         ]
-      : []),
+      : brief.gaps.length > 0
+        ? [
+            {
+              key: 'missing',
+              chip: <Badge variant="warning">{own.missing}</Badge>,
+              text: brief.gaps.slice(0, 3).join(' · '),
+            },
+          ]
+        : []),
     ...risks.map((risk) => ({
       key: `risk-${risk.key}`,
       chip: <Badge variant="danger">{own.risk}</Badge>,
@@ -564,6 +600,25 @@ function Important({
             </p>
           )}
           {situation && <p className="text-base">{situation.data.sentences.join(' ')}</p>}
+          {mirror.buyer.total + mirror.supplier.total > 0 && (
+            <Mirror
+              own={{
+                percent: percent(mirror.buyer),
+                value: own.ofTotal(mirror.buyer.done, mirror.buyer.total),
+                text: own.mirrorOwn,
+              }}
+              counterpart={{
+                percent: percent(mirror.supplier),
+                value: own.ofTotal(mirror.supplier.done, mirror.supplier.total),
+                text: own.mirrorCounterpart(supplier),
+              }}
+              label={own.mirrorLabel(
+                own.ofTotal(mirror.buyer.done, mirror.buyer.total),
+                own.ofTotal(mirror.supplier.done, mirror.supplier.total),
+                supplier,
+              )}
+            />
+          )}
           {rows.length > 0 && (
             <ul className="flex flex-col divide-y divide-row-line overflow-hidden rounded-md border border-line-soft">
               {rows.map((row) => (
@@ -618,6 +673,8 @@ type AgendaEdit = { key: string; title: string; minutes: string }[];
  */
 function AgendaPart({
   brief,
+  supplier,
+  ownName,
   agenda,
   busy,
   stamp,
@@ -626,6 +683,8 @@ function AgendaPart({
   onCopied,
 }: {
   brief: MeetingBrief;
+  supplier: string;
+  ownName: string;
   agenda: { draft: Draft; data: BriefContent['agenda'] } | null;
   busy: string | null;
   stamp: (iso: string) => string;
@@ -664,6 +723,7 @@ function AgendaPart({
           const original = agenda.data.items.find((entry) => entry.key === item.key);
           return {
             key: item.key,
+            position: agenda.data.items.findIndex((entry) => entry.key === item.key) + 1,
             start: item.start,
             minutes: item.minutes,
             title: item.title,
@@ -674,6 +734,7 @@ function AgendaPart({
         })
       : brief.agenda.map((item) => ({
           key: item.id,
+          position: item.position,
           start: item.start,
           minutes: item.minutes ?? 0,
           title: item.title,
@@ -681,6 +742,39 @@ function AgendaPart({
           leads: item.leads.map((lead) => lead.name),
           goal: item.goal,
         }));
+  // BE-01 (K3-c.1): Beiträge je Punkt mit Monogramm je Seite und Stand; Fundstelle mit Datum (T3-BE1)
+  const contributionsAt = (position: number) =>
+    brief.contributions.filter((entry) => entry.agendaPosition === position);
+  const foundText = (position: number) =>
+    contributionsAt(position).flatMap((entry) =>
+      entry.found
+        ? [
+            entry.side === 'buyer'
+              ? own.foundOwn(entry.found.title, shortDate(entry.found.date))
+              : own.foundSupplier(supplier, entry.found.title, shortDate(entry.found.date)),
+          ]
+        : [],
+    );
+  const chips = (position: number) => {
+    const entries = contributionsAt(position);
+    if (entries.length === 0) return undefined;
+    return (
+      <span className="flex flex-wrap justify-end gap-1.5">
+        {entries.map((entry) => (
+          <span key={entry.id} className="inline-flex items-center gap-1.5">
+            <Monogram
+              name={entry.side === 'buyer' ? ownName : supplier}
+              size="sm"
+              tone={entry.side === 'buyer' ? 'ink' : 'petrol'}
+            />
+            <Badge variant={statusTone[entry.status]}>
+              {own.contributionStatus[entry.status](entry.person)}
+            </Badge>
+          </span>
+        ))}
+      </span>
+    );
+  };
   const sum = agendaMinutes(items);
   const label = brief.agendaShared ? own.agendaShared : open ? own.agendaDraft : own.agendaAccepted;
   const copy = async () => {
@@ -776,11 +870,13 @@ function AgendaPart({
                 item.leads.length > 0 ? own.leads(item.leads) : null,
                 item.goal ? text.goalShort(item.goal) : null,
                 item.subline,
+                ...foundText(item.position),
               ]
                 .filter(Boolean)
                 .join(' · ') || undefined
             }
             wrap
+            control={chips(item.position)}
           />
         ),
       )}
@@ -788,6 +884,7 @@ function AgendaPart({
   );
   const footnote = (
     <div className="flex flex-col gap-1 px-1 text-muted-foreground text-sm">
+      {brief.contributions.length > 0 && <p>{own.onePerSide}</p>}
       <p className={cn(sum !== brief.durationMinutes && 'font-semibold text-destructive')}>
         {text.sum(sum, brief.durationMinutes)}
       </p>

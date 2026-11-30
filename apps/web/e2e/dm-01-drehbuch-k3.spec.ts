@@ -5,8 +5,8 @@ import { lockHollmann } from './hollmann-lock.js';
 // DM-01, Drehbuch K3 „JBP-Woche“ (K3-b.3) als E2E-Test gegen die echte API im Demo-Mandanten
 // Hollmann (Mo 23.11., 07:45). Schritt 1: Jan-Luka öffnet den Termin aus Heute („Agenda an Rheintal
 // senden“) und sieht Vorbereiten mit Briefing, Zielen und Agenda (Vorlage Termin-Briefing, E-K3-11,
-// E-K3-15). Der Spiegel der Beiträge (2 von 3 zu 2 von 4) und die Schritte 2 bis 10 folgen mit
-// K3-c bis K3-f.
+// E-K3-15) und dem Spiegel der Beiträge (2 von 3 zu 2 von 4, K3-c.1). Die Schritte 2 bis 10 folgen
+// mit K3-c bis K3-f.
 
 test.use({
   locale: 'de-DE',
@@ -94,7 +94,10 @@ async function useRealApi(context: BrowserContext, page: Page) {
 
 const shot = async (page: Page, name: string) => {
   if (process.env.UX_SHOTS) {
-    await page.screenshot({ path: `${process.env.UX_SHOTS}/drehbuch-k3-${name}.png` });
+    await page.screenshot({
+      path: `${process.env.UX_SHOTS}/drehbuch-k3-${name}.png`,
+      fullPage: true,
+    });
   }
 };
 
@@ -145,6 +148,13 @@ test('Drehbuch K3 Schritt 1: Termin aus Heute, Vorbereiten mit Briefing, Zielen 
     await expect(important).toContainText(
       'Lieferantenplan freigegeben, Jahres-Feedback aufgedeckt',
     );
+    // BE-01 (K3-c.1): Spiegel der Beiträge 2 von 3 zu 2 von 4 und was fehlt (Drehbuch K3 Schritt 1)
+    await expect(
+      important.getByRole('img', { name: 'Beiträge: ihr 2 von 3, Rheintal Elektronik 2 von 4' }),
+    ).toBeVisible();
+    await expect(important).toContainText(
+      'Machbarkeit 6 Wochen Lieferzeit (Tom Weber), Kupferentwicklung (Lea Brandt), Bedarf 2028 (Jonas Feld) · Reziproq fragt mit der Agenda an',
+    );
     // Ziele, privat, mit Wert (E-K3-1)
     const goals = main.getByRole('region', { name: 'Ziele für das Gespräch' });
     await expect(goals).toContainText('Ziel 1 · Prognose gegen Preis und Lieferzeit');
@@ -159,6 +169,10 @@ test('Drehbuch K3 Schritt 1: Termin aus Heute, Vorbereiten mit Briefing, Zielen 
       await expect(agenda.getByText(time, { exact: true })).toBeVisible();
     }
     await expect(agenda).toContainText('führen Ida Roth und Tom Weber');
+    await expect(agenda).toContainText('offen · Tom Weber');
+    await expect(agenda).toContainText(
+      'Beitrag von Rheintal Elektronik: Kapazitätsmeldung Q4 von Rheintal vom 18.11.',
+    );
     await expect(agenda).toContainText('Ziel 1');
     await expect(main.getByText('120 von 120 Minuten verplant.')).toBeVisible();
     // Rechts: intern klären, was Rheintal fragen wird, offen bis zum Termin, Teilnehmende

@@ -252,6 +252,18 @@ export const layerRegister: Record<string, LayerEntry> = {
       goal_id: buyer && probe('meeting_goal', buyer),
     }),
   },
+  // BE-01 (K3-c.1): Beitrag je Agendapunkt und Seite
+  contribution: {
+    kind: 'shared',
+    testValues: ({ buyer, probe }) => ({
+      meeting_id: buyer && probe('meeting', buyer),
+      agenda_item_id: buyer && probe('meeting_agenda_item', buyer),
+      side: 'supplier',
+      kind: 'form',
+      status: 'offen',
+      title: 'Probe',
+    }),
+  },
   meeting_decision: {
     kind: 'shared',
     testValues: ({ buyer, probe }) => ({

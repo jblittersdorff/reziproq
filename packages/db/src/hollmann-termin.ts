@@ -1,4 +1,4 @@
-import type { BriefContent } from '@reziproq/shared';
+import type { BriefContent, BriefContribution } from '@reziproq/shared';
 import { aiDraft, aiSource, meetingParticipant, valueOpportunity } from './schema/index.js';
 
 type DraftKind = typeof aiDraft.$inferInsert.kind;
@@ -24,6 +24,8 @@ export interface JbpRefs {
   briefAt: Date;
   /** Offene Zusagen der Akte (hollmann-zusagen.ts) */
   commitments: { eightD: string };
+  /** Fundstellen der Beiträge (E-K3-5): Kennzahl, erledigte Zusagen, Notiz */
+  found: { deliveryOctober: string; forecastQ4: string; copperNote: string; capacityQ4: string };
 }
 
 /** Wertpotenziale, auf die Ziel 1 und Ziel 2 zeigen (hollmann-morgen.ts schreibt die Ziele) */
@@ -62,7 +64,7 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
   );
 
   // ——— Wertpotenziale zu Ziel 1 und Ziel 2 (KI-11), vom Wertfinder im Oktober
-  const found = berlin('2026-10-01', '05:00');
+  const foundAt = berlin('2026-10-01', '05:00');
   await tx.insert(valueOpportunity).values([
     {
       id: values.forecast,
@@ -79,7 +81,7 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
       confidence: 'medium',
       confidenceReason: 'Spend 2026 und Preisniveau aus euren Daten, der Nachlass aus der Vorlage.',
       inputs: {},
-      createdAt: found,
+      createdAt: foundAt,
     },
     {
       id: values.copper,
@@ -96,7 +98,7 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
       confidence: 'medium',
       confidenceReason: 'Kupferanteil geschätzt, Index aus öffentlichen Quellen.',
       inputs: {},
-      createdAt: found,
+      createdAt: foundAt,
     },
   ]);
 
@@ -107,6 +109,55 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
     title: 'JBP mit Rheintal Elektronik',
   };
   const decidedAt = new Date(refs.briefAt.getTime() + 20 * 60_000);
+  // BE-01 (K3-c.1, E-K3-17): Beiträge wie in der Vorlage, 2 automatisch, 4 gefunden, 3 offen
+  const field = (
+    key: string,
+    label: string,
+    unit: string | null = null,
+    hint: string | null = null,
+  ) => ({
+    key,
+    label,
+    unit,
+    hint,
+  });
+  const auto = (title: string): BriefContribution => ({
+    side: 'buyer',
+    kind: 'auto',
+    title,
+    person: null,
+    found: null,
+    question: null,
+    fields: [],
+  });
+  const found = (
+    side: 'buyer' | 'supplier',
+    title: string,
+    where: NonNullable<BriefContribution['found']>,
+  ): BriefContribution => ({
+    side,
+    kind: 'found',
+    title,
+    person: null,
+    found: where,
+    question: null,
+    fields: [],
+  });
+  const request = (
+    side: 'buyer' | 'supplier',
+    title: string,
+    name: string,
+    userId: string | null,
+    ask: { question: string; fields: BriefContribution['fields'] },
+  ): BriefContribution => ({
+    side,
+    kind: 'request',
+    title,
+    person: { name, userId },
+    found: null,
+    question: ask.question,
+    fields: ask.fields,
+  });
   const agenda: BriefContent['agenda'] = {
     items: [
       {
@@ -118,6 +169,7 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
         subline: 'Spend, Liefertreue, Wirkung der Initiativen',
         leads: [buyer.janLuka.name],
         goalKey: null,
+        contributions: [auto('Spend, Liefertreue und Wirkung aus euren Daten')],
       },
       {
         key: 'a2',
@@ -125,9 +177,18 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
         start: '10:10',
         minutes: 20,
         title: 'Liefertreue und Qualität',
-        subline: 'Qualitätsbericht Oktober aus dem Portal',
+        subline: null,
         leads: [buyer.idaRoth.name, supplier.tomWeber.name],
         goalKey: null,
+        contributions: [
+          auto('Liefertreue aus der Scorecard'),
+          found('supplier', 'Liefertreue Oktober', {
+            objectType: 'kpi_value',
+            objectId: refs.found.deliveryOctober,
+            title: 'Liefertreue Oktober von Tom Weber',
+            date: '2026-11-04',
+          }),
+        ],
       },
       {
         key: 'a3',
@@ -138,6 +199,29 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
         subline: 'enthält Rheintals Thema „Prognosen früher teilen“',
         leads: [buyer.janLuka.name],
         goalKey: 'g1',
+        contributions: [
+          found('buyer', 'Prognose Q4', {
+            objectType: 'commitment',
+            objectId: refs.found.forecastQ4,
+            title: 'Prognose Q4 an Rheintal geteilt',
+            date: '2026-10-09',
+          }),
+          request('supplier', 'Machbarkeit 6 Wochen Lieferzeit', supplier.tomWeber.name, null, {
+            question:
+              'Sind 6 statt 8 Wochen Lieferzeit machbar, wenn ihr eine Prognose über 12 Monate bekommt?',
+            fields: [
+              field(
+                'lieferzeit',
+                'Lieferzeit mit 12-Monats-Prognose',
+                'Wochen',
+                'heute 8 Wochen ab Bestellung',
+              ),
+              field('ab', 'Ab wann'),
+              field('bedingung', 'Bedingung'),
+              field('braucht', 'Was Rheintal dafür braucht'),
+            ],
+          }),
+        ],
       },
       {
         key: 'a4',
@@ -148,6 +232,7 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
         subline: null,
         leads: [],
         goalKey: null,
+        contributions: [],
       },
       {
         key: 'a5',
@@ -155,9 +240,25 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
         start: '11:00',
         minutes: 25,
         title: 'Rohstoffe: Preisgleitklausel Kupfer',
-        subline: 'euer Beitrag aus der Notiz von Jonas Feld',
+        subline: null,
         leads: [buyer.jonasFeld.name, supplier.leaBrandt.name],
         goalKey: 'g2',
+        contributions: [
+          found('buyer', 'Linie Kupfer', {
+            objectType: 'note',
+            objectId: refs.found.copperNote,
+            title: 'Notiz von Jonas Feld: Linie Kupfer',
+            date: '2026-11-02',
+          }),
+          request('supplier', 'Kupferentwicklung', supplier.leaBrandt.name, null, {
+            question:
+              'Wie entwickelt sich der Kupferanteil in euren Preisen, und reicht eine Klausel mit Basis 10/2026 und Schwelle 5 %?',
+            fields: [
+              field('anteil', 'Kupferanteil am Preis', '%'),
+              field('klausel', 'Basis und Schwelle'),
+            ],
+          }),
+        ],
       },
       {
         key: 'a6',
@@ -165,9 +266,21 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
         start: '11:25',
         minutes: 20,
         title: 'Kapazität 2028 und zweite SMT-Linie',
-        subline: 'Rheintals Kapazitätsmeldung Q4 vom 18.11.',
+        subline: null,
         leads: [supplier.miaKuhn.name],
         goalKey: 'g3',
+        contributions: [
+          request('buyer', 'Bedarf 2028', buyer.jonasFeld.name, buyer.jonasFeld.id, {
+            question: 'Welchen Bedarf an Leiterplatten erwarten wir für 2028?',
+            fields: [field('bedarf', 'Bedarf 2028', 'Stück')],
+          }),
+          found('supplier', 'Kapazitätsmeldung Q4', {
+            objectType: 'commitment',
+            objectId: refs.found.capacityQ4,
+            title: 'Kapazitätsmeldung Q4 von Rheintal',
+            date: '2026-11-18',
+          }),
+        ],
       },
       {
         key: 'a7',
@@ -178,6 +291,7 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
         subline: 'entsteht im Termin aus allem Festgehaltenen',
         leads: [buyer.janLuka.name],
         goalKey: null,
+        contributions: [],
       },
     ],
     omitted: [

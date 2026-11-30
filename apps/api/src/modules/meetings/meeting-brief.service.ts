@@ -23,12 +23,14 @@ import {
   agendaMinutes,
   type BriefAgendaItem,
   type BriefContent,
+  type BriefContribution,
   type BriefGoal,
   type BriefPart,
   type BriefSettings,
   briefContentSchemas,
   briefDraftKinds,
   briefParts,
+  contributionMirror,
   defaultBriefLeadDays,
   type EditBriefAgenda,
   earlyWarningRuleKeys,
@@ -86,6 +88,28 @@ const euro = new Intl.NumberFormat('de-DE', {
 });
 const money = (cents: number) => euro.format(Math.round(cents / 100));
 const day = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
+const months = [
+  'Januar',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember',
+];
+/** „Oktober“ zu 2026-10-01 */
+const monthName = (iso: string) => months[Number(iso.slice(5, 7)) - 1] ?? iso.slice(0, 7);
+/** Ganze Tage von a bis b (JJJJ-MM-TT) */
+const daysBetweenIso = (a: string, b: string) =>
+  Math.round(
+    (Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) /
+      86_400_000,
+  );
 const kinds = Object.values(briefDraftKinds);
 const partOfKind = Object.fromEntries(
   Object.entries(briefDraftKinds).map(([part, kind]) => [kind, part as BriefPart]),
@@ -603,6 +627,87 @@ export class MeetingBriefService {
     return risks.slice(0, 12);
   }
 
+  /**
+   * BE-01 (K3-c.1, E-K3-17): Beiträge je Punkt, höchstens einer je Seite, im Code zugeordnet.
+   * Unsere Seite: eine Kennzahl kommt automatisch aus der Scorecard, ein Wertpotenzial fragt die
+   * Linie bei der führenden Person an. Seite des Lieferanten: Liegt die Kennzahl aus den letzten
+   * zwei Monaten vor, ist sie die Fundstelle (E-K3-5); sonst eine Anfrage an die Person, die den
+   * Punkt beim Lieferanten führt, mit der Frage des Briefings als Vorlage. Das Modell formuliert
+   * Frage und Felder danach nur um (ContributionRequestWriter).
+   */
+  private contributionPlan(
+    inputs: BriefInputs,
+    entry: Candidate,
+    leads: string[],
+  ): BriefContribution[] {
+    const participants = inputs.meeting.participants;
+    const sideOf = (name: string) => participants.find((person) => person.name === name)?.side;
+    const buyerLead = leads.find((name) => sideOf(name) === 'buyer');
+    const supplierLead =
+      leads.find((name) => sideOf(name) === 'supplier') ??
+      participants.find((person) => person.side === 'supplier')?.name;
+    const answer = [{ key: 'antwort', label: 'Ihr Beitrag', unit: null, hint: null }];
+    const ref = entry.goal.ref;
+    const plan: BriefContribution[] = [];
+    if (ref.objectType === 'scorecard_kpi') {
+      plan.push({
+        side: 'buyer',
+        kind: 'auto',
+        title: `${ref.title} aus der Scorecard`,
+        person: null,
+        found: null,
+        question: null,
+        fields: [],
+      });
+    } else if (ref.objectType === 'value_opportunity' && buyerLead) {
+      plan.push({
+        side: 'buyer',
+        kind: 'request',
+        title: `Eure Linie: ${ref.title}`,
+        person: {
+          name: buyerLead,
+          userId: inputs.team.find((member) => member.name === buyerLead)?.userId ?? null,
+        },
+        found: null,
+        question: `Wie weit gehen wir bei „${ref.title}“?`,
+        fields: answer,
+      });
+    }
+    const kpi =
+      ref.objectType === 'scorecard_kpi'
+        ? inputs.kpis.find((entry) => entry.id === ref.objectId)
+        : undefined;
+    const today = currentTime().toISOString().slice(0, 10);
+    const recent = kpi?.period && daysBetweenIso(kpi.period, today) <= 62;
+    if (kpi?.period && recent) {
+      plan.push({
+        side: 'supplier',
+        kind: 'found',
+        title: `${kpi.name} ${monthName(kpi.period)}`,
+        person: null,
+        found: {
+          objectType: 'scorecard_kpi',
+          objectId: kpi.id,
+          title: `${kpi.name} ${monthName(kpi.period)}`,
+          date: kpi.period.slice(0, 10),
+        },
+        question: null,
+        fields: [],
+      });
+    } else if (supplierLead) {
+      plan.push({
+        side: 'supplier',
+        kind: 'request',
+        title: entry.agendaTitle,
+        person: { name: supplierLead, userId: null },
+        found: null,
+        question: entry.supplierQuestion,
+        fields: answer,
+      });
+    }
+    return plan;
+  }
+
   /** Ziele mit „Erreicht, wenn …“, je mit Verweis auf das Objekt; Schwerpunkt nach Termintyp */
   private candidates(inputs: BriefInputs) {
     const supplier = inputs.supplier;
@@ -804,6 +909,7 @@ export class MeetingBriefService {
         subline: null,
         leads: host ? [host] : [],
         goalKey: null,
+        contributions: [],
       },
     ];
     plan.topics.forEach((minutes, index) => {
@@ -820,6 +926,7 @@ export class MeetingBriefService {
         subline: cleanSubline(entry.subline),
         leads: [...new Set(leads)],
         goalKey: goalList[index]?.key ?? null,
+        contributions: this.contributionPlan(inputs, entry, [...new Set(leads)]),
       });
       if (plan.pause > 0 && index + 1 === pauseAfter && index + 1 < plan.topics.length) {
         draftItems.push({
@@ -830,6 +937,7 @@ export class MeetingBriefService {
           subline: null,
           leads: [],
           goalKey: null,
+          contributions: [],
         });
       }
     });
@@ -843,6 +951,7 @@ export class MeetingBriefService {
         subline: null,
         leads: [],
         goalKey: null,
+        contributions: [],
       });
     }
     draftItems.push({
@@ -853,6 +962,7 @@ export class MeetingBriefService {
       subline: 'Wer macht was bis wann',
       leads: host ? [host] : [],
       goalKey: null,
+      contributions: [],
     });
     const items = withStartTimes(berlinTime.format(new Date(inputs.meeting.startsAt)), draftItems);
     const omitted = [
@@ -1333,7 +1443,54 @@ export class MeetingBriefService {
             .from(schema.valueOpportunity)
             .where(inArray(schema.valueOpportunity.id, ids))
         : [];
+    // BE-01 (K3-c.1): Beiträge aus dem Termin, sonst aus dem offenen Entwurf der Agenda
+    const stored =
+      items.length > 0
+        ? await tx
+            .select()
+            .from(schema.contribution)
+            .where(eq(schema.contribution.meetingId, meetingId))
+        : [];
+    const positionOfItem = new Map(items.map((item) => [item.id, item.position]));
+    const agendaDraft = drafts.find(
+      (row) => row.kind === briefDraftKinds.agenda && row.status === 'draft',
+    );
+    const planned = agendaDraft
+      ? (briefContentSchemas.agenda.safeParse(safeJson(agendaDraft.content)).data?.items ?? [])
+      : [];
+    const contributions =
+      stored.length > 0 && !agendaDraft
+        ? stored.map((row) => ({
+            id: row.id,
+            agendaPosition: positionOfItem.get(row.agendaItemId) ?? 0,
+            side: row.side,
+            status: row.status,
+            title: row.title,
+            person: row.personName,
+            found:
+              row.foundRef && row.foundAt ? { title: row.foundRef.title, date: row.foundAt } : null,
+            dueAt: row.dueAt?.toISOString() ?? null,
+          }))
+        : planned.flatMap((item, index) =>
+            item.contributions.map((plan) => ({
+              id: `${item.key}-${plan.side}`,
+              agendaPosition: index + 1,
+              side: plan.side,
+              status:
+                plan.kind === 'auto'
+                  ? ('automatisch' as const)
+                  : plan.kind === 'found'
+                    ? ('liegt_vor' as const)
+                    : ('offen' as const),
+              title: plan.title,
+              person: plan.person?.name ?? null,
+              found: plan.found ? { title: plan.found.title, date: plan.found.date } : null,
+              dueAt: null,
+            })),
+          );
     return {
+      contributions,
+      mirror: contributionMirror(contributions),
       goals: goals.map((goal) => ({
         id: goal.id,
         position: goal.position,
@@ -1505,23 +1662,109 @@ export class MeetingBriefService {
           row.ownerOrgId === scope.buyerOrgId ? ('buyer' as const) : ('supplier' as const),
         ]),
       );
-      await tx.insert(schema.meetingAgendaItem).values(
-        agenda.items.map((item, index) => ({
-          relationshipId: scope.relationshipId,
-          ownerOrgId: scope.orgId,
-          visibility: 'internal' as const,
-          meetingId,
-          title: item.title,
-          detail: item.subline,
-          position: index + 1,
-          startsAt: item.start,
-          minutes: item.minutes,
-          leads: item.leads.map((name) => ({ name, side: sides.get(name) ?? ('buyer' as const) })),
-          origin: 'reziproq' as const,
-        })),
-      );
+      const inserted = await tx
+        .insert(schema.meetingAgendaItem)
+        .values(
+          agenda.items.map((item, index) => ({
+            relationshipId: scope.relationshipId,
+            ownerOrgId: scope.orgId,
+            visibility: 'internal' as const,
+            meetingId,
+            title: item.title,
+            detail: item.subline,
+            position: index + 1,
+            startsAt: item.start,
+            minutes: item.minutes,
+            leads: item.leads.map((name) => ({
+              name,
+              side: sides.get(name) ?? ('buyer' as const),
+            })),
+            origin: 'reziproq' as const,
+          })),
+        )
+        .returning({
+          id: schema.meetingAgendaItem.id,
+          position: schema.meetingAgendaItem.position,
+        });
+      await this.writeContributions(scope, meeting, agenda, inserted);
     }
     await this.linkGoals(scope, meetingId, goals, agenda);
+  }
+
+  /**
+   * BE-01 (K3-c.1): Die Beiträge der übernommenen Agenda stehen danach im Termin, intern bis zur
+   * Freigabe (E-K3-2). Höchstens einer je Punkt und Seite. Eine Anfrage hat die Frist der Beiträge
+   * (sonst 7 Tage vor dem Termin) und beim Lieferanten den Ansprechpartner gleichen Namens.
+   */
+  private async writeContributions(
+    scope: MeetingScope,
+    meeting: typeof schema.meeting.$inferSelect,
+    agenda: BriefContent['agenda'],
+    items: { id: string; position: number }[],
+  ) {
+    const { tx } = scope;
+    const dueAt = meeting.contributionsDue ?? new Date(meeting.startsAt.getTime() - 7 * 86_400_000);
+    const contacts = await tx
+      .select({
+        id: schema.supplierContact.id,
+        name: schema.supplierContact.name,
+        email: schema.supplierContact.email,
+      })
+      .from(schema.supplierContact)
+      .where(eq(schema.supplierContact.relationshipId, scope.relationshipId));
+    const rows = agenda.items.flatMap((item, index) => {
+      const agendaItemId = items.find((entry) => entry.position === index + 1)?.id;
+      if (!agendaItemId) return [];
+      const seen = new Set<string>();
+      return item.contributions.flatMap((plan) => {
+        if (seen.has(plan.side)) return [];
+        seen.add(plan.side);
+        const contact =
+          plan.side === 'supplier' && plan.person
+            ? contacts.find((entry) => entry.name === plan.person?.name)
+            : undefined;
+        return [
+          {
+            relationshipId: scope.relationshipId,
+            ownerOrgId: scope.orgId,
+            visibility: 'internal' as const,
+            meetingId: meeting.id,
+            agendaItemId,
+            side: plan.side,
+            kind: plan.kind === 'auto' ? ('auto' as const) : ('form' as const),
+            status:
+              plan.kind === 'auto'
+                ? ('automatisch' as const)
+                : plan.kind === 'found'
+                  ? ('liegt_vor' as const)
+                  : ('offen' as const),
+            title: plan.title,
+            question: plan.question,
+            formSchema: plan.fields.map((field) => ({
+              key: field.key,
+              label: field.label,
+              unit: field.unit ?? null,
+              hint: field.hint ?? null,
+            })),
+            personName: plan.person?.name ?? null,
+            personUserId: plan.person?.userId ?? null,
+            personContactId: contact?.id ?? null,
+            personEmail: contact?.email ?? null,
+            foundRef: plan.found
+              ? {
+                  objectType: plan.found.objectType,
+                  objectId: plan.found.objectId,
+                  title: plan.found.title,
+                }
+              : null,
+            foundAt: plan.found?.date ?? null,
+            dueAt: plan.kind === 'request' ? dueAt : null,
+            origin: 'reziproq' as const,
+          },
+        ];
+      });
+    });
+    if (rows.length > 0) await tx.insert(schema.contribution).values(rows);
   }
 
   /** Eigene Punkte der Agenda aus dem Briefing, solange sie intern sind */
@@ -1627,6 +1870,7 @@ export class MeetingBriefService {
                 : null,
             leads: item.leads,
             goalKey: before?.goalKey ?? null,
+            contributions: before?.contributions ?? [],
           };
         }),
       );

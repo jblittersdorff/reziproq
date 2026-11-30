@@ -62,6 +62,8 @@ const briefOf = (freshness: MeetingBrief['freshness']): MeetingBrief => ({
   ready: { planApproved: false, feedbackRevealed: false },
   gaps: [],
   businessUpdates: [],
+  contributions: [],
+  mirror: { buyer: { done: 0, total: 0 }, supplier: { done: 0, total: 0 } },
 });
 
 beforeEach(() => {

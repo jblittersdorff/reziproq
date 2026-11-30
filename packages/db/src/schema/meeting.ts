@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -309,4 +310,85 @@ export const meetingSnapshot = pgTable(
   // Je Termin einer: Die API setzt erst den Status auf closed (geht nur einmal, Trigger
   // app_meeting_closed_unchanged) und schreibt dann den Stand.
   (table) => [index('meeting_snapshot_meeting').on(table.meetingId)],
+);
+
+/** BE-01 (K3-c): Art und Stand eines Beitrags */
+export const meetingContributionKinds = ['auto', 'form', 'file'] as const;
+export const meetingContributionStatuses = [
+  'automatisch',
+  'liegt_vor',
+  'offen',
+  'angefragt',
+  'fehlt',
+] as const;
+
+/**
+ * Beitrag zu einem Agendapunkt (BE-01, K3-c.1, E-K3-17): höchstens einer je Punkt und Seite.
+ * automatisch aus eigenen Daten, liegt_vor mit Fundstelle und Datum (E-K3-5), sonst eine Anfrage an
+ * eine Person mit Frist: offen bis zur Freigabe, dann angefragt, ohne Antwort zur Frist fehlt.
+ * Gehört dem Käufer, der den Termin vorbereitet; intern bis zur Freigabe der Agenda (E-K3-2), dann
+ * geteilt. Der Link für den Beitrag (BL-01) nennt den Beitrag in confirm_link.object_ids; ein
+ * Fremdschlüssel von hier auf den privaten Link wäre gegen die Regel. Abweichung von BE-01: Stand
+ * „offen“ für eine vorbereitete, noch nicht gesendete Anfrage, damit der Dialog sie abwählen kann.
+ */
+export const contribution = pgTable(
+  'contribution',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    ...sharedColumns(),
+    meetingId: uuid()
+      .notNull()
+      .references(() => meeting.id, { onDelete: 'cascade' }),
+    agendaItemId: uuid()
+      .notNull()
+      .references(() => meetingAgendaItem.id, { onDelete: 'cascade' }),
+    side: text({ enum: ['buyer', 'supplier'] }).notNull(),
+    kind: text({ enum: meetingContributionKinds }).notNull(),
+    status: text({ enum: meetingContributionStatuses }).notNull(),
+    title: text().notNull(),
+    question: text(),
+    formSchema: jsonb()
+      .$type<{ key: string; label: string; unit: string | null; hint: string | null }[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    answer: jsonb().$type<Record<string, string>>(),
+    // Person der Anfrage: bei Hollmann ein Konto, beim Lieferanten ein Ansprechpartner
+    personName: text(),
+    personUserId: text(),
+    personContactId: uuid(),
+    personEmail: text(),
+    // Fundstelle (E-K3-5): Objekt und Datum, aus dem der Beitrag stammt
+    foundRef: jsonb().$type<{ objectType: string; objectId: string; title: string }>(),
+    foundAt: date(),
+    dueAt: timestamp({ withTimezone: true }),
+    requestedAt: timestamp({ withTimezone: true }),
+    answeredAt: timestamp({ withTimezone: true }),
+    // Interne Anfrage: die Aufgabe beim Kollegen (ZQ-01)
+    taskId: uuid(),
+    ...originColumns(),
+    // E-K0-03: Raum als Spalte, aus der Sichtbarkeit
+    space: text()
+      .notNull()
+      .generatedAlwaysAs(
+        sql`case when visibility = 'shared' then 'shared' else 'buyer_private' end`,
+      ),
+    createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+  },
+  (table) => [
+    check('contribution_side', sql`${table.side} in ('buyer', 'supplier')`),
+    check('contribution_kind', sql`${table.kind} in ('auto', 'form', 'file')`),
+    check(
+      'contribution_status',
+      sql`${table.status} in ('automatisch', 'liegt_vor', 'offen', 'angefragt', 'fehlt')`,
+    ),
+    check('contribution_title', sql`length(trim(${table.title})) between 1 and 200`),
+    check(
+      'contribution_found',
+      sql`${table.status} <> 'liegt_vor' or ${table.foundRef} is not null or ${table.answer} is not null`,
+    ),
+    check('contribution_form', sql`jsonb_typeof(${table.formSchema}) = 'array'`),
+    originConstraint('contribution', table.origin),
+    // Höchstens ein Beitrag je Punkt und Seite: prüft der Code (MeetingBriefService)
+    index('contribution_meeting').on(table.meetingId),
+  ],
 );

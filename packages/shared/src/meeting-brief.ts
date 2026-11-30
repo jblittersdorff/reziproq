@@ -62,6 +62,38 @@ export const briefGoalSchema = z.object({
 });
 export type BriefGoal = z.infer<typeof briefGoalSchema>;
 
+/** BE-01 (K3-c.1): Feld einer Anfrage, z. B. „Lieferzeit mit 12-Monats-Prognose“ in Wochen */
+export const contributionFieldSchema = z.object({
+  key: z.string().min(1).max(40),
+  label: z.string().trim().min(1).max(120),
+  unit: z.string().max(40).nullable().default(null),
+  hint: z.string().max(200).nullable().default(null),
+});
+export type ContributionField = z.infer<typeof contributionFieldSchema>;
+
+/**
+ * BE-01 (K3-c.1, E-K3-17): Beitrag einer Seite zu einem Punkt, wie der Code ihn zuordnet:
+ * automatisch aus eigenen Daten, gefunden in vorhandenen Objekten (Fundstelle und Datum, E-K3-5)
+ * oder als Anfrage an eine Person. Frage und Felder einer Anfrage darf das Modell formulieren.
+ */
+export const briefContributionSchema = z.object({
+  side: z.enum(['buyer', 'supplier']),
+  kind: z.enum(['auto', 'found', 'request']),
+  title: z.string().trim().min(1).max(200),
+  person: z.object({ name: z.string(), userId: z.string().nullable() }).nullable(),
+  found: z
+    .object({
+      objectType: z.string(),
+      objectId: z.string(),
+      title: z.string(),
+      date: z.iso.date(),
+    })
+    .nullable(),
+  question: z.string().max(600).nullable(),
+  fields: z.array(contributionFieldSchema).max(8),
+});
+export type BriefContribution = z.infer<typeof briefContributionSchema>;
+
 export const briefAgendaItemSchema = z.object({
   key: z.string(),
   kind: z.enum(['welcome', 'topic', 'break', 'closing']),
@@ -73,6 +105,8 @@ export const briefAgendaItemSchema = z.object({
   /** Wer führt: nur Namen aus der Teilnehmerliste */
   leads: z.array(z.string()).max(4),
   goalKey: z.string().nullable(),
+  /** BE-01 (K3-c.1): höchstens ein Beitrag je Seite */
+  contributions: z.array(briefContributionSchema).max(2).default([]),
 });
 export type BriefAgendaItem = z.infer<typeof briefAgendaItemSchema>;
 
@@ -172,6 +206,41 @@ export const meetingAgendaViewSchema = z.object({
   shared: z.boolean(),
 });
 
+export const contributionStatusValues = [
+  'automatisch',
+  'liegt_vor',
+  'offen',
+  'angefragt',
+  'fehlt',
+] as const;
+export type ContributionStatus = (typeof contributionStatusValues)[number];
+
+/** Beitrag in der Sicht Vorbereiten (BE-01) */
+export const contributionViewSchema = z.object({
+  id: z.string(),
+  /** Position des Agendapunkts, zu dem der Beitrag gehört */
+  agendaPosition: z.number().int(),
+  side: z.enum(['buyer', 'supplier']),
+  status: z.enum(contributionStatusValues),
+  title: z.string(),
+  person: z.string().nullable(),
+  found: z.object({ title: z.string(), date: z.iso.date() }).nullable(),
+  dueAt: z.iso.datetime({ offset: true }).nullable(),
+});
+export type ContributionView = z.infer<typeof contributionViewSchema>;
+
+/** Spiegel (BE-01): je Seite, was vorliegt, von allem, was nicht automatisch kommt */
+export function contributionMirror(items: { side: 'buyer' | 'supplier'; status: string }[]) {
+  const of = (side: 'buyer' | 'supplier') => {
+    const counted = items.filter((item) => item.side === side && item.status !== 'automatisch');
+    return {
+      done: counted.filter((item) => item.status === 'liegt_vor').length,
+      total: counted.length,
+    };
+  };
+  return { buyer: of('buyer'), supplier: of('supplier') };
+}
+
 const part = <T extends z.ZodType>(content: T) =>
   z.object({
     /** Offener Entwurf des letzten Laufs */
@@ -229,6 +298,15 @@ export const meetingBriefSchema = z.object({
   businessUpdates: z
     .array(z.object({ side: z.enum(['buyer', 'supplier']), text: z.string() }))
     .default([]),
+  /** BE-01 (K3-c.1): Beiträge je Punkt, aus dem Termin oder dem offenen Entwurf der Agenda */
+  contributions: z.array(contributionViewSchema).default([]),
+  /** Spiegel der Beiträge: je Seite, was vorliegt, von allem außer „automatisch“ */
+  mirror: z
+    .object({
+      buyer: z.object({ done: z.number().int(), total: z.number().int() }),
+      supplier: z.object({ done: z.number().int(), total: z.number().int() }),
+    })
+    .default({ buyer: { done: 0, total: 0 }, supplier: { done: 0, total: 0 } }),
 });
 export type MeetingBrief = z.infer<typeof meetingBriefSchema>;
 export type MeetingGoalView = z.infer<typeof meetingGoalViewSchema>;

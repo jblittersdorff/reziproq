@@ -87,6 +87,25 @@ const de = {
     scorecard: 'Kennzahlen',
   } as Record<string, string>,
   moreTitle: 'Zum Termin',
+  // BE-01 (K3-c.1): Beiträge
+  mirrorOwn: 'eure Beiträge',
+  mirrorCounterpart: (supplier: string) => `Beiträge ${supplier}`,
+  mirrorLabel: (own: string, counterpart: string, supplier: string) =>
+    `Beiträge: ihr ${own}, ${supplier} ${counterpart}`,
+  ofTotal: (done: number, total: number) => `${done} von ${total}`,
+  missingRequests: (list: string) => `${list} · Reziproq fragt mit der Agenda an`,
+  requestOf: (title: string, person: string | null) => (person ? `${title} (${person})` : title),
+  contributionStatus: {
+    automatisch: () => 'automatisch',
+    liegt_vor: () => 'liegt vor',
+    offen: (person: string | null) => (person ? `offen · ${person}` : 'offen'),
+    angefragt: (person: string | null) => (person ? `angefragt · ${person}` : 'angefragt'),
+    fehlt: () => 'fehlt',
+  },
+  foundOwn: (title: string, date: string) => `euer Beitrag: ${title} vom ${date}`,
+  foundSupplier: (supplier: string, title: string, date: string) =>
+    `Beitrag von ${supplier}: ${title} vom ${date}`,
+  onePerSide: 'Je Punkt höchstens ein Beitrag pro Seite.',
 };
 
 export const prepareMessages = defineMessages({
@@ -173,5 +192,23 @@ export const prepareMessages = defineMessages({
       scorecard: 'KPIs',
     } as Record<string, string>,
     moreTitle: 'About the meeting',
+    mirrorOwn: 'your contributions',
+    mirrorCounterpart: (supplier: string) => `contributions ${supplier}`,
+    mirrorLabel: (own: string, counterpart: string, supplier: string) =>
+      `Contributions: you ${own}, ${supplier} ${counterpart}`,
+    ofTotal: (done: number, total: number) => `${done} of ${total}`,
+    missingRequests: (list: string) => `${list} · Reziproq asks with the agenda`,
+    requestOf: (title: string, person: string | null) => (person ? `${title} (${person})` : title),
+    contributionStatus: {
+      automatisch: () => 'automatic',
+      liegt_vor: () => 'available',
+      offen: (person: string | null) => (person ? `open · ${person}` : 'open'),
+      angefragt: (person: string | null) => (person ? `requested · ${person}` : 'requested'),
+      fehlt: () => 'missing',
+    },
+    foundOwn: (title: string, date: string) => `your contribution: ${title} of ${date}`,
+    foundSupplier: (supplier: string, title: string, date: string) =>
+      `contribution from ${supplier}: ${title} of ${date}`,
+    onePerSide: 'At most one contribution per item and side.',
   } satisfies typeof de,
 });

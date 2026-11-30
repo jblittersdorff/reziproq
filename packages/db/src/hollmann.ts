@@ -834,6 +834,14 @@ export async function seedHollmann(
       briefRun: nid(693),
       briefAt: new Date('2026-11-20T14:10:00+01:00'),
       commitments: { eightD: nid(840) },
+      // Liefertreue Oktober von Tom Weber (hollmann-akte.ts, nid 1709), Prognose Q4 und
+      // Kapazitätsmeldung Q4 (hollmann-zusagen.ts, nid 808 und 828), Notiz von Jonas Feld (nid 1731)
+      found: {
+        deliveryOctober: nid(1709),
+        forecastQ4: nid(808),
+        copperNote: nid(1731),
+        capacityQ4: nid(828),
+      },
     });
     await tx.execute(sql`select app_demo_schnappschuss(${hollmann.org.id}::uuid, 'start')`);
     return {
