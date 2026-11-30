@@ -313,11 +313,13 @@ test('Von Rheintal (K2-c.4): Geteiltes von Rheintal, was Rheintal sieht und nie 
   await expect(page).toHaveURL(/\?sicht=geteilt$/);
   // Vorlage K2-Akte-Geteilt: nur was Rheintal aktiv geteilt hat (E-K0-31), Sätze aus Zahlen (G-6)
   await expect(page.getByRole('region', { name: 'Das Wichtigste' })).toContainText(
-    'Rheintal Elektronik hat 2 Kennzahlwerte, 1 Kommentar und 1 Unterschrift mit euch geteilt, zuletzt am 18.11.',
+    'Rheintal Elektronik hat 2 Kennzahlwerte, 1 Thema fürs JBP, 1 Kommentar und 1 Unterschrift mit euch geteilt, zuletzt am 18.11.',
   );
-  const shared = page.getByRole('region', { name: /Von Rheintal Elektronik geteilt · 4/ });
+  // K2-f.1: das Thema „Prognosen früher teilen“ von Kim Kaiser aus dem Feedback (Vorlage K2-Akte-Geteilt)
+  const shared = page.getByRole('region', { name: /Von Rheintal Elektronik geteilt · 5/ });
   await expect(shared.locator('b')).toHaveText([
     'Kommentar zu „JBP Rheintal 2027“',
+    'Thema fürs JBP: Prognosen früher teilen',
     /Oktober/,
     /Oktober/,
     'Scorecard 2026 unterschrieben',
@@ -545,4 +547,102 @@ test('T2-I30: Auf dem Telefon: kurze graue Zeile, Sichten mit kurzem Namen, kein
       fullPage: true,
     });
   }
+});
+
+// AK-01 (K2-f.1, Vorlage K2-Feedback, E-K2-36): Feedback als Objekt mit dem Seed Hollmann. Aus der
+// Akte und von der alten Adresse; Puls Herbst läuft (Jan-Lukas Antwort fehlt), das Jahres-Feedback
+// ist aufgedeckt, daraus Zusage und Thema im JBP, Freitext nur zusammengefasst.
+test('Feedback (K2-f.1): Objekt nach Vorlage K2-Feedback, aus der Akte und von der alten Adresse', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await openAkte(page);
+  const id = new URL(page.url()).pathname.split('/').at(-1) as string;
+  const feedbackPage = `/beziehungen/${id}/feedback`;
+  // Aus der Akte: die laufende Welle öffnet das Objekt
+  await page.getByRole('link', { name: /^Puls · läuft bis Sa 28\.11\./ }).click();
+  await expect(page).toHaveURL(new RegExp(`${feedbackPage}$`));
+  await expect(page.locator('#inhalt h1')).toHaveText('Feedback mit Rheintal Elektronik');
+  await expect(
+    page.getByText('Jahres-Feedback 2026 aufgedeckt · Puls Herbst 2026 läuft bis Sa 28.11.'),
+  ).toBeVisible();
+  const next = page.locator('[data-slot="next-card"]');
+  await expect(next).toContainText('Deine Antwort fehlt noch');
+  await expect(next).toContainText('Bei euch fehlt nur noch deine.');
+  await expect(next.getByRole('link', { name: 'Jetzt antworten' })).toHaveAttribute(
+    'href',
+    /^\/feedback\/[0-9a-f-]{36}$/,
+  );
+  // Zusammengefasst von Reziproq: Transparenz 3,2 zu 4,1, Spiegel je Frage
+  const summary = page.locator('[data-slot="so-what"]');
+  await expect(summary).toContainText(
+    'Rheintal Elektronik sieht die Transparenz deutlich schlechter als ihr: 3,2 zu 4,1.',
+  );
+  await expect(summary).toContainText('9 und 8 Antworten');
+  await expect(
+    page.getByRole('img', {
+      name: 'Prognosen werden früh geteilt.: ihr 3,9, Rheintal Elektronik 2,6',
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', {
+      name: 'Änderungen werden rechtzeitig angekündigt.: ihr 4,2, Rheintal Elektronik 3,4',
+    }),
+  ).toBeVisible();
+  // Daraus geworden: Zusage von Ida Roth und Thema von Rheintal
+  const outcomes = page.getByRole('region', { name: 'Daraus geworden' });
+  await expect(outcomes.getByRole('link').first()).toContainText(
+    'Zusage: Prognose monatlich teilen',
+  );
+  await expect(outcomes).toContainText('eure Seite · Ida Roth · bis Di 15.12.');
+  await expect(outcomes).toContainText('Thema im JBP: Prognosen früher teilen');
+  await expect(outcomes).toContainText('von Rheintal Elektronik eingebracht');
+  // Freitext nur zusammengefasst (T2-13)
+  const free = page.getByRole('region', { name: 'Was Rheintal Elektronik im Freitext schreibt' });
+  await expect(free.getByText('Hakt', { exact: true })).toHaveCount(2);
+  await expect(free.getByText('Gut', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('6 von 8 Antworten mit Text')).toBeVisible();
+  await expect(
+    page.getByText('Die Prognosen erreichen uns meist nur vier Wochen vorher'),
+  ).toHaveCount(0);
+  // Rechts: Rücklauf mit Schwelle, frühere Wellen, Eingeladene privat
+  await expect(
+    page.getByRole('img', { name: 'Rücklauf: ihr 4 von 5, Rheintal Elektronik 1 von 5' }),
+  ).toBeVisible();
+  await expect(page.getByText('Schwelle: 3 Antworten je Seite.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Frühere Wellen' })).toContainText(
+    'aufgedeckt · 5 und 4 Antworten',
+  );
+  await expect(page.locator('[data-slot="private-note"]').first()).toContainText(
+    'Sara Ost, Tom Berg, Kim Kaiser, Nils Ott und 6 weitere.',
+  );
+  await page.waitForLoadState('networkidle');
+  expect(await sideOverflow(page)).toEqual([]);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.waitForTimeout(300);
+    expect(await sideOverflow(page)).toEqual([]);
+    const path = testInfo.outputPath(`ak-01-feedback-${width}.png`);
+    await page.screenshot({ path, fullPage: true });
+    await testInfo.attach(`ak-01-feedback-${width}`, { path, contentType: 'image/png' });
+    if (process.env.UX_SHOTS) {
+      await page.screenshot({
+        path: `${process.env.UX_SHOTS}/ak-01-feedback-${width}.png`,
+        fullPage: true,
+      });
+    }
+  }
+  // Ein Thema öffnet seinen Spiegel; die alte Adresse der Welle leitet hierher (E-K2-38)
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page
+    .getByRole('region', { name: 'Alle Themen der Welle' })
+    .getByRole('link', { name: /Vertrauen/ })
+    .click();
+  await expect(page).toHaveURL(/thema=trust/);
+  await expect(
+    page.getByRole('img', { name: /^Wir können uns aufeinander verlassen\./ }),
+  ).toBeVisible();
+  await page.goto(`/lieferanten/${id}/beziehung/feedback`);
+  await expect(page).toHaveURL(new RegExp(`${feedbackPage}$`));
+  await expect(page.locator('#inhalt h1')).toHaveText('Feedback mit Rheintal Elektronik');
 });

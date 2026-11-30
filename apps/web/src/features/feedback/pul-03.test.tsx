@@ -3,12 +3,13 @@
 import type { SurveyResults, SurveyWave, SurveyWaveDetail } from '@reziproq/shared';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
-import { expectPageLimits } from '@/testing/page-limits';
+import { anna, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
 
 // Tests zu docs/specs/PUL-03.md in der Oberfläche: vor der Aufdeckung nur der Hinweis, danach die
 // drei größten Lücken oben, Hantel je Dimension nach Lücke sortiert und nicht nur über Farbe
-// lesbar, Funktionen nur ab drei Antworten, Freitexte der anderen Seite.
+// lesbar, Funktionen nur ab drei Antworten, Freitexte der anderen Seite nur als Anzahl.
+// AK-01 (K2-f.1): Beim Käufer sind Liste und Welle das Objekt Feedback (ak-01-feedback.test.tsx);
+// geprüft wird die Seite des Lieferanten, die bis K5-b bleibt.
 
 const auth = vi.hoisted(() => globalThis.reziproqTestAuth);
 vi.mock('react-oidc-context', () => ({
@@ -23,20 +24,11 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 const uuid = (n: number) => `0190a0a0-0000-7000-8000-0000000000${String(n).padStart(2, '0')}`;
 const rel = uuid(1);
 const waveId = uuid(30);
-const supplier = {
+const customer = {
   relationshipId: rel,
-  name: 'Rheintal Elektronik GmbH (Demo)',
-  organizationName: 'Rheintal Elektronik GmbH (Demo)',
-  country: 'DE',
-  vatId: null,
-  duns: null,
-  externalRef: null,
-  notes: null,
-  status: 'active',
-  createdAt: '2026-10-01T08:00:00Z',
-  endedAt: null,
-  spend: [],
-  permissions: { edit: true, editTeam: true },
+  name: 'Test-OEM (Demo)',
+  relationshipType: null,
+  nextMeeting: null,
 };
 const dim = (
   dimension: SurveyResults['dimensions'][number]['dimension'],
@@ -79,7 +71,7 @@ const results: SurveyResults = {
       delta: 1.5,
     },
   ],
-  freeTexts: ['Prognosen kommen zu spät.', 'Gute Zusammenarbeit im Werk.'],
+  freeTextCount: 2,
   actions: [],
   canCreateAction: true,
 };
@@ -102,10 +94,21 @@ let detail: SurveyWaveDetail;
 beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
-  api.permissions = [...actionsFor.admin, 'feedback.sehen', 'feedback.verwalten'];
+  api.me = {
+    ...anna,
+    organization: { id: 'org-lieferant', name: 'Rheintal Elektronik GmbH (Demo)' },
+    permissions: {
+      viewOrganizationSettings: true,
+      viewBuyerAreas: false,
+      viewSuppliers: false,
+      viewCustomers: true,
+      switchCustomer: false,
+    },
+  };
+  api.permissions = ['start.sehen', 'kunden.sehen', 'feedback.sehen', 'feedback.verwalten'];
   detail = {
     wave,
-    ownSide: 'buyer',
+    ownSide: 'supplier',
     participants: [],
     canInvite: false,
     canClose: false,
@@ -113,27 +116,19 @@ beforeEach(() => {
     results,
   };
   api.handle = (request) => {
-    if (request.url === `/api/suppliers/${rel}`) return Response.json(supplier);
-    if (request.url.startsWith(`/api/suppliers/${rel}/overview`)) {
-      return Response.json({
-        head: { segment: null, sro: null, nextMeeting: null },
-        metrics: [],
-        cycle: null,
-        canStartCycle: false,
-        canSetJbpDate: false,
-      });
+    if (request.url === `/api/kunden/${rel}`) return Response.json(customer);
+    if (request.url === '/api/kunden') return Response.json({ customers: [customer] });
+    if (request.url === `/api/kunden/${rel}/feedback`) {
+      return Response.json({ waves: [wave], canStart: false, trends: [] });
     }
-    if (request.url === `/api/suppliers/${rel}/feedback`) {
-      return Response.json({ waves: [wave], canStart: true, trends: [] });
-    }
-    if (request.url === `/api/suppliers/${rel}/feedback/${waveId}`) return Response.json(detail);
+    if (request.url === `/api/kunden/${rel}/feedback/${waveId}`) return Response.json(detail);
     return undefined;
   };
 });
 
 afterEach(tearDownApp);
 
-const base = `/lieferanten/${rel}/beziehung/feedback`;
+const base = `/kunden/${rel}/beziehung/feedback`;
 
 describe('PUL-03 Auswertung in der Oberfläche', () => {
   it('vor der Aufdeckung nur der Hinweis, keine Zahlen', async () => {
@@ -161,7 +156,7 @@ describe('PUL-03 Auswertung in der Oberfläche', () => {
       'integration',
     ]);
     expect(tiles[0]?.textContent).toContain('0,9');
-    expect(tiles[0]?.textContent).toContain('Eure Seite 4,1 · Lieferant 3,2');
+    expect(tiles[0]?.textContent).toContain('Kunde 4,1 · Eure Seite 3,2');
     const rows = [...document.querySelectorAll('li[data-dimension]')];
     expect(rows.map((row) => row.getAttribute('data-dimension'))).toEqual([
       'transparency',
@@ -171,7 +166,7 @@ describe('PUL-03 Auswertung in der Oberfläche', () => {
       'strategy',
     ]);
     // Nicht nur über Farbe: jede Zeile nennt beide Werte und die Lücke als Text.
-    expect(rows[0]?.textContent).toContain('Eure Seite 4,1 · Lieferant 3,2');
+    expect(rows[0]?.textContent).toContain('Kunde 4,1 · Eure Seite 3,2');
     expect(rows[0]?.textContent).toContain('Lücke 0,9');
     // AW-01: nur Lücken ab 0,5 sind markiert
     for (const row of rows) {
@@ -180,29 +175,10 @@ describe('PUL-03 Auswertung in der Oberfläche', () => {
     }
   });
 
-  it('AW-01: über den Lücken steht die Aussage von Reziproq mit Quelle', async () => {
-    detail = {
-      ...detail,
-      results: {
-        ...results,
-        statement: {
-          id: '0190a0a0-0000-7000-8000-000000000301',
-          headline: 'Bei Transparenz liegen beide Seiten 0,9 Punkte auseinander.',
-          body: 'Ihr seht Transparenz besser: 4,1 gegen 3,2.',
-          sources: [{ key: 'dimension', label: 'Feedback-Welle, beide Seiten aufgedeckt' }],
-        },
-      },
-    };
-    renderAt(`${base}/${waveId}`);
-    expect(
-      await screen.findByText('Bei Transparenz liegen beide Seiten 0,9 Punkte auseinander.'),
-    ).toBeTruthy();
-    expect(screen.getByText('Zusammengefasst von Reziproq')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Stimmt nicht' })).toBeTruthy();
-    expectPageLimits();
-  });
+  // AW-01: Die Aussage von Reziproq zur Welle gibt es nur beim Käufer; seit K2-f.1 steht sie als
+  // „Zusammengefasst von Reziproq“ auf dem Objekt Feedback (ak-01-feedback.test.tsx).
 
-  it('Funktionen nur ab drei Antworten; Freitexte der anderen Seite', async () => {
+  it('Funktionen nur ab drei Antworten; Freitexte der anderen Seite nur als Anzahl', async () => {
     renderAt(`${base}/${waveId}`);
     const group = await screen.findByRole('group', { name: 'Nach Funktion' });
     expect(
@@ -215,13 +191,13 @@ describe('PUL-03 Auswertung in der Oberfläche', () => {
       await screen.findByText('Eure Seite 3 · Lieferant – Antworten in dieser Funktion'),
     ).toBeDefined();
     expect(document.querySelectorAll('li[data-dimension]')).toHaveLength(1);
-    const texts = screen.getByRole('heading', { name: 'Was Lieferant schreibt' })
+    // AK-01 (K2-f.1, T2-13): nie wörtlich, nur die Anzahl
+    const texts = screen.getByRole('heading', { name: 'Was Kunde schreibt' })
       .parentElement as HTMLElement;
-    expect(
-      within(texts)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(['Prognosen kommen zu spät.', 'Gute Zusammenarbeit im Werk.']);
+    expect(texts.textContent).toContain(
+      '2 Antworten mit Text · keine Zitate, damit niemand erkennbar ist',
+    );
+    expect(within(texts).queryAllByRole('listitem')).toHaveLength(0);
   });
 
   it('die Liste zeigt Aufgedeckt und die größte Lücke', async () => {

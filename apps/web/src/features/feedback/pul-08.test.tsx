@@ -2,7 +2,7 @@
 import type { FeedbackThemes, SurveyResults, SurveyWave, SurveyWaveDetail } from '@reziproq/shared';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
+import { anna, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
 
 // Tests zu docs/specs/PUL-08.md in der Oberfläche: Entwurf als KI-Entwurf mit Übernehmen, danach
 // die Zusammenfassung über den Freitexten; unter drei Freitexten kein Knopf.
@@ -20,20 +20,11 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 const uuid = (n: number) => `0190a0a0-0000-7000-8000-0000000000${String(n).padStart(2, '0')}`;
 const rel = uuid(1);
 const waveId = uuid(30);
-const supplier = {
+const customer = {
   relationshipId: rel,
-  name: 'Rheintal Elektronik GmbH (Demo)',
-  organizationName: 'Rheintal Elektronik GmbH (Demo)',
-  country: 'DE',
-  vatId: null,
-  duns: null,
-  externalRef: null,
-  notes: null,
-  status: 'active',
-  createdAt: '2026-10-01T08:00:00Z',
-  endedAt: null,
-  spend: [],
-  permissions: { edit: true, editTeam: true },
+  name: 'Test-OEM (Demo)',
+  relationshipType: null,
+  nextMeeting: null,
 };
 const dim = (
   dimension: SurveyResults['dimensions'][number]['dimension'],
@@ -76,7 +67,7 @@ const results: SurveyResults = {
       delta: 1.5,
     },
   ],
-  freeTexts: ['Prognosen kommen zu spät.', 'Gute Zusammenarbeit im Werk.'],
+  freeTextCount: 2,
   actions: [],
   canCreateAction: true,
 };
@@ -107,16 +98,29 @@ let posted: string[] = [];
 beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
-  api.permissions = [...actionsFor.admin, 'feedback.sehen', 'feedback.verwalten'];
+  // AK-01 (K2-f.1): Beim Käufer liegt die Zusammenfassung auf dem Objekt Feedback und als Entwurf in
+  // Kurz prüfen (ak-01-feedback.test.tsx); geprüft wird die Seite des Lieferanten, die bis K5-b bleibt.
+  api.me = {
+    ...anna,
+    organization: { id: 'org-lieferant', name: 'Rheintal Elektronik GmbH (Demo)' },
+    permissions: {
+      viewOrganizationSettings: true,
+      viewBuyerAreas: false,
+      viewSuppliers: false,
+      viewCustomers: true,
+      switchCustomer: false,
+    },
+  };
+  api.permissions = ['start.sehen', 'kunden.sehen', 'feedback.sehen', 'feedback.verwalten'];
   posted = [];
   detail = {
     wave,
-    ownSide: 'buyer',
+    ownSide: 'supplier',
     participants: [],
     canInvite: false,
     canClose: false,
     canExtend: false,
-    results: { ...results, freeTexts: ['Text eins.', 'Text zwei.', 'Text drei.'] },
+    results: { ...results, freeTextCount: 3 },
   };
   themes = { freeTexts: 3, canSummarize: true, draft: null, accepted: null };
   const draft = {
@@ -128,20 +132,12 @@ beforeEach(() => {
     decidedAt: null,
   };
   api.handle = (request) => {
-    if (request.url === `/api/suppliers/${rel}`) return Response.json(supplier);
-    if (request.url.startsWith(`/api/suppliers/${rel}/overview`)) {
-      return Response.json({
-        head: { segment: null, sro: null, nextMeeting: null },
-        metrics: [],
-        cycle: null,
-        canStartCycle: false,
-        canSetJbpDate: false,
-      });
+    if (request.url === `/api/kunden/${rel}`) return Response.json(customer);
+    if (request.url === '/api/kunden') return Response.json({ customers: [customer] });
+    if (request.url === `/api/kunden/${rel}/feedback`) {
+      return Response.json({ waves: [wave], canStart: false, trends: [] });
     }
-    if (request.url === `/api/suppliers/${rel}/feedback`) {
-      return Response.json({ waves: [wave], canStart: true, trends: [] });
-    }
-    const themesPath = `/api/suppliers/${rel}/feedback/${waveId}/themen`;
+    const themesPath = `/api/kunden/${rel}/feedback/${waveId}/themen`;
     if (request.url.startsWith(themesPath)) {
       if (request.method === 'POST') {
         posted.push(request.url.slice(themesPath.length));
@@ -156,17 +152,17 @@ beforeEach(() => {
       }
       return Response.json(themes);
     }
-    if (request.url === `/api/suppliers/${rel}/feedback/${waveId}`) return Response.json(detail);
+    if (request.url === `/api/kunden/${rel}/feedback/${waveId}`) return Response.json(detail);
     return undefined;
   };
 });
 
 afterEach(tearDownApp);
 
-const base = `/lieferanten/${rel}/beziehung/feedback`;
+const base = `/kunden/${rel}/beziehung/feedback`;
 
 describe('PUL-08 Themen der Freitexte', () => {
-  it('der Entwurf ist als KI-Entwurf gekennzeichnet; übernommen steht er über den Freitexten', async () => {
+  it('der Entwurf ist als KI-Entwurf gekennzeichnet; übernommen steht er über der Anzahl der Freitexte', async () => {
     renderAt(`${base}/${waveId}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Freitexte zusammenfassen' }));
     expect(await screen.findByText('KI-Entwurf, bitte prüfen')).toBeTruthy();
@@ -176,14 +172,14 @@ describe('PUL-08 Themen der Freitexte', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Übernehmen' }));
     expect(await screen.findByText(/Zusammenfassung von Reziproq · übernommen am/)).toBeTruthy();
     expect(posted).toEqual(['', `/${draftId}/uebernehmen`]);
-    // Die Zusammenfassung steht vor den Freitexten.
+    // Die Zusammenfassung steht vor der Anzahl der Freitexte; wörtlich steht keiner da (T2-13)
     const summary = screen.getByText(
       'Abstimmungen bei Änderungen dauern aus Sicht der anderen Seite zu lange.',
     );
-    const firstText = screen.getByText('Text eins.');
-    expect(
-      summary.compareDocumentPosition(firstText) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const count = screen.getByText(
+      '3 Antworten mit Text · keine Zitate, damit niemand erkennbar ist',
+    );
+    expect(summary.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('Nur eure Seite sieht diese Zusammenfassung.')).toBeTruthy();
   });
 
@@ -201,7 +197,9 @@ describe('PUL-08 Themen der Freitexte', () => {
   it('ohne Recht und ohne übernommene Zusammenfassung bleibt der Bereich leer', async () => {
     themes = { ...themes, canSummarize: false };
     renderAt(`${base}/${waveId}`);
-    expect(await screen.findByText('Text eins.')).toBeTruthy();
+    expect(
+      await screen.findByText('3 Antworten mit Text · keine Zitate, damit niemand erkennbar ist'),
+    ).toBeTruthy();
     await waitFor(() => expect(posted).toEqual([]));
     expect(screen.queryByText('Themen der Freitexte')).toBeNull();
   });

@@ -98,6 +98,18 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
 - K1-g: Umfang am 26.11.2026 mit dem Gründer geklärt. Die Schritte 5 bis 7 des Drehbuchs K1 brauchen Wert-Engine und Reibung (K4-a, K4-d) und stehen im Test als „folgt mit K4“. Die Mail in Erledigt mit Zurücknehmen baut K1-g mit.
 - Demo-Mandant umbenannt am 26.11.2026 (Wunsch des Gründers): Hollmann Antriebe statt Nordwind, überall in Code, IDs, Adressen, Befehl (`pnpm demo:hollmann`), Doku und Bildvorlagen. Die Einträge oben nennen deshalb schon den neuen Namen.
 - Nur ein `pnpm dev` zur Zeit, seit 26.11.2026: `scripts/dev-guard.mjs` bricht bei belegtem Port ab, und `pnpm dev:stop` beendet alle Dev-Prozesse des Projekts.
+- K2-f: Umfang am 30.11.2026 (Go des Gründers, E-K2-35 bis E-K2-38). Schritte:
+  - K2-f.1 Feedback-Seite nach Vorlage K2-Feedback mit Seed und Weiterleitungen (T2-13, T2-I29).
+  - K2-f.2 Welle vorbereiten als Entwurf in Kurz prüfen (T2-I28).
+  - K2-f.3 Spielregeln-Änderungen teilen als Entwurf (T2-I27).
+  - K2-f.4 Einladung als Entwurf und annehmen (T2-I24, LP-01).
+- K2-f.1 fertig am 30.11.2026:
+  - Feedback als Objekt unter `/beziehungen/<id>/feedback` nach Vorlage K2-Feedback.
+  - Die Seite zeigt Als Nächstes „Deine Antwort fehlt noch“, „Zusammengefasst von Reziproq“ mit Spiegel je Frage, „Daraus geworden“, Freitext nur zusammengefasst, alle Themen, Rücklauf mit Schwelle, frühere Wellen und die Eingeladenen (privat).
+  - Im Seed: Feedback mit Rheintal nach E-K2-36, mit Zusage und Thema im Plan aus der Lücke (Migration 0160).
+  - T2-13: Freitext kommt aus keiner Schnittstelle mehr wörtlich, auch nicht beim Lieferanten und im PDF.
+  - Liste und Welle des Käufers leiten mit 301 auf die Seite.
+  - Beim Käufer entfallen die Aussage nach AW-01, die Auswertung je Funktion und der Verlauf; beim Lieferanten bleiben sie bis K5-b (AK-01 Umsetzung K2-f).
 - K2-e: Umfang am 29.11.2026 (Go des Gründers, E-K2-19 bis E-K2-21). Schritte:
   - K2-e.1 Bewertung vorausfüllen in Kurz prüfen (T2-10, T2-I17).
   - K2-e.2 Lauf „Bewertung vorausfüllen“.

@@ -167,7 +167,7 @@ export class WavesService {
   }
 
   /** Starten, Frist ändern: Käufer, SRO oder Admin. */
-  private canLead(scope: WaveScope) {
+  canLead(scope: WaveScope) {
     return (
       scope.side === 'buyer' &&
       can(scope.auth, 'feedback.verwalten', { teamRole: scope.teamRole }) &&
@@ -176,7 +176,7 @@ export class WavesService {
   }
 
   /** PUL-06: aus einer Lücke eine Maßnahme anlegen, wie QBR-03 (Team oder Admin, kein Leser). */
-  private canAct(scope: WaveScope) {
+  canAct(scope: WaveScope) {
     if (scope.side === 'supplier') return can(scope.auth, 'massnahmen.bearbeiten');
     return (
       can(scope.auth, 'massnahmen.bearbeiten', { teamRole: scope.teamRole }) &&
@@ -185,18 +185,18 @@ export class WavesService {
   }
 
   /** Einladen und die eigene Seite abschließen. */
-  private canManage(scope: WaveScope) {
+  canManage(scope: WaveScope) {
     return scope.side === 'buyer'
       ? this.canLead(scope)
       : can(scope.auth, 'feedback.verwalten', { teamRole: null });
   }
 
-  private statusOf(row: WaveRow): SurveyWave['status'] {
+  statusOf(row: WaveRow): SurveyWave['status'] {
     const bothClosed = row.buyerClosedAt !== null && row.supplierClosedAt !== null;
     return bothClosed || row.dueDate < today() ? 'closed' : 'open';
   }
 
-  private async toWave(tx: TenantTransaction, row: WaveRow): Promise<SurveyWave> {
+  async toWave(tx: TenantTransaction, row: WaveRow): Promise<SurveyWave> {
     const counts = await tx.execute<{ side: SurveySide; invited: number; completed: number }>(
       sql`select side, invited, completed from app_survey_turnout(${row.id})`,
     );
@@ -221,7 +221,7 @@ export class WavesService {
   }
 
   /** PUL-03: aufdecken, sobald fällig; danach die Zeile neu lesen. */
-  private async withReveal(tx: TenantTransaction, row: WaveRow): Promise<WaveRow> {
+  async withReveal(tx: TenantTransaction, row: WaveRow): Promise<WaveRow> {
     if (row.revealedAt || this.statusOf(row) === 'open') return row;
     if (!(await revealIfDue(tx, row.id))) return row;
     // KI-09: Ereignis „Feedback aufgedeckt“ für eigene Agenten des Käufers (nach dem Vorgang)

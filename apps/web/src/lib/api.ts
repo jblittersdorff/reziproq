@@ -112,10 +112,12 @@ import {
   type EditCaptureItem,
   type EditComment,
   type ExtendRound,
+  type FeedbackObjectQuery,
   type FileMailRequest,
   type FiscalYearSetting,
   type ForbiddenCode,
   type FreezeBaseline,
+  feedbackObjectSchema,
   feedbackThemesSchema,
   filedMailBodySchema,
   fileMailResultSchema,
@@ -3777,6 +3779,28 @@ export const feedbackThemesQueryOptions = (
         feedbackThemesSchema,
         accessToken,
       ),
+    retry: retryUnlessDenied,
+  });
+
+/** AK-01 (K2-f.1): Feedback als Objekt der Beziehung (Käuferseite), Welle und Thema über die Adresse */
+export const feedbackObjectQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  query: FeedbackObjectQuery = {},
+) =>
+  queryOptions({
+    queryKey: ['beziehungen', relationshipId, 'feedback', query.welle ?? null, query.thema ?? null],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (query.welle) params.set('welle', query.welle);
+      if (query.thema) params.set('thema', query.thema);
+      const search = params.size > 0 ? `?${params.toString()}` : '';
+      return getJson(
+        `/beziehungen/${relationshipId}/feedback${search}`,
+        feedbackObjectSchema,
+        accessToken,
+      );
+    },
     retry: retryUnlessDenied,
   });
 

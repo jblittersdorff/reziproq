@@ -5730,6 +5730,8 @@ export const en: Messages = {
     byQuestion: 'Per question',
     freeTexts: (side: string) => `What ${side} writes`,
     noFreeTexts: 'No free texts.',
+    freeTextCount: (n: number) =>
+      `${n} ${n === 1 ? 'answer' : 'answers'} with text · no quotes, so that nobody can be identified`,
     waiting: 'Results appear once both sides have closed or the due date has passed.',
     tooFew: 'Too few answers for results: each side needs at least three.',
     biggestGap: (dimension: string, gap: string) => `Largest gap: ${dimension} ${gap}`,

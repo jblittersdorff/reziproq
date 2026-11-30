@@ -5,7 +5,7 @@ import type {
   SurveyWaveDetail,
   SurveyWaves,
 } from '@reziproq/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   actionsFor,
@@ -180,25 +180,8 @@ afterEach(tearDownApp);
 const base = `/lieferanten/${rel}/beziehung/feedback`;
 
 describe('PUL-02a Feedback-Welle in der Oberfläche', () => {
-  it('die Liste zeigt Art, Frist, Status und den Rücklauf je Seite nur als Anzahl', async () => {
-    renderAt(base);
-    const row = (await screen.findByRole('link', { name: /Puls · Frist/ })).closest(
-      'li',
-    ) as HTMLElement;
-    expect(row.textContent).toContain('Eure Seite 2/5');
-    expect(row.textContent).toContain('Lieferant 0/5');
-    expect(row.textContent).toContain('Offen');
-    expect(screen.getByRole('link', { name: 'Neue Welle' }).getAttribute('href')).toBe(
-      `${base}/neu`,
-    );
-  });
-
-  it('ohne Recht zum Starten gibt es keinen Knopf „Neue Welle“', async () => {
-    canStart = false;
-    renderAt(base);
-    await screen.findByRole('link', { name: /Puls · Frist/ });
-    expect(screen.queryByRole('link', { name: 'Neue Welle' })).toBeNull();
-  });
+  // AK-01 (K2-f.1): Liste und Welle des Käufers sind das Objekt Feedback (/beziehungen/<id>/feedback);
+  // Rücklauf je Seite, Eingeladene und „Welle starten“ prüft ak-01-feedback.test.tsx.
 
   it('Neue Welle in drei Schritten: Art und Frist, Teilnehmende mit Funktion, Prüfen und Starten', async () => {
     const router = renderAt(`${base}/neu`);
@@ -230,7 +213,10 @@ describe('PUL-02a Feedback-Welle in der Oberfläche', () => {
     expect(screen.getByText('Eure Seite: 1 Personen')).toBeDefined();
     expect(screen.getByText('Lieferant: 2 Personen')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Starten' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/${waveId}`));
+    // AK-01 (K2-f.1): danach das Objekt Feedback der Beziehung
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/beziehungen/${rel}/feedback`),
+    );
     expect(sent[0]).toMatchObject({
       method: 'POST',
       url: `/api/suppliers/${rel}/feedback`,
@@ -249,21 +235,6 @@ describe('PUL-02a Feedback-Welle in der Oberfläche', () => {
         ],
       },
     });
-  });
-
-  it('die Welle zeigt den Rücklauf je Seite und nur die eigenen Einladungen', async () => {
-    renderAt(`${base}/${waveId}`);
-    const buyerTile = (await screen.findByText('2 von 5 geantwortet')).closest(
-      '[data-side]',
-    ) as HTMLElement;
-    expect(buyerTile.getAttribute('data-side')).toBe('buyer');
-    const list = screen.getByRole('heading', { name: 'Eingeladen von eurer Seite' })
-      .nextElementSibling as HTMLElement;
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
-    expect(
-      screen.getByText('Wer geantwortet hat, zeigt Reziproq nicht. Antworten sind anonym.'),
-    ).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Frist verlängern' })).toBeDefined();
   });
 
   it('beim Lieferanten: eigene Einladungen und Abschluss der eigenen Seite', async () => {

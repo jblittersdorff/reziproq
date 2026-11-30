@@ -5,6 +5,8 @@ import { CustomersModule } from '../customers/customers.module.js';
 import { EmailModule } from '../email/email.module.js';
 import { AnswerService } from './answer.service.js';
 import { SurveyController } from './feedback.controller.js';
+import { FeedbackObjectController } from './feedback-object.controller.js';
+import { FeedbackObjectService } from './feedback-object.service.js';
 import { FeedbackThemesService } from './feedback-themes.service.js';
 import { MyFeedbackController } from './my-feedback.controller.js';
 import { MyFeedbackService } from './my-feedback.service.js';
@@ -22,11 +24,19 @@ import { WavesService } from './waves.service.js';
   controllers: [
     SurveyController,
     MyFeedbackController,
+    FeedbackObjectController,
     BuyerWavesController,
     SupplierWavesController,
     PublicSurveyController,
   ],
-  providers: [SurveyService, WavesService, AnswerService, FeedbackThemesService, MyFeedbackService],
+  providers: [
+    SurveyService,
+    WavesService,
+    AnswerService,
+    FeedbackThemesService,
+    MyFeedbackService,
+    FeedbackObjectService,
+  ],
   exports: [SurveyService, WavesService, MyFeedbackService, FeedbackThemesService],
 })
 export class FeedbackModule {}

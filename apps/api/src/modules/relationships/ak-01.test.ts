@@ -161,10 +161,12 @@ describe('AK-01 Akte, Sicht Gemeinsam (Hollmann, Rheintal)', () => {
     expect(response.status).toBe(200);
     const view = akteCounterpartSchema.parse(response.body);
     expect(view.counterpart).toBe('Rheintal Elektronik');
-    // Kommentar von Nils Ott am JBP (18.11.), Kennzahlen Oktober von Tom Weber (04.11.), Unterschrift
-    // von Kim Kaiser (08.12.2025); die Prognosetreue gehört Hollmann und fehlt
+    // Kommentar von Nils Ott am JBP (18.11.), Thema fürs JBP von Kim Kaiser aus dem Feedback (12.11.,
+    // K2-f.1, Vorlage K2-Akte-Geteilt), Kennzahlen Oktober von Tom Weber (04.11.), Unterschrift von
+    // Kim Kaiser (08.12.2025); die Prognosetreue gehört Hollmann und fehlt
     expect(view.items.map((item) => [item.kind, item.personName])).toEqual([
       ['comment', supplierPeople.nilsOtt.name],
+      ['topic', supplierPeople.kimKaiser.name],
       ['kpi_value', supplierPeople.tomWeber.name],
       ['kpi_value', supplierPeople.tomWeber.name],
       ['signature', supplierPeople.kimKaiser.name],

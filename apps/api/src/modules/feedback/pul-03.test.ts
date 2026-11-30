@@ -210,14 +210,21 @@ describe('PUL-03 Auswertung und Wahrnehmungslücken', () => {
     expect(stored.rows.map((row) => row.fn)).not.toContain('quality');
   });
 
-  it('beide Seiten sehen dieselben Zahlen; Freitexte jeweils der anderen Seite', async () => {
-    const own = (await detail(users.sro, buyer)).results;
-    const theirs = (await detail(users.kam, supplier)).results;
+  // AK-01 (K2-f.1, T2-13): Freitexte nur als Anzahl, nie wörtlich; zusammengefasst nach PUL-08
+  it('beide Seiten sehen dieselben Zahlen; von den Freitexten der anderen Seite nur die Anzahl', async () => {
+    const ownDetail = await detail(users.sro, buyer);
+    const theirDetail = await detail(users.kam, supplier);
+    const own = ownDetail.results;
+    const theirs = theirDetail.results;
     expect(theirs?.dimensions).toEqual(own?.dimensions);
     expect(theirs?.functions).toEqual(own?.functions);
     expect(theirs?.questions).toEqual(own?.questions);
-    expect(own?.freeTexts).toEqual(['Prognosen kommen zu spät.']);
-    expect(theirs?.freeTexts).toEqual(['Mehr Offenheit bei Kosten.']);
+    expect(own?.freeTextCount).toBe(1);
+    expect(theirs?.freeTextCount).toBe(1);
+    for (const body of [ownDetail, theirDetail].map((entry) => JSON.stringify(entry))) {
+      expect(body).not.toContain('Prognosen kommen zu spät.');
+      expect(body).not.toContain('Mehr Offenheit bei Kosten.');
+    }
   });
 
   it('AW-01: die Käuferseite sieht eine Aussage zur größten Lücke, der Lieferant nie', async () => {

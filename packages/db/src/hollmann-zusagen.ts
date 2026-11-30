@@ -245,7 +245,8 @@ export async function seedCommitments(tx: TenantTransaction, refs: CommitmentRef
       due: '2026-12-15',
       byOrg: hollmannOrgId,
       confirm: 'both_confirmed',
-      // Aus der Feedback-Lücke; die Welle selbst kommt mit K2-f in den Seed
+      // Aus der Lücke bei der Transparenz im Jahres-Feedback 2026 (hollmann-feedback.ts setzt
+      // source_ref auf die Zeile des Ergebnisses)
       sourceType: 'feedback',
       measure: 'monatlich ab 15.12.',
       createdAt: '2026-11-04',

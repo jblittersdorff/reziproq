@@ -60,6 +60,15 @@ export const feedbackPath = (side: SurveySide, relationshipId: string) =>
     ? `/lieferanten/${relationshipId}/beziehung/feedback`
     : `/kunden/${relationshipId}/beziehung/feedback`;
 
+/**
+ * AK-01 (K2-f.1): Liste und Welle des Käufers sind das Objekt Feedback (/beziehungen/<id>/feedback);
+ * beim Lieferanten bleiben sie bis K5-b. Ziel nach Starten, Einladen und Frist ändern.
+ */
+export const wavePath = (side: SurveySide, relationshipId: string, waveId?: string) =>
+  side === 'buyer'
+    ? `/beziehungen/${relationshipId}/feedback`
+    : `${feedbackPath(side, relationshipId)}${waveId ? `/${waveId}` : ''}`;
+
 const linkClass =
   'font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 
@@ -541,7 +550,7 @@ export function NewWavePage({ relationshipId, step }: { relationshipId: string; 
       clearDraft();
       await queryClient.invalidateQueries({ queryKey: ['feedback', 'buyer', relationshipId] });
       flash.set(text.started);
-      await navigate({ to: `${base}/${detail.wave.id}` });
+      await navigate({ to: wavePath('buyer', relationshipId, detail.wave.id) });
     } catch (failure) {
       const code =
         failure instanceof ApiError ? (failure.body as { code?: string } | null)?.code : undefined;
@@ -558,7 +567,7 @@ export function NewWavePage({ relationshipId, step }: { relationshipId: string; 
     <WaveFrame
       side="buyer"
       relationshipId={relationshipId}
-      trail={[{ label: text.title, href: base }]}
+      trail={[{ label: text.title, href: wavePath('buyer', relationshipId) }]}
       current={text.start}
     >
       <PageHeader title={text.start} purpose={text.purpose} />
@@ -917,8 +926,8 @@ export function InvitePage({
   const [value, setValue] = useState<DraftParticipant[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const base = feedbackPath(side, relationshipId);
-  const back = `${base}/${waveId}`;
+  const base = wavePath(side, relationshipId);
+  const back = wavePath(side, relationshipId, waveId);
   const data = query.data;
   const taken = new Set(data?.participants.map((entry) => entry.email.toLowerCase()));
   const submit = async () => {
@@ -1009,8 +1018,8 @@ export function ExtendWavePage({
   const [dueDate, setDueDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const base = feedbackPath('buyer', relationshipId);
-  const back = `${base}/${waveId}`;
+  const base = wavePath('buyer', relationshipId);
+  const back = wavePath('buyer', relationshipId, waveId);
   const data = query.data;
   const value = dueDate ?? data?.wave.dueDate ?? '';
   const submit = async (event: FormEvent) => {

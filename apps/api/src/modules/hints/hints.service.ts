@@ -78,7 +78,8 @@ export function fixPath(ruleKey: AnyHintRuleKey, relationshipId: string | null, 
     case 'dependency':
       return subject ? `/warengruppen/${subject}` : '/warengruppen';
     case 'feedback_drop':
-      return `${base}/beziehung/feedback`;
+      // AK-01 (K2-f.1): Feedback als Objekt der Beziehung
+      return relationshipId ? `/beziehungen/${relationshipId}/feedback` : '/beziehungen';
     case 'public_event':
       return base || '/beziehungen';
     case 'segment_spend_only':
@@ -96,7 +97,7 @@ export function fixPath(ruleKey: AnyHintRuleKey, relationshipId: string | null, 
     case 'cadence_missed':
       return `${base}/umsetzung/termine/neu`;
     case 'no_feedback':
-      return `${base}/beziehung/feedback`;
+      return relationshipId ? `/beziehungen/${relationshipId}/feedback` : '/beziehungen';
     case 'plan_missing':
       return `${base}/strategie/lieferantenplan`;
     case 'right_without_obligation':

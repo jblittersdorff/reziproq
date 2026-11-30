@@ -213,7 +213,8 @@ describe('QS-03 PDFs', () => {
           topGaps: [],
           functions: [],
           questions: [],
-          freeTexts: ['Mehr Vorlauf bei Abrufen'],
+          // AK-01 (K2-f.1, T2-13): nur die Anzahl, nie der Wortlaut
+          freeTextCount: 3,
           actions,
         },
       }) as unknown as SurveyWaveDetail;
@@ -250,7 +251,7 @@ describe('QS-03 PDFs', () => {
         ),
       );
       expect(withInternal).toContain('Transparenz');
-      expect(withInternal).toContain(squash('Mehr Vorlauf bei Abrufen'));
+      expect(withInternal).toContain(squash('3 Antworten mit Text, nur zusammengefasst'));
       expect(withInternal).toContain(squash('Abrufe früher melden'));
       expect(withInternal).toContain(squash('Eigene Liste nachziehen'));
       expect(withInternal).toContain('Intern');

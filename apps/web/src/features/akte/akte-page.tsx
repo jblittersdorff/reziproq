@@ -634,7 +634,7 @@ function Feedback({
     <RowGroup label={text.aside.feedback}>
       {akte.feedback.length === 0 ? (
         <Row
-          href={old(relationshipId, '/beziehung/feedback')}
+          href={`/beziehungen/${relationshipId}/feedback`}
           title={text.aside.feedbackNone}
           renderLink={routerLink}
         />
@@ -642,7 +642,8 @@ function Feedback({
         akte.feedback.map((wave) => (
           <Row
             key={wave.id}
-            href={old(relationshipId, `/beziehung/feedback/${wave.id}`)}
+            // AK-01 (K2-f.1): Feedback als Objekt; eine aufgedeckte Welle zeigt die Seite direkt
+            href={`/beziehungen/${relationshipId}/feedback${wave.closed ? `?welle=${wave.id}` : ''}`}
             title={`${text.aside.wave[wave.kind] ?? wave.kind} · ${
               wave.closed
                 ? text.aside.waveClosed(shortDate(locale, wave.dueDate))

@@ -116,11 +116,12 @@ async function signInAs(page: Page, person: string) {
 }
 
 async function startState(page: Page) {
-  // Schritt 1 und 10: Heute mit vier Fokus-Themen (seit K2-d.7a mit „Ruf Nils Ott an“, E-K2-16),
-  // fünf Entwürfen (seit K2-e.1 mit Baltic), 14 Vorgängen im Hintergrund
+  // Schritt 1 und 10: Heute mit fünf Fokus-Themen (seit K2-d.7a mit „Ruf Nils Ott an“, E-K2-16, seit
+  // K2-f.1 mit Jan-Lukas offener Antwort zum Puls, E-K2-36), fünf Entwürfen (seit K2-e.1 mit
+  // Baltic), 14 Vorgängen im Hintergrund
   await expect(page).toHaveURL(/\/heute$/);
   await expect(page.getByText(/^Montag, 23\. November · /)).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Heute/ }).first()).toContainText('4');
+  await expect(page.getByRole('link', { name: /^Heute/ }).first()).toContainText('5');
   // E-K2-21 (K2-e.1): dazu die vorausgefüllte Bewertung von Baltic Logistics
   await expect(page.getByText('Kurz prüfen · 5 Entwürfe', { exact: false })).toBeVisible();
   await expect(page.getByText('Erledigt im Hintergrund · 14')).toBeVisible();

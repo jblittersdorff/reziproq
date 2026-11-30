@@ -290,7 +290,8 @@ describe('BZ-01 Lieferanten im Demo-Mandanten Hollmann (K2-b.3)', () => {
       hint: { status: 'in_progress', value: '86 %' },
     });
     const today = z.object({ openFocus: z.number() }).parse((await call('/heute')).body);
-    // Drei aus Drehbuch K1 und seit K2-d.7a „Ruf Nils Ott an“ (E-K2-16)
-    expect(today.openFocus).toBe(4);
+    // Drei aus Drehbuch K1, seit K2-d.7a „Ruf Nils Ott an“ (E-K2-16) und seit K2-f.1 die offene
+    // Antwort zum Puls Herbst (E-K2-36)
+    expect(today.openFocus).toBe(5);
   });
 });

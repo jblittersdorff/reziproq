@@ -1,5 +1,5 @@
 import { type Database, hollmann, hollmannPeople, sql } from '@reziproq/db';
-import { ratingDetailSchema, reviewStackSchema, startSchema } from '@reziproq/shared';
+import { ratingDetailSchema, reviewStackSchema, todayAllSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -31,6 +31,15 @@ describe('BZ-01 Bewertung vorausfüllen (K2-e.1, T2-10)', () => {
     if (!card) throw new Error('keine vorausgefüllte Bewertung in Kurz prüfen');
     return card;
   };
+  /** Offene Bewertungen als Frist in Heute (Ansicht Alles), mit Lieferant und Frist */
+  const dueRatings = async () =>
+    todayAllSchema
+      .parse((await call('GET', '/heute/alles')).body)
+      .forYou.flatMap((topic) =>
+        topic.item?.kind === 'rating'
+          ? [{ supplier: topic.item.supplier, dueDate: topic.item.dueDate }]
+          : [],
+      );
   const progress = async () =>
     (
       await db.execute<{ submitted: number; total: number }>(sql`
@@ -112,8 +121,7 @@ describe('BZ-01 Bewertung vorausfüllen (K2-e.1, T2-10)', () => {
       },
     ]);
     // Die offene Bewertung steht nicht zusätzlich als Frist in Heute: ihr Ort ist Kurz prüfen
-    const start = startSchema.parse((await call('GET', '/start')).body);
-    expect(start.due.items.filter((item) => item.kind === 'rating')).toEqual([]);
+    expect(await dueRatings()).toEqual([]);
   });
 
   it('T2-10: Übernehmen speichert vier Werte mit Herkunft reziproq und gibt ab: 13 von 18', async () => {
@@ -183,10 +191,7 @@ describe('BZ-01 Bewertung vorausfüllen (K2-e.1, T2-10)', () => {
       }),
     ).toMatchObject({ status: 200, body: { state: 'discarded' } });
     expect(await progress()).toEqual({ submitted: 12, total: 18 });
-    const start = startSchema.parse((await call('GET', '/start')).body);
-    expect(start.due.items.filter((item) => item.kind === 'rating')).toMatchObject([
-      { supplier: 'Baltic Logistics', dueDate: '2026-12-19' },
-    ]);
+    expect(await dueRatings()).toEqual([{ supplier: 'Baltic Logistics', dueDate: '2026-12-19' }]);
   });
   it('K2-e.5c (E-K2-31): Die Bewertungsseite nennt den offenen vorausgefüllten Entwurf; danach keinen', async () => {
     const [assignment] = (

@@ -50,8 +50,13 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
   it('Schritt 1: Heute zeigt vier Fokus-Themen, fünf Entwürfe und 14 Vorgänge im Hintergrund', async () => {
     const page = await today();
     expect(page.today).toBe('2026-11-23');
-    // E-K2-16 (K2-d.7): Seit K2 steht „Ruf Nils Ott an“ als viertes Fokus-Thema vorn (Drehbuch K2)
-    expect(page.openFocus).toBe(4);
+    // E-K2-16 (K2-d.7): Seit K2 steht „Ruf Nils Ott an“ als viertes Fokus-Thema vorn (Drehbuch K2).
+    // K2-f.1 (E-K2-36): fünftes ist Jan-Lukas offene Antwort zum Puls Herbst (Vorlage Heute-Alles);
+    // sichtbar bleiben die drei aus der Vorlage Main
+    expect(page.openFocus).toBe(5);
+    expect([page.next, ...page.more].map((topic) => topic?.item?.kind ?? null)).not.toContain(
+      'feedback',
+    );
     expect(page.next).toMatchObject({
       title: 'Ruf Nils Ott an: 8D-Bericht Charge 4711',
       art: 'gespraech',
@@ -190,7 +195,7 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
   it('Schritt 10: Zurücksetzen stellt den Stand von Schritt 1 wieder her', async () => {
     expect((await call('POST', '/demo/regie/zuruecksetzen')).status).toBe(200);
     const page = await today();
-    expect(page.openFocus).toBe(4);
+    expect(page.openFocus).toBe(5);
     expect(page.review.count).toBe(5);
     expect(page.done.count).toBe(14);
   });

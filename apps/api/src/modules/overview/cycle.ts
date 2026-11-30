@@ -168,7 +168,8 @@ export const touchpointCycleStepSource: CycleStepSource = {
 const stepPaths: Partial<Record<CycleStepKey, string>> = {
   // K2-e.5b (E-K2-32): Segment-Mappe statt Segmentierung (eigene Adresse, nicht unter dem Lieferanten)
   segment: '/mappe/segment/$id',
-  feedback: 'beziehung/feedback',
+  // AK-01 (K2-f.1): Feedback als Objekt der Beziehung
+  feedback: '/beziehungen/$id/feedback',
   touchpoints: 'beziehung/kontaktpunkte',
   supplierPlan: 'strategie/lieferantenplan',
   jbp: 'plan/freigabe',

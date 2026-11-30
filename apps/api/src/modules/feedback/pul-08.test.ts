@@ -147,7 +147,7 @@ describe('PUL-08 KI fasst Freitexte zu Themen zusammen', () => {
     const revealed = surveyWaveDetailSchema.parse(
       (await call(users.sro, 'GET', `${buyer}/${waveId}`)).body,
     );
-    expect(revealed.results?.freeTexts).toHaveLength(2);
+    expect(revealed.results?.freeTextCount).toBe(2);
   });
 
   afterAll(async () => {

@@ -5872,6 +5872,8 @@ export const de = {
     byQuestion: 'Je Frage',
     freeTexts: (side: string) => `Was ${side} schreibt`,
     noFreeTexts: 'Keine Freitexte.',
+    freeTextCount: (n: number) =>
+      `${n} ${n === 1 ? 'Antwort' : 'Antworten'} mit Text · keine Zitate, damit niemand erkennbar ist`,
     waiting:
       'Ergebnisse erscheinen, wenn beide Seiten abgeschlossen haben oder die Frist vorbei ist.',
     tooFew: 'Zu wenige Antworten für eine Auswertung: Jede Seite braucht mindestens drei.',

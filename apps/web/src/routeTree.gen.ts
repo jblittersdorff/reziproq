@@ -68,6 +68,7 @@ import { Route as AppBewertungenIdZusammenfassungRouteImport } from './routes/_a
 import { Route as AppBeziehungenIdProfilRouteImport } from './routes/_app/beziehungen/$id/profil'
 import { Route as AppBeziehungenIdSchreibenRouteImport } from './routes/_app/beziehungen/$id/schreiben'
 import { Route as AppBeziehungenIdSpielregelnRouteImport } from './routes/_app/beziehungen/$id/spielregeln'
+import { Route as AppBeziehungenIdFeedbackRouteImport } from './routes/_app/beziehungen/$id_/feedback'
 import { Route as AppEinstellungenBusinessUnitsIndexRouteImport } from './routes/_app/einstellungen/business-units/index'
 import { Route as AppEinstellungenBusinessUnitsNeuRouteImport } from './routes/_app/einstellungen/business-units/neu'
 import { Route as AppEinstellungenFragebogenIndexRouteImport } from './routes/_app/einstellungen/fragebogen/index'
@@ -183,7 +184,6 @@ import { Route as AppKundenIdUmsetzungMassnahmenActionIdRouteImport } from './ro
 import { Route as AppKundenIdUmsetzungMassnahmenNeuRouteImport } from './routes/_app/kunden/$id/umsetzung/massnahmen/neu'
 import { Route as AppKundenIdUmsetzungTermineIndexRouteImport } from './routes/_app/kunden/$id/umsetzung/termine/index'
 import { Route as AppKundenIdUmsetzungTermineNeuRouteImport } from './routes/_app/kunden/$id/umsetzung/termine/neu'
-import { Route as AppLieferantenIdBeziehungFeedbackIndexRouteImport } from './routes/_app/lieferanten/$id/beziehung/feedback/index'
 import { Route as AppLieferantenIdBeziehungFeedbackNeuRouteImport } from './routes/_app/lieferanten/$id/beziehung/feedback/neu'
 import { Route as AppLieferantenIdBeziehungKontaktpunkteIndexRouteImport } from './routes/_app/lieferanten/$id/beziehung/kontaktpunkte/index'
 import { Route as AppLieferantenIdBeziehungKontaktpunkteTouchpointIdRouteImport } from './routes/_app/lieferanten/$id/beziehung/kontaktpunkte/$touchpointId'
@@ -244,7 +244,6 @@ import { Route as AppKundenIdUmsetzungTermineMeetingIdBearbeitenRouteImport } fr
 import { Route as AppKundenIdUmsetzungTermineMeetingIdNotizRouteImport } from './routes/_app/kunden/$id/umsetzung/termine/$meetingId/notiz'
 import { Route as AppKundenIdUmsetzungTermineMeetingIdProtokollRouteImport } from './routes/_app/kunden/$id/umsetzung/termine/$meetingId/protokoll'
 import { Route as AppKundenIdWirkungInitiativenInitiativeIdNutzenRouteImport } from './routes/_app/kunden/$id/wirkung/initiativen/$initiativeId/nutzen'
-import { Route as AppLieferantenIdBeziehungFeedbackWaveIdIndexRouteImport } from './routes/_app/lieferanten/$id/beziehung/feedback/$waveId/index'
 import { Route as AppLieferantenIdBeziehungFeedbackWaveIdEinladenRouteImport } from './routes/_app/lieferanten/$id/beziehung/feedback/$waveId/einladen'
 import { Route as AppLieferantenIdBeziehungFeedbackWaveIdFristRouteImport } from './routes/_app/lieferanten/$id/beziehung/feedback/$waveId/frist'
 import { Route as AppLieferantenIdPlanInitiativenInitiativeIdIndexRouteImport } from './routes/_app/lieferanten/$id/plan/initiativen/$initiativeId/index'
@@ -581,6 +580,12 @@ const AppBeziehungenIdSpielregelnRoute =
     id: '/spielregeln',
     path: '/spielregeln',
     getParentRoute: () => AppBeziehungenIdRoute,
+  } as any)
+const AppBeziehungenIdFeedbackRoute =
+  AppBeziehungenIdFeedbackRouteImport.update({
+    id: '/beziehungen/$id_/feedback',
+    path: '/beziehungen/$id/feedback',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppEinstellungenBusinessUnitsIndexRoute =
   AppEinstellungenBusinessUnitsIndexRouteImport.update({
@@ -1262,12 +1267,6 @@ const AppKundenIdUmsetzungTermineNeuRoute =
     path: '/umsetzung/termine/neu',
     getParentRoute: () => AppKundenIdRouteRoute,
   } as any)
-const AppLieferantenIdBeziehungFeedbackIndexRoute =
-  AppLieferantenIdBeziehungFeedbackIndexRouteImport.update({
-    id: '/beziehung/feedback/',
-    path: '/beziehung/feedback/',
-    getParentRoute: () => AppLieferantenIdRouteRoute,
-  } as any)
 const AppLieferantenIdBeziehungFeedbackNeuRoute =
   AppLieferantenIdBeziehungFeedbackNeuRouteImport.update({
     id: '/beziehung/feedback/neu',
@@ -1628,12 +1627,6 @@ const AppKundenIdWirkungInitiativenInitiativeIdNutzenRoute =
     path: '/wirkung/initiativen/$initiativeId/nutzen',
     getParentRoute: () => AppKundenIdRouteRoute,
   } as any)
-const AppLieferantenIdBeziehungFeedbackWaveIdIndexRoute =
-  AppLieferantenIdBeziehungFeedbackWaveIdIndexRouteImport.update({
-    id: '/beziehung/feedback/$waveId/',
-    path: '/beziehung/feedback/$waveId/',
-    getParentRoute: () => AppLieferantenIdRouteRoute,
-  } as any)
 const AppLieferantenIdBeziehungFeedbackWaveIdEinladenRoute =
   AppLieferantenIdBeziehungFeedbackWaveIdEinladenRouteImport.update({
     id: '/beziehung/feedback/$waveId/einladen',
@@ -1887,6 +1880,7 @@ export interface FileRoutesByFullPath {
   '/beziehungen/$id/profil': typeof AppBeziehungenIdProfilRoute
   '/beziehungen/$id/schreiben': typeof AppBeziehungenIdSchreibenRoute
   '/beziehungen/$id/spielregeln': typeof AppBeziehungenIdSpielregelnRoute
+  '/beziehungen/$id/feedback': typeof AppBeziehungenIdFeedbackRoute
   '/einstellungen/business-units/neu': typeof AppEinstellungenBusinessUnitsNeuRoute
   '/einstellungen/guv-zeilen/neu': typeof AppEinstellungenGuvZeilenNeuRoute
   '/einstellungen/organisation/$nutzer': typeof AppEinstellungenOrganisationNutzerRoute
@@ -2035,7 +2029,6 @@ export interface FileRoutesByFullPath {
   '/kunden/$id/plan/zusagen/': typeof AppKundenIdPlanZusagenIndexRoute
   '/kunden/$id/umsetzung/massnahmen/': typeof AppKundenIdUmsetzungMassnahmenIndexRoute
   '/kunden/$id/umsetzung/termine/': typeof AppKundenIdUmsetzungTermineIndexRoute
-  '/lieferanten/$id/beziehung/feedback/': typeof AppLieferantenIdBeziehungFeedbackIndexRoute
   '/lieferanten/$id/beziehung/kontaktpunkte/': typeof AppLieferantenIdBeziehungKontaktpunkteIndexRoute
   '/lieferanten/$id/beziehung/spielregeln/': typeof AppLieferantenIdBeziehungSpielregelnIndexRoute
   '/lieferanten/$id/beziehung/team/': typeof AppLieferantenIdBeziehungTeamIndexRoute
@@ -2089,7 +2082,6 @@ export interface FileRoutesByFullPath {
   '/kunden/$id/plan/initiativen/$initiativeId/': typeof AppKundenIdPlanInitiativenInitiativeIdIndexRoute
   '/kunden/$id/plan/scorecard/$kpiId/': typeof AppKundenIdPlanScorecardKpiIdIndexRoute
   '/kunden/$id/umsetzung/termine/$meetingId/': typeof AppKundenIdUmsetzungTermineMeetingIdIndexRoute
-  '/lieferanten/$id/beziehung/feedback/$waveId/': typeof AppLieferantenIdBeziehungFeedbackWaveIdIndexRoute
   '/lieferanten/$id/plan/initiativen/$initiativeId/': typeof AppLieferantenIdPlanInitiativenInitiativeIdIndexRoute
   '/lieferanten/$id/plan/scorecard/$kpiId/': typeof AppLieferantenIdPlanScorecardKpiIdIndexRoute
   '/lieferanten/$id/umsetzung/termine/$meetingId/': typeof AppLieferantenIdUmsetzungTermineMeetingIdIndexRoute
@@ -2152,6 +2144,7 @@ export interface FileRoutesByTo {
   '/beziehungen/$id/profil': typeof AppBeziehungenIdProfilRoute
   '/beziehungen/$id/schreiben': typeof AppBeziehungenIdSchreibenRoute
   '/beziehungen/$id/spielregeln': typeof AppBeziehungenIdSpielregelnRoute
+  '/beziehungen/$id/feedback': typeof AppBeziehungenIdFeedbackRoute
   '/einstellungen/business-units/neu': typeof AppEinstellungenBusinessUnitsNeuRoute
   '/einstellungen/guv-zeilen/neu': typeof AppEinstellungenGuvZeilenNeuRoute
   '/einstellungen/organisation/$nutzer': typeof AppEinstellungenOrganisationNutzerRoute
@@ -2299,7 +2292,6 @@ export interface FileRoutesByTo {
   '/kunden/$id/plan/zusagen': typeof AppKundenIdPlanZusagenIndexRoute
   '/kunden/$id/umsetzung/massnahmen': typeof AppKundenIdUmsetzungMassnahmenIndexRoute
   '/kunden/$id/umsetzung/termine': typeof AppKundenIdUmsetzungTermineIndexRoute
-  '/lieferanten/$id/beziehung/feedback': typeof AppLieferantenIdBeziehungFeedbackIndexRoute
   '/lieferanten/$id/beziehung/kontaktpunkte': typeof AppLieferantenIdBeziehungKontaktpunkteIndexRoute
   '/lieferanten/$id/beziehung/spielregeln': typeof AppLieferantenIdBeziehungSpielregelnIndexRoute
   '/lieferanten/$id/beziehung/team': typeof AppLieferantenIdBeziehungTeamIndexRoute
@@ -2353,7 +2345,6 @@ export interface FileRoutesByTo {
   '/kunden/$id/plan/initiativen/$initiativeId': typeof AppKundenIdPlanInitiativenInitiativeIdIndexRoute
   '/kunden/$id/plan/scorecard/$kpiId': typeof AppKundenIdPlanScorecardKpiIdIndexRoute
   '/kunden/$id/umsetzung/termine/$meetingId': typeof AppKundenIdUmsetzungTermineMeetingIdIndexRoute
-  '/lieferanten/$id/beziehung/feedback/$waveId': typeof AppLieferantenIdBeziehungFeedbackWaveIdIndexRoute
   '/lieferanten/$id/plan/initiativen/$initiativeId': typeof AppLieferantenIdPlanInitiativenInitiativeIdIndexRoute
   '/lieferanten/$id/plan/scorecard/$kpiId': typeof AppLieferantenIdPlanScorecardKpiIdIndexRoute
   '/lieferanten/$id/umsetzung/termine/$meetingId': typeof AppLieferantenIdUmsetzungTermineMeetingIdIndexRoute
@@ -2421,6 +2412,7 @@ export interface FileRoutesById {
   '/_app/beziehungen/$id/profil': typeof AppBeziehungenIdProfilRoute
   '/_app/beziehungen/$id/schreiben': typeof AppBeziehungenIdSchreibenRoute
   '/_app/beziehungen/$id/spielregeln': typeof AppBeziehungenIdSpielregelnRoute
+  '/_app/beziehungen/$id_/feedback': typeof AppBeziehungenIdFeedbackRoute
   '/_app/einstellungen/business-units/neu': typeof AppEinstellungenBusinessUnitsNeuRoute
   '/_app/einstellungen/guv-zeilen/neu': typeof AppEinstellungenGuvZeilenNeuRoute
   '/_app/einstellungen/organisation/$nutzer': typeof AppEinstellungenOrganisationNutzerRoute
@@ -2569,7 +2561,6 @@ export interface FileRoutesById {
   '/_app/kunden/$id/plan/zusagen/': typeof AppKundenIdPlanZusagenIndexRoute
   '/_app/kunden/$id/umsetzung/massnahmen/': typeof AppKundenIdUmsetzungMassnahmenIndexRoute
   '/_app/kunden/$id/umsetzung/termine/': typeof AppKundenIdUmsetzungTermineIndexRoute
-  '/_app/lieferanten/$id/beziehung/feedback/': typeof AppLieferantenIdBeziehungFeedbackIndexRoute
   '/_app/lieferanten/$id/beziehung/kontaktpunkte/': typeof AppLieferantenIdBeziehungKontaktpunkteIndexRoute
   '/_app/lieferanten/$id/beziehung/spielregeln/': typeof AppLieferantenIdBeziehungSpielregelnIndexRoute
   '/_app/lieferanten/$id/beziehung/team/': typeof AppLieferantenIdBeziehungTeamIndexRoute
@@ -2623,7 +2614,6 @@ export interface FileRoutesById {
   '/_app/kunden/$id/plan/initiativen/$initiativeId/': typeof AppKundenIdPlanInitiativenInitiativeIdIndexRoute
   '/_app/kunden/$id/plan/scorecard/$kpiId/': typeof AppKundenIdPlanScorecardKpiIdIndexRoute
   '/_app/kunden/$id/umsetzung/termine/$meetingId/': typeof AppKundenIdUmsetzungTermineMeetingIdIndexRoute
-  '/_app/lieferanten/$id/beziehung/feedback/$waveId/': typeof AppLieferantenIdBeziehungFeedbackWaveIdIndexRoute
   '/_app/lieferanten/$id/plan/initiativen/$initiativeId/': typeof AppLieferantenIdPlanInitiativenInitiativeIdIndexRoute
   '/_app/lieferanten/$id/plan/scorecard/$kpiId/': typeof AppLieferantenIdPlanScorecardKpiIdIndexRoute
   '/_app/lieferanten/$id/umsetzung/termine/$meetingId/': typeof AppLieferantenIdUmsetzungTermineMeetingIdIndexRoute
@@ -2691,6 +2681,7 @@ export interface FileRouteTypes {
     | '/beziehungen/$id/profil'
     | '/beziehungen/$id/schreiben'
     | '/beziehungen/$id/spielregeln'
+    | '/beziehungen/$id/feedback'
     | '/einstellungen/business-units/neu'
     | '/einstellungen/guv-zeilen/neu'
     | '/einstellungen/organisation/$nutzer'
@@ -2839,7 +2830,6 @@ export interface FileRouteTypes {
     | '/kunden/$id/plan/zusagen/'
     | '/kunden/$id/umsetzung/massnahmen/'
     | '/kunden/$id/umsetzung/termine/'
-    | '/lieferanten/$id/beziehung/feedback/'
     | '/lieferanten/$id/beziehung/kontaktpunkte/'
     | '/lieferanten/$id/beziehung/spielregeln/'
     | '/lieferanten/$id/beziehung/team/'
@@ -2893,7 +2883,6 @@ export interface FileRouteTypes {
     | '/kunden/$id/plan/initiativen/$initiativeId/'
     | '/kunden/$id/plan/scorecard/$kpiId/'
     | '/kunden/$id/umsetzung/termine/$meetingId/'
-    | '/lieferanten/$id/beziehung/feedback/$waveId/'
     | '/lieferanten/$id/plan/initiativen/$initiativeId/'
     | '/lieferanten/$id/plan/scorecard/$kpiId/'
     | '/lieferanten/$id/umsetzung/termine/$meetingId/'
@@ -2956,6 +2945,7 @@ export interface FileRouteTypes {
     | '/beziehungen/$id/profil'
     | '/beziehungen/$id/schreiben'
     | '/beziehungen/$id/spielregeln'
+    | '/beziehungen/$id/feedback'
     | '/einstellungen/business-units/neu'
     | '/einstellungen/guv-zeilen/neu'
     | '/einstellungen/organisation/$nutzer'
@@ -3103,7 +3093,6 @@ export interface FileRouteTypes {
     | '/kunden/$id/plan/zusagen'
     | '/kunden/$id/umsetzung/massnahmen'
     | '/kunden/$id/umsetzung/termine'
-    | '/lieferanten/$id/beziehung/feedback'
     | '/lieferanten/$id/beziehung/kontaktpunkte'
     | '/lieferanten/$id/beziehung/spielregeln'
     | '/lieferanten/$id/beziehung/team'
@@ -3157,7 +3146,6 @@ export interface FileRouteTypes {
     | '/kunden/$id/plan/initiativen/$initiativeId'
     | '/kunden/$id/plan/scorecard/$kpiId'
     | '/kunden/$id/umsetzung/termine/$meetingId'
-    | '/lieferanten/$id/beziehung/feedback/$waveId'
     | '/lieferanten/$id/plan/initiativen/$initiativeId'
     | '/lieferanten/$id/plan/scorecard/$kpiId'
     | '/lieferanten/$id/umsetzung/termine/$meetingId'
@@ -3224,6 +3212,7 @@ export interface FileRouteTypes {
     | '/_app/beziehungen/$id/profil'
     | '/_app/beziehungen/$id/schreiben'
     | '/_app/beziehungen/$id/spielregeln'
+    | '/_app/beziehungen/$id_/feedback'
     | '/_app/einstellungen/business-units/neu'
     | '/_app/einstellungen/guv-zeilen/neu'
     | '/_app/einstellungen/organisation/$nutzer'
@@ -3372,7 +3361,6 @@ export interface FileRouteTypes {
     | '/_app/kunden/$id/plan/zusagen/'
     | '/_app/kunden/$id/umsetzung/massnahmen/'
     | '/_app/kunden/$id/umsetzung/termine/'
-    | '/_app/lieferanten/$id/beziehung/feedback/'
     | '/_app/lieferanten/$id/beziehung/kontaktpunkte/'
     | '/_app/lieferanten/$id/beziehung/spielregeln/'
     | '/_app/lieferanten/$id/beziehung/team/'
@@ -3426,7 +3414,6 @@ export interface FileRouteTypes {
     | '/_app/kunden/$id/plan/initiativen/$initiativeId/'
     | '/_app/kunden/$id/plan/scorecard/$kpiId/'
     | '/_app/kunden/$id/umsetzung/termine/$meetingId/'
-    | '/_app/lieferanten/$id/beziehung/feedback/$waveId/'
     | '/_app/lieferanten/$id/plan/initiativen/$initiativeId/'
     | '/_app/lieferanten/$id/plan/scorecard/$kpiId/'
     | '/_app/lieferanten/$id/umsetzung/termine/$meetingId/'
@@ -3863,6 +3850,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/beziehungen/$id/spielregeln'
       preLoaderRoute: typeof AppBeziehungenIdSpielregelnRouteImport
       parentRoute: typeof AppBeziehungenIdRoute
+    }
+    '/_app/beziehungen/$id_/feedback': {
+      id: '/_app/beziehungen/$id_/feedback'
+      path: '/beziehungen/$id/feedback'
+      fullPath: '/beziehungen/$id/feedback'
+      preLoaderRoute: typeof AppBeziehungenIdFeedbackRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/einstellungen/business-units/': {
       id: '/_app/einstellungen/business-units/'
@@ -4669,13 +4663,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKundenIdUmsetzungTermineNeuRouteImport
       parentRoute: typeof AppKundenIdRouteRoute
     }
-    '/_app/lieferanten/$id/beziehung/feedback/': {
-      id: '/_app/lieferanten/$id/beziehung/feedback/'
-      path: '/beziehung/feedback'
-      fullPath: '/lieferanten/$id/beziehung/feedback/'
-      preLoaderRoute: typeof AppLieferantenIdBeziehungFeedbackIndexRouteImport
-      parentRoute: typeof AppLieferantenIdRouteRoute
-    }
     '/_app/lieferanten/$id/beziehung/feedback/neu': {
       id: '/_app/lieferanten/$id/beziehung/feedback/neu'
       path: '/beziehung/feedback/neu'
@@ -5095,13 +5082,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/kunden/$id/wirkung/initiativen/$initiativeId/nutzen'
       preLoaderRoute: typeof AppKundenIdWirkungInitiativenInitiativeIdNutzenRouteImport
       parentRoute: typeof AppKundenIdRouteRoute
-    }
-    '/_app/lieferanten/$id/beziehung/feedback/$waveId/': {
-      id: '/_app/lieferanten/$id/beziehung/feedback/$waveId/'
-      path: '/beziehung/feedback/$waveId'
-      fullPath: '/lieferanten/$id/beziehung/feedback/$waveId/'
-      preLoaderRoute: typeof AppLieferantenIdBeziehungFeedbackWaveIdIndexRouteImport
-      parentRoute: typeof AppLieferantenIdRouteRoute
     }
     '/_app/lieferanten/$id/beziehung/feedback/$waveId/einladen': {
       id: '/_app/lieferanten/$id/beziehung/feedback/$waveId/einladen'
@@ -5545,7 +5525,6 @@ interface AppLieferantenIdRouteRouteChildren {
   AppLieferantenIdUmsetzungMassnahmenActionIdRoute: typeof AppLieferantenIdUmsetzungMassnahmenActionIdRoute
   AppLieferantenIdUmsetzungMassnahmenNeuRoute: typeof AppLieferantenIdUmsetzungMassnahmenNeuRoute
   AppLieferantenIdUmsetzungTermineNeuRoute: typeof AppLieferantenIdUmsetzungTermineNeuRoute
-  AppLieferantenIdBeziehungFeedbackIndexRoute: typeof AppLieferantenIdBeziehungFeedbackIndexRoute
   AppLieferantenIdBeziehungKontaktpunkteIndexRoute: typeof AppLieferantenIdBeziehungKontaktpunkteIndexRoute
   AppLieferantenIdBeziehungSpielregelnIndexRoute: typeof AppLieferantenIdBeziehungSpielregelnIndexRoute
   AppLieferantenIdBeziehungTeamIndexRoute: typeof AppLieferantenIdBeziehungTeamIndexRoute
@@ -5580,7 +5559,6 @@ interface AppLieferantenIdRouteRouteChildren {
   AppLieferantenIdWirkungInitiativenInitiativeIdReifegradRoute: typeof AppLieferantenIdWirkungInitiativenInitiativeIdReifegradRoute
   AppLieferantenIdWirkungInitiativenInitiativeIdSavingsRoute: typeof AppLieferantenIdWirkungInitiativenInitiativeIdSavingsRoute
   AppLieferantenIdWirkungInitiativenInitiativeIdTeilungRoute: typeof AppLieferantenIdWirkungInitiativenInitiativeIdTeilungRoute
-  AppLieferantenIdBeziehungFeedbackWaveIdIndexRoute: typeof AppLieferantenIdBeziehungFeedbackWaveIdIndexRoute
   AppLieferantenIdPlanInitiativenInitiativeIdIndexRoute: typeof AppLieferantenIdPlanInitiativenInitiativeIdIndexRoute
   AppLieferantenIdPlanScorecardKpiIdIndexRoute: typeof AppLieferantenIdPlanScorecardKpiIdIndexRoute
   AppLieferantenIdUmsetzungTermineMeetingIdIndexRoute: typeof AppLieferantenIdUmsetzungTermineMeetingIdIndexRoute
@@ -5661,8 +5639,6 @@ const AppLieferantenIdRouteRouteChildren: AppLieferantenIdRouteRouteChildren = {
     AppLieferantenIdUmsetzungMassnahmenNeuRoute,
   AppLieferantenIdUmsetzungTermineNeuRoute:
     AppLieferantenIdUmsetzungTermineNeuRoute,
-  AppLieferantenIdBeziehungFeedbackIndexRoute:
-    AppLieferantenIdBeziehungFeedbackIndexRoute,
   AppLieferantenIdBeziehungKontaktpunkteIndexRoute:
     AppLieferantenIdBeziehungKontaktpunkteIndexRoute,
   AppLieferantenIdBeziehungSpielregelnIndexRoute:
@@ -5729,8 +5705,6 @@ const AppLieferantenIdRouteRouteChildren: AppLieferantenIdRouteRouteChildren = {
     AppLieferantenIdWirkungInitiativenInitiativeIdSavingsRoute,
   AppLieferantenIdWirkungInitiativenInitiativeIdTeilungRoute:
     AppLieferantenIdWirkungInitiativenInitiativeIdTeilungRoute,
-  AppLieferantenIdBeziehungFeedbackWaveIdIndexRoute:
-    AppLieferantenIdBeziehungFeedbackWaveIdIndexRoute,
   AppLieferantenIdPlanInitiativenInitiativeIdIndexRoute:
     AppLieferantenIdPlanInitiativenInitiativeIdIndexRoute,
   AppLieferantenIdPlanScorecardKpiIdIndexRoute:
@@ -5808,6 +5782,7 @@ interface AppRouteChildren {
   AppWertIndexRoute: typeof AppWertIndexRoute
   AppBewertungenIdQualitaetRoute: typeof AppBewertungenIdQualitaetRoute
   AppBewertungenIdZusammenfassungRoute: typeof AppBewertungenIdZusammenfassungRoute
+  AppBeziehungenIdFeedbackRoute: typeof AppBeziehungenIdFeedbackRoute
   AppEinstellungenBusinessUnitsNeuRoute: typeof AppEinstellungenBusinessUnitsNeuRoute
   AppEinstellungenGuvZeilenNeuRoute: typeof AppEinstellungenGuvZeilenNeuRoute
   AppEinstellungenOrganisationNutzerRoute: typeof AppEinstellungenOrganisationNutzerRoute
@@ -5914,6 +5889,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppWertIndexRoute: AppWertIndexRoute,
   AppBewertungenIdQualitaetRoute: AppBewertungenIdQualitaetRoute,
   AppBewertungenIdZusammenfassungRoute: AppBewertungenIdZusammenfassungRoute,
+  AppBeziehungenIdFeedbackRoute: AppBeziehungenIdFeedbackRoute,
   AppEinstellungenBusinessUnitsNeuRoute: AppEinstellungenBusinessUnitsNeuRoute,
   AppEinstellungenGuvZeilenNeuRoute: AppEinstellungenGuvZeilenNeuRoute,
   AppEinstellungenOrganisationNutzerRoute:

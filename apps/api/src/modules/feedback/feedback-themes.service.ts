@@ -49,7 +49,9 @@ const objectType = 'survey_wave';
 const system = [
   'Du fasst die Freitexte einer Feedback-Umfrage zwischen Käufer und Lieferant zusammen.',
   `Nenne höchstens ${maxFeedbackThemes} Themen, je Thema eine Zeile mit genau einem Satz auf`,
-  'Deutsch, beginnend mit „- “. Formuliere mit eigenen Worten: keine wörtlichen Zitate, keine',
+  // AK-01 (K2-f.1, Vorlage K2-Feedback): Ton je Thema als Status-Text „Hakt“ oder „Gut“
+  'Deutsch, beginnend mit „- Hakt: “ für etwas, das nicht gut läuft, oder „- Gut: “ für etwas,',
+  'das gut läuft; Probleme zuerst. Formuliere mit eigenen Worten: keine wörtlichen Zitate, keine',
   'Namen von Personen, keine Funktionen oder Abteilungen. Erfinde nichts, was nicht in den',
   'Freitexten steht.',
 ].join(' ');

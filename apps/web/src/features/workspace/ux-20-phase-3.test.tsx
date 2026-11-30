@@ -457,8 +457,9 @@ describe('Überblick des Lieferanten (NAV-10 1.1)', () => {
       `${base}/strategie/profil/bearbeiten`,
     );
     await waitFor(() =>
+      // AK-01 (K2-f.1): Feedback als Objekt der Beziehung
       expect(screen.getByRole('link', { name: /Lücke.*Transparenz/ }).getAttribute('href')).toBe(
-        `${base}/beziehung/feedback`,
+        `/beziehungen/${id}/feedback`,
       ),
     );
     const master = screen.getByRole('region', { name: 'Stammdaten' });

@@ -23,7 +23,7 @@ Beide Seiten sehen gleichzeitig, wie sie die Beziehung wahrnehmen und wo die gr�
 
 - **Aufdeckung:** sobald beide Seiten abgeschlossen haben oder die Frist abgelaufen ist und jede Seite mindestens drei Antworten hat. Dann entsteht `survey_result`, und `revealed_at` wird gesetzt.
 - **Anonymität:** Eine Gruppe (Seite, Funktion) erscheint nur ab drei Antworten. Kleinere Gruppen fließen nur in „gesamt“ ein.
-- **Freitexte:** Jede Seite sieht die Freitexte der anderen nur ab drei Antworten, ohne Funktion und in zufälliger Reihenfolge.
+- **Freitexte:** Jede Seite sieht die Freitexte der anderen nur ab drei Antworten, ohne Funktion und in zufälliger Reihenfolge. Seit K2-f.1 (AK-01, T2-13) nie wörtlich: Die Schnittstelle liefert nur ihre Anzahl, den Inhalt nur als Zusammenfassung nach PUL-08.
 - **Lücke** je Dimension: Unterschied zwischen dem Ist des Käufers und dem Ist des Lieferanten, dazu jeweils der Abstand zum eigenen Soll.
 
 ## Ablauf

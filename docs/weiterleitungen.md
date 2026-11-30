@@ -2,9 +2,9 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (18): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (163): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (99): Die Adresse gilt auch nach NAV-10 2.0.
+- **aktiv** (19): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (153): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **bleibt** (108): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -16,12 +16,13 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/b/$token` | – (ohne Rahmen, Bestätigen per Link) | BL-01 | bleibt |
 | `/bausteine` | – | UX-20 | bleibt |
 | `/betreiber/kunden` | – | PLT-13 | bleibt |
-| `/bewertungen` | offen (Bewertung in Kurz prüfen) | K2-e | geplant |
-| `/bewertungen/$id` | offen (Bewertung in Kurz prüfen) | K2-e | geplant |
-| `/bewertungen/$id/qualitaet` | offen (Bewertung in Kurz prüfen) | K2-e | geplant |
-| `/bewertungen/$id/zusammenfassung` | offen (Bewertung in Kurz prüfen) | K2-e | geplant |
+| `/bewertungen` | – (Bewerten ohne Vorausfüllung) | K2-e.5c | bleibt |
+| `/bewertungen/$id` | – (Bewerten ohne Vorausfüllung) | K2-e.5c | bleibt |
+| `/bewertungen/$id/qualitaet` | – (Bewerten ohne Vorausfüllung) | K2-e.5c | bleibt |
+| `/bewertungen/$id/zusammenfassung` | – (Bewerten ohne Vorausfüllung) | K2-e.5c | bleibt |
 | `/beziehungen` | – (Seite Lieferanten mit Liste (K2-b.4) und Segmenten) | K1-d | bleibt |
 | `/beziehungen/$id` | – (Akte mit drei Sichten) | K2-c | bleibt |
+| `/beziehungen/$id/feedback` | – (Feedback als Objekt) | K2-f.1 | bleibt |
 | `/beziehungen/$id/gespraech/$commitmentId` | – (Blatt Gesprächspunkte) | K2-d | bleibt |
 | `/beziehungen/$id/kennzahlen/$kpiId` | – (Blatt Kennzahl-Verlauf) | K2-c | bleibt |
 | `/beziehungen/$id/profil` | – (Blatt Profil) | K2-c | bleibt |
@@ -90,8 +91,8 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/einstellungen/zielkategorien/neu` | – | NAV-10 | bleibt |
 | `/einstellungen/zyklus` | – | NAV-10 | bleibt |
 | `/erledigt` | – (Erledigt im Hintergrund) | K1-e.3 | bleibt |
-| `/feedback` | offen (Feedback als Objekt) | K2-f | geplant |
-| `/feedback/$id` | offen (Feedback als Objekt) | K2-f | geplant |
+| `/feedback` | – (Eigene Fragebögen beantworten) | K2-f.1 | bleibt |
+| `/feedback/$id` | – (Eigene Fragebögen beantworten) | K2-f.1 | bleibt |
 | `/fragen` | `/heute?frag=1` (öffnet Frag Reziproq) | K1-d | aktiv |
 | `/heute` | – (Fokus und Alles) | K1-e | bleibt |
 | `/hinweise` | `/heute?ansicht=alles` (Gruppe Hinweise) | K1-e.4 | aktiv |
@@ -152,11 +153,10 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/lieferanten/$id` | `/beziehungen/$id` (Überblick; nur die Zielkarte (AW-01) fehlt der Akte noch) | K4-c | geplant |
 | `/lieferanten/$id/aktivitaeten` | `/beziehungen/$id?sicht=privat#verlauf` (Verlauf in Nur für dich) | K2-c.7 | aktiv |
 | `/lieferanten/$id/beziehung` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
-| `/lieferanten/$id/beziehung/feedback` | `/beziehungen/$id/feedback` | K2-f | geplant |
-| `/lieferanten/$id/beziehung/feedback/$waveId` | `/beziehungen/$id/feedback` | K2-f | geplant |
-| `/lieferanten/$id/beziehung/feedback/$waveId/einladen` | `/beziehungen/$id/feedback` | K2-f | geplant |
-| `/lieferanten/$id/beziehung/feedback/$waveId/frist` | `/beziehungen/$id/feedback` | K2-f | geplant |
-| `/lieferanten/$id/beziehung/feedback/neu` | `/beziehungen/$id/feedback` | K2-f | geplant |
+| `/lieferanten/$id/beziehung/feedback/*` | `/beziehungen/$id/feedback` (Feedback als Objekt) | K2-f.1 | aktiv |
+| `/lieferanten/$id/beziehung/feedback/$waveId/einladen` | – (Weitere einladen, von der Feedback-Seite) | K2-f.1 | bleibt |
+| `/lieferanten/$id/beziehung/feedback/$waveId/frist` | – (Frist ändern, von der Feedback-Seite) | K2-f.1 | bleibt |
+| `/lieferanten/$id/beziehung/feedback/neu` | offen (Welle vorbereiten als Entwurf) | K2-f.2 | geplant |
 | `/lieferanten/$id/beziehung/kontaktpunkte` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/kontaktpunkte/$touchpointId` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/kontaktpunkte/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |

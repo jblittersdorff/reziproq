@@ -438,4 +438,106 @@ describe('demo:hollmann', () => {
     expect(reasons).toHaveLength(8);
     expect(reasons.every((row) => (row.reason ?? '').trim().length >= 20)).toBe(true);
   });
+
+  // AK-01 (K2-f.1, E-K2-36, Vorlage K2-Feedback): drei Wellen mit Rheintal; Ergebnisse wie
+  // app_survey_reveal, Zusage und Thema im Plan aus der Lücke bei der Transparenz
+  it('Feedback mit Rheintal: Jahres-Feedback aufgedeckt, Puls Herbst läuft mit 4 von 5 und 1 von 5', async () => {
+    const waves = await query<{
+      id: string;
+      kind: string;
+      due_date: string;
+      revealed: boolean;
+      buyer: string;
+      supplier: string;
+    }>(sql`
+      select w.id, w.kind, w.due_date::text as due_date, w.revealed_at is not null as revealed,
+        (select count(*) filter (where p.completed_at is not null) || '/' || count(*)
+          from survey_participant p where p.wave_id = w.id and p.side = 'buyer') as buyer,
+        (select count(*) filter (where p.completed_at is not null) || '/' || count(*)
+          from survey_participant p where p.wave_id = w.id and p.side = 'supplier') as supplier
+      from survey_wave w where w.relationship_id = ${rheintal?.relationshipId}
+      order by w.created_at`);
+    expect(waves.map(({ id: _id, ...wave }) => wave)).toEqual([
+      { kind: 'pulse', due_date: '2026-03-27', revealed: true, buyer: '5/5', supplier: '4/4' },
+      { kind: 'annual', due_date: '2026-10-09', revealed: true, buyer: '9/9', supplier: '8/8' },
+      { kind: 'pulse', due_date: '2026-11-28', revealed: false, buyer: '4/5', supplier: '1/5' },
+    ]);
+    // Jan-Lukas Antwort fehlt; Antworten gibt es im Herbst 4 und 1, Ergebnisse keine
+    const [mine] = await query<{ completed: boolean }>(sql`
+      select completed_at is not null as completed from survey_participant
+      where wave_id = ${waves[2]?.id} and email = ${hollmannPeople.janLuka.email}`);
+    expect(mine).toEqual({ completed: false });
+    const [autumn] = await query<{ responses: number; results: number }>(sql`
+      select (select count(*)::int from survey_response where wave_id = ${waves[2]?.id}) as responses,
+        (select count(*)::int from survey_result where wave_id = ${waves[2]?.id}) as results`);
+    expect(autumn).toEqual({ responses: 5, results: 0 });
+
+    // Fragen zur Transparenz wie in der Vorlage: 3,9 zu 2,6; 4,2 zu 3,4; 4,2 zu 3,6
+    const annual = waves[1]?.id;
+    const questions = await query<{ label_de: string; side: string; ist: string; n: number }>(sql`
+      select label_de, side, ist_mean::text as ist, n from survey_result
+      where wave_id = ${annual} and dimension = 'transparency' and question_key is not null
+      order by question_key, side`);
+    expect(questions).toEqual([
+      { label_de: 'Änderungen werden rechtzeitig angekündigt.', side: 'buyer', ist: '4.22', n: 9 },
+      {
+        label_de: 'Änderungen werden rechtzeitig angekündigt.',
+        side: 'supplier',
+        ist: '3.38',
+        n: 8,
+      },
+      { label_de: 'Wir kennen die Pläne des anderen.', side: 'buyer', ist: '4.22', n: 9 },
+      { label_de: 'Wir kennen die Pläne des anderen.', side: 'supplier', ist: '3.63', n: 8 },
+      { label_de: 'Prognosen werden früh geteilt.', side: 'buyer', ist: '3.89', n: 9 },
+      { label_de: 'Prognosen werden früh geteilt.', side: 'supplier', ist: '2.63', n: 8 },
+    ]);
+
+    // Jede Zeile wie app_survey_reveal: Mittel je Seite und Dimension über alle Antworten
+    const mismatches = await query<{ wave_id: string; side: string; dimension: string }>(sql`
+      with answer as (
+        select r.wave_id, r.side, q->>'dimension' as dim,
+          (r.answers->(q->>'key')->>'current')::numeric as ist
+        from survey_response r
+        join survey_wave w on w.id = r.wave_id
+        join survey_template t on t.id = w.template_id
+        cross join lateral jsonb_array_elements(t.questions) q
+        where w.relationship_id = ${rheintal?.relationshipId} and w.revealed_at is not null
+      ), expected as (
+        select wave_id, side, dim, round(avg(ist), 2) as ist from answer group by wave_id, side, dim
+      )
+      select e.wave_id, e.side, e.dim as dimension from expected e
+      left join survey_result s on s.wave_id = e.wave_id and s.side = e.side
+        and s.dimension = e.dim and s.function is null and s.question_key is null
+      where s.ist_mean is distinct from e.ist`);
+    expect(mismatches).toEqual([]);
+    const [transparency] = await query<{ id: string; buyer: string; supplier: string }>(sql`
+      select b.id, b.ist_mean::text as buyer, s.ist_mean::text as supplier
+      from survey_result b join survey_result s on s.wave_id = b.wave_id
+        and s.dimension = b.dimension and s.side = 'supplier' and s.function is null
+        and s.question_key is null
+      where b.wave_id = ${annual} and b.dimension = 'transparency' and b.side = 'buyer'
+        and b.function is null and b.question_key is null`);
+    expect(transparency).toMatchObject({ buyer: '4.11', supplier: '3.21' });
+
+    // Daraus geworden: Zusage von Ida Roth und Thema von Rheintal im Gemeinsamen Plan
+    const [forecast] = await query<{ source_ref: string }>(sql`
+      select source_ref from commitment
+      where relationship_id = ${rheintal?.relationshipId} and title = 'Prognose monatlich teilen'`);
+    expect(forecast?.source_ref).toBe(transparency?.id);
+    const topics = await query<{ title: string; side: string; created_by_name: string }>(sql`
+      select title, side, created_by_name from jbp_topic where survey_wave_id = ${annual}`);
+    expect(topics).toEqual([
+      { title: 'Prognosen früher teilen', side: 'supplier', created_by_name: 'Kim Kaiser' },
+    ]);
+    // Freitext von Rheintal: 6 von 8 mit Text, als Zusammenfassung übernommen
+    const [texts] = await query<{ count: number }>(sql`
+      select count(*)::int as count from survey_free_text
+      where wave_id = ${annual} and side = 'supplier'`);
+    expect(texts?.count).toBe(6);
+    const [themes] = await query<{ status: string; content: string }>(sql`
+      select status, content from ai_draft
+      where kind = 'feedback_themes' and object_id = ${annual}`);
+    expect(themes?.status).toBe('accepted');
+    expect(themes?.content.split('\n')).toHaveLength(4);
+  });
 });

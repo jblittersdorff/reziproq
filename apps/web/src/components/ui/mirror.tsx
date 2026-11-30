@@ -14,9 +14,12 @@ function Mirror({
   caption,
   className,
 }: {
-  /** Prozent 0 bis 100; null ohne fällige Zusage */
-  own: { percent: number | null; text: string };
-  counterpart: { percent: number | null; text: string };
+  /**
+   * Prozent 0 bis 100 als Breite des Balkens; null ohne Wert. `value` ersetzt die Anzeige „90 %“,
+   * etwa „3,9“ auf der Skala 1 bis 5 oder „4 von 5“ im Rücklauf (Vorlage K2-Feedback).
+   */
+  own: { percent: number | null; text: string; value?: string };
+  counterpart: { percent: number | null; text: string; value?: string };
   /** Ganzer Satz für Screenreader */
   label: string;
   /** z. B. „Gehaltene Zusagen 2026. Rheintal Elektronik sieht dieselben Zahlen.“ */
@@ -24,14 +27,15 @@ function Mirror({
   className?: string;
 }) {
   const width = (value: number | null) => `${Math.max(0, Math.min(100, value ?? 0))}%`;
-  const value = (percent: number | null) => (percent === null ? '–' : `${percent} %`);
+  const value = (side: { percent: number | null; value?: string }) =>
+    side.value ?? (side.percent === null ? '–' : `${side.percent} %`);
   return (
     <div data-slot="mirror" className={cn('flex flex-col gap-2', className)}>
       <div role="img" aria-label={label} className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2.5">
           <span className="flex flex-1 items-center gap-2.5">
             <span className="whitespace-nowrap font-display font-semibold text-base text-ink tabular-nums">
-              {value(own.percent)}
+              {value(own)}
             </span>
             <span className="flex flex-1 justify-end">
               <span className="h-4.5 rounded-l-full bg-ink" style={{ width: width(own.percent) }} />
@@ -46,7 +50,7 @@ function Mirror({
               />
             </span>
             <span className="whitespace-nowrap font-display font-semibold text-base text-petrol tabular-nums">
-              {value(counterpart.percent)}
+              {value(counterpart)}
             </span>
           </span>
         </div>

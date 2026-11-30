@@ -43,6 +43,13 @@ export const routeMoves: readonly RouteMove[] = [
   move('/beziehungen/$id', '/beziehungen/$id', 'K2-c', 'bleibt', 'Akte mit drei Sichten'),
   move('/beziehungen/$id/profil', '/beziehungen/$id/profil', 'K2-c', 'bleibt', 'Blatt Profil'),
   move(
+    '/beziehungen/$id/feedback',
+    '/beziehungen/$id/feedback',
+    'K2-f.1',
+    'bleibt',
+    'Feedback als Objekt',
+  ),
+  move(
     '/beziehungen/$id/schreiben',
     '/beziehungen/$id/schreiben',
     'K2-d',
@@ -146,7 +153,37 @@ export const routeMoves: readonly RouteMove[] = [
     'aktiv',
     'Segment-Mappe',
   ),
-  move('/lieferanten/$id/beziehung/feedback/*', '/beziehungen/$id/feedback', 'K2-f', 'geplant'),
+  // AK-01 (K2-f.1): Liste und Welle leiten auf das Objekt Feedback. „Neu“ ersetzt K2-f.2 durch die
+  // vorbereitete Welle als Entwurf; Einladen und Frist der laufenden Welle bleiben, die Feedback-Seite
+  // führt für SRO und Admins zu ihnen.
+  move(
+    '/lieferanten/$id/beziehung/feedback/neu',
+    null,
+    'K2-f.2',
+    'geplant',
+    'Welle vorbereiten als Entwurf',
+  ),
+  move(
+    '/lieferanten/$id/beziehung/feedback/$waveId/einladen',
+    '/lieferanten/$id/beziehung/feedback/$waveId/einladen',
+    'K2-f.1',
+    'bleibt',
+    'Weitere einladen, von der Feedback-Seite',
+  ),
+  move(
+    '/lieferanten/$id/beziehung/feedback/$waveId/frist',
+    '/lieferanten/$id/beziehung/feedback/$waveId/frist',
+    'K2-f.1',
+    'bleibt',
+    'Frist ändern, von der Feedback-Seite',
+  ),
+  move(
+    '/lieferanten/$id/beziehung/feedback/*',
+    '/beziehungen/$id/feedback',
+    'K2-f.1',
+    'aktiv',
+    'Feedback als Objekt',
+  ),
   move(
     '/lieferanten/$id/beziehung/team/einladen',
     null,
@@ -207,8 +244,10 @@ export const routeMoves: readonly RouteMove[] = [
     'bis zu den Warengruppen (G-9)',
   ),
   move('/portfolio/zyklen', '/portfolio/zyklen', 'K2-e.5c', 'bleibt', 'bis K3'),
-  move('/bewertungen/*', null, 'K2-e', 'geplant', 'Bewertung in Kurz prüfen'),
-  move('/feedback/*', null, 'K2-f', 'geplant', 'Feedback als Objekt'),
+  // E-K2-31 (K2-e.5c): Die Seite einer Bewertung bleibt für das Bewerten selbst
+  move('/bewertungen/*', '/bewertungen/*', 'K2-e.5c', 'bleibt', 'Bewerten ohne Vorausfüllung'),
+  // AK-01 (K2-f.1): Antworten in der App bleiben; die Feedback-Seite führt dorthin
+  move('/feedback/*', '/feedback/*', 'K2-f.1', 'bleibt', 'Eigene Fragebögen beantworten'),
 
   // Wert (WK-01, WB-01)
   move('/uebersicht/ergebnisse', '/wert', 'K4-b', 'geplant'),

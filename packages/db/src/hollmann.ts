@@ -1,6 +1,7 @@
 import { inArray, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 import { seedAkte, seedAktePrivate, seedAkteRules } from './hollmann-akte.js';
+import { seedFeedback } from './hollmann-feedback.js';
 import { seedMorning } from './hollmann-morgen.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
 import { seedCommitments } from './hollmann-zusagen.js';
@@ -715,6 +716,39 @@ export async function seedHollmann(
           sro: found.sro,
         };
       },
+    });
+    // Feedback mit Rheintal (K2-f.1, E-K2-36): drei Wellen, Zusage und Thema aus der Lücke
+    const invitee = (entry: { id: string; name: string; email: string }) => ({
+      id: entry.id,
+      name: entry.name,
+      email: entry.email,
+    });
+    await seedFeedback(tx, {
+      nid,
+      hollmannOrgId: hollmann.org.id,
+      rheintal: { orgId: rheintal.id, relationshipId: rheintal.relationshipId },
+      forecastCommitmentId: nid(842),
+      plan2026: nid(850),
+      janLuka: invitee(janLuka),
+      saraOst: invitee(hollmannPeople.saraOst),
+      kimKaiser: invitee(supplierPeople.kimKaiser),
+      hollmann: [
+        hollmannPeople.saraOst,
+        hollmannPeople.tomBerg,
+        janLuka,
+        hollmannPeople.idaRoth,
+        hollmannPeople.jonasFeld,
+        hollmannPeople.maraWeiss,
+        hollmannPeople.paulHahn,
+        hollmannPeople.maxKlein,
+      ].map(invitee),
+      rheintalPeople: [
+        supplierPeople.kimKaiser,
+        supplierPeople.nilsOtt,
+        supplierPeople.tomWeber,
+        supplierPeople.leaBrandt,
+        supplierPeople.miaKuhn,
+      ].map(invitee),
     });
     await tx.execute(sql`select app_demo_schnappschuss(${hollmann.org.id}::uuid, 'start')`);
     return {

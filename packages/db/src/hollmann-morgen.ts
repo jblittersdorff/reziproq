@@ -573,7 +573,8 @@ export async function seedMorning(tx: TenantTransaction, refs: MorningRefs) {
     // K2-c.6a: Prüfsumme der Eingaben zum Stand des Seeds (KI-07). Damit gilt das Briefing als
     // aktuell: „Briefing JBP“ in der Akte öffnet es ohne neuen Lauf, und der Zeitplan der Regie
     // startet keinen. Ändert sich der Seed von Rheintal, nennt ak-01.test.ts (API) den neuen Wert.
-    inputChecksum: '089fe90f64437175:76b9f9c525c8ba73a68a8dc9f889edc3',
+    // K2-f.1: neu mit Lücke und Thema aus dem Jahres-Feedback 2026 (hollmann-feedback.ts)
+    inputChecksum: '089fe90f64437175:d8bdc989b9debb3e861b8a765844f5ec',
   });
 
   // ——— Notizen der beiden vergangenen Termine

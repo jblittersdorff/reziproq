@@ -341,17 +341,12 @@ export function ResultsSection({
           {text.freeTexts(other ?? '')}
         </h3>
         {freeTextSummary}
-        {results.freeTexts.length === 0 ? (
-          <p className="text-muted-foreground">{text.noFreeTexts}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {results.freeTexts.map((entry) => (
-              <li key={entry} className="rounded-lg bg-card shadow-card px-5 py-4">
-                {entry}
-              </li>
-            ))}
-          </ul>
-        )}
+        {/* AK-01 (K2-f.1, T2-13): nie wörtlich, nur die Anzahl und die Zusammenfassung darüber */}
+        <p className="text-muted-foreground">
+          {results.freeTextCount === 0
+            ? text.noFreeTexts
+            : text.freeTextCount(results.freeTextCount)}
+        </p>
       </section>
     </section>
   );

@@ -11,8 +11,7 @@ const self = fileURLToPath(import.meta.url);
 
 /** Zeilen, deren neuer Ort erst mit einem späteren Paket entsteht */
 const later: Record<string, string> = {
-  'T2-I28': 'K2-f', // Entwurf „Welle vorbereitet“ in Kurz prüfen
-  'T2-I29': 'K2-f', // Feedback als Objekt
+  'T2-I28': 'K2-f.2', // Entwurf „Welle vorbereitet“ in Kurz prüfen
 };
 
 function inventoryRows(): string[] {

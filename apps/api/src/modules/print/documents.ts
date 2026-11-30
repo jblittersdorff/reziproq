@@ -97,6 +97,8 @@ const copy = {
       dimensions: 'Ergebnis je Dimension',
       gaps: 'Größte Lücken',
       freeTexts: 'Freitexte der anderen Seite',
+      freeTextCount: (n: number) =>
+        `${n} ${n === 1 ? 'Antwort' : 'Antworten'} mit Text, nur zusammengefasst in Reziproq, damit niemand erkennbar ist`,
       actions: 'Ihr habt gesagt, wir haben gehandelt',
       pair: (side: string, ist: string, soll: string) => `${side}: Ist ${ist}, Soll ${soll}`,
       delta: (value: string) => `Lücke ${value}`,
@@ -189,6 +191,8 @@ const copy = {
       dimensions: 'Result per dimension',
       gaps: 'Largest gaps',
       freeTexts: 'Free texts from the other side',
+      freeTextCount: (n: number) =>
+        `${n} ${n === 1 ? 'answer' : 'answers'} with text, only summarised in Reziproq so that nobody can be identified`,
       actions: 'You said, we did',
       pair: (side: string, ist: string, soll: string) => `${side}: actual ${ist}, target ${soll}`,
       delta: (value: string) => `Gap ${value}`,
@@ -386,12 +390,10 @@ export function feedbackHtml(
     head,
     section(f.dimensions, rows(results.dimensions.map(dimensionRow), t.none), 'dimensions'),
     section(f.gaps, rows(results.topGaps.map(dimensionRow), t.none), 'gaps'),
+    // AK-01 (K2-f.1, T2-13): keine wörtlichen Freitexte, auch nicht im PDF
     section(
       f.freeTexts,
-      rows(
-        results.freeTexts.map((text) => ({ title: text, meta: [] })),
-        t.none,
-      ),
+      rows([{ title: f.freeTextCount(results.freeTextCount), meta: [] }], t.none),
       'free-texts',
     ),
     section(f.actions, rows(sharedActions.map(actionRow), t.none), 'actions'),

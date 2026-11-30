@@ -501,8 +501,11 @@ export const surveyResultsSchema = z.object({
       delta: z.number().nullable(),
     }),
   ),
-  /** Freitexte der jeweils anderen Seite, ohne Funktion, in zufälliger Reihenfolge */
-  freeTexts: z.array(z.string()),
+  /**
+   * Anzahl der Freitexte der jeweils anderen Seite. AK-01 (K2-f.1, T2-13): Freitext nur
+   * zusammengefasst (PUL-08), nie wörtlich, damit niemand erkennbar ist.
+   */
+  freeTextCount: z.number().int(),
   /** PUL-06: „Ihr habt gesagt, wir haben gehandelt“; interne nur für die eigene Seite */
   actions: z.array(
     z.object({

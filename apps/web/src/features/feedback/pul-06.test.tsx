@@ -8,10 +8,21 @@ import type {
 } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
+import {
+  actionsFor,
+  anna,
+  api,
+  renderAt,
+  setUpApp,
+  signedIn,
+  tearDownApp,
+} from '@/testing/app-harness';
 
 // Tests zu docs/specs/PUL-06.md in der Oberfläche: Maßnahme aus einer Lücke mit vorbefüllter Seite
 // und richtiger Quelle, Abschnitt „Ihr habt gesagt, wir haben gehandelt“, Verlauf je Art.
+// AK-01 (K2-f.1): Beim Käufer sind Liste und Welle das Objekt Feedback (ak-01-feedback.test.tsx:
+// Daraus geworden, Zusage zur Lücke). Ergebnis und Verlauf prüft hier die Seite des Lieferanten,
+// die bis K5-b bleibt; das Anlegen der Zusage die Seite des Käufers.
 
 const auth = vi.hoisted(() => globalThis.reziproqTestAuth);
 vi.mock('react-oidc-context', () => ({
@@ -82,7 +93,7 @@ const results: SurveyResults = {
       delta: 1.5,
     },
   ],
-  freeTexts: ['Prognosen kommen zu spät.', 'Gute Zusammenarbeit im Werk.'],
+  freeTextCount: 2,
   actions: [],
   canCreateAction: true,
 };
@@ -149,7 +160,7 @@ beforeEach(() => {
   sent = [];
   const detail: SurveyWaveDetail = {
     wave,
-    ownSide: 'buyer',
+    ownSide: 'supplier',
     participants: [],
     canInvite: false,
     canClose: false,
@@ -167,8 +178,10 @@ beforeEach(() => {
         canSetJbpDate: false,
       });
     }
-    if (request.url === `/api/suppliers/${rel}/feedback`) return Response.json(waves);
-    if (request.url === `/api/suppliers/${rel}/feedback/${waveId}`) return Response.json(detail);
+    if (request.url === `/api/kunden/${rel}`) return Response.json(customer);
+    if (request.url === '/api/kunden') return Response.json({ customers: [customer] });
+    if (request.url === `/api/kunden/${rel}/feedback`) return Response.json(waves);
+    if (request.url === `/api/kunden/${rel}/feedback/${waveId}`) return Response.json(detail);
     if (request.url === `/api/suppliers/${rel}/massnahmen`) {
       if (request.method === 'POST') {
         sent.push(request);
@@ -186,20 +199,47 @@ beforeEach(() => {
 
 afterEach(tearDownApp);
 
-const base = `/lieferanten/${rel}/beziehung/feedback`;
+const customer = {
+  relationshipId: rel,
+  name: 'Test-OEM (Demo)',
+  relationshipType: null,
+  nextMeeting: null,
+};
+/** Seite des Lieferanten (bis K5-b): Ergebnis und Verlauf wie beim Käufer bisher */
+function asSupplier() {
+  api.me = {
+    ...anna,
+    organization: { id: 'org-lieferant', name: 'Rheintal Elektronik GmbH (Demo)' },
+    permissions: {
+      viewOrganizationSettings: true,
+      viewBuyerAreas: false,
+      viewSuppliers: false,
+      viewCustomers: true,
+      switchCustomer: false,
+    },
+  };
+  api.permissions = [
+    'start.sehen',
+    'kunden.sehen',
+    'feedback.sehen',
+    'feedback.verwalten',
+    'massnahmen.bearbeiten',
+  ];
+}
+
+const base = `/kunden/${rel}/beziehung/feedback`;
 const transparency = results.dimensions[0]?.resultId as string;
 
 describe('PUL-06 Zusagen aus Lücken und Verlauf in der Oberfläche', () => {
   it('jede der größten Lücken und jede Dimension führt zu einer neuen Zusage mit Quelle', async () => {
+    asSupplier();
     renderAt(`${base}/${waveId}`);
     const tile = (await screen.findByText('Größte Lücke 1')).closest('[data-delta]') as HTMLElement;
     expect(
       within(tile)
         .getByRole('link', { name: 'Zusage zur Lücke Transparenz anlegen' })
         .getAttribute('href'),
-    ).toBe(
-      `/lieferanten/${rel}/umsetzung/massnahmen/neu?luecke=${transparency}&dimension=transparency`,
-    );
+    ).toBe(`/kunden/${rel}/umsetzung/massnahmen/neu?luecke=${transparency}&dimension=transparency`);
     const row = document.querySelector('li[data-dimension="strategy"]') as HTMLElement;
     expect(
       within(row).getByRole('link', { name: /Zusage zur Lücke Strategische Ausrichtung/ }),
@@ -207,6 +247,7 @@ describe('PUL-06 Zusagen aus Lücken und Verlauf in der Oberfläche', () => {
   });
 
   it('„Ihr habt gesagt, wir haben gehandelt“ listet die Zusagen und Aufgaben der Welle mit Status', async () => {
+    asSupplier();
     renderAt(`${base}/${waveId}`);
     const section = (
       await screen.findByRole('heading', { name: 'Ihr habt gesagt, wir haben gehandelt' })
@@ -234,13 +275,14 @@ describe('PUL-06 Zusagen aus Lücken und Verlauf in der Oberfläche', () => {
   });
 
   it('der Verlauf zeigt je Art die Werte beider Seiten über die Wellen', async () => {
+    asSupplier();
     renderAt(base);
     const trend = (await screen.findByRole('heading', { name: 'Verlauf Puls' }))
       .parentElement as HTMLElement;
     const card = trend.querySelector('li[data-dimension="trust"]') as HTMLElement;
     const rows = within(card).getAllByRole('row');
-    expect(rows[1]?.textContent).toBe('Eure Seite44,1');
-    expect(rows[2]?.textContent).toBe('Lieferant33,5');
+    expect(rows[1]?.textContent).toBe('Kunde44,1');
+    expect(rows[2]?.textContent).toBe('Eure Seite33,5');
     expect(screen.queryByRole('heading', { name: 'Verlauf Jahres-Feedback' })).toBeNull();
   });
 });

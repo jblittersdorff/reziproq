@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, schema, sql, type TenantTransaction } from '@reziproq/db';
+import { and, eq, inArray, schema, sql, type TenantTransaction } from '@reziproq/db';
 import {
   type SurveyDimension,
   type SurveyDimensionResult,
@@ -13,7 +13,7 @@ import {
 import { workRows } from '../actions/action-rows.js';
 
 // PUL-03: Ergebnisse einer aufgedeckten Welle aus survey_result und survey_free_text. Beide Seiten
-// lesen dieselben Zeilen; nur die Freitexte zeigen jeweils die der anderen Seite.
+// lesen dieselben Zeilen; von den Freitexten der anderen Seite nur die Anzahl (AK-01, T2-13).
 
 type ResultRow = typeof schema.surveyResult.$inferSelect;
 
@@ -112,16 +112,16 @@ export async function resultsOf(
       };
     },
   );
-  const texts = await tx
-    .select({ text: schema.surveyFreeText.text })
+  // AK-01 (K2-f.1, T2-13): Freitext nur als Anzahl; der Inhalt nur zusammengefasst (PUL-08)
+  const [texts] = await tx
+    .select({ count: sql<number>`count(*)::int` })
     .from(schema.surveyFreeText)
     .where(
       and(
         eq(schema.surveyFreeText.waveId, waveId),
         eq(schema.surveyFreeText.side, ownSide === 'buyer' ? 'supplier' : 'buyer'),
       ),
-    )
-    .orderBy(asc(schema.surveyFreeText.position));
+    );
   // PUL-06, ZQ-01 (K2-a.3): Zusagen und Aufgaben aus Lücken dieser Welle; RLS zeigt Aufgaben nur
   // der eigenen Seite.
   const overallIds = overall.map((row) => row.id);
@@ -141,7 +141,7 @@ export async function resultsOf(
     topGaps: dimensions.filter((entry) => entry.delta !== null).slice(0, 3),
     functions,
     questions: sortByGap(questions),
-    freeTexts: texts.map((row) => row.text),
+    freeTextCount: texts?.count ?? 0,
     actions: actions.map((action) => ({
       id: action.id,
       title: action.title,

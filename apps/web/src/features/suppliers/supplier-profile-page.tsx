@@ -224,7 +224,7 @@ function ProfileTop({
           figures.feedbackGap.dimension,
         decimal.format(Math.abs(figures.feedbackGap.delta)),
       ),
-      href: `${base}/beziehung/feedback`,
+      href: `/beziehungen/${relationshipId}/feedback`,
     });
   }
   points.push({

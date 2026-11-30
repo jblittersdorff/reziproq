@@ -250,7 +250,8 @@ export function preparedHref(kind: string, objectId: string, relationshipId: str
       // K2-e.5b (E-K2-32): die Segment-Mappe übernimmt die Segmentierung
       return `/mappe/segment/${relationshipId}`;
     case 'feedback_themes':
-      return `${base}/beziehung/feedback`;
+      // AK-01 (K2-f.1): Feedback als Objekt der Beziehung
+      return `/beziehungen/${relationshipId}/feedback?welle=${objectId}`;
     case 'plan_summary':
       return `${base}/strategie/lieferantenplan`;
     case 'hint_explanation':

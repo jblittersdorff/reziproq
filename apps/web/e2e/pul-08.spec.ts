@@ -2,7 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
 
 // PUL-08: Themen der Freitexte auf Telefonbreite und am Schreibtisch, ohne seitliches Scrollen;
-// Entwurf gestrichelt, übernommene Zusammenfassung fest.
+// Entwurf gestrichelt, übernommene Zusammenfassung fest. AK-01 (K2-f.1): Beim Käufer ist die Welle
+// das Objekt Feedback (ak-01.spec.ts); geprüft wird die Seite des Lieferanten, die bis K5-b bleibt.
 
 test.use({ locale: 'de-DE' });
 
@@ -54,13 +55,14 @@ async function mock(page: Page) {
         name: 'Lena Berger',
         firstName: 'Lena',
         email: 'lena@example.com',
-        organization: { id: 'org-1', name: 'Test-OEM (Demo)' },
+        organization: { id: 'org-lieferant', name: 'Rheintal Elektronik GmbH (Demo)' },
         supportView: false,
         orgRole: 'admin',
         permissions: {
           viewOrganizationSettings: true,
-          viewBuyerAreas: true,
-          viewSuppliers: true,
+          viewBuyerAreas: false,
+          viewSuppliers: false,
+          viewCustomers: true,
           switchCustomer: false,
         },
       },
@@ -68,46 +70,27 @@ async function mock(page: Page) {
   );
   await page.route('**/api/me/permissions', (route) =>
     route.fulfill({
-      json: { actions: ['lieferanten.sehen', 'feedback.sehen', 'feedback.verwalten'] },
+      json: { actions: ['start.sehen', 'kunden.sehen', 'feedback.sehen', 'feedback.verwalten'] },
     }),
   );
   await page.route('**/api/health', (route) => route.fulfill({ json: { status: 'ok' } }));
-  await page.route(`**/api/suppliers/${id}`, (route) =>
-    route.fulfill({
-      json: {
-        relationshipId: id,
-        name: 'Rheintal Elektronik GmbH (Demo)',
-        organizationName: 'Rheintal Elektronik GmbH (Demo)',
-        country: 'DE',
-        vatId: null,
-        duns: null,
-        externalRef: 'L-10001',
-        notes: null,
-        status: 'active',
-        createdAt: '2026-10-01T08:00:00Z',
-        endedAt: null,
-        spend: [],
-        permissions: { edit: true, editTeam: true },
-      },
-    }),
-  );
-  await page.route(`**/api/suppliers/${id}/overview`, (route) =>
-    route.fulfill({
-      json: {
-        head: { segment: null, sro: { userId: 'lena', name: 'Lena Berger' }, nextMeeting: null },
-        metrics: [],
-      },
-    }),
-  );
+  const customer = {
+    relationshipId: id,
+    name: 'Test-OEM (Demo)',
+    relationshipType: null,
+    nextMeeting: null,
+  };
+  await page.route('**/api/kunden', (route) => route.fulfill({ json: { customers: [customer] } }));
+  await page.route(`**/api/kunden/${id}`, (route) => route.fulfill({ json: customer }));
   await page.route('**/api/audit**', (route) => route.fulfill({ json: { entries: [] } }));
-  await page.route(`**/api/suppliers/${id}/feedback`, (route) =>
-    route.fulfill({ json: { waves: [wave], canStart: true, trends: [] } }),
+  await page.route(`**/api/kunden/${id}/feedback`, (route) =>
+    route.fulfill({ json: { waves: [wave], canStart: false, trends: [] } }),
   );
-  await page.route(`**/api/suppliers/${id}/feedback/${waveId}`, (route) =>
+  await page.route(`**/api/kunden/${id}/feedback/${waveId}`, (route) =>
     route.fulfill({
       json: {
         wave,
-        ownSide: 'buyer',
+        ownSide: 'supplier',
         participants: [],
         canInvite: false,
         canClose: false,
@@ -119,18 +102,15 @@ async function mock(page: Page) {
           topGaps: [dim('transparency', 4.1, 3.2)],
           functions: [],
           questions: [],
-          freeTexts: [
-            'Die Abstimmung bei technischen Änderungen am Bauteil dauert oft mehrere Wochen.',
-            'Prognosen kommen spät und schwanken stark.',
-            'Ansprechpartner wechseln häufig.',
-          ],
+          // AK-01 (K2-f.1, T2-13): nur die Anzahl, nie der Wortlaut
+          freeTextCount: 3,
           actions: [],
           canCreateAction: true,
         },
       },
     }),
   );
-  await page.route(`**/api/suppliers/${id}/feedback/${waveId}/themen`, (route) =>
+  await page.route(`**/api/kunden/${id}/feedback/${waveId}/themen`, (route) =>
     route.fulfill({
       json: {
         freeTexts: 3,
@@ -146,7 +126,7 @@ for (const width of [390, 1440]) {
   test(`Themen der Freitexte ohne seitliches Scrollen (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mock(page);
-    await page.goto(`/lieferanten/${id}/beziehung/feedback/${waveId}`);
+    await page.goto(`/kunden/${id}/beziehung/feedback/${waveId}`);
     await expect(page.getByText('KI-Entwurf, bitte prüfen')).toBeVisible();
     // Designsprache 2: Entwurf mit 1 px Mint-Rand und Doppelring, bestätigt ohne Doppelring
     await expect(page.locator('[data-slot="ai-draft"]:not([data-confirmed])')).toHaveCSS(

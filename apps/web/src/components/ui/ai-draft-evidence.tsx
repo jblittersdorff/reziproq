@@ -9,7 +9,8 @@ function linkOf(relationshipId: string, source: DraftSource) {
     case 'meeting':
       return `${base}/umsetzung/termine/${source.objectId}`;
     case 'survey_wave':
-      return `${base}/beziehung/feedback/${source.objectId}`;
+      // AK-01 (K2-f.1): Feedback als Objekt der Beziehung, die Welle über die Adresse
+      return `/beziehungen/${relationshipId}/feedback?welle=${source.objectId}`;
     case 'segmentation_round':
       // K2-e.5b (E-K2-32): die Segment-Mappe übernimmt die Segmentierung
       return `/mappe/segment/${relationshipId}`;

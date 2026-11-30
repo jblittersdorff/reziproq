@@ -15,6 +15,7 @@ import { meeting } from './meeting.js';
 import { organization } from './organization.js';
 import { cycle, relationship } from './relationship.js';
 import { strategicTopic } from './supplier-plan.js';
+import { surveyWave } from './survey.js';
 
 // JBP-01: Gemeinsamer Plan einer Beziehung (Joint Business Planning). Geteilt; der Verweis auf
 // den Zyklus ist käuferprivat, weil der Zyklus es ist. Geschäftsupdates schreibt jede Seite selbst.
@@ -124,6 +125,8 @@ export const jbpTopic = pgTable(
     priority: integer().notNull(),
     status: text({ enum: jbpTopicStatuses }).notNull().default('proposed'),
     parkReason: text(),
+    // AK-01 (K2-f.1, E-K2-37): Feedback-Welle, aus deren Lücke das Thema stammt; beide geteilt
+    surveyWaveId: uuid().references(() => surveyWave.id),
     createdBy: text().notNull(),
     createdByName: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),

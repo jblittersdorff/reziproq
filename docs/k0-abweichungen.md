@@ -337,6 +337,10 @@ Widersprüche zu CLAUDE.md und früheren Festlegungen:
   - Schritt 8: Der Anruf-Vorschlag kommt am Sa 28.11. nicht zurück. Nach E-K2-16 braucht er mehr als 7 Tage Verzug und zwei Erinnerungen zur neuen Frist. Der Schritt ist optional und steht im E2E-Test als `test.fixme`.
   - Schritt 2 nennt „Uhr 09:12“. Der Test stellt die Uhr nicht; das Signal kommt zur laufenden Demo-Uhr.
   - Gilt: die Entscheidungen. Offen ist, ob du Schritt 8 so willst, wie E-K2-16 ihn ergibt.
+- **C-21 Feedback: PUL-03 und AW-01 gegen AK-01 (gefunden am 30.11.2026 in K2-f.1).**
+  - PUL-03 zeigt jeder Seite die Freitexte der anderen wörtlich (in zufälliger Reihenfolge). AK-01 und T2-13 verlangen: Freitext nur zusammengefasst, nie wörtlich.
+  - Die bisherige Welle des Käufers hatte die Aussage nach AW-01 mit „Stimmt nicht“, die Auswertung je Funktion und den Verlauf über die Wellen. Die Vorlage K2-Feedback und T2-I29 nennen sie nicht.
+  - Gilt: AK-01. Keine Schnittstelle liefert den Wortlaut mehr, auch nicht beim Lieferanten und im PDF, nur die Anzahl und die Zusammenfassung (PUL-08). Beim Käufer steht „Zusammengefasst von Reziproq“ der Vorlage statt der Aussage nach AW-01; Funktionen und Verlauf entfallen dort. Beim Lieferanten bleiben sie bis K5-b. Offen ist, ob du Funktionen und Verlauf auf der Feedback-Seite willst.
 
 ## d) Ist Phase 1 fertig?
 

@@ -50,6 +50,15 @@ describe('Weiterleitungen mit 301 (TN-07)', () => {
         '/lieferanten/550e8400-e29b-41d4-a716-446655440010/aktivitaeten?filter=mails',
         '/beziehungen/550e8400-e29b-41d4-a716-446655440010?sicht=privat&filter=mails#verlauf',
       ],
+      // AK-01 T2-15 (K2-f.1): Liste und Welle des Käufers sind das Objekt Feedback
+      [
+        '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/feedback',
+        '/beziehungen/550e8400-e29b-41d4-a716-446655440010/feedback',
+      ],
+      [
+        '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/feedback/550e8400-e29b-41d4-a716-446655440050',
+        '/beziehungen/550e8400-e29b-41d4-a716-446655440010/feedback',
+      ],
     ];
     for (const [from, to] of moves) {
       const response = await open(from);
@@ -69,6 +78,10 @@ describe('Weiterleitungen mit 301 (TN-07)', () => {
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/spielregeln',
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/spielregeln/bearbeiten',
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/massnahmen',
+      // K2-f.1: Neue Welle bis K2-f.2, Einladen und Frist bleiben
+      '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/feedback/neu',
+      '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/feedback/550e8400-e29b-41d4-a716-446655440050/einladen',
+      '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/feedback/550e8400-e29b-41d4-a716-446655440050/frist',
       '/kurz-pruefen',
       '/mein-agent',
       '/einstellungen/ki',

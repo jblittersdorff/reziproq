@@ -454,7 +454,7 @@ function ReferenceTiles({
     {
       title: t.supplierPlan.feedback,
       value: feedbackValue,
-      href: `/lieferanten/${relationshipId}/beziehung/feedback`,
+      href: `/beziehungen/${relationshipId}/feedback`,
     },
     {
       title: t.supplierPlan.spend,

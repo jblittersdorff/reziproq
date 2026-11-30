@@ -19,6 +19,7 @@ export * from './cycle-status.js';
 export * from './data-export.js';
 export * from './demo.js';
 export * from './done.js';
+export * from './feedback-object.js';
 export * from './focus.js';
 export * from './health.js';
 export * from './hints.js';
