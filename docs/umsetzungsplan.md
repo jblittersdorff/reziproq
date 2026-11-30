@@ -115,6 +115,12 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K3-c.2 Dialog „Agenda freigeben“ mit Token: Agenda geteilt, Anfragen abwählbar, Links an den Lieferanten, interne Aufgabe (T3-04).
   - K3-c.3 Beitrag per Link nach Vorlage K3-Beitrag-Mobil (T3-05).
   - K3-c.4 Erinnern 2 Tage vor der Frist (T3-06), Drehbuch K3 Schritte 2 bis 4 als E2E.
+- K3-c fertig am 30.11.2026 (vier Commits: K3-c.1 bis K3-c.4):
+  - Beiträge je Agendapunkt: 2 automatisch, 4 in vorhandenen Unterlagen gefunden (mit Fundstelle und Datum), 3 offen; Spiegel und Stand je Punkt in Vorbereiten (E-K3-16, E-K3-17).
+  - „Agenda freigeben“ mit Token: Agenda geteilt, Anfragen abwählbar, Links an Tom Weber und Lea Brandt, Aufgabe an Jonas Feld (T3-04).
+  - Beitrag per Link nach Vorlage K3-Beitrag-Mobil wie BL-01: Code und Passkey, nur die eigenen Anfragen, nach der Frist geschlossen (T3-05, E-K3-18).
+  - Erinnern 2 Tage vor der Frist mit der neuen Aufgabe „Beiträge nachhalten“ auf Erledigen (C-22): beim Lieferanten eine Mail mit neuem Link, die eine Stunde in der Ausgangspost wartet und bis dahin in Erledigt zurücknehmbar ist (E-K3-20); im eigenen Haus über die Aufgabe (E-K3-21). Regie-Lauf „beitraege“ um 06:00 (T3-06).
+  - Drehbuch K3 Schritte 1 bis 4 als E2E; in Schritt 4 ohne den Upload von Mia Kuhn, der mit K3-d kommt (E-K3-19).
 - K3-b fertig am 30.11.2026 (drei Commits: K3-b.1, K3-b.2 mit Nachtrag, K3-b.3):
   - Übernehmen schreibt Ziele (privat, mit Wert) und die interne Agenda in den Termin; geteilt wird erst mit der Freigabe (K3-c). Vorlauf JBP 10 Tage.
   - Phase Vorbereiten nach Vorlage Termin-Briefing; ohne Spiegel und Stand der Beiträge und ohne Deck (E-K3-14).

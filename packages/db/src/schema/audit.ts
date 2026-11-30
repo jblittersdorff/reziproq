@@ -71,6 +71,8 @@ export const outboxEvent = pgTable(
         'confirm_code',
         // BE-01 (K3-c.2): Link für einen Beitrag zum Termin
         'contribution_link',
+        // BE-01 (K3-c.4): Erinnerung an den Beitrag mit neuem Link, als Nachricht von Reziproq
+        'contribution_reminder',
       ],
     }),
     emailLocale: text({ enum: ['de', 'en'] }),
@@ -86,6 +88,9 @@ export const outboxEvent = pgTable(
     // PO-01 (K2-d.4, E-K2-15): Antwort an den Lieferanten im Namen der Person; Antworten gehen an
     // ihre Adresse. Nur bei mail_reply. Ohne Link: mail_reply und confirm_code (BL-01, K2-d.5).
     emailReplyTo: text(),
+    // BE-01 (K3-c.4, E-K3-20): frühester Versand in Echtzeit. Die Erinnerung an einen Beitrag wartet
+    // eine Stunde; bis dahin nimmt Erledigt sie zurück (app_ausgang_zuruecknehmen). Leer: sofort.
+    sendAfter: timestamp({ withTimezone: true }),
   },
   (table) => [
     check(
@@ -101,7 +106,8 @@ export const outboxEvent = pgTable(
           AND ${table.emailTemplate} IN (
             'invitation', 'reminder', 'approval', 'escalation', 'supplier_invitation', 'survey',
             'mention', 'export_ready', 'notification', 'digest', 'commitment_followup',
-            'mail_reply', 'confirm_link', 'confirm_code', 'contribution_link'
+            'mail_reply', 'confirm_link', 'confirm_code', 'contribution_link',
+            'contribution_reminder'
           )
           AND ${table.emailLocale} IS NOT NULL
           AND ${table.emailLocale} IN ('de', 'en')
@@ -149,6 +155,7 @@ export const emailLog = pgTable(
         'confirm_code',
         // BE-01 (K3-c.2): Link für einen Beitrag zum Termin
         'contribution_link',
+        'contribution_reminder',
       ],
     }).notNull(),
     status: text({ enum: ['sending', 'sent', 'failed'] }).notNull(),

@@ -26,6 +26,8 @@ const dailyRuns: DailyRun[] = [
   { key: 'einladung', hour: 6, minute: 0 },
   // K2-g.1b: Mandat ableiten um 06:00 wie im Betrieb, vor der Triage
   { key: 'mandat', hour: 6, minute: 0 },
+  // K3-c.4 (BE-01): an offene Beiträge zwei Tage vor der Frist erinnern, 06:00 vor der Triage
+  { key: 'beitraege', hour: 6, minute: 0 },
   { key: 'triage', hour: 6, minute: 0 },
   { key: 'hinweise', hour: 7, minute: 30 },
 ];

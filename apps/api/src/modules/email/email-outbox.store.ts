@@ -5,6 +5,22 @@ import { env } from '../../config/env.js';
 import { emailDeliverySchema } from './email.schema.js';
 import type { EmailOutboxStore } from './email.types.js';
 
+/**
+ * Mails, die der Job jetzt verschicken darf (outbox_event o, email_log l): unverarbeitet, mit
+ * Vorlage, nicht vor ihrem Versandzeitpunkt (K3-c.4, E-K3-20: Erinnerung an einen Beitrag wartet eine
+ * Stunde) und noch nicht oder wieder fällig.
+ */
+export const deliverableEmail = sql`
+  o.processed_at IS NULL
+  AND o.email_template IS NOT NULL
+  AND (o.send_after IS NULL OR o.send_after <= app_system_now())
+  AND (
+    l.id IS NULL
+    OR (l.status = 'failed' AND l.next_attempt_at <= app_system_now())
+    OR (l.status = 'sending' AND l.attempt_count < 8
+      AND l.updated_at < app_system_now() - interval '5 minutes')
+  )`;
+
 @Injectable()
 export class PostgresEmailOutboxStore implements EmailOutboxStore, OnApplicationShutdown {
   private readonly connection = env.NODE_ENV === 'test' ? null : createDatabase(jobsDatabaseUrl());
@@ -40,14 +56,7 @@ export class PostgresEmailOutboxStore implements EmailOutboxStore, OnApplication
           o.email_sender, o.email_message, o.email_reply_to
         FROM outbox_event o
         LEFT JOIN email_log l ON l.outbox_event_id = o.id
-        WHERE o.processed_at IS NULL
-          AND o.email_template IS NOT NULL
-          AND (
-            l.id IS NULL
-            OR (l.status = 'failed' AND l.next_attempt_at <= app_system_now())
-            OR (l.status = 'sending' AND l.attempt_count < 8
-              AND l.updated_at < app_system_now() - interval '5 minutes')
-          )
+        WHERE ${deliverableEmail}
         ORDER BY o.occurred_at, o.id
         FOR UPDATE OF o SKIP LOCKED
         LIMIT 1

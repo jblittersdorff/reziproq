@@ -34,6 +34,11 @@ export const myAgentMessages = defineMessages({
         name: 'Zusagen nachhalten',
         does: 'Lieferanten an fällige Zusagen erinnern, als Nachricht von Reziproq',
       },
+      // K3-c.4 (BE-01): zwei Tage vor der Frist, beim Lieferanten per Mail, im Haus über die Aufgabe
+      contribution_followup: {
+        name: 'Beiträge nachhalten',
+        does: 'zwei Tage vor der Frist an offene Beiträge zum Termin erinnern',
+      },
       meeting_brief: {
         name: 'Termin-Briefing',
         does: 'vor wichtigen Terminen, Vorlauf je Termintyp',
@@ -131,6 +136,10 @@ export const myAgentMessages = defineMessages({
       commitment_followup: {
         name: 'Commitment follow-up',
         does: 'Remind suppliers of due commitments, as a message from Reziproq',
+      },
+      contribution_followup: {
+        name: 'Contribution follow-up',
+        does: 'Remind of open contributions to a meeting two days before the deadline',
       },
       meeting_brief: {
         name: 'Meeting briefing',

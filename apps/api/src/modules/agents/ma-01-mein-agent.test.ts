@@ -134,6 +134,8 @@ describe('MA-01 Mein Agent', () => {
       'inbox',
       'commitment_followup',
       'meeting_brief',
+      // K3-c.4 (BE-01): Beiträge nachhalten wirkt auf Erledigen
+      'contribution_followup',
       'meeting_capture',
       'import_assign',
       // K2-e.2: Bewertung vorausfüllen wirkt auf Vorbereiten

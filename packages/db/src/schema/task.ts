@@ -85,7 +85,8 @@ export const commitmentPrivateSource = pgTable(
 /** QBR-04, ZQ-01 (K2-a.3): Was jede Seite zu einer Frist schon verschickt hat, je Zusage oder Aufgabe */
 // ZQ-01 Regel 5 (K2-b.6): followup ist die Erinnerung von Reziproq im Auftrag des Kunden
 export const reminderKinds = ['reminder', 'escalation', 'followup'] as const;
-export const reminderObjectTypes = ['commitment', 'task'] as const;
+// K3-c.4: auch Beiträge zum Termin (BE-01 Schritt 4)
+export const reminderObjectTypes = ['commitment', 'task', 'contribution'] as const;
 
 export const reminderSent = pgTable(
   'reminder_sent',
@@ -105,7 +106,10 @@ export const reminderSent = pgTable(
   },
   (table) => [
     check('reminder_sent_kind', sql`${table.kind} in ('reminder', 'escalation', 'followup')`),
-    check('reminder_sent_object_type', sql`${table.objectType} in ('commitment', 'task')`),
+    check(
+      'reminder_sent_object_type',
+      sql`${table.objectType} in ('commitment', 'task', 'contribution')`,
+    ),
     unique('reminder_sent_einmal').on(
       table.orgId,
       table.objectType,

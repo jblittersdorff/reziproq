@@ -19,6 +19,8 @@ describe('MA-01 Registry der Aufgaben', () => {
       'inbox',
       'commitment_followup',
       'meeting_brief',
+      // K3-c.4 (BE-01): Beiträge nachhalten
+      'contribution_followup',
       'meeting_capture',
       'deck_build',
       'import_assign',

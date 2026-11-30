@@ -28,13 +28,16 @@ describe('Zeitplan der Demo-Uhr', () => {
     // K2-f.4: Einladen um 06:00 nach dem Feedback, vor der Triage; K2-g.1b: danach Mandat
     expect(times(runs, 'einladung')).toEqual(times(runs, 'triage'));
     expect(times(runs, 'mandat')).toEqual(times(runs, 'triage'));
-    expect(runs.slice(0, 7).map((run) => run.key)).toEqual([
+    // K3-c.4: an offene Beiträge erinnern um 06:00 nach dem Mandat, vor der Triage
+    expect(times(runs, 'beitraege')).toEqual(times(runs, 'triage'));
+    expect(runs.slice(0, 8).map((run) => run.key)).toEqual([
       'briefing',
       'nachhalten',
       'bewertung',
       'feedback',
       'einladung',
       'mandat',
+      'beitraege',
       'triage',
     ]);
     const ordered = runs.map((run) => run.at.getTime());

@@ -84,6 +84,14 @@ const copy = {
       deadline: 'Der Link gilt bis',
       link: 'Beitrag eintragen',
     },
+    // BE-01 (K3-c.4, E-K3-20): Erinnerung zwei Tage vor der Frist, gekennzeichnet als Nachricht von
+    // Reziproq im Auftrag des Kunden; der Link ist neu, der aus der ersten Mail gilt weiter
+    contribution_reminder: {
+      subject: 'Erinnerung an Ihren Beitrag',
+      body: 'Ihr Beitrag zum Termin fehlt noch. Sie brauchen dafür kein Konto; ohne Beitrag wird der Punkt im Termin geklärt.',
+      deadline: 'Bitte bis',
+      link: 'Beitrag eintragen',
+    },
     // BL-01 (K2-d.5): Einmalcode, ohne Link; ein weitergeleiteter Link scheitert an ihm (E-K0-06)
     confirm_code: {
       subject: 'Ihr Code für Reziproq',
@@ -176,6 +184,12 @@ const copy = {
       subject: 'Your contribution to the meeting',
       body: 'Please enter your contribution. You do not need an account; without a contribution the item is clarified in the meeting.',
       deadline: 'The link is valid until',
+      link: 'Enter contribution',
+    },
+    contribution_reminder: {
+      subject: 'Reminder of your contribution',
+      body: 'Your contribution to the meeting is still missing. You do not need an account; without a contribution the item is clarified in the meeting.',
+      deadline: 'Please by',
       link: 'Enter contribution',
     },
     confirm_code: {
@@ -302,7 +316,10 @@ export function renderEmail(content: EmailContent, webAppUrl: string): RenderedE
   const language = copy[safe.locale][safe.template];
   const url = buildEmailLink(webAppUrl, safe.link ?? '');
   // BL-01 und BE-01: an Ansprechpartner ohne Konto, in der Sie-Form
-  const formal = safe.template === 'confirm_link' || safe.template === 'contribution_link';
+  const formal =
+    safe.template === 'confirm_link' ||
+    safe.template === 'contribution_link' ||
+    safe.template === 'contribution_reminder';
   const greeting = safe.firstName
     ? safe.locale === 'de'
       ? `${formal ? 'Guten Tag' : 'Hallo'} ${safe.firstName},`
@@ -317,7 +334,7 @@ export function renderEmail(content: EmailContent, webAppUrl: string): RenderedE
   // eine Zusage (K2-b.6): die Kennzeichnung als Nachricht von Reziproq im Auftrag des Kunden.
   const senderText = !safe.sender
     ? ''
-    : safe.template === 'commitment_followup'
+    : safe.template === 'commitment_followup' || safe.template === 'contribution_reminder'
       ? safe.locale === 'de'
         ? `Nachricht von Reziproq im Auftrag von ${safe.sender}.`
         : `Message from Reziproq on behalf of ${safe.sender}.`

@@ -362,6 +362,8 @@ export const contribution = pgTable(
     foundAt: date(),
     dueAt: timestamp({ withTimezone: true }),
     requestedAt: timestamp({ withTimezone: true }),
+    // K3-c.4: wer die Agenda freigegeben und damit angefragt hat; für sie erinnert Reziproq
+    requestedBy: text(),
     answeredAt: timestamp({ withTimezone: true }),
     // Interne Anfrage: die Aufgabe beim Kollegen (ZQ-01)
     taskId: uuid(),

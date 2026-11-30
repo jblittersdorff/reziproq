@@ -32,6 +32,8 @@ describe('MA-01 Stufen je Aufgabe', () => {
       // K2-b.6: Zusagen nachhalten wirkt auf Erledigen (ZQ-01 Regel 5)
       'commitment_followup',
       'meeting_brief',
+      // K3-c.4 (BE-01): Beiträge nachhalten wirkt auf Erledigen
+      'contribution_followup',
       'meeting_capture',
       'import_assign',
       // K2-e.2: Bewertung vorausfüllen wirkt auf Vorbereiten

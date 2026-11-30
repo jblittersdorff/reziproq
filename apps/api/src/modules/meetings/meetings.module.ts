@@ -13,6 +13,8 @@ import {
 } from '../jbp/jbp-sources.js';
 import { PrintModule } from '../print/print.module.js';
 import { AgendaReleaseService } from './agenda-release.js';
+import { ContributionReminderWorker } from './contribution-reminder.worker.js';
+import { ContributionReminderService } from './contribution-reminders.js';
 import { ContributionRequestWriter } from './contribution-requests.js';
 import { MEETING_LIVE_SOURCES } from './live-sections.js';
 import { BriefSettingsController, MeetingBriefController } from './meeting-brief.controller.js';
@@ -52,6 +54,9 @@ import { PreReadDraftService } from './pre-read-draft.service.js';
   providers: [
     MeetingsService,
     ContributionRequestWriter,
+    // K3-c.4: an offene Beiträge zwei Tage vor der Frist erinnern
+    ContributionReminderService,
+    ContributionReminderWorker,
     AgendaReleaseService,
     PreReadDraftService,
     MeetingBriefService,
@@ -72,6 +77,7 @@ import { PreReadDraftService } from './pre-read-draft.service.js';
     MeetingBriefService,
     MeetingCaptureService,
     ContributionRequestWriter,
+    ContributionReminderService,
   ],
 })
 export class MeetingsModule {}

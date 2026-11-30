@@ -43,6 +43,9 @@ export const de = {
         counterpart ? `Termin ${counterpart} zugeordnet` : 'Termin zugeordnet',
       commitment_remind: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `${person} an Zusage erinnert` : 'An Zusage erinnert',
+      // K3-c.4 (BE-01): Erinnerung an einen Beitrag zum Termin
+      contribution_remind: (_counterpart: string | null, _task: string, person: string | null) =>
+        person ? `${person} an Beitrag erinnert` : 'An Beitrag erinnert',
       call_resolved: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `Anruf bei ${person} nicht mehr nötig` : 'Anruf nicht mehr nötig',
       prepared: (_counterpart: string | null, task: string, _person: string | null) =>

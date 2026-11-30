@@ -124,6 +124,8 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
         { key: 'einladung', at: '2026-11-24T05:00:00.000Z' },
         // K2-g.1b: Mandat ableiten vor der Triage
         { key: 'mandat', at: '2026-11-24T05:00:00.000Z' },
+        // K3-c.4: an offene Beiträge erinnern vor der Triage
+        { key: 'beitraege', at: '2026-11-24T05:00:00.000Z' },
         { key: 'triage', at: '2026-11-24T05:00:00.000Z' },
       ],
     });

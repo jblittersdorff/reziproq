@@ -168,6 +168,7 @@ Weitere Punkte:
   - `meeting_goal` fehlt; Ziele stehen heute im Briefing-Entwurf.
   - Ein Termintyp „Review Warengruppe“ fehlt (RV-01).
 - **B-20 Beiträge und Deck (BE-01, DK-01).** Beiträge je Agendapunkt, Deck, Folien, Prüfung vor dem Teilen und der Dokumentendienst (KI-18, im alten Plan Schritt 34, offen) fehlen. `plan_contribution` sind Beiträge zum Lieferantenplan, nicht zum Termin.
+  - Stand K3-c (30.11.2026): Beiträge je Agendapunkt (`contribution`), „Agenda freigeben“ mit Token, Beitrag per Link und Erinnern 2 Tage vor der Frist sind gebaut. Dateien als Beitrag, Deck, Folien und der Dokumentendienst kommen mit K3-d (E-K3-19).
 - **B-21 Ergebnisse (PR-01).** `meeting_capture` deckt Festhalten und Ergänzungen ab.
   - Abweichungen: Zitate mit Uhrzeit aus dem Transkript statt Fundstellen aus Notizen; ein Ziel-Abgleich je Ziel fehlt.
   - Bestätigung durch den Lieferanten per Link fehlt (B-16).
@@ -341,6 +342,12 @@ Widersprüche zu CLAUDE.md und früheren Festlegungen:
   - PUL-03 zeigt jeder Seite die Freitexte der anderen wörtlich (in zufälliger Reihenfolge). AK-01 und T2-13 verlangen: Freitext nur zusammengefasst, nie wörtlich.
   - Die bisherige Welle des Käufers hatte die Aussage nach AW-01 mit „Stimmt nicht“, die Auswertung je Funktion und den Verlauf über die Wellen. Die Vorlage K2-Feedback und T2-I29 nennen sie nicht.
   - Gilt: AK-01. Keine Schnittstelle liefert den Wortlaut mehr, auch nicht beim Lieferanten und im PDF, nur die Anzahl und die Zusammenfassung (PUL-08). Beim Käufer steht „Zusammengefasst von Reziproq“ der Vorlage statt der Aussage nach AW-01; Funktionen und Verlauf entfallen dort. Beim Lieferanten bleiben sie bis K5-b. Offen ist, ob du Funktionen und Verlauf auf der Feedback-Seite willst.
+- **C-22 Erinnern an Beiträge: BE-01 gegen MA-01 (gefunden am 30.11.2026 in K3-c.4).**
+  - BE-01 Schritt 4: Reziproq erinnert 2 Tage vor der Frist auf Stufe Erledigen, rücknehmbar, gekennzeichnet.
+  - MA-01 kennt dafür keine Aufgabe: Das Termin-Briefing erlaubt nur Vorschlagen und Vorbereiten, Zusagen nachhalten gilt Zusagen, Deck bauen wirkt erst mit K3-d.
+  - Umgesetzt nach BE-01 mit einer neuen Aufgabe „Beiträge nachhalten“ (`contribution_followup`, Kapitel 3, alle Stufen erlaubt, Start und wirksam Erledigen, an ohne Admin), in MA-01 als Zeile nachgetragen. Sie erinnert für die Person, die die Agenda freigegeben hat; Mein Agent zeigt sie, Erledigt rechts mit ihrer Stufe.
+  - Die Benachrichtigung im eigenen Haus (E-K3-21) läuft über den Anlass „Zusage fällig oder überfällig“ (IN-06), weil es keinen eigenen für Aufgaben gibt; Titel „Beitrag bis Fr 27.11., 12:00: Bedarf 2028“.
+  - Offen ist, ob du die Erinnerung lieber unter einer bestehenden Aufgabe willst und ob Beiträge einen eigenen Anlass in den Benachrichtigungen bekommen.
 
 ## d) Ist Phase 1 fertig?
 

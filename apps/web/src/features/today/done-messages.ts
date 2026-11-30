@@ -8,6 +8,7 @@ const join = (...parts: (string | null | undefined | false)[]) => parts.filter(B
 const tasksDe: Record<string, string> = {
   inbox: 'Postfach',
   commitment_followup: 'Zusagen nachhalten',
+  contribution_followup: 'Beiträge nachhalten',
   meeting_brief: 'Termin-Briefing',
   meeting_capture: 'Ergebnisse nach dem Termin',
   deck_build: 'Deck bauen',
@@ -24,6 +25,7 @@ const tasksDe: Record<string, string> = {
 const tasksEn: Record<string, string> = {
   inbox: 'Inbox',
   commitment_followup: 'Commitment follow-up',
+  contribution_followup: 'Contribution follow-up',
   meeting_brief: 'Meeting briefing',
   meeting_capture: 'Meeting outcomes',
   deck_build: 'Build deck',
@@ -61,6 +63,8 @@ export const doneMessages = defineMessages({
       commitment_remind: (n: number) =>
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Zusagen`,
       call_resolved: (n: number) => `${n} ${plural(n, 'Gespräch', 'Gespräche')} nicht mehr nötig`,
+      contribution_remind: (n: number) =>
+        `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Beiträge`,
       prepared: (n: number) => `${n} ${plural(n, 'Entwurf', 'Entwürfe')} vorbereitet`,
       run: (n: number) => `${n} ${plural(n, 'Lauf', 'Läufe')}`,
       failed: (n: number) => `${n} fehlgeschlagen`,
@@ -83,6 +87,17 @@ export const doneMessages = defineMessages({
       // ZQ-01 Regel 5 (K2-b.6, E-K1-5): Die Erinnerung trägt die Kennzeichnung von Reziproq
       commitment_remind: (title: string | null, recipient: string | null) =>
         `${recipient ?? 'Lieferant'} an die Zusage „${title ?? ''}“ erinnert, als Nachricht von Reziproq`,
+      // BE-01 Schritt 4 (K3-c.4): beim Lieferanten als Nachricht von Reziproq, im Haus über die
+      // Aufgabe (E-K3-20, E-K3-21)
+      contribution_remind: (
+        title: string | null,
+        recipient: string | null,
+        meeting: string | null,
+        supplier: boolean,
+      ) =>
+        `${recipient ?? 'Person'} an den Beitrag „${title ?? ''}“${meeting ? ` zum ${meeting}` : ''} erinnert, ${
+          supplier ? 'als Nachricht von Reziproq' : 'über die Aufgabe'
+        }`,
       // T2-09 (K2-d.7): Der Vorschlag „Ruf … an“ ist mit dem neuen Termin erledigt
       call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
         `Anruf bei ${person ?? 'Lieferant'} nicht mehr nötig: „${title ?? ''}“ hat einen neuen Termin${
@@ -102,6 +117,8 @@ export const doneMessages = defineMessages({
     blocked: {
       geaendert: 'Seitdem geändert, Rücknahme nicht möglich',
       abgelaufen: 'Älter als 30 Tage, Rücknahme nicht möglich',
+      // E-K3-20: Die Erinnerung an einen Beitrag ist nach einer Stunde raus
+      gesendet: 'gesendet, nicht mehr rücknehmbar',
     },
     changedBy: (name: string) => `Seitdem geändert von ${name}, Rücknahme nicht möglich`,
     undoFailed: 'Das hat nicht geklappt. Bitte noch einmal versuchen.',
@@ -140,6 +157,7 @@ export const doneMessages = defineMessages({
       mail_assign: (n: number) => `${n} ${plural(n, 'mail', 'mails')} assigned`,
       commitment_remind: (n: number) => `${n} commitment ${plural(n, 'reminder', 'reminders')}`,
       call_resolved: (n: number) => `${n} ${plural(n, 'call', 'calls')} no longer needed`,
+      contribution_remind: (n: number) => `${n} contribution ${plural(n, 'reminder', 'reminders')}`,
       prepared: (n: number) => `${n} ${plural(n, 'draft', 'drafts')} prepared`,
       run: (n: number) => `${n} ${plural(n, 'run', 'runs')}`,
       failed: (n: number) => `${n} failed`,
@@ -160,6 +178,15 @@ export const doneMessages = defineMessages({
         }`,
       commitment_remind: (title: string | null, recipient: string | null) =>
         `Reminded ${recipient ?? 'the supplier'} of the commitment “${title ?? ''}”, as a message from Reziproq`,
+      contribution_remind: (
+        title: string | null,
+        recipient: string | null,
+        meeting: string | null,
+        supplier: boolean,
+      ) =>
+        `Reminded ${recipient ?? 'person'} of the contribution “${title ?? ''}”${meeting ? ` to ${meeting}` : ''}, ${
+          supplier ? 'as a message from Reziproq' : 'via the task'
+        }`,
       call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
         `Call with ${person ?? 'supplier'} no longer needed: “${title ?? ''}” has a new due date${
           newDueOn ? ` (${newDueOn.slice(8, 10)}/${newDueOn.slice(5, 7)})` : ''
@@ -178,6 +205,7 @@ export const doneMessages = defineMessages({
     blocked: {
       geaendert: 'Changed since, cannot be undone',
       abgelaufen: 'Older than 30 days, cannot be undone',
+      gesendet: 'sent, can no longer be undone',
     },
     changedBy: (name: string) => `Changed since by ${name}, cannot be undone`,
     undoFailed: 'That did not work. Please try again.',

@@ -97,6 +97,8 @@ Jede Spec verweist mit der Kennung (z. B. E-K2-4) auf diese Liste. Wer eine Ents
 | E-K3-17 | Wer findet „liegt vor“ und formuliert die Anfragen? | Gründer am 30.11.2026: Der Code ordnet je Punkt höchstens einen Beitrag pro Seite zu: automatisch aus eigenen Daten, liegt vor aus vorhandenen Objekten mit Fundstelle und Datum (E-K3-5), sonst Anfrage an eine Person mit Frist. Das Modell formuliert nur Frage und Felder der Anfrage; ohne Modell gilt eine Vorlage (G-6) | Modell schlägt vor, Code prüft | BE-01, KI-07 |
 | E-K3-18 | Wie meldet sich die Person beim Beitrag per Link an? | Gründer am 30.11.2026: wie BL-01, Code aus der Mail, dann Passkey (E-K2-14); der Link gilt bis zur Frist der Beiträge, danach ist er geschlossen | nur der Link | BE-01, BL-01 |
 | E-K3-19 | Dateien als Beitrag? | Gründer am 30.11.2026: mit dem Dokumenten-Dienst in K3-d. K3-c nimmt Felder und Freitext an; Drehbuch K3 Schritt 4 läuft bis dahin ohne den Upload des Kapazitätsplans | schon in K3-c | BE-01, DK-01 |
+| E-K3-20 | Wie ist die Erinnerung an einen Beitrag rücknehmbar (T3-06)? | Gründer am 30.11.2026: Die Erinnerung wartet eine Stunde in der Ausgangspost; bis dahin nimmt „Zurücknehmen“ in Erledigt sie heraus. Danach steht in Erledigt „gesendet, nicht mehr rücknehmbar“. Die Ausgangspost bekommt dafür einen Versandzeitpunkt | sofort mit Hinweis; sofort ohne Rücknahme | BE-01 |
+| E-K3-21 | Wie erinnert Reziproq an eine interne Anfrage? | Gründer am 30.11.2026: über die Aufgabe: Benachrichtigung in Reziproq wie bei anderen Aufgaben, Mail nach Einstellung der Person; in Erledigt steht die Erinnerung wie die an den Lieferanten | eigene Mail | BE-01, ZQ-01 |
 
 ## Kapitel 4: Wert
 

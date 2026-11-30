@@ -63,6 +63,8 @@ export const demoRunKeys = [
   'einladung',
   // K2-g.1b (E-K2-52): Mandat ableiten um 06:00, vor der Triage
   'mandat',
+  // K3-c.4 (BE-01): an offene Beiträge zwei Tage vor der Frist erinnern, 06:00
+  'beitraege',
   'triage',
   'hinweise',
 ] as const;

@@ -219,7 +219,10 @@ export class AgendaReleaseService {
           .update(schema.contribution)
           .set({
             visibility: 'shared',
-            ...(request ? { status: 'angefragt' as const, requestedAt: now } : {}),
+            // K3-c.4: Für die Person, die freigibt, erinnert Reziproq vor der Frist
+            ...(request
+              ? { status: 'angefragt' as const, requestedAt: now, requestedBy: scope.auth.userId }
+              : {}),
           })
           .where(eq(schema.contribution.id, row.id));
         if (request) sent.push(row);

@@ -796,13 +796,14 @@ async function lastDone(tx: TenantTransaction, orgId: string, userId: string) {
     data?.kind === 'mail_assign' ||
     data?.kind === 'inbound_assign' ||
     data?.kind === 'commitment_remind' ||
-    data?.kind === 'call_resolved'
+    data?.kind === 'call_resolved' ||
+    data?.kind === 'contribution_remind'
       ? data.kind
       : row.drafts > 0
         ? 'prepared'
         : 'run';
   const person =
-    data?.kind === 'commitment_remind'
+    data?.kind === 'commitment_remind' || data?.kind === 'contribution_remind'
       ? data.recipient
       : data?.kind === 'call_resolved'
         ? data.person

@@ -6,6 +6,7 @@ import { HintsModule } from '../hints/hints.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
 import { InvitationsModule } from '../invitations/invitations.module.js';
 import { MandatesModule } from '../mandates/mandates.module.js';
+import { MeetingsModule } from '../meetings/meetings.module.js';
 import { OpportunitiesModule } from '../opportunities/opportunities.module.js';
 import { RatingsModule } from '../ratings/ratings.module.js';
 import { TodayModule } from '../today/today.module.js';
@@ -28,6 +29,7 @@ import { DemoRegieService } from './demo-regie.service.js';
     FeedbackModule,
     InvitationsModule,
     MandatesModule,
+    MeetingsModule,
     TodayModule,
   ],
   controllers: [DemoController, DemoRegieController],

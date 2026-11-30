@@ -65,14 +65,48 @@ export const undoPayloadSchema = z.discriminatedUnion('kind', [
     relationshipId: z.uuid(),
     newDueOn: z.iso.date(),
   }),
+  // BE-01 Schritt 4 (K3-c.4, E-K3-20, E-K3-21): Erinnerung an offene Beiträge zwei Tage vor der
+  // Frist, je Person eine. Beim Lieferanten eine Mail mit neuem Link, die eine Stunde in der
+  // Ausgangspost wartet; im eigenen Haus eine Benachrichtigung zur Aufgabe. Zurücknehmen geht,
+  // solange nichts gesendet ist.
+  z.object({
+    kind: z.literal('contribution_remind'),
+    meetingId: z.uuid(),
+    meetingTitle: z.string(),
+    relationshipId: z.uuid(),
+    side: z.enum(['buyer', 'supplier']),
+    contributionIds: z.array(z.uuid()).min(1),
+    /** Titel der Anfragen, wie sie in der Agenda stehen */
+    titles: z.array(z.string()).min(1),
+    /** Name der Person, die erinnert wurde */
+    recipient: z.string(),
+    dueAt: z.iso.datetime({ offset: true }),
+    /** Lieferant: die Mail in der Ausgangspost und der neue Link darin */
+    outboxEventId: z.uuid().nullable(),
+    linkId: z.uuid().nullable(),
+    /** Im eigenen Haus: wer die Benachrichtigung bekommt */
+    userId: z.string().nullable(),
+  }),
 ]);
 export type UndoPayload = z.infer<typeof undoPayloadSchema>;
 
 /** Arten, die sich nicht zurücknehmen lassen; Erledigt nennt sie ohne Knopf (Grund „ohne“) */
-export const doneWithoutUndo: readonly UndoPayload['kind'][] = ['commitment_remind', 'call_resolved'];
+export const doneWithoutUndo: readonly UndoPayload['kind'][] = [
+  'commitment_remind',
+  'call_resolved',
+];
 
-/** Warum eine Rücknahme nicht (mehr) geht */
-export const undoBlockers = ['geaendert', 'abgelaufen', 'zurueckgenommen', 'ohne'] as const;
+/**
+ * Warum eine Rücknahme nicht (mehr) geht; gesendet: Die Erinnerung an einen Beitrag ist schon raus
+ * (E-K3-20)
+ */
+export const undoBlockers = [
+  'geaendert',
+  'abgelaufen',
+  'zurueckgenommen',
+  'ohne',
+  'gesendet',
+] as const;
 export type UndoBlocker = (typeof undoBlockers)[number];
 
 /**
@@ -84,6 +118,8 @@ export const doneActions = [
   'mail_assign',
   'commitment_remind',
   'call_resolved',
+  // BE-01 (K3-c.4): Erinnerung an einen Beitrag zum Termin
+  'contribution_remind',
   'prepared',
   'run',
 ] as const;
@@ -103,8 +139,11 @@ export const doneRowSchema = z.object({
   subject: z.string().nullable(),
   /** Absender einer zugeordneten Mail (K1-g.2) */
   sender: z.string().nullable().optional(),
-  /** Wer beim Lieferanten an seine Zusage erinnert wurde (K2-b.6) */
+  /** Wer beim Lieferanten an seine Zusage erinnert wurde (K2-b.6), wer an seinen Beitrag (K3-c.4) */
   recipient: z.string().nullable().optional(),
+  /** K3-c.4: Termin des Beitrags und die Seite der Person (Lieferant oder eigenes Haus) */
+  meeting: z.string().nullable().optional(),
+  side: z.enum(['buyer', 'supplier']).nullable().optional(),
   /** K2-d.7 (T2-09): wen Reziproq anzurufen vorschlug, und der neue Termin, der es erledigt hat */
   person: z.string().nullable().optional(),
   newDueOn: z.iso.date().nullable().optional(),

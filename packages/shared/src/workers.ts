@@ -128,6 +128,21 @@ export const workers: readonly Worker[] = [
     tools: [free('brief.draft'), bindsCounterpart('agenda.release')],
     existing: 'meeting_brief',
   },
+  // BE-01 Schritt 4 (K3-c.4): erinnert zwei Tage vor der Frist an offene Beiträge, beim Lieferanten
+  // per Mail als Nachricht von Reziproq, im eigenen Haus über die Aufgabe (E-K3-20, E-K3-21).
+  // Wirkt nur auf Erledigen, wie Zusagen nachhalten.
+  {
+    key: 'contribution_followup',
+    chapter: 3,
+    allowedLevels: all,
+    defaultLevel: 'do',
+    liveLevels: ['do'],
+    enabledByDefault: true,
+    reviewSeconds: 10,
+    tools: [free('contribution.remind')],
+    // Systemagent seit K3-c.4: Erledigt zeigt die Stufe rechts
+    existing: 'contribution_followup',
+  },
   {
     key: 'meeting_capture',
     chapter: 3,

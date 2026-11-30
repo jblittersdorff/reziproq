@@ -231,6 +231,57 @@ describe('HE-01 Erledigt im Hintergrund', () => {
     );
   });
 
+  it('T3-06 (K3-c.4, E-K3-20, E-K3-21): Erinnerungen an Beiträge, zurücknehmbar bis zum Versand', async () => {
+    const jbp = uuid(60);
+    const remind = (n: number, overrides: Partial<DoneRow>) =>
+      row(n, {
+        task: 'contribution_followup',
+        taskName: 'Beiträge nachhalten',
+        action: 'contribution_remind',
+        meeting: 'JBP mit Rheintal Elektronik',
+        side: 'supplier',
+        href: `/termine/${jbp}?phase=vorbereiten`,
+        ...overrides,
+      });
+    current = {
+      ...list(),
+      recent: 3,
+      rows: [
+        remind(1, { subject: 'Machbarkeit 6 Wochen Lieferzeit', recipient: 'Tom Weber' }),
+        remind(9, {
+          subject: 'Kupferentwicklung',
+          recipient: 'Lea Brandt',
+          undo: { possible: false, blocker: 'gesendet' },
+        }),
+        remind(10, { subject: 'Bedarf 2028', recipient: 'Jonas Feld', side: 'buyer' }),
+      ],
+      tasks: [...list().tasks, { key: 'contribution_followup', level: 'do' }],
+    };
+    renderAt('/erledigt');
+    expect(
+      await screen.findByText(
+        'Tom Weber an den Beitrag „Machbarkeit 6 Wochen Lieferzeit“ zum JBP mit Rheintal Elektronik erinnert, als Nachricht von Reziproq',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Jonas Feld an den Beitrag „Bedarf 2028“ zum JBP mit Rheintal Elektronik erinnert, über die Aufgabe',
+      ),
+    ).toBeTruthy();
+    expect(screen.getAllByText('Beiträge nachhalten · Rheintal Elektronik')).toHaveLength(3);
+    const summary = screen.getByRole('region', { name: 'Zusammengefasst von Reziproq' });
+    expect(within(summary).getByText('3 Erinnerungen an Beiträge')).toBeTruthy();
+    // Nach einer Stunde ist die Mail raus: der Grund statt Zurücknehmen, und Ansehen führt zum Termin
+    expect(screen.getByText('gesendet, nicht mehr rücknehmbar')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ansehen' }).getAttribute('href')).toBe(
+      `/termine/${jbp}?phase=vorbereiten`,
+    );
+    const undo = screen.getAllByRole('button', { name: 'Zurücknehmen' });
+    expect(undo).toHaveLength(2);
+    fireEvent.click(undo[0] as HTMLElement);
+    await waitFor(() => expect(posted).toEqual([`/api/erledigt/${uuid(1)}/zuruecknehmen`]));
+  });
+
   it('T2-09 (K2-d.7, E-K2-16): der Vorschlag „Ruf Nils Ott an“ steht mit dem neuen Termin als Grund da', async () => {
     current = {
       ...list(),

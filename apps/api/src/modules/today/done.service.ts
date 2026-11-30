@@ -23,7 +23,12 @@ import {
   workers,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
+import { actorOf } from '../audit/actor.js';
 import type { AuthContext } from '../auth/auth.guard.js';
+import {
+  contributionReminderSent,
+  undoContributionReminder,
+} from '../meetings/contribution-reminders.js';
 import { visibleRelationships } from '../start/my-day-data.js';
 import { berlinDate, berlinTime } from './berlin.js';
 
@@ -111,9 +116,13 @@ export class DoneService {
                 ? 'zurueckgenommen'
                 : now.getTime() - at.getTime() > undoDays * day
                   ? 'abgelaufen'
-                  : (await changedSince(tx, payload.data, at))
-                    ? 'geaendert'
-                    : null;
+                  : // K3-c.4 (E-K3-20): Die Erinnerung an einen Beitrag ist schon raus
+                    payload.data.kind === 'contribution_remind' &&
+                      (await contributionReminderSent(tx, payload.data))
+                    ? 'gesendet'
+                    : (await changedSince(tx, payload.data, at))
+                      ? 'geaendert'
+                      : null;
           const relationshipId = row.context_relationship_id;
           const counterpart = relationshipId ? (names.get(relationshipId) ?? null) : null;
           if (payload.success && payload.data.kind === 'inbound_assign') {
@@ -172,6 +181,28 @@ export class DoneService {
               href: `/lieferanten/${remind.relationshipId}/umsetzung/massnahmen`,
               openDrafts: 0,
               undo: { possible: false, blocker: 'ohne' },
+            });
+            continue;
+          }
+          // BE-01 Schritt 4 (K3-c.4): Erinnerung an offene Beiträge zum Termin; zurücknehmbar, bis
+          // die Mail an den Lieferanten oder die Benachrichtigung im eigenen Haus raus ist
+          if (payload.success && payload.data.kind === 'contribution_remind') {
+            const remind = payload.data;
+            result.push({
+              id: row.id,
+              at: at.toISOString(),
+              task: row.task,
+              taskName: row.task_name,
+              status: row.undone_at ? 'undone' : row.status === 'failed' ? 'failed' : 'done',
+              action: 'contribution_remind',
+              subject: remind.titles.join(', '),
+              recipient: remind.recipient,
+              meeting: remind.meetingTitle,
+              side: remind.side,
+              counterpart: names.get(remind.relationshipId) ?? counterpart,
+              href: meetingHref(remind.meetingId, 'vorbereiten'),
+              openDrafts: 0,
+              undo: { possible: blocker === null, blocker },
             });
             continue;
           }
@@ -276,6 +307,13 @@ export class DoneService {
           code: 'geaendert',
           changedBy: changed === true ? null : changed,
         });
+      }
+      // K3-c.4 (E-K3-20): Erinnerung an einen Beitrag nur, solange nichts gesendet ist
+      if (payload.data.kind === 'contribution_remind') {
+        const actor = await actorOf(tx, auth, session.organizationId as string);
+        if (!(await undoContributionReminder(tx, payload.data, actor))) {
+          throw new ConflictException({ statusCode: 409, code: 'gesendet' });
+        }
       }
       await undoPayload(tx, payload.data, auth.userId);
       await tx

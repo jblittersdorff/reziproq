@@ -31,6 +31,7 @@ import { HintsWorker } from '../hints/hints.worker.js';
 import { ItemHandlers } from '../integrations/item-handlers.js';
 import { InvitationDraftsService } from '../invitations/invitation-drafts.js';
 import { MandateDeriveService } from '../mandates/mandate-derive.js';
+import { ContributionReminderService } from '../meetings/contribution-reminders.js';
 import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
 import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
 import { berlinTime } from '../today/berlin.js';
@@ -68,6 +69,8 @@ export class DemoRegieService {
     @Inject(FeedbackPrepareService) private readonly feedbackPrepare: FeedbackPrepareService,
     @Inject(InvitationDraftsService) private readonly invitationDrafts: InvitationDraftsService,
     @Inject(MandateDeriveService) private readonly mandateDerive: MandateDeriveService,
+    @Inject(ContributionReminderService)
+    private readonly contributionReminders: ContributionReminderService,
   ) {}
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
@@ -260,6 +263,8 @@ export class DemoRegieService {
       if (key === 'einladung') await this.invitationDrafts.runDaily(orgs);
       // K2-g.1b (E-K2-52): Mandat für Fokuslieferanten mit neuem Plan ableiten
       if (key === 'mandat') await this.mandateDerive.runDaily(orgs);
+      // K3-c.4 (BE-01): an offene Beiträge zwei Tage vor der Frist erinnern
+      if (key === 'beitraege') await this.contributionReminders.runDaily(orgs);
       if (key === 'hinweise') await this.hints.runDaily(orgs);
     } catch (error) {
       this.logger.warn(

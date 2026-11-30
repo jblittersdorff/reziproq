@@ -7,7 +7,9 @@ import { lockHollmann } from './hollmann-lock.js';
 // senden“) und sieht Vorbereiten mit Briefing, Zielen und Agenda (Vorlage Termin-Briefing, E-K3-11,
 // E-K3-15) und dem Spiegel der Beiträge (2 von 3 zu 2 von 4, K3-c.1). Schritt 2: „Agenda
 // freigeben“ mit Token, Agenda geteilt, drei Anfragen raus (K3-c.2). Schritt 3: Tom Weber öffnet
-// seinen Beitrag per Link mit Vorschau und sendet nicht (K3-c.3). Die übrigen folgen mit K3-c bis K3-f.
+// seinen Beitrag per Link mit Vorschau und sendet nicht (K3-c.3). Schritt 4: Mi 25.11. erinnert
+// Reziproq Tom Weber, Lea Brandt und Jonas Feld (Erledigt, zurücknehmbar); Lea Brandt liefert über
+// ihren Link (K3-c.4). Die übrigen folgen mit K3-d bis K3-f.
 
 test.use({
   locale: 'de-DE',
@@ -21,6 +23,8 @@ type Database = import('../../../packages/db/src/client.js').Database;
 type BrowserTestApp = { adminDb: Database; baseUrl: string; close: () => Promise<void> };
 type ApiEnv = { DEMO_SESSIONS: string; WEB_APP_URL: string };
 
+/** JBP mit Rheintal Elektronik im Seed (hollmann.ts, nid 501) */
+const jbp = '4e0a0000-0000-7000-8000-000000000501';
 let testApp: BrowserTestApp | undefined;
 let unlock: (() => Promise<void>) | undefined;
 let apiEnv: ApiEnv | undefined;
@@ -99,7 +103,7 @@ const shot = async (page: Page, name: string, fullPage = true) => {
   }
 };
 
-test('Drehbuch K3 Schritt 1: Termin aus Heute, Vorbereiten mit Briefing, Zielen und Agenda', async ({
+test('Drehbuch K3 Schritte 1 bis 4: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern', async ({
   page,
   context,
 }) => {
@@ -276,6 +280,94 @@ test('Drehbuch K3 Schritt 1: Termin aus Heute, Vorbereiten mit Briefing, Zielen 
     ).toBe(0);
     await shot(tom, '3-beitrag-390');
     await tom.close();
+  });
+
+  await test.step('Schritt 4: Mi 25.11., Reziproq erinnert Tom Weber, Lea Brandt und Jonas Feld (Erledigt)', async () => {
+    // Regie: zweimal „Neuer Tag“ bis Mi 25.11., 06:00; dort läuft „Beiträge nachhalten“ (K3-c.4)
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('/demo');
+    await expect(page.getByRole('heading', { level: 1, name: 'Demo-Regie' })).toBeVisible();
+    // Jeder neue Tag führt alle Läufe der Demo wirklich aus (Triage, Briefing, …); neben den
+    // anderen E2E-Tests dauert das länger als die üblichen 5 Sekunden
+    const ran = { timeout: 60_000 };
+    await page.getByRole('button', { name: 'Neuer Tag (06:00-Lauf)' }).click();
+    await expect(page.getByText(/^Uhr auf Di 24\.11\., 06:00/)).toBeVisible(ran);
+    await page.getByRole('button', { name: 'Neuer Tag (06:00-Lauf)' }).click();
+    await expect(page.getByText(/^Uhr auf Mi 25\.11\., 06:00/)).toBeVisible(ran);
+
+    await page.goto('/erledigt');
+    const main = page.locator('#inhalt');
+    for (const text of [
+      'Tom Weber an den Beitrag „Machbarkeit 6 Wochen Lieferzeit“ zum JBP mit Rheintal Elektronik erinnert, als Nachricht von Reziproq',
+      'Lea Brandt an den Beitrag „Kupferentwicklung“ zum JBP mit Rheintal Elektronik erinnert, als Nachricht von Reziproq',
+      'Jonas Feld an den Beitrag „Bedarf 2028“ zum JBP mit Rheintal Elektronik erinnert, über die Aufgabe',
+    ]) {
+      await expect(main.getByText(text)).toBeVisible();
+    }
+    await expect(main.getByText('3 Erinnerungen an Beiträge')).toBeVisible();
+    // Die Mails warten eine Stunde in der Ausgangspost: bis dahin zurücknehmbar (E-K3-20)
+    // Nur die Zeilen des Tages; rechts steht „Beiträge nachhalten“ zusätzlich mit seiner Stufe
+    const rows = main
+      .getByRole('region', { name: 'Heute' })
+      .locator('[data-slot="row"]')
+      .filter({ hasText: 'Beiträge nachhalten' });
+    await expect(rows).toHaveCount(3);
+    await expect(rows.getByRole('button', { name: 'Zurücknehmen' })).toHaveCount(3);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.waitForLoadState('networkidle');
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+      await shot(page, `4-erledigt-${width}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  await test.step('Schritt 4: Lea Brandt liefert die Kupferentwicklung über ihren Link', async () => {
+    // Mia Kuhns Kapazitätsplan als PPTX kommt mit dem Dokumenten-Dienst in K3-d (E-K3-19)
+    const lea = await context.newPage();
+    const cdp = await context.newCDPSession(lea);
+    await cdp.send('WebAuthn.enable');
+    await cdp.send('WebAuthn.addVirtualAuthenticator', {
+      options: {
+        protocol: 'ctap2',
+        transport: 'internal',
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+      },
+    });
+    await lea.setViewportSize({ width: 390, height: 900 });
+    await lea.goto(await mailLink('lea'));
+    await lea.getByRole('button', { name: 'Code senden' }).click();
+    await expect(lea.getByLabel('Code aus der Mail')).toBeVisible();
+    await lea.getByLabel('Code aus der Mail').fill(await codeFor('lea'));
+    await lea.getByRole('button', { name: 'Weiter' }).click();
+    await lea.getByRole('button', { name: 'Passkey anlegen' }).click();
+    await expect(lea.locator('[data-slot="contribution-request"]')).toHaveCount(1);
+    await lea.getByLabel('Kupferanteil am Preis (%)').fill('38');
+    await lea.getByLabel('Basis und Schwelle').fill('Basis 10/2026 reicht, Schwelle 5 % passt');
+    await lea.getByRole('button', { name: 'Beitrag senden' }).click();
+    await expect(
+      lea.getByRole('heading', { level: 1, name: /^Beitrag gesendet am / }),
+    ).toBeVisible();
+    await lea.close();
+
+    // Bei Jan-Luka: Rheintal 3 von 4, Lea Brandts Beitrag liegt vor
+    await page.goto(`/termine/${jbp}?phase=vorbereiten`);
+    const main = page.locator('#inhalt');
+    await expect(
+      main
+        .getByRole('region', { name: 'Das Wichtigste' })
+        .getByRole('img', { name: 'Beiträge: ihr 2 von 3, Rheintal Elektronik 3 von 4' }),
+    ).toBeVisible();
+    const agenda = main.getByRole('region', { name: 'Agenda · geteilt' });
+    await expect(agenda).not.toContainText('angefragt · Lea Brandt');
+    await expect(agenda).toContainText('angefragt · Tom Weber');
+    await shot(page, '4-vorbereiten-1440');
   });
 });
 

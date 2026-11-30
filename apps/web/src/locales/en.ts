@@ -39,6 +39,8 @@ export const en: Messages = {
         counterpart ? `Meeting assigned to ${counterpart}` : 'Meeting assigned',
       commitment_remind: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `${person} reminded of a commitment` : 'Reminded of a commitment',
+      contribution_remind: (_counterpart: string | null, _task: string, person: string | null) =>
+        person ? `${person} reminded of a contribution` : 'Reminded of a contribution',
       call_resolved: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `Call with ${person} no longer needed` : 'Call no longer needed',
       prepared: (_counterpart: string | null, task: string, _person: string | null) =>

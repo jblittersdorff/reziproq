@@ -14,6 +14,11 @@ const workerNames: Record<string, { name: string; description: string }> = {
     // K2-b.6: erinnern wirkt; als gehalten buchen mit Beleg kommt mit seinem Paket
     description: 'Erinnert Lieferanten an fällige Zusagen, als Nachricht von Reziproq.',
   },
+  // K3-c.4 (BE-01): erinnert zwei Tage vor der Frist an offene Beiträge
+  contribution_followup: {
+    name: 'Beiträge nachhalten',
+    description: 'Erinnert zwei Tage vor der Frist an offene Beiträge zum Termin.',
+  },
   import_assign: { name: 'Import zuordnen', description: 'Ordnet Zeilen eines Imports zu.' },
   // K2-e.2 (BZ-01): Werte aus der eigenen früheren Bewertung oder den anderen der Runde
   rating_prefill: {
