@@ -6,6 +6,7 @@ import { seedFeedback } from './hollmann-feedback.js';
 import { seedMandate } from './hollmann-mandat.js';
 import { seedMorning } from './hollmann-morgen.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
+import { seedJbp } from './hollmann-termin.js';
 import { seedCommitments } from './hollmann-zusagen.js';
 import {
   appUser,
@@ -197,12 +198,18 @@ const meetings = [
     id: nid(501),
     relationshipId: rheintal.relationshipId,
     type: 'jbp' as const,
-    title: 'JBP Rheintal 2027',
+    // TE-01 (K3-b.3, E-K3-11): wie in der Vorlage Termin-Briefing, aus Outlook über das Add-in, in
+    // Teams; Beiträge bis Fr 27.11. 12:00 (Drehbuch K3 Schritt 5), Transkript eingeschaltet
+    title: 'JBP mit Rheintal Elektronik',
     // Fr 04.12.2026, 10:00 bis 12:00 in Berlin (Drehbuch K3: Präsentation 10:30, Ende 12:05)
     startsAt: new Date('2026-12-04T09:00:00.000Z'),
     durationMinutes: 120,
-    location: 'Hollmann, Werk Mannheim',
+    location: 'Teams',
     visibility: 'shared' as const,
+    source: 'outlook_addin' as const,
+    onlineMeetingUrl: 'https://teams.example/hollmann/jbp-rheintal-2027',
+    contributionsDue: new Date('2026-11-27T11:00:00.000Z'),
+    transcriptOptIn: true,
   },
   {
     id: nid(502),
@@ -564,6 +571,11 @@ export async function seedHollmann(
           startsAt: sql`excluded.starts_at`,
           durationMinutes: sql`excluded.duration_minutes`,
           status: sql`excluded.status`,
+          location: sql`excluded.location`,
+          source: sql`excluded.source`,
+          onlineMeetingUrl: sql`excluded.online_meeting_url`,
+          contributionsDue: sql`excluded.contributions_due`,
+          transcriptOptIn: sql`excluded.transcript_opt_in`,
         },
       });
 
@@ -800,6 +812,28 @@ export async function seedHollmann(
         dueDate: '2026-11-05',
         reminders: 2,
       },
+    });
+    // JBP mit Rheintal nach Vorlage Termin-Briefing (K3-b.3, E-K3-11, E-K3-15)
+    const named = (entry: { id: string; name: string }) => ({ id: entry.id, name: entry.name });
+    await seedJbp(tx, {
+      nid,
+      orgId: hollmann.org.id,
+      jbpMeetingId: nid(501),
+      rheintal: { orgId: rheintal.id, relationshipId: rheintal.relationshipId },
+      buyer: {
+        janLuka: named(janLuka),
+        saraOst: named(hollmannPeople.saraOst),
+        idaRoth: named(hollmannPeople.idaRoth),
+        jonasFeld: named(hollmannPeople.jonasFeld),
+      },
+      supplier: {
+        tomWeber: { name: supplierPeople.tomWeber.name },
+        leaBrandt: { name: supplierPeople.leaBrandt.name },
+        miaKuhn: { name: supplierPeople.miaKuhn.name },
+      },
+      briefRun: nid(693),
+      briefAt: new Date('2026-11-20T14:10:00+01:00'),
+      commitments: { eightD: nid(840) },
     });
     await tx.execute(sql`select app_demo_schnappschuss(${hollmann.org.id}::uuid, 'start')`);
     return {

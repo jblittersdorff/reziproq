@@ -291,7 +291,8 @@ describe('BZ-01 Lieferanten im Demo-Mandanten Hollmann (K2-b.3)', () => {
     });
     const today = z.object({ openFocus: z.number() }).parse((await call('/heute')).body);
     // Drei aus Drehbuch K1, seit K2-d.7a „Ruf Nils Ott an“ (E-K2-16), seit K2-f.1 die offene
-    // Antwort zum Puls Herbst (E-K2-36) und seit K2-g.2 „Mandat … bestätigen“ (E-K2-51)
-    expect(today.openFocus).toBe(6);
+    // Antwort zum Puls Herbst (E-K2-36), seit K2-g.2 „Mandat … bestätigen“ (E-K2-51) und seit
+    // K3-b.3 die Freigabe „Agenda an Rheintal senden“ (E-K3-11)
+    expect(today.openFocus).toBe(7);
   });
 });

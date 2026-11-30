@@ -1,0 +1,190 @@
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { fakeZitadel } from './fake-zitadel.js';
+import { lockHollmann } from './hollmann-lock.js';
+
+// DM-01, Drehbuch K3 „JBP-Woche“ (K3-b.3) als E2E-Test gegen die echte API im Demo-Mandanten
+// Hollmann (Mo 23.11., 07:45). Schritt 1: Jan-Luka öffnet den Termin aus Heute („Agenda an Rheintal
+// senden“) und sieht Vorbereiten mit Briefing, Zielen und Agenda (Vorlage Termin-Briefing, E-K3-11,
+// E-K3-15). Der Spiegel der Beiträge (2 von 3 zu 2 von 4) und die Schritte 2 bis 10 folgen mit
+// K3-c bis K3-f.
+
+test.use({
+  locale: 'de-DE',
+  colorScheme: 'light',
+  viewport: { width: 1440, height: 1000 },
+  actionTimeout: 15_000,
+});
+test.describe.configure({ mode: 'serial' });
+
+type Database = import('../../../packages/db/src/client.js').Database;
+type BrowserTestApp = { adminDb: Database; baseUrl: string; close: () => Promise<void> };
+type ApiEnv = { DEMO_SESSIONS: string; WEB_APP_URL: string };
+
+let testApp: BrowserTestApp | undefined;
+let unlock: (() => Promise<void>) | undefined;
+let apiEnv: ApiEnv | undefined;
+let envBefore: ApiEnv | undefined;
+
+test.beforeAll(async () => {
+  // Die Dateien mit Hollmann warten nacheinander auf dieselbe Sperre (hollmann-lock.ts)
+  test.setTimeout(600_000);
+  process.env.NODE_ENV = 'test';
+  process.env.ZITADEL_ISSUER = 'https://zitadel.test';
+  process.env.ZITADEL_PROJECT_ID = 'test-project';
+  const db = await import('../../../packages/db/src/index.js');
+  process.env.DATABASE_URL = db.testDatabaseUrl(db.databaseUrl());
+  process.env.API_DATABASE_URL = db.testDatabaseUrl(db.apiDatabaseUrl());
+  await db.ensureTestDatabase(db.databaseUrl());
+  unlock = await lockHollmann(db);
+  await db.ensureApiRole(db.databaseUrl(), db.apiDatabaseUrl());
+  const { startTestApp } = (await import(
+    new URL('../../api/dist/testing/test-app.js', import.meta.url).href
+  )) as { startTestApp: () => Promise<BrowserTestApp> };
+  apiEnv = (
+    (await import(new URL('../../api/dist/config/env.js', import.meta.url).href)) as {
+      env: ApiEnv;
+    }
+  ).env;
+  envBefore = { DEMO_SESSIONS: apiEnv.DEMO_SESSIONS, WEB_APP_URL: apiEnv.WEB_APP_URL };
+  apiEnv.DEMO_SESSIONS = 'true';
+  apiEnv.WEB_APP_URL = 'http://localhost:5174';
+  testApp = await startTestApp();
+  await db.seedHollmann(testApp.adminDb, { nodeEnv: 'test' });
+});
+
+test.afterAll(async () => {
+  if (apiEnv && envBefore) Object.assign(apiEnv, envBefore);
+  if (!testApp) return;
+  try {
+    const { hollmann, sql } = await import('../../../packages/db/src/index.js');
+    const orgs = (
+      await testApp.adminDb.execute<{ id: string }>(
+        sql`select app_demo_orgs_von(${hollmann.org.id}::uuid) as id`,
+      )
+    ).rows.map((row) => row.id);
+    await testApp.adminDb.execute(sql`select app_demo_leeren(${hollmann.org.id}::uuid)`);
+    if (orgs.length > 0) {
+      await testApp.adminDb.execute(sql`delete from organization where id in ${orgs}`);
+    }
+  } finally {
+    await unlock?.();
+    await testApp.close();
+  }
+});
+
+/** Jede Anfrage an die echte API */
+async function useRealApi(context: BrowserContext, page: Page) {
+  await fakeZitadel(page);
+  await context.route('**/api/**', async (route) => {
+    if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+    const url = new URL(route.request().url());
+    const postData = route.request().postDataBuffer();
+    try {
+      const response = await route.fetch({
+        url: `${testApp.baseUrl}${url.pathname}${url.search}`,
+        ...(postData ? { postData } : {}),
+        headers: await route.request().allHeaders(),
+      });
+      await route.fulfill({ response });
+    } catch {
+      await route.abort().catch(() => undefined);
+    }
+  });
+}
+
+const shot = async (page: Page, name: string) => {
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({ path: `${process.env.UX_SHOTS}/drehbuch-k3-${name}.png` });
+  }
+};
+
+test('Drehbuch K3 Schritt 1: Termin aus Heute, Vorbereiten mit Briefing, Zielen und Agenda', async ({
+  page,
+  context,
+}) => {
+  await useRealApi(context, page);
+  await page.goto('/demo/als/hollmann-jan-luka');
+  await expect(page).not.toHaveURL(/\/demo\/als\//);
+
+  await test.step('Heute, Ansicht Alles: Freigabe „Agenda an Rheintal senden“', async () => {
+    await page.goto('/heute?ansicht=alles');
+    const row = page
+      .getByRole('region', { name: /^Für dich/ })
+      .getByRole('link')
+      .filter({ hasText: 'Agenda an Rheintal senden' });
+    await expect(row).toBeVisible();
+    await row.click();
+  });
+
+  await test.step('Vorbereiten nach Vorlage Termin-Briefing', async () => {
+    await expect(page).toHaveURL(/\/termine\/[0-9a-f-]{36}\?phase=vorbereiten$/);
+    const main = page.locator('#inhalt');
+    await expect(
+      main.getByRole('heading', { level: 1, name: 'JBP mit Rheintal Elektronik' }),
+    ).toBeVisible();
+    await expect(
+      main.getByText(
+        'Fr 04.12.2026, 10:00 bis 12:00 · Teams · 7 Teilnehmende · Termintyp Joint Business Planning · aus Outlook über das Add-in',
+      ),
+    ).toBeVisible();
+    await expect(
+      main
+        .getByRole('navigation', { name: 'Phase des Termins' })
+        .getByRole('link', { name: 'Vorbereiten (jetzt)' }),
+    ).toHaveAttribute('aria-current', 'step');
+    // Als Nächstes: Agenda an Rheintal bis zur Frist der Beiträge
+    const next = main.locator('[data-slot="next-card"]');
+    await expect(next).toContainText('Als Nächstes · Agenda an Rheintal Elektronik bis Fr 27.11.');
+    await expect(next.getByRole('heading')).toHaveText(
+      'Agenda prüfen und an Rheintal Elektronik senden',
+    );
+    // Das Wichtigste: Briefing vom Lauf von Hand am Fr 20.11. (E-K0-30), drei Ziele, zwei mit Wert
+    const important = main.getByRole('region', { name: 'Das Wichtigste' });
+    await expect(important).toContainText('Briefing von Reziproq · 20.11., 14:10');
+    await expect(important).toContainText('Drei Ziele, zwei davon mit Wert.');
+    await expect(important).toContainText(
+      'Lieferantenplan freigegeben, Jahres-Feedback aufgedeckt',
+    );
+    // Ziele, privat, mit Wert (E-K3-1)
+    const goals = main.getByRole('region', { name: 'Ziele für das Gespräch' });
+    await expect(goals).toContainText('Ziel 1 · Prognose gegen Preis und Lieferzeit');
+    await expect(goals).toContainText('63 T€ EBIT');
+    await expect(goals).toContainText('60 bis 90 T€ EBIT');
+    await expect(goals).toContainText('kein Wert');
+    // Agenda mit sieben Punkten, Jan-Luka leitet (E-K3-15)
+    const agenda = main.getByRole('region', {
+      name: 'Agenda · Entwurf, wird nach Freigabe geteilt',
+    });
+    for (const time of ['10:00', '10:10', '10:30', '10:55', '11:00', '11:25', '11:45']) {
+      await expect(agenda.getByText(time, { exact: true })).toBeVisible();
+    }
+    await expect(agenda).toContainText('führen Ida Roth und Tom Weber');
+    await expect(agenda).toContainText('Ziel 1');
+    await expect(main.getByText('120 von 120 Minuten verplant.')).toBeVisible();
+    // Rechts: intern klären, was Rheintal fragen wird, offen bis zum Termin, Teilnehmende
+    await expect(main.getByRole('region', { name: 'Vorher intern klären' })).toContainText(
+      'Welche Prognosegenauigkeit sagen wir zu?',
+    );
+    await expect(
+      main.getByRole('region', { name: 'Was Rheintal Elektronik fragen wird' }),
+    ).toContainText('Gilt die Klausel auch, wenn Kupfer steigt?');
+    const open = main.getByRole('region', { name: 'Offen bis zum Termin' });
+    await expect(open).toContainText('8D-Bericht Charge 4711');
+    await expect(open).toContainText('überfällig');
+    await expect(main.getByRole('region', { name: 'Teilnehmende' })).toContainText(
+      'Rheintal Elektronik · 3',
+    );
+  });
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.waitForLoadState('networkidle');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shot(page, `1-vorbereiten-${width}`);
+  }
+});

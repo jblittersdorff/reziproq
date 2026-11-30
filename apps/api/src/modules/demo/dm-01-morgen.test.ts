@@ -13,7 +13,8 @@ import { startTestApp } from '../../testing/test-app.js';
 // DM-01, Drehbuch K1 „Morgen mit Reziproq“ (K1-g.3): Der Seed von Hollmann ergibt um Mo 23.11.,
 // 07:30 über die echten Dienste genau den Stand für Jan-Luka: vier Fokus-Themen (seit K2-d.7 mit
 // „Ruf Nils Ott an“, E-K2-16), fünf Entwürfe (seit K2-e.1 mit der Bewertung von Baltic) in
-// Kurz prüfen, 14 Vorgänge in Erledigt (zwölf Mails mit Zurücknehmen, ein Termin, ein Briefing).
+// Kurz prüfen, 13 Vorgänge in Erledigt (zwölf Mails mit Zurücknehmen, ein Termin; das Briefing zum
+// JBP ist seit K3-b.3 vom Fr 20.11., E-K3-15).
 // Nach dem Zurücknehmen der Mail (Schritt 3) stehen sechs Einträge in Kurz prüfen: „5 von 6“.
 // Schritte 5 bis 7 (Wertpotenzial, Eilabrufe) und die Scorecard mit Herkunft folgen mit K4.
 describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
@@ -47,14 +48,15 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     await app.close();
   });
 
-  it('Schritt 1: Heute zeigt sechs Fokus-Themen, sechs Entwürfe und 14 Vorgänge im Hintergrund', async () => {
+  it('Schritt 1: Heute zeigt sieben Fokus-Themen, sechs Entwürfe und 13 Vorgänge im Hintergrund', async () => {
     const page = await today();
     expect(page.today).toBe('2026-11-23');
     // E-K2-16 (K2-d.7): Seit K2 steht „Ruf Nils Ott an“ als viertes Fokus-Thema vorn (Drehbuch K2).
     // K2-f.1 (E-K2-36): fünftes ist Jan-Lukas offene Antwort zum Puls Herbst (Vorlage Heute-Alles);
     // K2-g.2 (E-K2-51): sechstes „Mandat für Rheintal Elektronik bestätigen“ (Frist 04.12.);
+    // K3-b.3 (E-K3-11): siebtes die Freigabe „Agenda an Rheintal senden“ (Drehbuch K3 Schritt 1);
     // sichtbar bleiben die drei aus der Vorlage Main
-    expect(page.openFocus).toBe(6);
+    expect(page.openFocus).toBe(7);
     const visible = [page.next, ...page.more].map((topic) => topic?.item?.kind ?? null);
     expect(visible).not.toContain('feedback');
     expect(visible).not.toContain('mandate_confirm');
@@ -66,7 +68,8 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     // E-K2-21 (K2-e.1): dazu Jan-Lukas vorausgefüllte Bewertung von Baltic Logistics; E-K2-50
     // (K2-f.4): dazu die Einladung für Nils Ott (Vorlage K2-Akte-Geteilt)
     expect(page.review.count).toBe(6);
-    expect(page.done.count).toBe(14);
+    // K3-b.3 (E-K3-15): das Briefing zum JBP ist vom Fr 20.11., nicht von heute
+    expect(page.done.count).toBe(13);
   });
 
   it('Schritt 2: Erledigt nennt zwölf Mails, darunter die von Nils Ott, den QBR und das Briefing', async () => {
@@ -79,7 +82,8 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
       undo: { possible: true, blocker: null },
     });
     expect(list.rows.find((row) => row.action === 'inbound_assign')?.subject).toBe('QBR Nordwerk');
-    expect(list.rows.find((row) => row.action === 'prepared')?.openDrafts).toBe(1);
+    // K3-b.3 (E-K3-15): Briefing vom Fr 20.11. mit zwei offenen Entwürfen, Ziele und Agenda
+    expect(list.rows.find((row) => row.action === 'prepared')?.openDrafts).toBe(2);
   });
 
   it('Schritt 3: Zurücknehmen legt die Mail von Nils Ott wieder unter „Zuordnen“', async () => {
@@ -201,8 +205,9 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
   it('Schritt 10: Zurücksetzen stellt den Stand von Schritt 1 wieder her', async () => {
     expect((await call('POST', '/demo/regie/zuruecksetzen')).status).toBe(200);
     const page = await today();
-    expect(page.openFocus).toBe(6);
+    expect(page.openFocus).toBe(7);
     expect(page.review.count).toBe(6);
-    expect(page.done.count).toBe(14);
+    // K3-b.3 (E-K3-15): das Briefing zum JBP ist vom Fr 20.11., nicht von heute
+    expect(page.done.count).toBe(13);
   });
 });

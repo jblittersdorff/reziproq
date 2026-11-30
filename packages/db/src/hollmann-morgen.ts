@@ -1,4 +1,5 @@
 import { workers } from '@reziproq/shared';
+import { jbpValueIds } from './hollmann-termin.js';
 import {
   agent,
   agentRun,
@@ -553,28 +554,30 @@ export async function seedMorning(tx: TenantTransaction, refs: MorningRefs) {
     },
   });
 
-  // ——— Erledigt und Kurz prüfen: das Briefing zum JBP, vorbereitet um 06:10
+  // ——— Kurz prüfen: das Briefing zum JBP. E-K0-30, E-K3-15 (K3-b.3): Jan-Luka hat es am Fr 20.11.
+  // von Hand gestartet; der Vorlauf von 10 Tagen (E-K3-4) hätte es erst am Di 24.11. gebracht.
+  // Die übrigen Teile des Briefings stehen in hollmann-termin.ts.
   const briefRun = nid(693);
-  const briefAt = berlin('2026-11-23', '06:10');
+  const briefAt = berlin('2026-11-20', '14:10');
   await tx.insert(agentRun).values({
     id: briefRun,
     orgId,
     agentVersionId: versions.meeting_brief,
     actingUserId: janLuka.id,
-    startedBy: 'system:meeting_brief',
-    trigger: 'schedule',
+    startedBy: janLuka.id,
+    trigger: 'manual',
     contextRelationshipId: rheintal.relationshipId,
     contextType: 'meeting',
     contextId: refs.jbpMeetingId,
     status: 'done',
-    startedAt: berlin('2026-11-23', '06:02'),
+    startedAt: berlin('2026-11-20', '14:02'),
     finishedAt: briefAt,
-    createdAt: berlin('2026-11-23', '06:02'),
+    createdAt: berlin('2026-11-20', '14:02'),
     // K2-c.6a: Prüfsumme der Eingaben zum Stand des Seeds (KI-07). Damit gilt das Briefing als
     // aktuell: „Briefing JBP“ in der Akte öffnet es ohne neuen Lauf, und der Zeitplan der Regie
     // startet keinen. Ändert sich der Seed von Rheintal, nennt ak-01.test.ts (API) den neuen Wert.
     // K2-f.1: neu mit Lücke und Thema aus dem Jahres-Feedback 2026 (hollmann-feedback.ts)
-    inputChecksum: '089fe90f64437175:d8bdc989b9debb3e861b8a765844f5ec',
+    inputChecksum: '74d3c98eadc6ce08:e1232e0cd0b4907d4b815dce1c108d69',
   });
 
   // ——— Notizen der beiden vergangenen Termine
@@ -652,24 +655,40 @@ export async function seedMorning(tx: TenantTransaction, refs: MorningRefs) {
       runId: briefRun,
       createdAt: briefAt,
       content: {
+        // TE-01 (K3-b.3, E-K3-1): Ziele wie in der Vorlage Termin-Briefing, zwei mit Wert
         goals: [
           {
             key: 'g1',
-            title: 'Prognosetreue 2027 vereinbaren',
-            reachedWhen: 'Rheintal sagt 85 % Prognosetreue ab Januar zu.',
-            ref: { objectType: 'meeting', objectId: refs.jbpMeetingId, title: 'JBP Rheintal 2027' },
+            title: 'Prognose gegen Preis und Lieferzeit',
+            reachedWhen:
+              'Rheintal ab Q2 2027 1,5 % Preis und 6 statt 8 Wochen zusagt, ihr eine rollierende Prognose für 12 Monate',
+            ref: {
+              objectType: 'value_opportunity',
+              objectId: jbpValueIds(nid).forecast,
+              title: 'Prognose gegen Preis und Lieferzeit',
+            },
           },
           {
             key: 'g2',
-            title: 'Kapazität 2028 klären',
-            reachedWhen: 'Tom Weber legt die Kapazitätsplanung 2028 vor.',
-            ref: { objectType: 'meeting', objectId: refs.jbpMeetingId, title: 'JBP Rheintal 2027' },
+            title: 'Preisgleitklausel Kupfer anstoßen',
+            reachedWhen:
+              'Rheintal ein Angebot mit Basis 10/2026 und Schwelle 5 % bis 19.12. zusagt',
+            ref: {
+              objectType: 'value_opportunity',
+              objectId: jbpValueIds(nid).copper,
+              title: 'Preisgleitklausel Kupfer',
+            },
           },
           {
             key: 'g3',
-            title: 'Musterteile Starrflex terminieren',
-            reachedWhen: 'Termin für die Musterteile steht vor dem 11.12.',
-            ref: { objectType: 'meeting', objectId: refs.jbpMeetingId, title: 'JBP Rheintal 2027' },
+            title: 'Kapazität 2028 absichern',
+            reachedWhen:
+              'Rheintal einen Termin für den Kapazitätsplan und einen reservierten Anteil nennt',
+            ref: {
+              objectType: 'meeting',
+              objectId: refs.jbpMeetingId,
+              title: 'JBP mit Rheintal Elektronik',
+            },
           },
         ],
       },
@@ -680,7 +699,7 @@ export async function seedMorning(tx: TenantTransaction, refs: MorningRefs) {
         objectType: 'meeting',
         objectId: refs.jbpMeetingId,
         meetingId: refs.jbpMeetingId,
-        title: 'JBP Rheintal 2027',
+        title: 'JBP mit Rheintal Elektronik',
       },
     },
     {

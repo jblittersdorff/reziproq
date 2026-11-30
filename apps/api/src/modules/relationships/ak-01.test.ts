@@ -66,7 +66,7 @@ describe('AK-01 Akte, Sicht Gemeinsam (Hollmann, Rheintal)', () => {
     expect(head.materialGroups).toEqual(['Leiterplatten']);
     expect(head.lead).toBe('Sara Ost');
     // Der nächste wichtige Termin ist das JBP am 04.12. („Briefing JBP“), nicht die Abstimmung heute
-    expect(head.nextMeeting).toMatchObject({ type: 'jbp', title: 'JBP Rheintal 2027' });
+    expect(head.nextMeeting).toMatchObject({ type: 'jbp', title: 'JBP mit Rheintal Elektronik' });
   });
 
   it('Spiegel 90 zu 78 %, sechs offene Zusagen nach Frist mit Seite, Person, Herkunft und Stand', async () => {
@@ -134,7 +134,7 @@ describe('AK-01 Akte, Sicht Gemeinsam (Hollmann, Rheintal)', () => {
     ).toEqual([
       'Abstimmung Musterteile Starrflex',
       'Frist Beitrag Machbarkeit Lieferzeit',
-      'JBP Rheintal 2027',
+      'JBP mit Rheintal Elektronik',
       'Frist Prognose monatlich teilen',
       'Frist Musterteile Starrflex liefern',
     ]);
@@ -172,7 +172,10 @@ describe('AK-01 Akte, Sicht Gemeinsam (Hollmann, Rheintal)', () => {
       ['signature', supplierPeople.kimKaiser.name],
     ]);
     const [comment, ...rest] = view.items;
-    expect(comment).toMatchObject({ objectType: 'meeting', context: 'JBP Rheintal 2027' });
+    expect(comment).toMatchObject({
+      objectType: 'meeting',
+      context: 'JBP mit Rheintal Elektronik',
+    });
     expect(comment?.kind === 'comment' && comment.body).toContain('Kapazitätsplanung 2028');
     expect(
       rest.flatMap((item) =>

@@ -1,0 +1,397 @@
+import type { BriefContent } from '@reziproq/shared';
+import { aiDraft, aiSource, meetingParticipant, valueOpportunity } from './schema/index.js';
+
+type DraftKind = typeof aiDraft.$inferInsert.kind;
+
+import type { TenantTransaction } from './tenant.js';
+
+// TE-01 (K3-b.3, E-K3-11, E-K3-15, Vorlage Termin-Briefing): der JBP mit Rheintal am Fr 04.12. wie
+// in der Vorlage. Aus Outlook über das Add-in, Teams, sieben Teilnehmende, Frist für Beiträge
+// Fr 27.11. 12:00. Das Briefing stammt aus einem Lauf von Hand am Fr 20.11. (E-K0-30): Ziele und
+// Agenda sind offene Entwürfe (Ziele in Kurz prüfen, die Agenda als Freigabe „Agenda an Rheintal
+// senden“ in Heute), die übrigen Teile hat Jan-Luka am Freitag übernommen. Jan-Luka leitet; die
+// Punkte, die in der Vorlage Sara Ost führt, führt er (E-K3-15). Zwei Ziele haben Wert (E-K3-1).
+
+export interface JbpRefs {
+  nid: (n: number) => string;
+  orgId: string;
+  jbpMeetingId: string;
+  rheintal: { orgId: string; relationshipId: string };
+  buyer: Record<'janLuka' | 'saraOst' | 'idaRoth' | 'jonasFeld', { id: string; name: string }>;
+  supplier: Record<'tomWeber' | 'leaBrandt' | 'miaKuhn', { name: string }>;
+  /** Lauf des Briefings von Hand am Fr 20.11. (hollmann-morgen.ts) */
+  briefRun: string;
+  briefAt: Date;
+  /** Offene Zusagen der Akte (hollmann-zusagen.ts) */
+  commitments: { eightD: string };
+}
+
+/** Wertpotenziale, auf die Ziel 1 und Ziel 2 zeigen (hollmann-morgen.ts schreibt die Ziele) */
+export const jbpValueIds = (nid: (n: number) => string) => ({
+  forecast: nid(2400),
+  copper: nid(2401),
+});
+
+/** Zeitpunkt in Berlin (Winterzeit, UTC+1) */
+const berlin = (date: string, time: string) => new Date(`${date}T${time}:00+01:00`);
+
+export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
+  const { nid, orgId, rheintal, buyer, supplier } = refs;
+  const values = jbpValueIds(nid);
+
+  // ——— Teilnehmende: vier bei Hollmann, drei bei Rheintal
+  const people: [number, string, string][] = [
+    [2410, orgId, buyer.janLuka.name],
+    [2411, orgId, buyer.saraOst.name],
+    [2412, orgId, buyer.idaRoth.name],
+    [2413, orgId, buyer.jonasFeld.name],
+    [2414, rheintal.orgId, supplier.tomWeber.name],
+    [2415, rheintal.orgId, supplier.leaBrandt.name],
+    [2416, rheintal.orgId, supplier.miaKuhn.name],
+  ];
+  await tx.insert(meetingParticipant).values(
+    people.map(([id, ownerOrgId, name], index) => ({
+      id: nid(id),
+      meetingId: refs.jbpMeetingId,
+      relationshipId: rheintal.relationshipId,
+      ownerOrgId,
+      visibility: 'shared' as const,
+      name,
+      position: index < 4 ? index + 1 : index - 3,
+    })),
+  );
+
+  // ——— Wertpotenziale zu Ziel 1 und Ziel 2 (KI-11), vom Wertfinder im Oktober
+  const found = berlin('2026-10-01', '05:00');
+  await tx.insert(valueOpportunity).values([
+    {
+      id: values.forecast,
+      orgId,
+      relationshipId: rheintal.relationshipId,
+      templateKey: 'forecast_sharing',
+      templateVersion: 1,
+      title: 'Prognose gegen Preis und Lieferzeit',
+      reason:
+        'Eine rollierende Prognose über 12 Monate gibt Rheintal Planungssicherheit; im Gegenzug sind 1,5 % Preis und 6 statt 8 Wochen Lieferzeit üblich.',
+      impactType: 'ebit',
+      buyerLowCents: 6_300_000,
+      buyerHighCents: 6_300_000,
+      confidence: 'medium',
+      confidenceReason: 'Spend 2026 und Preisniveau aus euren Daten, der Nachlass aus der Vorlage.',
+      inputs: {},
+      createdAt: found,
+    },
+    {
+      id: values.copper,
+      orgId,
+      relationshipId: rheintal.relationshipId,
+      templateKey: 'index_clause',
+      templateVersion: 1,
+      title: 'Preisgleitklausel Kupfer',
+      reason:
+        'Kupfer macht einen großen Teil der Leiterplatten aus; eine Klausel mit Basis 10/2026 und Schwelle 5 % gibt sinkende Preise weiter.',
+      impactType: 'ebit',
+      buyerLowCents: 6_000_000,
+      buyerHighCents: 9_000_000,
+      confidence: 'medium',
+      confidenceReason: 'Kupferanteil geschätzt, Index aus öffentlichen Quellen.',
+      inputs: {},
+      createdAt: found,
+    },
+  ]);
+
+  // ——— Briefing: Agenda als Entwurf, übrige Teile am Freitag übernommen
+  const meetingSource = {
+    objectType: 'meeting',
+    objectId: refs.jbpMeetingId,
+    title: 'JBP mit Rheintal Elektronik',
+  };
+  const decidedAt = new Date(refs.briefAt.getTime() + 20 * 60_000);
+  const agenda: BriefContent['agenda'] = {
+    items: [
+      {
+        key: 'a1',
+        kind: 'topic',
+        start: '10:00',
+        minutes: 10,
+        title: 'Rückblick 2026 in Zahlen',
+        subline: 'Spend, Liefertreue, Wirkung der Initiativen',
+        leads: [buyer.janLuka.name],
+        goalKey: null,
+      },
+      {
+        key: 'a2',
+        kind: 'topic',
+        start: '10:10',
+        minutes: 20,
+        title: 'Liefertreue und Qualität',
+        subline: 'Qualitätsbericht Oktober aus dem Portal',
+        leads: [buyer.idaRoth.name, supplier.tomWeber.name],
+        goalKey: null,
+      },
+      {
+        key: 'a3',
+        kind: 'topic',
+        start: '10:30',
+        minutes: 25,
+        title: 'Prognose, Preis und Lieferzeit',
+        subline: 'enthält Rheintals Thema „Prognosen früher teilen“',
+        leads: [buyer.janLuka.name],
+        goalKey: 'g1',
+      },
+      {
+        key: 'a4',
+        kind: 'break',
+        start: '10:55',
+        minutes: 5,
+        title: 'Pause',
+        subline: null,
+        leads: [],
+        goalKey: null,
+      },
+      {
+        key: 'a5',
+        kind: 'topic',
+        start: '11:00',
+        minutes: 25,
+        title: 'Rohstoffe: Preisgleitklausel Kupfer',
+        subline: 'euer Beitrag aus der Notiz von Jonas Feld',
+        leads: [buyer.jonasFeld.name, supplier.leaBrandt.name],
+        goalKey: 'g2',
+      },
+      {
+        key: 'a6',
+        kind: 'topic',
+        start: '11:25',
+        minutes: 20,
+        title: 'Kapazität 2028 und zweite SMT-Linie',
+        subline: 'Rheintals Kapazitätsmeldung Q4 vom 18.11.',
+        leads: [supplier.miaKuhn.name],
+        goalKey: 'g3',
+      },
+      {
+        key: 'a7',
+        kind: 'closing',
+        start: '11:45',
+        minutes: 15,
+        title: 'Zusagen und nächste Schritte',
+        subline: 'entsteht im Termin aus allem Festgehaltenen',
+        leads: [buyer.janLuka.name],
+        goalKey: null,
+      },
+    ],
+    omitted: [
+      {
+        topic: 'Feedback-Lücke Transparenz',
+        reason: 'Läuft über Punkt 3, Prognose, Preis und Lieferzeit.',
+      },
+    ],
+  };
+  const parts: {
+    id: number;
+    kind: DraftKind;
+    status: 'draft' | 'accepted';
+    content: unknown;
+    claim: string;
+    source: { objectType: string; objectId: string; title: string };
+  }[] = [
+    {
+      id: 2420,
+      kind: 'brief_agenda',
+      status: 'draft',
+      content: agenda,
+      // Titel der Freigabe in Heute (Drehbuch K3 Schritt 1)
+      claim: 'Agenda an Rheintal senden',
+      source: meetingSource,
+    },
+    {
+      id: 2421,
+      kind: 'brief_situation',
+      status: 'accepted',
+      content: {
+        sentences: [
+          'Lieferantenplan 2027 freigegeben, Jahres-Feedback 2026 aufgedeckt; bei der Transparenz liegen beide Seiten am weitesten auseinander.',
+          'Bis zum JBP sind drei Zusagen offen, der 8D-Bericht zur Charge 4711 ist seit 05.11. überfällig.',
+        ],
+      } satisfies BriefContent['situation'],
+      claim: 'Der 8D-Bericht zur Charge 4711 ist seit 05.11. überfällig.',
+      source: {
+        objectType: 'commitment',
+        objectId: refs.commitments.eightD,
+        title: '8D-Bericht Charge 4711',
+      },
+    },
+    {
+      id: 2422,
+      kind: 'brief_internal_questions',
+      status: 'accepted',
+      content: {
+        questions: [
+          {
+            key: 'q1',
+            text: 'Welche Prognosegenauigkeit sagen wir zu?',
+            occasion: 'Ziel 1, Prognose gegen Preis und Lieferzeit',
+            addressee: { userId: buyer.jonasFeld.id, name: buyer.jonasFeld.name },
+            actionId: null,
+            answer: null,
+          },
+          {
+            key: 'q2',
+            text: 'Wie weit geht das Zahlungsziel?',
+            occasion: 'Rheintal kann es gegen den Preis stellen',
+            addressee: { userId: buyer.saraOst.id, name: buyer.saraOst.name },
+            actionId: null,
+            answer: null,
+          },
+          {
+            key: 'q3',
+            text: 'Wer gibt die Starrflex-Muster frei?',
+            occasion: 'Verantwortung offen',
+            addressee: { userId: null, name: 'Entwicklung' },
+            actionId: null,
+            answer: null,
+          },
+        ],
+      } satisfies BriefContent['internalQuestions'],
+      claim: 'Drei Fragen vorher intern klären',
+      source: meetingSource,
+    },
+    {
+      id: 2423,
+      kind: 'brief_supplier_questions',
+      status: 'accepted',
+      content: {
+        questions: [
+          {
+            key: 's1',
+            text: 'Ab wann könnt ihr 1,5 % Preis und 6 statt 8 Wochen Lieferzeit zusagen?',
+            goalKey: 'g1',
+            about: null,
+          },
+          {
+            key: 's2',
+            text: 'Bis wann kommt ein Angebot mit Basis 10/2026 und Schwelle 5 %?',
+            goalKey: 'g2',
+            about: null,
+          },
+          {
+            key: 's3',
+            text: 'Welchen Anteil der zweiten SMT-Linie reserviert ihr für Hollmann?',
+            goalKey: 'g3',
+            about: null,
+          },
+        ],
+      } satisfies BriefContent['supplierQuestions'],
+      claim: 'Drei Fragen an Rheintal, je Ziel eine',
+      source: meetingSource,
+    },
+    {
+      id: 2424,
+      kind: 'brief_expected_questions',
+      status: 'accepted',
+      content: {
+        questions: [
+          {
+            key: 'e1',
+            text: 'Wie verbindlich ist eure Prognose?',
+            origin: 'Ziel 1, Prognose gegen Preis und Lieferzeit',
+            answer: 'rollierend 12 Monate, Abweichung über 15 % mit Grund, keine Abnahmegarantie',
+          },
+          {
+            key: 'e2',
+            text: 'Gilt die Klausel auch, wenn Kupfer steigt?',
+            origin: 'Ziel 2, Preisgleitklausel Kupfer',
+            answer: 'ja, in beide Richtungen ab 5 % Indexänderung',
+          },
+          {
+            key: 'e3',
+            text: 'Mehr Volumen bei Starrflex?',
+            origin: 'Zusage Musterteile Starrflex',
+            answer: 'abhängig von Musterfreigabe und Kapazität 2028, keine Mengenzusage',
+          },
+        ],
+      } satisfies BriefContent['expectedQuestions'],
+      claim: 'Drei Fragen, die Rheintal stellen wird, mit Antwortvorschlag',
+      source: meetingSource,
+    },
+    {
+      id: 2425,
+      kind: 'brief_risks',
+      status: 'accepted',
+      content: {
+        risks: [{ key: 'r1', text: 'Ohne euren Bedarf 2028 bleibt Punkt 6 einseitig.' }],
+      } satisfies BriefContent['risks'],
+      claim: 'Ohne euren Bedarf 2028 bleibt Punkt 6 einseitig.',
+      source: meetingSource,
+    },
+    {
+      id: 2426,
+      kind: 'brief_open_points',
+      status: 'accepted',
+      content: {
+        points: [
+          {
+            key: 'o1',
+            title: '8D-Bericht Charge 4711',
+            side: 'supplier',
+            dueOn: '2026-11-05',
+            overdue: true,
+          },
+          {
+            key: 'o2',
+            title: 'Musterteile Starrflex liefern',
+            side: 'supplier',
+            dueOn: '2026-12-15',
+            overdue: false,
+          },
+          {
+            key: 'o3',
+            title: 'Prognose 2028 teilen',
+            side: 'buyer',
+            dueOn: '2027-01-31',
+            overdue: false,
+          },
+        ],
+      } satisfies BriefContent['openPoints'],
+      claim: 'Drei Zusagen bis zum JBP offen, eine überfällig',
+      source: {
+        objectType: 'commitment',
+        objectId: refs.commitments.eightD,
+        title: '8D-Bericht Charge 4711',
+      },
+    },
+  ];
+  for (const [index, part] of parts.entries()) {
+    await tx.insert(aiDraft).values({
+      id: nid(part.id),
+      orgId,
+      relationshipId: rheintal.relationshipId,
+      kind: part.kind,
+      objectType: 'meeting',
+      objectId: refs.jbpMeetingId,
+      subject: null,
+      content: JSON.stringify(part.content),
+      claims: [{ key: '1', text: part.claim }],
+      runId: refs.briefRun,
+      model: 'meeting_brief',
+      status: part.status,
+      createdBy: buyer.janLuka.id,
+      createdAt: refs.briefAt,
+      ...(part.status === 'accepted' ? { decidedBy: buyer.janLuka.id, decidedAt } : {}),
+    });
+    // Jede Aussage mit Quelle (KI-03)
+    await tx.insert(aiSource).values({
+      id: nid(2430 + index),
+      orgId,
+      draftId: nid(part.id),
+      claimKey: '1',
+      objectType: part.source.objectType,
+      objectId: part.source.objectId,
+      excerpt: null,
+      targetType: 'meeting',
+      targetId: refs.jbpMeetingId,
+      kind: 'own_data',
+      title: part.source.title,
+    });
+  }
+}

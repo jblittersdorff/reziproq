@@ -443,7 +443,8 @@ test('Demo Kapitel 2 durchgehend: Drehbuch K2, dann „Bewertung vorausgefüllt�
   await test.step('Zurücksetzen: Start vom Mo 23.11.', async () => {
     await reset(page);
     await page.goto('/heute');
-    await expect(sidebar(page).getByRole('link', { name: /^Heute/ })).toContainText('6');
+    // K3-b.3 (E-K3-11): mit der Freigabe „Agenda an Rheintal senden“ sieben Fokus-Themen
+    await expect(sidebar(page).getByRole('link', { name: /^Heute/ })).toContainText('7');
     await expect(page.getByText('Kurz prüfen · 6 Entwürfe', { exact: false })).toBeVisible();
     await page.goto('/beziehungen?linse=segmente');
     await expect(page.locator('#runde')).toContainText('12 von 18 Bewertungen');

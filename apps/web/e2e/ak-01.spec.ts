@@ -165,7 +165,7 @@ test('Gemeinsam: Kopf, Spiegel 90 zu 78 %, sechs offene Zusagen, Scorecard und r
   await expect(card.getByRole('link')).toHaveCount(4);
   await expect(card).toContainText('von beiden Seiten unterschrieben');
   await expect(page.getByRole('region', { name: 'Nächste Wochen' })).toContainText(
-    'JBP Rheintal 2027',
+    'JBP mit Rheintal Elektronik',
   );
   expect(await sideOverflow(page)).toEqual([]);
   if (process.env.UX_SHOTS) {
@@ -195,7 +195,9 @@ test('K2-c.6a: „Briefing JBP“ öffnet das vorbereitete Briefing aus dem Seed
     .click();
   // TE-01 (K3-a.2): der Termin als Objekt, in der Phase Vorbereiten
   await expect(page).toHaveURL(/\/termine\/[0-9a-f-]{36}\?phase=vorbereiten$/);
-  await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('JBP Rheintal 2027');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toContainText(
+    'JBP mit Rheintal Elektronik',
+  );
   expect(starts).toEqual([]);
 });
 
@@ -267,7 +269,7 @@ test('Nur für dich (K2-c.3): Das Wichtigste, Segment, Verlauf mit neuer Notiz u
   await expect(history.locator('[data-slot="disclosure-row"] > button').first()).toContainText(
     'Angeheftet · Jonas Feld',
   );
-  await expect(history.getByRole('link', { name: /JBP Rheintal 2027/ })).toHaveCount(0);
+  await expect(history.getByRole('link', { name: /JBP mit Rheintal Elektronik/ })).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   expect(await sideOverflow(page)).toEqual([]);
   if (process.env.UX_SHOTS) {
@@ -284,7 +286,7 @@ test('Nur für dich (K2-c.3): Das Wichtigste, Segment, Verlauf mit neuer Notiz u
   await expect(
     page
       .getByRole('region', { name: 'Dezember 2026' })
-      .getByRole('link', { name: /JBP Rheintal 2027/ }),
+      .getByRole('link', { name: /JBP mit Rheintal Elektronik/ }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: /Mail von Tom Weber/ })).toBeVisible();
   // Neue Notiz „Nur ich“ steht danach im Verlauf
@@ -319,7 +321,7 @@ test('Von Rheintal (K2-c.4): Geteiltes von Rheintal, was Rheintal sieht und nie 
   // K2-f.1: das Thema „Prognosen früher teilen“ von Kim Kaiser aus dem Feedback (Vorlage K2-Akte-Geteilt)
   const shared = page.getByRole('region', { name: /Von Rheintal Elektronik geteilt · 5/ });
   await expect(shared.locator('b')).toHaveText([
-    'Kommentar zu „JBP Rheintal 2027“',
+    'Kommentar zu „JBP mit Rheintal Elektronik“',
     'Thema fürs JBP: Prognosen früher teilen',
     /Oktober/,
     /Oktober/,
@@ -440,7 +442,9 @@ test('Aktionen (K2-c.6): „Wert finden“ startet den Wertfinder, „Briefing J
   await actions.getByRole('button', { name: 'Briefing JBP' }).click();
   // TE-01 (K3-a.2): der Termin als Objekt, in der Phase Vorbereiten
   await expect(page).toHaveURL(/\/termine\/[0-9a-f-]{36}\?phase=vorbereiten$/);
-  await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('JBP Rheintal 2027');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toContainText(
+    'JBP mit Rheintal Elektronik',
+  );
 });
 
 test('K2-d.6b: „Schreiben“ öffnet das Blatt mit einem Entwurf von Reziproq zu den offenen Zusagen', async ({
