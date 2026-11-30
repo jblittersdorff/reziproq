@@ -108,6 +108,8 @@ const approvalDue = new Set<DueItem['kind']>([
   'category_approval',
   // K2-f.2 (E-K2-40): vorbereitete Feedback-Welle freigeben
   'feedback_release',
+  // K2-f.3 (E-K2-44): Spielregeln mit dem Lieferanten teilen
+  'rules_share',
 ]);
 
 export function kindOfDue(kind: DueItem['kind']): FocusTopicKind {

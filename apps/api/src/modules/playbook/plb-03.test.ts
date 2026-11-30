@@ -275,6 +275,16 @@ describe('PLB-03 Spielregeln je Beziehung über die API', () => {
     expect(v1?.status).toBe('approved');
     expect(v2?.status).toBe('draft');
     expect((v1?.items ?? 0) - (v2?.items ?? 0)).toBe(1);
+    // AK-01 (K2-f.3, E-K2-43): Speichern legt „Änderungen teilen“ in Kurz prüfen an, der Werksbesuch
+    // entfällt gegenüber Fassung 1
+    const drafts = await db.execute<{ status: string; claims: { text: string }[] }>(sql`
+      select status, claims from ai_draft
+      where relationship_id = ${rel} and kind = 'rules_share' order by created_at`);
+    expect(drafts.rows.at(-1)?.status).toBe('draft');
+    expect(drafts.rows.at(-1)?.claims.map((claim) => claim.text)).toContain(
+      'Entfällt: Format „Werksbesuch“',
+    );
+    expect(next.share).toMatchObject({ ready: false, canRequestReview: false });
   });
 
   it('ein geänderter Soll-Typ zeigt den Hinweis und ändert nichts automatisch', async () => {

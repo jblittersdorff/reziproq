@@ -37,6 +37,14 @@ describe('SEG-10 Beziehungstyp und Spielregeln an den Lieferanten freigeben', ()
     });
     return { status: response.status, body: (await response.json().catch(() => null)) as unknown };
   };
+  /** E-K2-44 (K2-f.3): Teilen holt erst den Token; ohne Recht scheitert schon der Token */
+  const share = async (user: string) => {
+    const token = await call(user, 'POST', `${buyerPath}/teilen-token`, {});
+    if (token.status !== 200) return token;
+    return call(user, 'POST', `${buyerPath}/teilen`, {
+      token: (token.body as { share: string }).share,
+    });
+  };
   const supplierView = async () =>
     customerRuleSetSchema.parse((await call(users.kam, 'GET', `/kunden/${rel}/spielregeln`)).body);
 
@@ -134,7 +142,15 @@ describe('SEG-10 Beziehungstyp und Spielregeln an den Lieferanten freigeben', ()
 
   it('ein Entwurf lässt sich nicht teilen; vorher sieht der Lieferant nichts', async () => {
     expect((await call(users.sro, 'GET', `${buyerPath}/teilen`)).status).toBe(409);
-    expect((await call(users.sro, 'POST', `${buyerPath}/teilen`)).status).toBe(409);
+    expect((await share(users.sro)).status).toBe(409);
+    // Ohne Token teilt niemand (E-K2-44)
+    expect(
+      (
+        await call(users.sro, 'POST', `${buyerPath}/teilen`, {
+          token: '00000000-0000-4000-8000-000000000000',
+        })
+      ).status,
+    ).toBe(403);
     expect(await supplierView()).toEqual({ target: null, items: [] });
     const head = customerWorkspaceSchema.parse(
       (await call(users.kam, 'GET', `/kunden/${rel}`)).body,
@@ -157,16 +173,14 @@ describe('SEG-10 Beziehungstyp und Spielregeln an den Lieferanten freigeben', ()
     });
     expect(preview.items.map((item) => item.title.de)).toContain('Werksbesuch');
     expect(JSON.stringify(preview)).not.toContain('Interne Begründung');
-    expect((await call(users.member, 'POST', `${buyerPath}/teilen`)).status).toBe(403);
+    expect((await share(users.member)).status).toBe(403);
   });
 
   it('nach dem Teilen sieht der Lieferant genau Typ, Beschreibung und die Spielregeln dieser Version', async () => {
     const preview = ruleSetSharePreviewSchema.parse(
       (await call(users.sro, 'GET', `${buyerPath}/teilen`)).body,
     );
-    const shared = ruleSetResponseSchema.parse(
-      (await call(users.sro, 'POST', `${buyerPath}/teilen`)).body,
-    );
+    const shared = ruleSetResponseSchema.parse((await share(users.sro)).body);
     expect(shared.current).toMatchObject({ version: 1, status: 'shared', visibility: 'shared' });
     expect(shared.shared).toMatchObject({ version: 1, typeName: preview.typeName });
 
@@ -181,7 +195,7 @@ describe('SEG-10 Beziehungstyp und Spielregeln an den Lieferanten freigeben', ()
       (await call(users.kam, 'GET', `/kunden/${rel}`)).body,
     );
     expect(head.relationshipType).toBe(preview.typeName);
-    expect((await call(users.sro, 'POST', `${buyerPath}/teilen`)).status).toBe(409);
+    expect((await share(users.sro)).status).toBe(409);
     // AK-01 (K2-c.4): Die Akte, Sicht Von <Gegenüber>, nennt die Pflichten genau dieser Version
     const akte = akteCounterpartSchema.parse(
       (await call(users.sro, 'GET', `/beziehungen/${rel}/geteilt`)).body,
@@ -276,7 +290,7 @@ describe('SEG-10 Beziehungstyp und Spielregeln an den Lieferanten freigeben', ()
     expect(await supplierView()).toEqual(before);
     await call(users.sro, 'POST', `${buyerPath}/freigabe`);
     expect(await supplierView()).toEqual(before);
-    await call(users.sro, 'POST', `${buyerPath}/teilen`);
+    await share(users.sro);
     const after = await supplierView();
     expect(after.target?.version).toBe(2);
     expect(after.items.map((item) => item.title.de)).not.toContain('Werksbesuch');

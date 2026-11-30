@@ -15,6 +15,7 @@ import { reviewRatingSchema } from './ratings.js';
  * K2-f.2 (E-K2-41): Eine vorbereitete Feedback-Welle passt man im bisherigen Ablauf an (wave).
  */
 export const reviewAdjustKinds = ['text', 'title', 'place', 'rating', 'round', 'wave'] as const;
+// K2-f.3: „Änderungen teilen“ (Spielregeln) passt man am Ort an (place, Seite Bearbeiten)
 export type ReviewAdjust = (typeof reviewAdjustKinds)[number];
 
 /** Herkunft eines Eintrags in Kurz prüfen: ein Entwurf (ai_draft) oder ein Eingang zum Zuordnen */

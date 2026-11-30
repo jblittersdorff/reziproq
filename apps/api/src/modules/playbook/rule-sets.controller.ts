@@ -14,8 +14,11 @@ import {
   type RuleSetProposal,
   type RuleSetResponse,
   type RuleSetSharePreview,
+  type RuleSetShareToken,
   type SaveRuleSet,
+  type ShareRuleSet,
   saveRuleSetSchema,
+  shareRuleSetSchema,
 } from '@reziproq/shared';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -78,15 +81,38 @@ export class RuleSetsController {
     return this.ruleSets.sharePreview(auth, id);
   }
 
-  /** Mit dem Lieferanten teilen (SEG-10). */
+  /** E-K2-44: Token fürs Teilen, im Hintergrund geholt */
+  @Post('teilen-token')
+  @HttpCode(200)
+  @Requires('spielregeln.festlegen')
+  shareToken(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RuleSetShareToken> {
+    return this.ruleSets.shareToken(auth, id);
+  }
+
+  /** Mit dem Lieferanten teilen (SEG-10), seit K2-f.3 nur mit Token (E-K2-44). */
   @Post('teilen')
   @HttpCode(200)
   @Requires('spielregeln.festlegen')
   share(
     @CurrentUser() auth: AuthContext,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(shareRuleSetSchema)) body: ShareRuleSet,
   ): Promise<RuleSetResponse> {
-    return this.ruleSets.share(auth, id);
+    return this.ruleSets.share(auth, id, body.token);
+  }
+
+  /** E-K2-43: eine Fassung im Entwurf (wieder) zur Prüfung in Kurz prüfen geben */
+  @Post('pruefen')
+  @HttpCode(200)
+  @Requires('spielregeln.festlegen')
+  requestReview(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ draftId: string }> {
+    return this.ruleSets.requestReview(auth, id);
   }
 
   @Post('freigabe')

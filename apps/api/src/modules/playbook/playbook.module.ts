@@ -7,5 +7,7 @@ import { RuleSetsService } from './rule-sets.service.js';
 @Module({
   controllers: [PlaybookController, RuleSetsController],
   providers: [PlaybookService, RuleSetsService],
+  // K2-f.3: Kurz prüfen gibt frei, Heute nennt „Spielregeln teilen“
+  exports: [RuleSetsService],
 })
 export class PlaybookModule {}

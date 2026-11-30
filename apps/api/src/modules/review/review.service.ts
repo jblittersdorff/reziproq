@@ -36,6 +36,7 @@ import { FeedbackThemesService } from '../feedback/feedback-themes.service.js';
 import { MeetingBriefService } from '../meetings/meeting-brief.service.js';
 import { MeetingCaptureService } from '../meetings/meeting-capture.service.js';
 import { PreReadDraftService } from '../meetings/pre-read-draft.service.js';
+import { RuleSetsService } from '../playbook/rule-sets.service.js';
 import { DeviationExplanationsService } from '../ratings/deviation-explanations.service.js';
 import { prefillReview } from '../ratings/rating-prefill.js';
 import { RatingsService } from '../ratings/ratings.service.js';
@@ -113,6 +114,8 @@ function adjustOf(kind: string): ReviewAdjust {
   if (kind === 'round_proposal') return 'round';
   // K2-f.2 (E-K2-41): Eine vorbereitete Welle passt man im bisherigen Ablauf an
   if (kind === 'feedback_wave') return 'wave';
+  // K2-f.3 (E-K2-43): „Änderungen teilen“ passt man am Ort an (Bearbeiten der Fassung)
+  if (kind === 'rules_share') return 'place';
   if (['plan_summary', 'deviation_explanation', 'pre_read', 'feedback_themes'].includes(kind)) {
     return 'text';
   }
@@ -145,6 +148,7 @@ export class ReviewService {
     @Inject(RatingsService) private readonly ratings: RatingsService,
     @Inject(RoundsService) private readonly rounds: RoundsService,
     @Inject(AccountStore) private readonly accounts: AccountStore,
+    @Inject(RuleSetsService) private readonly ruleSets: RuleSetsService,
   ) {}
 
   private session(auth: AuthContext): TenantSession | null {
@@ -473,6 +477,12 @@ export class ReviewService {
     // K2-f.2 (E-K2-35, E-K2-41): Übernehmen legt die Welle bereit; Anpassen öffnet den Ablauf
     if (record.kind === 'feedback_wave' && decision.decision === 'uebernehmen') {
       return this.acceptWave(auth, record, decision.asDraft === true);
+    }
+    // K2-f.3 (E-K2-43): Übernehmen gibt die Spielregeln intern frei; geteilt wird im Blatt
+    if (record.kind === 'rules_share' && decision.decision === 'uebernehmen') {
+      if (!record.relationshipId) throw notFound();
+      await this.ruleSets.approveFromDraft(auth, record.relationshipId, record.sourceId);
+      return undefined;
     }
     const relationshipId = record.relationshipId;
     if (!relationshipId) {

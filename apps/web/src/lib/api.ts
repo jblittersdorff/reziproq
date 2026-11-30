@@ -248,7 +248,9 @@ import {
   roundRatersSchema,
   ruleSetProposalSchema,
   ruleSetResponseSchema,
+  ruleSetReviewSchema,
   ruleSetSharePreviewSchema,
+  ruleSetShareTokenSchema,
   type SaveAccountObjective,
   type SaveAccountSummary,
   type SaveAccountView,
@@ -2864,12 +2866,31 @@ export const ruleSetSharePreviewQueryOptions = (accessToken: string, relationshi
     retry: retryUnlessDenied,
   });
 
-export const shareRuleSet = (accessToken: string, relationshipId: string) =>
-  sendJson(
+/** E-K2-44 (K2-f.3): Teilen mit dem Lieferanten holt erst den Token, dann wird geteilt */
+export async function shareRuleSet(accessToken: string, relationshipId: string) {
+  const { share } = await sendJson(
+    'POST',
+    `/suppliers/${relationshipId}/spielregeln/teilen-token`,
+    {},
+    ruleSetShareTokenSchema,
+    accessToken,
+  );
+  return sendJson(
     'POST',
     `/suppliers/${relationshipId}/spielregeln/teilen`,
-    {},
+    { token: share },
     ruleSetResponseSchema,
+    accessToken,
+  );
+}
+
+/** E-K2-43: eine Fassung im Entwurf (wieder) zur Prüfung in Kurz prüfen geben */
+export const requestRuleSetReview = (accessToken: string, relationshipId: string) =>
+  sendJson(
+    'POST',
+    `/suppliers/${relationshipId}/spielregeln/pruefen`,
+    {},
+    ruleSetReviewSchema,
     accessToken,
   );
 

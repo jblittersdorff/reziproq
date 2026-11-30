@@ -51,6 +51,8 @@ export const dueKinds = [
   // AK-01 (K2-f.2, E-K2-40): übernommene, vorbereitete Feedback-Welle freigeben; führt zur
   // Feedback-Seite, dort „Freigeben“ mit Token. detail ist „<Welle> freigeben“
   'feedback_release',
+  // AK-01 (K2-f.3, E-K2-44): freigegebene Spielregeln mit dem Lieferanten teilen; führt ins Blatt
+  'rules_share',
 ] as const;
 
 export const dueItemSchema = z.object({

@@ -70,6 +70,8 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   call: 'gespraech',
   // K2-f.2 (E-K2-40): vorbereitete Welle freigeben
   feedback_release: 'freigabe',
+  // K2-f.3 (E-K2-44): Spielregeln teilen
+  rules_share: 'freigabe',
 };
 
 /** Art aus der Frist des Moduls; ohne Frist aus der Art des Fokus-Themas */

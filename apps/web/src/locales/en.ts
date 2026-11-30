@@ -156,6 +156,7 @@ export const en: Messages = {
       confirm_declined: 'Clear up a note on commitments',
       call: 'Have a conversation',
       feedback_release: 'Release a feedback wave',
+      rules_share: 'Share rules',
       hint_rule_review: 'Review a hint rule threshold',
       hint: 'Decide on a hint',
       connection_renew: 'Renew a connection',

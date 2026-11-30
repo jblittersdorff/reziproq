@@ -51,6 +51,11 @@ export async function deleteRelationships(db: Database, orgIds: string[]) {
   const ids = sql`(select id from relationship where buyer_org_id in ${orgIds} or supplier_org_id in ${orgIds})`;
   await db.execute(sql`delete from comment_mention where relationship_id in ${ids}`);
   await db.execute(sql`delete from comment where relationship_id in ${ids}`);
+  // K2-f: Entwürfe von Reziproq hängen an der Beziehung (Änderungen teilen, Welle vorbereitet)
+  await db.execute(
+    sql`delete from ai_source where draft_id in (select id from ai_draft where relationship_id in ${ids})`,
+  );
+  await db.execute(sql`delete from ai_draft where relationship_id in ${ids}`);
   // ZQ-01 (K2-a): Zusagen hängen an der Beziehung und gehen nicht mehr mit dem Plan (E-K0-16)
   await db.execute(sql`delete from commitment where relationship_id in ${ids}`);
   await db.execute(sql`delete from task where relationship_id in ${ids}`);

@@ -40,6 +40,7 @@ import { StrategyService } from '../material-groups/strategy.service.js';
 import { nextMeetingOf } from '../meetings/next-meeting.js';
 import { OrganizationService } from '../organizations/organization.service.js';
 import { OverviewService } from '../overview/overview.service.js';
+import { RuleSetsService } from '../playbook/rule-sets.service.js';
 import { PortfolioService } from '../portfolio/portfolio.service.js';
 import { readDecisions } from '../ratings/consolidation.js';
 import { RatingsService } from '../ratings/ratings.service.js';
@@ -109,6 +110,7 @@ export class StartService {
     @Inject(CommentsService) private readonly comments: CommentsService,
     @Inject(MyFeedbackService) private readonly feedback: MyFeedbackService,
     @Inject(FeedbackReleaseService) private readonly feedbackRelease: FeedbackReleaseService,
+    @Inject(RuleSetsService) private readonly ruleSets: RuleSetsService,
     @Inject(StrategyService) private readonly strategies: StrategyService,
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
@@ -158,6 +160,10 @@ export class StartService {
     const feedback = await this.feedback.dueItems(auth);
     // K2-f.2 (E-K2-40): übernommene Welle freigeben, bis sie hinausgeht
     const releases = await this.feedbackRelease.dueItems(auth);
+    // K2-f.3 (E-K2-44): freigegebene Spielregeln teilen, bis sie geteilt sind
+    const ruleShares = can(subject, 'spielregeln.festlegen')
+      ? await this.ruleSets.dueItems(auth)
+      : [];
     // WG-04: der nächste offene Schritt jeder Warengruppenstrategie im Entwurf
     const strategies = await this.strategies.dueItems(auth);
     const budget =
@@ -226,6 +232,7 @@ export class StartService {
       ...calls,
       ...feedback,
       ...releases,
+      ...ruleShares,
       ...strategies,
     ];
     return items.sort(

@@ -83,11 +83,17 @@ beforeEach(() => {
     targetChanged: false,
     canManage: true,
     shared: null,
+    share: null,
+    proposals: [],
   };
   api.handle = (request) => {
     if (request.url === `/api/suppliers/${rel}`) return Response.json(detail);
     if (request.url.startsWith(`/api/suppliers/${rel}/overview`)) {
       return Response.json({ head: { segment: null, sro: null, nextMeeting: null }, metrics: [] });
+    }
+    // E-K2-44 (K2-f.3): Teilen holt erst den Token
+    if (request.url === `/api/suppliers/${rel}/spielregeln/teilen-token`) {
+      return Response.json({ share: '0190a0a0-0000-7000-8000-000000000099' });
     }
     if (request.url === `/api/suppliers/${rel}/spielregeln/teilen`) {
       if (request.method === 'POST') {

@@ -149,7 +149,15 @@ async function mockBuyer(page: Page) {
   );
   await page.route(`**/api/suppliers/${rel}/spielregeln`, (route) =>
     route.fulfill({
-      json: { current, target, targetChanged: false, canManage: true, shared: null },
+      json: {
+        current,
+        target,
+        targetChanged: false,
+        canManage: true,
+        shared: null,
+        share: null,
+        proposals: [],
+      },
     }),
   );
   await page.route(`**/api/suppliers/${rel}/spielregeln/vorschlag*`, (route) =>

@@ -71,6 +71,7 @@ export * from './round-proposal.js';
 export * from './rounds.js';
 export * from './route-moves.js';
 export * from './rule-sets.js';
+export * from './rules-share.js';
 export * from './scorecard.js';
 export * from './search.js';
 export * from './segment.js';

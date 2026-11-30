@@ -1135,6 +1135,13 @@
       "when": 1796034761029,
       "tag": "0161_k2f_welle_vorbereiten",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1796038074791,
+      "tag": "0162_k2f_spielregeln_teilen",
+      "breakpoints": true
     }
   ]
 }

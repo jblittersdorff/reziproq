@@ -254,6 +254,12 @@ export function preparedHref(kind: string, objectId: string, relationshipId: str
       return `/beziehungen/${relationshipId}/feedback?welle=${objectId}`;
     case 'plan_summary':
       return `${base}/strategie/lieferantenplan`;
+    // K2-f.2: die Welle liegt auf der Feedback-Seite bereit
+    case 'feedback_wave':
+      return `/beziehungen/${relationshipId}/feedback`;
+    // K2-f.3 (E-K2-43): „Änderungen teilen“ passt man in der Fassung an (Ablauf Bearbeiten)
+    case 'rules_share':
+      return `${base}/beziehung/spielregeln/bearbeiten`;
     case 'hint_explanation':
       return `/warum/${objectId}`;
     default:

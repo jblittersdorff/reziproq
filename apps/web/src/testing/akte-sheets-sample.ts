@@ -163,6 +163,8 @@ const rules: RuleSetResponse = {
       'Hohes Versorgungsrisiko und hoher Wertbeitrag: gemeinsam planen und entwickeln.',
     sharedAt: '2026-10-15T11:00:00.000Z',
   },
+  share: null,
+  proposals: [],
 };
 
 const kpi: KpiDetail = {

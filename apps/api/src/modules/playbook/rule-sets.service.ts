@@ -10,6 +10,7 @@ import {
   and,
   asc,
   auditedChange,
+  currentTime,
   desc,
   eq,
   schema,
@@ -19,23 +20,32 @@ import {
 } from '@reziproq/db';
 import {
   appliesTo,
+  type DueItem,
   type ProposalItem,
   type RuleSet,
   type RuleSetProposal,
   type RuleSetResponse,
   type RuleSetSharePreview,
+  type RuleSetShareState,
   ruleSetProposalSchema,
   ruleSetResponseSchema,
   ruleSetSharePreviewSchema,
+  rulesShareContentSchema,
   type SaveRuleSet,
   type SegmentTarget,
   type SharedTarget,
 } from '@reziproq/shared';
 import { type AccountOrganization, TenantDatabase } from '../../common/database.module.js';
+import { consumeConfirmToken } from '../agents/binding-guard.js';
 import { actorOf } from '../audit/actor.js';
 import { relationshipTargetAudit, ruleSetAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { readDecisions } from '../ratings/consolidation.js';
+import { issueConfirmToken } from '../spaces/share-guard.js';
+import { openRulesShare, prepareRulesShare, ruleChanges, ruleSetProposals } from './rules-share.js';
+
+/** E-K2-44: Teilen mit dem Lieferanten nur mit Token eines Menschen */
+export const shareTool = 'rules.share';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -229,7 +239,7 @@ export class RuleSetsService {
   get(auth: AuthContext, relationshipId: string): Promise<RuleSetResponse> {
     return this.run(auth, async (tx, organization) => {
       const { canManage } = await this.context(tx, auth, organization, relationshipId);
-      return this.response(tx, organization.id, relationshipId, canManage);
+      return this.response(tx, organization.id, relationshipId, canManage, auth.userId);
     });
   }
 
@@ -388,7 +398,9 @@ export class RuleSetsService {
           result: undefined,
         };
       });
-      return this.response(tx, organization.id, relationshipId, true);
+      // E-K2-43: die neue Fassung geht als „Änderungen teilen“ in Kurz prüfen
+      await this.prepareShare(tx, auth, organization.id, relationshipId);
+      return this.response(tx, organization.id, relationshipId, true, auth.userId);
     });
   }
 
@@ -397,15 +409,258 @@ export class RuleSetsService {
     organizationId: string,
     relationshipId: string,
     canManage: boolean,
+    userId: string,
   ): Promise<RuleSetResponse> {
     const target = await this.target(tx, organizationId, relationshipId);
     const row = await this.currentRow(tx, organizationId, relationshipId);
+    const shared = await this.shared(tx, organizationId, relationshipId);
+    const current = row ? await this.readSet(tx, row) : null;
     return ruleSetResponseSchema.parse({
-      current: row ? await this.readSet(tx, row) : null,
+      current,
       target,
       targetChanged: row !== null && target !== null && !sameTarget(row, target),
       canManage,
-      shared: await this.shared(tx, organizationId, relationshipId),
+      shared,
+      share:
+        row && current && (shared === null || shared.version !== row.version)
+          ? await this.shareState(tx, {
+              organizationId,
+              relationshipId,
+              canManage,
+              userId,
+              row,
+              current,
+            })
+          : null,
+      proposals: await ruleSetProposals(tx, { orgId: organizationId, relationshipId }),
+    });
+  }
+
+  /** Fassung, gegen die die Änderungen zählen: die geteilte, sonst die vorige */
+  private async reference(
+    tx: TenantTransaction,
+    organizationId: string,
+    relationshipId: string,
+    row: SetRow,
+  ): Promise<{ set: RuleSet; shared: boolean } | null> {
+    const [target] = await tx
+      .select({ ruleSetId: schema.relationshipTarget.ruleSetId })
+      .from(schema.relationshipTarget)
+      .where(
+        and(
+          eq(schema.relationshipTarget.relationshipId, relationshipId),
+          eq(schema.relationshipTarget.ownerOrgId, organizationId),
+        ),
+      );
+    const [sharedRow] = target?.ruleSetId
+      ? await tx.select().from(schema.ruleSet).where(eq(schema.ruleSet.id, target.ruleSetId))
+      : [];
+    if (sharedRow && sharedRow.id !== row.id) {
+      return { set: await this.readSet(tx, sharedRow), shared: true };
+    }
+    const [previous] = await tx
+      .select()
+      .from(schema.ruleSet)
+      .where(
+        and(
+          eq(schema.ruleSet.relationshipId, relationshipId),
+          eq(schema.ruleSet.ownerOrgId, organizationId),
+          eq(schema.ruleSet.version, row.version - 1),
+        ),
+      );
+    return previous ? { set: await this.readSet(tx, previous), shared: false } : null;
+  }
+
+  /** E-K2-43, E-K2-44: Stand des Teilens einer ungeteilten Fassung */
+  private async shareState(
+    tx: TenantTransaction,
+    input: {
+      organizationId: string;
+      relationshipId: string;
+      canManage: boolean;
+      userId: string;
+      row: SetRow;
+      current: RuleSet;
+    },
+  ): Promise<RuleSetShareState> {
+    const { organizationId, relationshipId, row, current } = input;
+    const reference = await this.reference(tx, organizationId, relationshipId, row);
+    const mine = await openRulesShare(tx, {
+      orgId: organizationId,
+      relationshipId,
+      ruleSetId: row.id,
+      userId: input.userId,
+    });
+    const any = await openRulesShare(tx, {
+      orgId: organizationId,
+      relationshipId,
+      ruleSetId: row.id,
+    });
+    const type = await this.typeOf(tx, organizationId, row);
+    const ready = row.status === 'approved';
+    return {
+      ready,
+      review: mine ? `/kurz-pruefen?entwurf=${mine.id}` : null,
+      canRequestReview: input.canManage && row.status === 'draft' && !any,
+      canShare: input.canManage && ready,
+      changes: ruleChanges(current.items, reference?.set.items ?? []),
+      typeName: type.name,
+      typeDescription: type.description,
+    };
+  }
+
+  /** Name des Lieferanten, wie der Käufer ihn führt */
+  private async supplierName(
+    tx: TenantTransaction,
+    organizationId: string,
+    relationshipId: string,
+  ) {
+    const [row] = (
+      await tx.execute<{ name: string }>(sql`
+        select coalesce(rs.display_name, o.name) as name
+        from relationship r join organization o on o.id = r.supplier_org_id
+        left join relationship_side rs on rs.relationship_id = r.id and rs.org_id = ${organizationId}
+        where r.id = ${relationshipId}`)
+    ).rows;
+    return row?.name ?? '';
+  }
+
+  /** E-K2-43: nach dem Speichern einer Fassung den Entwurf „Änderungen teilen“ anlegen */
+  private async prepareShare(
+    tx: TenantTransaction,
+    auth: AuthContext,
+    organizationId: string,
+    relationshipId: string,
+  ): Promise<string | null> {
+    const row = await this.currentRow(tx, organizationId, relationshipId);
+    if (row?.status !== 'draft') return null;
+    return prepareRulesShare(tx, {
+      orgId: organizationId,
+      userId: auth.userId,
+      relationshipId,
+      supplier: await this.supplierName(tx, organizationId, relationshipId),
+      current: await this.readSet(tx, row),
+      reference: await this.reference(tx, organizationId, relationshipId, row),
+    });
+  }
+
+  /** Eine Fassung im Entwurf zur Prüfung geben, wenn kein Entwurf in Kurz prüfen wartet */
+  requestReview(auth: AuthContext, relationshipId: string): Promise<{ draftId: string }> {
+    return this.run(auth, async (tx, organization) => {
+      const { canManage } = await this.context(tx, auth, organization, relationshipId);
+      if (!canManage) throw forbidden();
+      const row = await this.currentRow(tx, organization.id, relationshipId);
+      if (row?.status !== 'draft') {
+        throw conflict('not_draft', 'Zur Prüfung geht nur ein Entwurf.');
+      }
+      const open = await openRulesShare(tx, {
+        orgId: organization.id,
+        relationshipId,
+        ruleSetId: row.id,
+        userId: auth.userId,
+      });
+      if (open) return { draftId: open.id };
+      const draftId = await this.prepareShare(tx, auth, organization.id, relationshipId);
+      if (!draftId) throw conflict('not_draft', 'Zur Prüfung geht nur ein Entwurf.');
+      return { draftId };
+    });
+  }
+
+  /**
+   * E-K2-43: Übernehmen in Kurz prüfen gibt die Fassung intern frei. Gilt nur, solange die Fassung
+   * des Entwurfs die aktuelle und noch ein Entwurf ist.
+   */
+  approveFromDraft(auth: AuthContext, relationshipId: string, draftId: string): Promise<void> {
+    return this.run(auth, async (tx, organization) => {
+      const { canManage } = await this.context(tx, auth, organization, relationshipId);
+      if (!canManage) throw forbidden();
+      const [draft] = await tx
+        .select()
+        .from(schema.aiDraft)
+        .where(
+          and(
+            eq(schema.aiDraft.id, draftId),
+            eq(schema.aiDraft.orgId, organization.id),
+            eq(schema.aiDraft.relationshipId, relationshipId),
+            eq(schema.aiDraft.kind, 'rules_share'),
+            eq(schema.aiDraft.createdBy, auth.userId),
+            eq(schema.aiDraft.status, 'draft'),
+          ),
+        );
+      if (!draft) throw new ConflictException({ statusCode: 409, code: 'nicht_offen' });
+      const content = rulesShareContentSchema.parse(JSON.parse(draft.content));
+      const current = await this.currentRow(tx, organization.id, relationshipId);
+      if (current?.id !== content.ruleSetId || current.status !== 'draft') {
+        throw conflict('version_changed', 'Die Fassung hat sich inzwischen geändert.');
+      }
+      await this.approveRow(tx, auth, organization.id, relationshipId, current);
+      await tx
+        .update(schema.aiDraft)
+        .set({ status: 'accepted', decidedBy: auth.userId, decidedAt: currentTime() })
+        .where(eq(schema.aiDraft.id, draftId));
+    });
+  }
+
+  /** E-K2-44: Token fürs Teilen, im Hintergrund geholt */
+  shareToken(auth: AuthContext, relationshipId: string): Promise<{ share: string }> {
+    return this.run(auth, async (tx, organization) => {
+      const { canManage } = await this.context(tx, auth, organization, relationshipId);
+      if (!canManage) throw forbidden();
+      return {
+        share: await issueConfirmToken(tx, {
+          orgId: organization.id,
+          userId: auth.userId,
+          purpose: shareTool,
+          objectType: 'relationship',
+          objectId: relationshipId,
+        }),
+      };
+    });
+  }
+
+  /**
+   * Heute (E-K2-44): Wer eine Fassung freigegeben hat, sieht „Spielregeln mit <Lieferant> teilen“,
+   * bis sie geteilt ist. Frist eine Woche nach der Freigabe.
+   */
+  async dueItems(auth: AuthContext): Promise<DueItem[]> {
+    const organization = auth.organization;
+    if (!organization?.buyer) return [];
+    const rows = await this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      async (tx) =>
+        (
+          await tx.execute<{
+            relationship_id: string;
+            id: string;
+            supplier: string;
+            approved_at: Date | string;
+          }>(sql`
+            select distinct on (s.relationship_id) s.relationship_id, s.id, s.approved_at,
+              coalesce(rs.display_name, o.name) as supplier
+            from rule_set s
+            join relationship r on r.id = s.relationship_id and r.status <> 'ended'
+            join organization o on o.id = r.supplier_org_id
+            left join relationship_side rs on rs.relationship_id = r.id and rs.org_id = ${organization.id}
+            where s.owner_org_id = ${organization.id} and s.status = 'approved'
+              and s.approved_by = ${auth.userId}
+              and s.version = (select max(v.version) from rule_set v
+                where v.relationship_id = s.relationship_id and v.owner_org_id = s.owner_org_id)
+            order by s.relationship_id, s.version desc`)
+        ).rows,
+      { readOnly: true },
+    );
+    return rows.map((row) => {
+      const approved = new Date(row.approved_at);
+      approved.setUTCDate(approved.getUTCDate() + 7);
+      return {
+        id: row.id,
+        kind: 'rules_share' as const,
+        supplier: row.supplier,
+        detail: `Spielregeln mit ${row.supplier} teilen`,
+        dueDate: approved.toISOString().slice(0, 10),
+        href: `/beziehungen/${row.relationship_id}/spielregeln#teilen`,
+        relationshipId: row.relationship_id,
+      };
     });
   }
 
@@ -487,10 +742,14 @@ export class RuleSetsService {
    * Mit dem Lieferanten teilen: Typ und Beschreibung als Stand, diese Version wird sichtbar, eine
    * früher geteilte wieder intern. Begründungen bleiben käuferprivat.
    */
-  share(auth: AuthContext, relationshipId: string): Promise<RuleSetResponse> {
+  share(auth: AuthContext, relationshipId: string, token: string): Promise<RuleSetResponse> {
     return this.run(auth, async (tx, organization) => {
       const { canManage } = await this.context(tx, auth, organization, relationshipId);
       if (!canManage) throw forbidden();
+      // E-K2-44: Teilen mit dem Lieferanten nur mit Token eines Menschen (HE-01)
+      if (!(await consumeConfirmToken(tx, token, shareTool, 'relationship', relationshipId))) {
+        throw new ForbiddenException({ statusCode: 403, code: 'token_fehlt' });
+      }
       const current = await this.shareable(tx, organization.id, relationshipId);
       if (current.status === 'shared' && current.visibility === 'shared') {
         throw conflict('already_shared', 'Diese Version ist schon geteilt.');
@@ -555,7 +814,7 @@ export class RuleSetsService {
           result: undefined,
         };
       });
-      return this.response(tx, organization.id, relationshipId, true);
+      return this.response(tx, organization.id, relationshipId, true, auth.userId);
     });
   }
 
@@ -623,7 +882,9 @@ export class RuleSetsService {
           result: undefined,
         };
       });
-      return this.response(tx, organization.id, relationshipId, true);
+      // E-K2-43: die gespeicherte Fassung geht als „Änderungen teilen“ in Kurz prüfen
+      await this.prepareShare(tx, auth, organization.id, relationshipId);
+      return this.response(tx, organization.id, relationshipId, true, auth.userId);
     });
   }
 
@@ -636,27 +897,50 @@ export class RuleSetsService {
       if (current?.status !== 'draft') {
         throw conflict('not_draft', 'Freigeben lässt sich nur ein Entwurf.');
       }
-      const actor = await actorOf(tx, auth, organization.id);
-      await auditedChange(tx, actor, ruleSetAudit, async () => {
-        await tx
-          .update(schema.ruleSet)
-          .set({
-            status: 'approved',
-            approvedBy: auth.userId,
-            approvedByName: actor.name,
-            approvedAt: sql`app_now()`,
-          })
-          .where(eq(schema.ruleSet.id, current.id));
-        return {
-          objectId: current.id,
-          relationshipId,
-          action: 'approved' as const,
-          before: { version: current.version, status: 'draft' },
-          after: { version: current.version, status: 'approved' },
-          result: undefined,
-        };
-      });
-      return this.response(tx, organization.id, relationshipId, true);
+      await this.approveRow(tx, auth, organization.id, relationshipId, current);
+      // Ein offener Entwurf „Änderungen teilen“ zu dieser Fassung ist damit erledigt
+      await tx
+        .update(schema.aiDraft)
+        .set({ status: 'discarded', dismissReason: 'Intern freigegeben', decidedAt: currentTime() })
+        .where(
+          and(
+            eq(schema.aiDraft.orgId, organization.id),
+            eq(schema.aiDraft.relationshipId, relationshipId),
+            eq(schema.aiDraft.kind, 'rules_share'),
+            eq(schema.aiDraft.status, 'draft'),
+          ),
+        );
+      return this.response(tx, organization.id, relationshipId, true, auth.userId);
+    });
+  }
+
+  /** Intern freigeben (PLB-03): Die Fassung ist ab dann gesperrt. */
+  private async approveRow(
+    tx: TenantTransaction,
+    auth: AuthContext,
+    organizationId: string,
+    relationshipId: string,
+    current: SetRow,
+  ) {
+    const actor = await actorOf(tx, auth, organizationId);
+    await auditedChange(tx, actor, ruleSetAudit, async () => {
+      await tx
+        .update(schema.ruleSet)
+        .set({
+          status: 'approved',
+          approvedBy: auth.userId,
+          approvedByName: actor.name,
+          approvedAt: sql`app_now()`,
+        })
+        .where(eq(schema.ruleSet.id, current.id));
+      return {
+        objectId: current.id,
+        relationshipId,
+        action: 'approved' as const,
+        before: { version: current.version, status: 'draft' },
+        after: { version: current.version, status: 'approved' },
+        result: undefined,
+      };
     });
   }
 }

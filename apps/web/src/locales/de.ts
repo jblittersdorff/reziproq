@@ -164,6 +164,7 @@ export const de = {
       confirm_declined: 'Hinweis zu Zusagen klären',
       call: 'Gespräch führen',
       feedback_release: 'Feedback-Welle freigeben',
+      rules_share: 'Spielregeln teilen',
       hint_rule_review: 'Schwelle einer Hinweisregel prüfen',
       hint: 'Hinweis entscheiden',
       connection_renew: 'Verbindung erneuern',

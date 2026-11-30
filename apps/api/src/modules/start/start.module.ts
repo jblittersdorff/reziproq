@@ -12,6 +12,7 @@ import { MailsModule } from '../mails/mails.module.js';
 import { MaterialGroupsModule } from '../material-groups/material-groups.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { OverviewModule } from '../overview/overview.module.js';
+import { PlaybookModule } from '../playbook/playbook.module.js';
 import { PortfolioModule } from '../portfolio/portfolio.module.js';
 import { RatingsModule } from '../ratings/ratings.module.js';
 import { SupplierPlansModule } from '../supplier-plans/supplier-plans.module.js';
@@ -22,6 +23,7 @@ import { StartService } from './start.service.js';
   imports: [
     RatingsModule,
     OverviewModule,
+    PlaybookModule,
     SupplierPlansModule,
     CustomersModule,
     ActionsModule,

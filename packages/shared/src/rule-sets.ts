@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { formatCadences, formatLevels, localizedTextSchema, ruleGroups } from './playbook.js';
+import { ruleSetProposalCommentSchema, ruleSetShareStateSchema } from './rules-share.js';
 
 // PLB-03: Spielregeln je Beziehung. Vorschlag aus dem Katalog (PLB-01) für den konsolidierten
 // Soll-Typ (SEG-06); Abweichungen brauchen eine interne Begründung, Freigaben sind gesperrt.
@@ -92,6 +93,10 @@ export const ruleSetResponseSchema = z.object({
   canManage: z.boolean(),
   /** Was der Lieferant gerade sieht (SEG-10); vor dem ersten Teilen null */
   shared: sharedTargetSchema.nullable(),
+  /** K2-f.3 (E-K2-43, E-K2-44): Stand des Teilens; ohne ungeteilte Fassung null */
+  share: ruleSetShareStateSchema.nullable(),
+  /** K2-f.3 (E-K2-46): Kommentare des Lieferanten zu den Spielregeln, neueste zuerst */
+  proposals: z.array(ruleSetProposalCommentSchema),
 });
 
 export const ruleSetProposalSchema = z.object({
