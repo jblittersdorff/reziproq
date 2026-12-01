@@ -71,6 +71,7 @@ export * from './permissions.js';
 export * from './playbook.js';
 export * from './portfolio.js';
 export * from './prompt.js';
+export * from './protocol.js';
 export * from './ratings.js';
 export * from './relationships.js';
 export * from './review.js';

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
 import { MeetingsModule } from '../meetings/meetings.module.js';
+import { ProtocolCoreModule } from '../protocol/protocol-core.module.js';
 import { FakeTranscriptClient, TRANSCRIPT_CLIENT } from './transcript-client.js';
 import {
   MeetingTranscriptController,
@@ -11,7 +12,7 @@ import { TranscriptsWorker } from './transcripts.worker.js';
 
 /** IN-05 Transkripte aus Teams und Meet, Upload, Aufbewahrung */
 @Module({
-  imports: [IntegrationsModule, MeetingsModule],
+  imports: [IntegrationsModule, MeetingsModule, ProtocolCoreModule],
   controllers: [TranscriptSettingsController, MeetingTranscriptController],
   providers: [
     TranscriptsService,

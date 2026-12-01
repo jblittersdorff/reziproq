@@ -3,6 +3,7 @@ import {
   businessTimeHeader,
   type DemoLink,
   type DemoLinkRequest,
+  type DemoMeetingEnded,
   type DemoModeRequest,
   type DemoRegie,
   type DemoSignalRequest,
@@ -70,6 +71,19 @@ export class DemoRegieController {
     @Body(new ZodValidationPipe(demoModeRequestSchema)) body: DemoModeRequest,
   ): Promise<DemoRegie> {
     return this.regie.mode(auth, body.mode);
+  }
+
+  /** DM-01 Drehbuch K3 Schritt 8 (K3-e.3): Termin beenden (Transkript) */
+  @Post('termin-beenden')
+  @HttpCode(200)
+  @Requires('demo.regie')
+  async endMeeting(
+    @CurrentUser() auth: AuthContext,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<DemoMeetingEnded> {
+    const result = await this.regie.endMeeting(auth);
+    response.setHeader(businessTimeHeader, result.demoNow);
+    return result;
   }
 
   @Post('zuruecksetzen')

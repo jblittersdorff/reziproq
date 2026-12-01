@@ -91,6 +91,12 @@ export const demoRegieSchema = z.object({
 });
 export type DemoRegie = z.infer<typeof demoRegieSchema>;
 
+/** DM-01 (K3-e.3): Regie „Termin beenden (Transkript)“; blockiert nennt, warum kein Transkript kam */
+export const demoMeetingEndedSchema = demoRegieSchema.extend({
+  transcriptBlocked: z.string().nullable(),
+});
+export type DemoMeetingEnded = z.infer<typeof demoMeetingEndedSchema>;
+
 /**
  * Signale der Regie (DM-01), die schon laufen; jedes geht durch dieselben Dienste wie das echte
  * Ereignis im Betrieb (T1-DM4). Die übrigen kommen mit den Kapiteln, die sie brauchen.

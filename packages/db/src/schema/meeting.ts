@@ -81,6 +81,10 @@ export const meeting = pgTable(
     // Beiträge da sein sollen (BE-01, K3-c). Ob ein Transkript entsteht, sagt transcript_opt_in.
     agendaSharedAt: timestamp({ withTimezone: true }),
     contributionsDue: timestamp({ withTimezone: true }),
+    // PR-01 (K3-e.3, E-K3-32): tatsächlicher Beginn und tatsächliches Ende. „Termin beendet“ in der
+    // Moderatoransicht setzt das Ende; Danach beginnt dann sofort, sonst 15 Minuten nach dem Plan
+    heldFrom: timestamp({ withTimezone: true }),
+    heldUntil: timestamp({ withTimezone: true }),
   },
   (table) => [
     check(
@@ -174,6 +178,10 @@ export const meetingGoal = pgTable(
     origin: text({ enum: ['reziproq', 'human'] })
       .notNull()
       .default('human'),
+    // PR-01 (K3-e.3, T3-14): Ziel-Abgleich nach dem Termin, nur für den Käufer
+    checkStatus: text({ enum: ['reached', 'partly', 'not_reached'] }),
+    checkReason: text(),
+    checkedAt: timestamp({ withTimezone: true }),
     // E-K0-03: neue Tabellen tragen ihren Raum als Spalte
     space: text({ enum: ['buyer_private'] })
       .notNull()
@@ -181,6 +189,10 @@ export const meetingGoal = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
   },
   (table) => [
+    check(
+      'meeting_goal_check',
+      sql`${table.checkStatus} is null or ${table.checkStatus} in ('reached', 'partly', 'not_reached')`,
+    ),
     check('meeting_goal_title', sql`length(trim(${table.title})) between 1 and 300`),
     check('meeting_goal_origin', sql`${table.origin} in ('reziproq', 'human')`),
     check('meeting_goal_space', sql`${table.space} = 'buyer_private'`),

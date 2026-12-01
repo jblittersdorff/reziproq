@@ -48,28 +48,28 @@ function CapturedPoint({
       <div className="flex flex-wrap items-start gap-3">
         <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-0.5">
           <p
-            className={cn(
-              'font-semibold text-xs uppercase tracking-label',
+            className={`font-semibold text-xs uppercase tracking-label ${
               tone === 'question'
                 ? stage
                   ? 'text-signal-amber'
                   : 'text-warning-soft-foreground'
                 : stage
                   ? 'text-stage-accent'
-                  : 'text-petrol-dark',
-            )}
+                  : 'text-petrol-dark'
+            }`}
           >
             {kind}
           </p>
-          <p className={cn('text-pretty font-semibold text-row', stage ? '' : 'text-ink')}>
+          {/* Ohne cn: tailwind-merge kennt text-row und text-detail nicht als Größe und würde eine
+              der beiden text-Klassen verwerfen */}
+          <p
+            className={`text-pretty font-semibold text-row ${stage ? 'text-stage-foreground' : 'text-ink'}`}
+          >
             {title}
           </p>
           {detail && (
             <p
-              className={cn(
-                'text-pretty text-detail',
-                stage ? 'text-stage-muted' : 'text-muted-foreground',
-              )}
+              className={`text-pretty text-detail ${stage ? 'text-stage-muted' : 'text-muted-foreground'}`}
             >
               {detail}
             </p>
@@ -80,12 +80,11 @@ function CapturedPoint({
       {note && (
         <div
           data-slot="captured-point-note"
-          className={cn(
-            'flex items-start gap-2 rounded-sm border border-dashed px-2.5 py-1.5 text-detail',
+          className={`flex items-start gap-2 rounded-sm border border-dashed px-2.5 py-1.5 text-detail ${
             stage
               ? 'border-stage-border text-stage-muted'
-              : 'border-ring-open bg-line-soft text-muted-strong',
-          )}
+              : 'border-ring-open bg-line-soft text-muted-strong'
+          }`}
         >
           <LockIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" strokeWidth={2.2} />
           <span className="min-w-0">

@@ -27,6 +27,13 @@ describe('meetingPhase', () => {
     expect(meetingPhase({ ...termin, status: 'closed' }, at('10:00'))).toBe('danach');
   });
 
+  it('K3-e.3 (E-K3-32): nach „Termin beendet“ ist sofort Danach, vorher noch Im Termin', () => {
+    const ended = { ...termin, heldUntil: at('09:40').toISOString() };
+    expect(meetingPhase(ended, at('09:39'))).toBe('im_termin');
+    expect(meetingPhase(ended, at('09:40'))).toBe('danach');
+    expect(meetingPhase({ ...termin, heldUntil: null }, at('09:40'))).toBe('im_termin');
+  });
+
   it('nimmt Datum oder Zeichenkette', () => {
     expect(meetingPhase({ ...termin, startsAt: new Date(termin.startsAt) }, at('09:30'))).toBe(
       'im_termin',

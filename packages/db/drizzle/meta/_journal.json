@@ -1233,6 +1233,13 @@
       "when": 1796115883081,
       "tag": "0175_k3e_festhalten",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1796120384006,
+      "tag": "0176_k3e_protokoll",
+      "breakpoints": true
     }
   ]
 }

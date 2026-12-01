@@ -7,7 +7,15 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { currentTime, schema, sql } from '@reziproq/db';
+import {
+  currentTime,
+  hollmann,
+  hollmannSuppliers,
+  jbpCapturedPoints,
+  jbpTranscript,
+  schema,
+  sql,
+} from '@reziproq/db';
 import {
   type AiMode,
   type DemoLink,
@@ -34,9 +42,11 @@ import { InvitationDraftsService } from '../invitations/invitation-drafts.js';
 import { MandateDeriveService } from '../mandates/mandate-derive.js';
 import { ContributionReminderService } from '../meetings/contribution-reminders.js';
 import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
+import { ProtocolService } from '../protocol/protocol.service.js';
 import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
 import { berlinTime } from '../today/berlin.js';
 import { TriageWorker } from '../today/triage.worker.js';
+import { TranscriptsService } from '../transcripts/transcripts.service.js';
 import { dueRuns, nextMorningRun } from './demo-clock.js';
 import { demoSignals, forwardedItem } from './demo-signals.js';
 
@@ -73,6 +83,8 @@ export class DemoRegieService {
     @Inject(ContributionReminderService)
     private readonly contributionReminders: ContributionReminderService,
     @Inject(DeckService) private readonly decks: DeckService,
+    @Inject(ProtocolService) private readonly protocol: ProtocolService,
+    @Inject(TranscriptsService) private readonly transcripts: TranscriptsService,
   ) {}
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
@@ -106,6 +118,18 @@ export class DemoRegieService {
           ? nextMorningRun(from)
           : berlinTime(request.datum, 7, 30);
     if (to <= from) throw new BadRequestException({ statusCode: 400, code: 'nur_vorwaerts' });
+    const done = await this.advanceTo(session, from, to);
+    await this.log(
+      session,
+      `zeit.${request.aktion}`,
+      { von: from.toISOString(), bis: to.toISOString(), laeufe: done },
+      to,
+    );
+    return this.state(auth, done);
+  }
+
+  /** Uhr vorrücken und die fälligen Läufe aller Organisationen der Demo in Folge ausführen */
+  private async advanceTo(session: Session, from: Date, to: Date): Promise<DemoRun[]> {
     const orgs = await this.tenant.run(
       session,
       async (tx) =>
@@ -120,14 +144,41 @@ export class DemoRegieService {
       await this.execute(run.key, orgs, run.at);
     }
     await this.setClock(session, to);
-    const done = runs.map((run) => ({ key: run.key, at: run.at.toISOString() }));
-    await this.log(
-      session,
-      `zeit.${request.aktion}`,
-      { von: from.toISOString(), bis: to.toISOString(), laeufe: done },
-      to,
+    return runs.map((run) => ({ key: run.key, at: run.at.toISOString() }));
+  }
+
+  /**
+   * DM-01 Drehbuch K3 Schritt 8 (K3-e.3, E-K3-32): „Termin beenden (Transkript)“ für den JBP mit
+   * Rheintal. Spielt ein, was im Termin noch festgehalten wurde, beendet den Termin um 11:51 auf
+   * demselben Weg wie die Moderatoransicht, rückt die Uhr auf 12:05 und gibt das Transkript wie aus
+   * Teams hinein. Abgerufen wird nur mit Betriebsvereinbarung und Zustimmung aller (T3-PR1).
+   */
+  async endMeeting(auth: AuthContext): Promise<DemoRegie & { transcriptBlocked: string | null }> {
+    const session = await this.session(auth);
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+    if (session.organizationId !== hollmann.org.id || !rheintal) {
+      throw new ConflictException({ statusCode: 409, code: 'nur_hollmann' });
+    }
+    const day = '2026-12-04';
+    const start = berlinTime(day, 10, 2);
+    const end = berlinTime(day, 11, 51);
+    const after = berlinTime(day, 12, 5);
+    const from = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    if (from < start) throw new ConflictException({ statusCode: 409, code: 'termin_noch_nicht' });
+    const meetingId = hollmann.jbpMeeting.id;
+    const relationshipId = rheintal.relationshipId;
+    await this.protocol.importCaptured(auth, relationshipId, meetingId, day, jbpCapturedPoints);
+    await this.protocol.end(auth, relationshipId, meetingId, { from: start, until: end });
+    const runs = from < after ? await this.advanceTo(session, from, after) : [];
+    const blocked = await this.transcripts.receive(
+      auth,
+      relationshipId,
+      meetingId,
+      jbpTranscript(),
     );
-    return this.state(auth, done);
+    const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    await this.log(session, 'termin_beenden', { termin: meetingId, transkript: blocked }, demoNow);
+    return { ...(await this.state(auth, runs)), transcriptBlocked: blocked };
   }
 
   /** Zurücksetzen: Stand „start“ für alle Organisationen der Demo (Mo 23.11., 07:30) */

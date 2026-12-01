@@ -111,7 +111,13 @@ export const demoRegieMessages = defineMessages({
       jump: 'Auf Datum springen',
       station: 'Station',
       go: 'Springen',
-      later: 'Termin beenden, Monat vorspulen und Stand laden folgen mit K3 und K4.',
+      later: 'Monat vorspulen und Stand laden folgen mit K4.',
+      endMeeting: 'Termin beenden (Transkript)',
+      ended: (clock: string, blocked: string | null) =>
+        blocked
+          ? `JBP Rheintal um 11:51 beendet, Uhr auf ${clock}. Kein Transkript: ${blocked === 'zustimmung_fehlt' ? 'Zustimmung fehlt' : blocked === 'betriebsvereinbarung_fehlt' ? 'Betriebsvereinbarung fehlt' : blocked}.`
+          : `JBP Rheintal um 11:51 beendet, Uhr auf ${clock}. Transkript übernommen, das Protokoll wartet in Danach.`,
+      endTooEarly: 'Erst auf Fr 04.12. springen: Der JBP beginnt um 10:00.',
       moved: (clock: string, runs: number) =>
         runs === 0
           ? `Uhr auf ${clock}, kein Lauf fällig.`
@@ -233,7 +239,13 @@ export const demoRegieMessages = defineMessages({
       jump: 'Jump to a date',
       station: 'Station',
       go: 'Jump',
-      later: 'End meeting, fast-forward a month and load state come with K3 and K4.',
+      later: 'Fast-forward a month and load state come with K4.',
+      endMeeting: 'End meeting (transcript)',
+      ended: (clock: string, blocked: string | null) =>
+        blocked
+          ? `JBP Rheintal ended at 11:51, clock at ${clock}. No transcript: ${blocked === 'zustimmung_fehlt' ? 'consent missing' : blocked === 'betriebsvereinbarung_fehlt' ? 'works agreement missing' : blocked}.`
+          : `JBP Rheintal ended at 11:51, clock at ${clock}. Transcript received, the minutes wait in After.`,
+      endTooEarly: 'Jump to Fri 04.12. first: the JBP starts at 10:00.',
       moved: (clock: string, runs: number) =>
         runs === 0
           ? `Clock at ${clock}, no run due.`

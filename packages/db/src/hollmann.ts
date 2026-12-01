@@ -47,6 +47,8 @@ const actor = 'system:hollmann';
 export const hollmann = {
   org: { id: nid(1), name: 'Hollmann Antriebe', country: 'DE' },
   halder: { id: nid(2), name: 'Halder Maschinenbau', country: 'DE' },
+  /** JBP mit Rheintal am Fr 04.12. (Drehbuch K3), für die Regie „Termin beenden“ */
+  jbpMeeting: { id: nid(501) },
 } as const;
 
 type Role = 'admin' | 'member' | 'viewer';

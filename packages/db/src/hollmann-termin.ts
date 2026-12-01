@@ -6,6 +6,7 @@ import {
   document,
   documentPage,
   meetingParticipant,
+  transcriptConsent,
   valueOpportunity,
 } from './schema/index.js';
 
@@ -70,6 +71,21 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
       visibility: 'shared' as const,
       name,
       position: index < 4 ? index + 1 : index - 3,
+    })),
+  );
+  // PR-01 (K3-e.3, E-K3-31): Alle sieben haben mit der Einladung aus Outlook zugestimmt (Hinweis
+  // zum Transkript im Einladungstext); ohne Zustimmung aller holt Reziproq kein Transkript
+  await tx.insert(transcriptConsent).values(
+    people.map(([id, ownerOrgId, name]) => ({
+      id: nid(id + 300),
+      relationshipId: rheintal.relationshipId,
+      meetingId: refs.jbpMeetingId,
+      name,
+      side: ownerOrgId === orgId ? ('buyer' as const) : ('supplier' as const),
+      source: 'einladung' as const,
+      givenAt: berlin('2026-11-20', '10:00'),
+      recordedBy: buyer.janLuka.id,
+      recordedByName: buyer.janLuka.name,
     })),
   );
 

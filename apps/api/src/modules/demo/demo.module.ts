@@ -9,8 +9,10 @@ import { InvitationsModule } from '../invitations/invitations.module.js';
 import { MandatesModule } from '../mandates/mandates.module.js';
 import { MeetingsModule } from '../meetings/meetings.module.js';
 import { OpportunitiesModule } from '../opportunities/opportunities.module.js';
+import { ProtocolModule } from '../protocol/protocol.module.js';
 import { RatingsModule } from '../ratings/ratings.module.js';
 import { TodayModule } from '../today/today.module.js';
+import { TranscriptsModule } from '../transcripts/transcripts.module.js';
 import { DemoController } from './demo.controller.js';
 import { DemoRegieController } from './demo-regie.controller.js';
 import { DemoRegieService } from './demo-regie.service.js';
@@ -32,6 +34,8 @@ import { DemoRegieService } from './demo-regie.service.js';
     MandatesModule,
     MeetingsModule,
     DecksModule,
+    ProtocolModule,
+    TranscriptsModule,
     TodayModule,
   ],
   controllers: [DemoController, DemoRegieController],

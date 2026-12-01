@@ -265,6 +265,7 @@ describe('PLT-02 in der Datenbank', () => {
       'task',
       'touchpoint',
       'touchpoint_review',
+      'transcript_consent',
       'user_identity',
       'user_setting',
       'value_data_gap',

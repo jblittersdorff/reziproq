@@ -26,6 +26,7 @@ import {
   ApiError,
   advanceDemoClock,
   demoRegieQueryOptions,
+  endDemoMeeting,
   openDemoLink,
   playDemoSignal,
   resetDemo,
@@ -87,6 +88,25 @@ export function DemoRegiePage() {
       refresh(next);
     },
     onError: () => setStatus({ message: text.time.failed, tone: 'warning' }),
+  });
+  // K3-e.3 (DM-01, Drehbuch K3 Schritt 8): Termin beenden und Transkript wie aus Teams
+  const endMeeting = useMutation({
+    mutationFn: () => endDemoMeeting(accessToken),
+    onSuccess: (next) => {
+      setStatus({
+        message: text.time.ended(clockText(locale, next.demoNow), next.transcriptBlocked),
+        tone: next.transcriptBlocked ? 'warning' : 'success',
+      });
+      refresh(next);
+    },
+    onError: (error) =>
+      setStatus({
+        message:
+          error instanceof ApiError && error.status === 409
+            ? text.time.endTooEarly
+            : text.time.failed,
+        tone: 'warning',
+      }),
   });
   const signal = useMutation({
     mutationFn: (key: DemoSignalKey) => playDemoSignal(accessToken, key),
@@ -188,7 +208,8 @@ export function DemoRegiePage() {
   }
 
   const data = query.data;
-  const busy = time.isPending || signal.isPending || reset.isPending || mode.isPending;
+  const busy =
+    time.isPending || signal.isPending || reset.isPending || mode.isPending || endMeeting.isPending;
   const me = readDemoSession()?.person.id ?? auth.user?.profile.sub;
   return (
     <div className="flex flex-col gap-5.5">
@@ -259,6 +280,9 @@ export function DemoRegiePage() {
                   onClick={() => time.mutate({ aktion: 'stunde' })}
                 >
                   {text.time.hour}
+                </Button>
+                <Button variant="secondary" disabled={busy} onClick={() => endMeeting.mutate()}>
+                  {text.time.endMeeting}
                 </Button>
               </div>
             </div>

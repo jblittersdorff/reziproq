@@ -24,6 +24,12 @@ export {
 } from './hollmann.js';
 export { demoInvitationTokens } from './hollmann-einladung.js';
 export {
+  type JbpCapturedPoint,
+  jbpCapturedPoints,
+  jbpTranscript,
+  jbpTranscriptStart,
+} from './hollmann-transkript.js';
+export {
   checkLayers,
   type LayerEntry,
   type LayerKind,

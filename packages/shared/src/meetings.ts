@@ -106,10 +106,17 @@ export type MeetingPhase = (typeof meetingPhases)[number];
 export const meetingPhaseGraceMinutes = 15;
 
 export function meetingPhase(
-  meeting: { startsAt: string | Date; durationMinutes: number; status?: string },
+  meeting: {
+    startsAt: string | Date;
+    durationMinutes: number;
+    status?: string;
+    /** PR-01 (K3-e.3, E-K3-32): tatsächliches Ende, „Termin beendet“ */
+    heldUntil?: string | Date | null;
+  },
   now: Date,
 ): MeetingPhase {
   if (meeting.status === 'closed') return 'danach';
+  if (meeting.heldUntil && now.getTime() >= new Date(meeting.heldUntil).getTime()) return 'danach';
   const start = new Date(meeting.startsAt).getTime();
   if (now.getTime() < start) return 'vorbereiten';
   const end = start + (meeting.durationMinutes + meetingPhaseGraceMinutes) * 60_000;

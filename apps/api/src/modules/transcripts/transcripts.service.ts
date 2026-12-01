@@ -24,7 +24,6 @@ import {
   confirmWorksAgreementSchema,
   defaultInviteNotice,
   type MeetingTranscriptState,
-  maxCaptureChars,
   meetingHref,
   type SaveTranscriptSettings,
   saveTranscriptSettingsSchema,
@@ -42,14 +41,14 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { actorIn } from '../integrations/actor.js';
 import { IntegrationsService } from '../integrations/integrations.service.js';
-import { MeetingCaptureService } from '../meetings/meeting-capture.service.js';
 import { type MeetingScope, MeetingsService } from '../meetings/meetings.service.js';
+import { ProtocolWorkerService } from '../protocol/protocol-worker.service.js';
 import {
   TRANSCRIPT_CLIENT,
   type TranscriptClient,
   type TranscriptResult,
 } from './transcript-client.js';
-import { asNotes, parseUpload } from './transcript-text.js';
+import { parseUpload } from './transcript-text.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -105,7 +104,7 @@ export class TranscriptsService {
   constructor(
     @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
     @Inject(MeetingsService) private readonly meetings: MeetingsService,
-    @Inject(MeetingCaptureService) private readonly capture: MeetingCaptureService,
+    @Inject(ProtocolWorkerService) private readonly worker: ProtocolWorkerService,
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
     @Inject(TRANSCRIPT_CLIENT) private readonly client: TranscriptClient,
     @Inject(FILE_STORE) private readonly files: FileStore,
@@ -447,6 +446,11 @@ export class TranscriptsService {
 
   // ------------------------------------------------------------- Abruf
 
+  /** K3-e.3: für Danach, warum es (noch) kein Transkript gibt */
+  blockedFor(orgId: string, meeting: MeetingRow): Promise<string | null> {
+    return this.blocked(orgId, meeting);
+  }
+
   /** Grund, warum nicht abgerufen werden darf; null, wenn alles erfüllt ist */
   private async blocked(orgId: string, meeting: MeetingRow): Promise<string | null> {
     const settings = await this.tenant.run(this.system(orgId), (tx) =>
@@ -457,8 +461,37 @@ export class TranscriptsService {
     if (!meeting.transcriptOptIn) return 'kein_opt_in';
     if (meeting.ownerOrgId !== orgId || !meeting.relationshipId) return 'kein_lieferant';
     if (meeting.status === 'cancelled') return 'abgesagt';
-    if (endOf(meeting).getTime() > this.clock().getTime()) return 'noch_nicht_vorbei';
+    const end = meeting.heldUntil ?? endOf(meeting);
+    if (end.getTime() > this.clock().getTime()) return 'noch_nicht_vorbei';
+    // PR-01 (K3-e.3, T3-PR1, E-K3-31): ohne Zustimmung aller Teilnehmenden kein Abruf
+    if ((await this.consentMissing(orgId, meeting)).length > 0) return 'zustimmung_fehlt';
     return null;
+  }
+
+  /** Teilnehmende ohne Zustimmung zum Transkript (E-K3-31) */
+  async consentMissing(orgId: string, meeting: Pick<MeetingRow, 'id'>): Promise<string[]> {
+    return this.tenant.run(this.system(orgId), async (tx) => {
+      const people = await tx
+        .select({
+          name: schema.meetingParticipant.name,
+          ownerOrgId: schema.meetingParticipant.ownerOrgId,
+        })
+        .from(schema.meetingParticipant)
+        .where(eq(schema.meetingParticipant.meetingId, meeting.id));
+      const given = await tx
+        .select({ name: schema.transcriptConsent.name, side: schema.transcriptConsent.side })
+        .from(schema.transcriptConsent)
+        .where(eq(schema.transcriptConsent.meetingId, meeting.id));
+      return people
+        .filter((person) => {
+          const side = person.ownerOrgId === orgId ? 'buyer' : 'supplier';
+          return !given.some(
+            (entry) =>
+              entry.side === side && entry.name.toLowerCase() === person.name.toLowerCase(),
+          );
+        })
+        .map((person) => person.name);
+    });
   }
 
   /** Organisator (Mail) oder SRO der Beziehung: mit seinen Rechten wird abgerufen */
@@ -737,18 +770,55 @@ export class TranscriptsService {
     });
   }
 
-  /** KI-17 mit dem Transkript als Quelle; alle Punkte entstehen intern */
+  /**
+   * PR-01 (K3-e.3): Der Protokoll-Worker vergleicht das Transkript mit dem Festgehaltenen und legt
+   * Ergänzungen mit Zitat und Uhrzeit an, dazu den Ziel-Abgleich (ersetzt KI-17, E-K3-29).
+   */
   private async evaluate(
     _orgId: string,
     meeting: MeetingRow,
     entries: TranscriptEntry[],
     actor: AuthContext,
   ) {
-    const text = asNotes(entries).slice(0, maxCaptureChars);
-    if (!text.trim()) return;
-    await this.capture
-      .evaluate(actor, meeting.relationshipId, meeting.id, { source: 'transcript', text })
+    if (entries.length === 0 || !meeting.relationshipId) return;
+    await this.meetings
+      .buyer(actor, meeting.relationshipId, (scope) =>
+        this.worker.run(scope, meeting.id, {
+          kind: 'transcript',
+          entries,
+          startedAt: meeting.heldFrom ?? meeting.startsAt,
+        }),
+      )
       .catch(() => null);
+  }
+
+  /**
+   * Demo (DM-01, Regie „Termin beenden (Transkript)“): das Transkript wie aus Teams, mit allen
+   * Prüfungen des Betriebs (Betriebsvereinbarung, Opt-in, Zustimmung aller, Ende). Liefert den
+   * Grund, wenn nicht abgerufen werden darf, sonst null.
+   */
+  async receive(
+    auth: AuthContext,
+    relationshipId: string,
+    meetingId: string,
+    entries: TranscriptEntry[],
+  ): Promise<string | null> {
+    const orgId = (auth.organization as NonNullable<AuthContext['organization']> | null)?.id;
+    if (!orgId) throw forbidden();
+    const meeting = await this.meetings.buyer(auth, relationshipId, (scope) =>
+      this.meetingIn(scope, meetingId),
+    );
+    const blocked = await this.blocked(orgId, meeting);
+    if (blocked) return blocked;
+    await this.store(
+      orgId,
+      meeting,
+      'teams',
+      { entries, externalId: `demo-${meeting.id}`, language: 'de' },
+      auth.userId,
+    );
+    await this.evaluate(orgId, meeting, entries, auth);
+    return null;
   }
 
   // ------------------------------------------------------------- Aufbewahrung und Erinnerung

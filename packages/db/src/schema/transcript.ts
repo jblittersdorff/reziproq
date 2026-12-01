@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { meeting } from './meeting.js';
@@ -70,5 +71,43 @@ export const meetingTranscript = pgTable(
     ),
     index('meeting_transcript_meeting').on(table.meetingId, table.createdAt),
     index('meeting_transcript_delete').on(table.status, table.deleteAfter),
+  ],
+);
+
+/**
+ * PR-01 (K3-e.3, E-K3-31): Zustimmung je Person zum Transkript, nur beim Käufer. Quelle „einladung“
+ * (mit dem Hinweis zum Transkript angenommen) oder „termin“ (zu Beginn von der moderierenden Person
+ * nachgetragen). Fehlt eine Person des Termins, ruft Reziproq kein Transkript ab (T3-PR1).
+ */
+export const transcriptConsent = pgTable(
+  'transcript_consent',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    relationshipId: uuid()
+      .notNull()
+      .references(() => relationship.id),
+    meetingId: uuid()
+      .notNull()
+      .references(() => meeting.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    side: text({ enum: ['buyer', 'supplier'] }).notNull(),
+    source: text({ enum: ['einladung', 'termin'] }).notNull(),
+    givenAt: timestamp({ withTimezone: true }).notNull(),
+    recordedBy: text().notNull(),
+    recordedByName: text().notNull(),
+    space: text({ enum: ['buyer_private'] })
+      .notNull()
+      .default('buyer_private'),
+  },
+  (table) => [
+    check('transcript_consent_side', sql`${table.side} in ('buyer', 'supplier')`),
+    check('transcript_consent_source', sql`${table.source} in ('einladung', 'termin')`),
+    check('transcript_consent_name', sql`length(trim(${table.name})) between 1 and 200`),
+    check('transcript_consent_space', sql`${table.space} = 'buyer_private'`),
+    uniqueIndex('transcript_consent_person').on(
+      table.meetingId,
+      table.side,
+      sql`lower(${table.name})`,
+    ),
   ],
 );

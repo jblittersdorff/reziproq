@@ -252,6 +252,20 @@ export const layerRegister: Record<string, LayerEntry> = {
       goal_id: buyer && probe('meeting_goal', buyer),
     }),
   },
+  // PR-01 (K3-e.3, E-K3-31): Zustimmung je Person zum Transkript, nur Käufer
+  transcript_consent: {
+    kind: 'buyer_private',
+    testValues: ({ buyer, probe }) => ({
+      meeting_id: buyer && probe('meeting', buyer),
+      // Je Zeile eine eigene Person (Einmal-Regel je Termin, Seite und Name)
+      name: `Probe ${randomInt(1, 1_000_000_000)}`,
+      side: 'supplier',
+      source: 'einladung',
+      given_at: new Date('2026-11-20T09:00:00Z'),
+      recorded_by: 'probe',
+      recorded_by_name: 'Probe',
+    }),
+  },
   // PR-01 (K3-e.1): Festgehaltenes im Termin und Ergänzungen danach, nur Käufer
   capture_item: {
     kind: 'buyer_private',
