@@ -1284,6 +1284,33 @@ export const layerRegister: Record<string, LayerEntry> = {
       inputs: '{}',
     }),
   },
+  // WK-01 (K4-d.1, E-K4-3): Kostensatz der Reibung je Ereignisart, versioniert, nur anfügen
+  friction_rate: {
+    kind: 'org_private',
+    appendOnly: true,
+    testValues: () => ({
+      kind: 'eilabruf',
+      version: randomInt(1, 1_000_000),
+      low_cents: 300_000,
+      high_cents: 430_000,
+      source: 'Probe',
+      changed_by: 'probe',
+      changed_by_name: 'Probe',
+    }),
+  },
+  // WK-01 (K4-d.1): Ereignis der Reibung je Beziehung mit der Spanne beim Lieferanten
+  friction_event: {
+    kind: 'buyer_private',
+    testValues: () => ({
+      kind: 'eilabruf',
+      occurred_at: '2026-11-19T08:00:00Z',
+      source: 'erp_import',
+      lead_days: 6,
+      rate_version: 1,
+      low_cents: 300_000,
+      high_cents: 430_000,
+    }),
+  },
   // E-K4-13 (K4-c.1): Mappe „Wirkung freigeben“ zurückgestellt, mit Grund
   value_deferral: {
     kind: 'buyer_private',

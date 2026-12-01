@@ -131,6 +131,8 @@ describe('PLT-02 in der Datenbank', () => {
       'filed_mail_attachment',
       'focus_item',
       'format_catalog_item',
+      'friction_event',
+      'friction_rate',
       'hint',
       'import_batch',
       'import_row',

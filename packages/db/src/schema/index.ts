@@ -12,6 +12,7 @@ export * from './deck.js';
 export * from './demo.js';
 export * from './document.js';
 export * from './focus.js';
+export * from './friction.js';
 export * from './hint.js';
 export * from './impact.js';
 export * from './import.js';

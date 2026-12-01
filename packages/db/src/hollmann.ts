@@ -7,6 +7,7 @@ import { seedFeedback } from './hollmann-feedback.js';
 import { seedMandate } from './hollmann-mandat.js';
 import { seedMorning } from './hollmann-morgen.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
+import { seedFriction } from './hollmann-reibung.js';
 import { seedJbp } from './hollmann-termin.js';
 import { seedValue, valueKeys } from './hollmann-wert.js';
 import { seedCommitments } from './hollmann-zusagen.js';
@@ -869,6 +870,8 @@ export async function seedHollmann(
       >,
       plans: { rheintal: nid(850), silesia: nid(1600) },
     });
+    // WK-01 (K4-d.1): Reibung, 23 Eilabrufe bei Rheintal in 12 Monaten (E-K4-3, E-K4-20)
+    await seedFriction(tx, { nid, orgId: hollmann.org.id, rheintal: byKey('rheintal') });
     // E-K3-38 (K3-f.3): Aufzeichnungen der KI; sie bleiben beim Zurücksetzen (DM-01)
     await seedRecordings(tx);
     await tx.execute(sql`select app_demo_schnappschuss(${hollmann.org.id}::uuid, 'start')`);

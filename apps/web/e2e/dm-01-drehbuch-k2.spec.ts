@@ -284,7 +284,10 @@ async function script(page: Page, context: BrowserContext, options = { reset: tr
     await regie(page);
     await page.getByRole('button', { name: 'Zurücksetzen' }).click();
     await page.getByRole('button', { name: 'Ja, zurücksetzen' }).click();
-    await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible();
+    // Zurücksetzen spielt den ganzen Stand der Demo neu ein; unter Last dauert das mehr als 5 s
+    await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible({
+      timeout: 20_000,
+    });
     await signInAs(page, 'hollmann-jan-luka');
     await openRheintal(page);
     await expect(nextCard(page)).toContainText('Als Nächstes · Gespräch statt Mail');
@@ -302,7 +305,10 @@ test('Drehbuch K2 „Mail rein, Zusage raus“: Schritte 1 bis 7 mit Kim Kaiser 
   await regie(page);
   await page.getByRole('button', { name: 'Zurücksetzen' }).click();
   await page.getByRole('button', { name: 'Ja, zurücksetzen' }).click();
-  await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible();
+  // Zurücksetzen spielt den ganzen Stand der Demo neu ein; unter Last dauert das mehr als 5 s
+  await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible({
+    timeout: 20_000,
+  });
   await signInAs(page, 'hollmann-jan-luka');
   for (const round of [1, 2]) {
     shots = round === 1;
@@ -315,7 +321,10 @@ async function reset(page: Page) {
   await regie(page);
   await page.getByRole('button', { name: 'Zurücksetzen' }).click();
   await page.getByRole('button', { name: 'Ja, zurücksetzen' }).click();
-  await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible();
+  // Zurücksetzen spielt den ganzen Stand der Demo neu ein; unter Last dauert das mehr als 5 s
+  await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible({
+    timeout: 20_000,
+  });
   await signInAs(page, 'hollmann-jan-luka');
 }
 

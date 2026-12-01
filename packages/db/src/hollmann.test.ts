@@ -627,4 +627,31 @@ describe('demo:hollmann', () => {
     expect(Math.round((Number(plan?.first) - 1) * 100)).toBe(8);
     expect(Math.round((Number(plan?.third) - 1) * 100)).toBe(8);
   });
+
+  it('WK-01 (K4-d.1, E-K4-3, E-K4-20): Reibung bei Rheintal, 23 Eilabrufe in 12 Monaten, ≈ 70 bis 100 T€; Kostensätze je Ereignisart als Version 1', async () => {
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal')?.relationshipId;
+    const [rush] = await query<{ count: number; low: string; high: string; last: string }>(sql`
+      select count(*)::int as count, sum(low_cents)::text as low, sum(high_cents)::text as high,
+        max(occurred_at at time zone 'Europe/Berlin')::date::text as last
+      from friction_event
+      where relationship_id = ${rheintal} and kind = 'eilabruf'
+        and occurred_at > timestamptz '2026-11-23 08:00+01' - interval '12 months'`);
+    expect(rush).toEqual({ count: 23, low: '7001200', high: '10000400', last: '2026-11-19' });
+    expect(Math.round(Number(rush?.low) / 100_000)).toBe(70);
+    expect(Math.round(Number(rush?.high) / 100_000)).toBe(100);
+    // Alle mit weniger als 10 Tagen Vorlauf; der letzte ist Baureihe X mit 6 Tagen
+    const [last] = await query<{ lead_days: number; reference: string }>(sql`
+      select lead_days, reference from friction_event
+      where relationship_id = ${rheintal} and kind = 'eilabruf'
+      order by occurred_at desc limit 1`);
+    expect(last).toEqual({ lead_days: 6, reference: 'Baureihe X' });
+    const rates = await query<{ kind: string; version: number }>(sql`
+      select kind, version from friction_rate where org_id = ${hollmann.org.id} order by kind`);
+    expect(rates).toEqual([
+      { kind: 'abrufaenderung', version: 1 },
+      { kind: 'eilabruf', version: 1 },
+      { kind: 'reklamation', version: 1 },
+      { kind: 'wartezeit', version: 1 },
+    ]);
+  });
 });

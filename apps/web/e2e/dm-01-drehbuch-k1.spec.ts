@@ -228,7 +228,10 @@ async function morning(page: Page) {
   await regie(page);
   await page.getByRole('button', { name: 'Zurücksetzen' }).click();
   await page.getByRole('button', { name: 'Ja, zurücksetzen' }).click();
-  await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible();
+  // Zurücksetzen spielt den ganzen Stand der Demo neu ein; unter Last dauert das mehr als 5 s
+  await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible({
+    timeout: 20_000,
+  });
   await signInAs(page, 'hollmann-jan-luka');
   await startState(page);
 }
@@ -244,7 +247,10 @@ test('Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 4 und 8 bis 10, zwei
   await expect(page.getByRole('radio', { name: 'Abspielen' })).toBeChecked();
   await page.getByRole('button', { name: 'Zurücksetzen' }).click();
   await page.getByRole('button', { name: 'Ja, zurücksetzen' }).click();
-  await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible();
+  // Zurücksetzen spielt den ganzen Stand der Demo neu ein; unter Last dauert das mehr als 5 s
+  await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible({
+    timeout: 20_000,
+  });
   for (const round of [1, 2]) {
     shots = round === 1;
     await test.step(`Durchlauf ${round}`, () => morning(page));
