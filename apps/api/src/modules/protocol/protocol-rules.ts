@@ -408,6 +408,9 @@ export function checkGoals(
           : status === 'reached' && firm
             ? `${firm.text}${firm.dueOn ? ` bis ${shortDate(firm.dueOn)}` : ''}`
             : own
+                // Die zwei stärksten Punkte: Entscheidungen und Zusagen vor Fragen
+                .filter((point) => point.kind === 'entscheidung' || point.kind === 'zusage')
+                .slice(0, 2)
                 .map((point) =>
                   point.kind === 'entscheidung'
                     ? `${point.text.replace(/[.\s]+$/, '')} (entschieden)`

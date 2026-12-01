@@ -102,8 +102,11 @@ function MeetingObjectView({ meeting, shown }: { meeting: MeetingObject; shown: 
   const when = useWhen();
   const ask = useAsk();
   const startPresentation = useStartPresentation();
-  const start = new Date(meeting.startsAt);
-  const end = new Date(start.getTime() + meeting.durationMinutes * 60_000);
+  // K3-e.3: nach „Termin beendet“ die tatsächlichen Zeiten (Vorlage Termin-Ergebnisse)
+  const start = new Date(meeting.heldFrom ?? meeting.startsAt);
+  const end = meeting.heldUntil
+    ? new Date(meeting.heldUntil)
+    : new Date(new Date(meeting.startsAt).getTime() + meeting.durationMinutes * 60_000);
   const sub = [
     text.when(when.day(start), when.time(start), when.time(end)),
     meeting.location ?? (meeting.online ? text.online : null),
@@ -150,13 +153,7 @@ function MeetingObjectView({ meeting, shown }: { meeting: MeetingObject; shown: 
         currentLabel={text.now}
         renderLink={routerLink}
       />
-      <MeetingPhaseContent
-        key={shown}
-        place={place}
-        meetingId={meeting.id}
-        phase={shown}
-        resultsLater={text.resultsLater}
-      />
+      <MeetingPhaseContent key={shown} place={place} meetingId={meeting.id} phase={shown} />
       <CommentsSection place={place} objectType="meeting" objectId={meeting.id} />
     </div>
   );

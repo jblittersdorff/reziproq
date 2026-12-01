@@ -27,8 +27,10 @@ import { useToken } from '@/features/ratings/use-rating';
 import {
   ApiError,
   capturePoint,
+  consentQueryOptions,
   liveCaptureQueryOptions,
   moderationQueryOptions,
+  recordConsent,
   removePoint,
 } from '@/lib/api';
 import { useFormat } from '@/lib/format';
@@ -189,6 +191,13 @@ function LiveView({
               );
             })}
           </RowGroup>
+          {live.transcript && (
+            <ConsentCard
+              relationshipId={relationshipId}
+              meetingId={meetingId}
+              supplier={supplier}
+            />
+          )}
           <RowGroup
             label={text.sofar}
             intro={
@@ -628,4 +637,113 @@ export function usePointText(supplier: string) {
         .join(' · ');
     },
   };
+}
+
+/**
+ * E-K3-31 (K3-e.3b): Zustimmung zum Transkript je Person. Mit der Einladung oder hier zu Beginn
+ * nachgetragen; fehlt eine Person, holt Reziproq kein Transkript (T3-PR1).
+ */
+function ConsentCard({
+  relationshipId,
+  meetingId,
+  supplier,
+}: {
+  relationshipId: string;
+  meetingId: string;
+  supplier: string;
+}) {
+  const text = useMessages(liveMessages);
+  const token = useToken();
+  const client = useQueryClient();
+  const query = useQuery({
+    ...consentQueryOptions(token, relationshipId, meetingId),
+    enabled: token !== '',
+  });
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const consent = query.data;
+  if (!consent) return null;
+  const missing = consent.people.filter((person) => person.consent === null);
+  const key = (person: { name: string; side: string }) => `${person.side}:${person.name}`;
+  const save = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const next = await recordConsent(
+        token,
+        relationshipId,
+        meetingId,
+        missing
+          .filter((person) => chosen.includes(key(person)))
+          .map(({ name, side }) => ({ name, side })),
+      );
+      client.setQueryData(consentQueryOptions(token, relationshipId, meetingId).queryKey, next);
+      setChosen([]);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <RowGroup
+      label={text.consentHeading}
+      intro={
+        <p className="px-1 text-detail text-muted-foreground">
+          {missing.length === 0
+            ? text.consentAll(consent.people.length)
+            : text.consentMissing(missing.length, consent.people.length)}
+        </p>
+      }
+    >
+      {missing.length === 0 ? (
+        <Row
+          title={text.consentDone}
+          detail={text.consentSources(
+            consent.people.filter((person) => person.consent?.source === 'einladung').length,
+            consent.people.filter((person) => person.consent?.source === 'termin').length,
+          )}
+          wrap
+        />
+      ) : (
+        <div className="flex flex-col gap-3 px-3.5 py-3">
+          {missing.map((person) => {
+            const id = `zustimmung-${key(person)}`;
+            return (
+              <div key={id} className="flex items-center gap-3 text-base">
+                <Checkbox
+                  id={id}
+                  checked={chosen.includes(key(person))}
+                  disabled={!consent.canRecord}
+                  onCheckedChange={(value) =>
+                    setChosen((was) =>
+                      value === true
+                        ? [...was, key(person)]
+                        : was.filter((entry) => entry !== key(person)),
+                    )
+                  }
+                />
+                <label htmlFor={id}>
+                  {person.name} · {person.side === 'buyer' ? text.groups.buyer : supplier}
+                </label>
+              </div>
+            );
+          })}
+          {consent.canRecord && (
+            <Button
+              variant="secondary"
+              className="self-start"
+              loading={busy}
+              disabled={chosen.length === 0}
+              onClick={() => void save()}
+            >
+              {text.consentSave}
+            </Button>
+          )}
+          {failed && <StatusLine message={text.saveFailed} tone="warning" />}
+        </div>
+      )}
+    </RowGroup>
+  );
 }

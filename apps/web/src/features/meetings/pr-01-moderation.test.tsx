@@ -190,6 +190,7 @@ const view = (): ModerationView => ({
 });
 
 let received: unknown[];
+let ended = 0;
 let listener: BroadcastChannel | null = null;
 
 beforeEach(() => {
@@ -204,12 +205,17 @@ beforeEach(() => {
     if (request.url === `/api/suppliers/${rel}/termine/${mid}/moderation`) {
       return Response.json(view());
     }
+    if (request.url === `/api/suppliers/${rel}/termine/${mid}/beenden`) {
+      ended += 1;
+      return Response.json({ heldUntil: '2026-12-04T09:36:00.000Z', transcriptBlocked: null });
+    }
     if (request.url === `/api/suppliers/${rel}/termine/${mid}/moderation/folien`) {
       return Response.json({ title: 'JBP mit Rheintal Elektronik', deck: view().deck });
     }
     return undefined;
   };
   received = [];
+  ended = 0;
   listener = new BroadcastChannel(`reziproq-praesentation:${mid}`);
   listener.onmessage = (event) => received.push(event.data);
 });
@@ -283,5 +289,23 @@ describe('PR-01 Moderatoransicht (K3-e.2)', () => {
     expect(screen.queryByText(/Festhalten/)).toBeNull();
     listener?.postMessage({ type: 'ende' });
     expect(await screen.findByText('Präsentation beendet')).toBeTruthy();
+  });
+
+  it('E-K3-32: Beenden fragt auf der Seite; „Termin beendet“ setzt das Ende, sonst nur die Präsentation', async () => {
+    renderAt(`/moderation/${mid}`);
+    await screen.findByRole('region', { name: 'Folie 2' });
+    fireEvent.click(screen.getByRole('button', { name: 'Beenden' }));
+    const ending = screen.getByRole('group', { name: 'Was endet?' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(within(ending).getByRole('button', { name: 'Weiter präsentieren' }));
+    expect(screen.queryByRole('group', { name: 'Was endet?' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Beenden' }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Was endet?' })).getByRole('button', {
+        name: 'Termin beendet',
+      }),
+    );
+    await waitFor(() => expect(ended).toBe(1));
+    await waitFor(() => expect(received).toContainEqual({ type: 'ende' }));
   });
 });

@@ -25,6 +25,8 @@ export async function routeMeetingObject(
     source: 'outlook_addin',
     status: 'planned',
     phase: 'vorbereiten',
+    heldFrom: null,
+    heldUntil: null,
     ...extra,
   };
   await page.route(`**/api/termine/${id}`, (route) => route.fulfill({ json: meeting }));

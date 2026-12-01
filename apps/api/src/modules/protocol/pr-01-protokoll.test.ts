@@ -105,28 +105,9 @@ describe('PR-01 Danach: Protokoll-Worker und Termin beenden (Hollmann, JBP Rhein
     }
   });
 
-  it('T3-PR1: ohne Betriebsvereinbarung kein Transkript; Danach nur aus Festgehaltenem', async () => {
-    await db.execute(sql`update org_setting set value = 'null'::jsonb
-      where org_id = ${hollmann.org.id} and key = 'works_agreement_confirmed_at'`);
-    const ended = await endMeeting();
-    expect(ended.transcriptBlocked).toBe('betriebsvereinbarung_fehlt');
-    expect(ended.demoNow).toBe('2026-12-04T11:05:00.000Z');
-    const view = await danach();
-    expect(view).toMatchObject({
-      heldFrom: '2026-12-04T09:02:00.000Z',
-      heldUntil: '2026-12-04T10:51:00.000Z',
-      after: true,
-      transcript: { status: 'none', blocked: 'betriebsvereinbarung_fehlt' },
-    });
-    // 9 festgehaltene Punkte (2 aus Schritt 7, 7 aus der Regie), keine Ergänzung
-    expect(view.counts).toMatchObject({ captured: 9, supplements: 0, open: 0, privateNotes: 2 });
-    // Ziel-Abgleich schon aus dem Festgehaltenen
-    expect(view.goals.map((goal) => goal.status)).toEqual(['partly', 'reached', 'partly']);
-  });
-
-  it('T3-PR1: ohne Zustimmung aller kein Transkript; im Termin nachgetragen geht es (E-K3-31)', async () => {
-    await db.execute(sql`update org_setting set value = ${JSON.stringify(agreement)}::jsonb
-      where org_id = ${hollmann.org.id} and key = 'works_agreement_confirmed_at'`);
+  it('T3-PR1: ohne Zustimmung aller kein Transkript; Danach nur aus Festgehaltenem', async () => {
+    // Zuerst und von 10:30 aus: Die Regie prüft das Transkript auf der vorgerückten Uhr (12:05),
+    // sonst hieße es „noch nicht vorbei“
     await db.execute(sql`delete from transcript_consent
       where meeting_id = ${jbp} and name = 'Mia Kuhn'`);
     const consent = consentViewSchema.parse(
@@ -136,9 +117,24 @@ describe('PR-01 Danach: Protokoll-Worker und Termin beenden (Hollmann, JBP Rhein
     expect(consent.people.find((person) => person.name === 'Tom Weber')?.consent).toMatchObject({
       source: 'einladung',
     });
-    const blocked = await endMeeting();
-    expect(blocked.transcriptBlocked).toBe('zustimmung_fehlt');
-    expect((await danach()).consent.missing).toEqual(['Mia Kuhn']);
+    const ended = await endMeeting();
+    expect(ended.transcriptBlocked).toBe('zustimmung_fehlt');
+    expect(ended.demoNow).toBe('2026-12-04T11:05:00.000Z');
+    const view = await danach();
+    expect(view).toMatchObject({
+      heldFrom: '2026-12-04T09:02:00.000Z',
+      heldUntil: '2026-12-04T10:51:00.000Z',
+      after: true,
+      transcript: { status: 'none', blocked: 'zustimmung_fehlt' },
+      consent: { missing: ['Mia Kuhn'] },
+    });
+    // 9 festgehaltene Punkte (2 aus Schritt 7, 7 aus der Regie), keine Ergänzung
+    expect(view.counts).toMatchObject({ captured: 9, supplements: 0, open: 0, privateNotes: 2 });
+    // Ziel-Abgleich schon aus dem Festgehaltenen
+    expect(view.goals.map((goal) => goal.status)).toEqual(['partly', 'reached', 'partly']);
+  });
+
+  it('E-K3-31: Zustimmung im Termin nachtragen; nur Teilnehmende', async () => {
     const recorded = consentViewSchema.parse(
       (
         await call(janLuka, 'PUT', `${base}/zustimmung`, {
@@ -154,6 +150,19 @@ describe('PR-01 Danach: Protokoll-Worker und Termin beenden (Hollmann, JBP Rhein
       people: [{ name: 'Erika Muster', side: 'supplier' }],
     });
     expect(stranger.status).toBe(409);
+  });
+
+  it('T3-PR1: ohne Betriebsvereinbarung kein Transkript', async () => {
+    await db.execute(sql`update org_setting set value = 'null'::jsonb
+      where org_id = ${hollmann.org.id} and key = 'works_agreement_confirmed_at'`);
+    const ended = await endMeeting();
+    expect(ended.transcriptBlocked).toBe('betriebsvereinbarung_fehlt');
+    expect((await danach()).transcript).toMatchObject({
+      status: 'none',
+      blocked: 'betriebsvereinbarung_fehlt',
+    });
+    await db.execute(sql`update org_setting set value = ${JSON.stringify(agreement)}::jsonb
+      where org_id = ${hollmann.org.id} and key = 'works_agreement_confirmed_at'`);
   });
 
   it('T3-11: 9 festgehaltene und 4 ergänzte Punkte, jede Ergänzung mit Zitat und Uhrzeit', async () => {

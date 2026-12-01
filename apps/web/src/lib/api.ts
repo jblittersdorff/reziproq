@@ -81,6 +81,7 @@ import {
   confirmRegistrationSchema,
   confirmSessionHeader,
   confirmSessionSchema,
+  consentViewSchema,
   contributionDetailSchema,
   contributionSuggestionsResponseSchema,
   createdApiKeySchema,
@@ -101,6 +102,7 @@ import {
   type DemoSignalKey,
   type DemoTimeRequest,
   type DismissHint,
+  danachViewSchema,
   dataExportListSchema,
   decisionHistorySchema,
   deckSharePreviewSchema,
@@ -119,6 +121,7 @@ import {
   type EditComment,
   type EditMeetingPoint,
   type ExtendRound,
+  endMeetingResultSchema,
   type FeedbackObjectQuery,
   type FileMailRequest,
   type FiscalYearSetting,
@@ -4661,6 +4664,94 @@ export const removePoint = (
     `${pointsPath(relationshipId, meetingId)}/${pointId}`,
     {},
     liveCaptureSchema,
+    accessToken,
+  );
+
+/** K3-e.3 (PR-01): Danach, Termin beenden, Notizen, Ergänzungen und Zustimmung */
+const meetingPath = (relationshipId: string, meetingId: string) =>
+  `/suppliers/${relationshipId}/termine/${meetingId}`;
+
+export const danachQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  queryOptions({
+    queryKey: ['termine', meetingId, 'danach'],
+    queryFn: () =>
+      getJson(`${meetingPath(relationshipId, meetingId)}/danach`, danachViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** E-K3-32: „Termin beendet“ */
+export const endMeeting = (accessToken: string, relationshipId: string, meetingId: string) =>
+  sendJson(
+    'POST',
+    `${meetingPath(relationshipId, meetingId)}/beenden`,
+    {},
+    endMeetingResultSchema,
+    accessToken,
+  );
+
+/** E-K3-29: Notizen als Quelle */
+export const evaluateNotes = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  text: string,
+) =>
+  sendJson(
+    'POST',
+    `${meetingPath(relationshipId, meetingId)}/danach/notizen`,
+    { text },
+    danachViewSchema,
+    accessToken,
+  );
+
+/** Ergänzung übernehmen oder verwerfen */
+export const decidePoint = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  pointId: string,
+  decision: 'uebernehmen' | 'verwerfen',
+) =>
+  sendJson(
+    'POST',
+    `${meetingPath(relationshipId, meetingId)}/punkte/${pointId}/${decision}`,
+    {},
+    danachViewSchema,
+    accessToken,
+  );
+
+/** E-K3-31: Zustimmung je Person zum Transkript */
+export const consentQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  queryOptions({
+    queryKey: ['termine', meetingId, 'zustimmung'],
+    queryFn: () =>
+      getJson(
+        `${meetingPath(relationshipId, meetingId)}/zustimmung`,
+        consentViewSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
+
+export const recordConsent = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  people: { name: string; side: 'buyer' | 'supplier' }[],
+) =>
+  sendJson(
+    'PUT',
+    `${meetingPath(relationshipId, meetingId)}/zustimmung`,
+    { people },
+    consentViewSchema,
     accessToken,
   );
 

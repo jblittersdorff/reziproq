@@ -30,6 +30,7 @@ import {
   demoSignalResultSchema,
 } from '@reziproq/shared';
 import { AccountStore, TenantDatabase } from '../../common/database.module.js';
+import { inOrgClock } from '../../common/org-clock.js';
 import { MeetingBriefWorker } from '../agents/meeting-brief.worker.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CommitmentFollowupService } from '../commitments/commitment-followup.service.js';
@@ -170,11 +171,9 @@ export class DemoRegieService {
     await this.protocol.importCaptured(auth, relationshipId, meetingId, day, jbpCapturedPoints);
     await this.protocol.end(auth, relationshipId, meetingId, { from: start, until: end });
     const runs = from < after ? await this.advanceTo(session, from, after) : [];
-    const blocked = await this.transcripts.receive(
-      auth,
-      relationshipId,
-      meetingId,
-      jbpTranscript(),
+    // Das Transkript kommt nach dem Ende: auf der vorgerückten Uhr, nicht auf der vom Beginn der Anfrage
+    const blocked = await inOrgClock(this.accounts, session.organizationId, () =>
+      this.transcripts.receive(auth, relationshipId, meetingId, jbpTranscript()),
     );
     const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
     await this.log(session, 'termin_beenden', { termin: meetingId, transkript: blocked }, demoNow);

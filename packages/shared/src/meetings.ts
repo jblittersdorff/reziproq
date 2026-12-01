@@ -217,6 +217,9 @@ export const meetingObjectSchema = z.object({
   source: z.enum(['reziproq', 'outlook_addin', 'inbound_mail', 'calendar_sync']),
   status: z.enum(meetingStatuses),
   phase: z.enum(meetingPhases),
+  /** PR-01 (K3-e.3): tatsächlicher Beginn und tatsächliches Ende, sobald der Termin beendet ist */
+  heldFrom: z.iso.datetime({ offset: true }).nullable().default(null),
+  heldUntil: z.iso.datetime({ offset: true }).nullable().default(null),
 });
 export type MeetingObject = z.infer<typeof meetingObjectSchema>;
 

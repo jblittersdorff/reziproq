@@ -43,13 +43,12 @@ import {
   supplierQueryOptions,
   updateMeeting,
 } from '@/lib/api';
-import { appNow } from '@/lib/clock';
 import { flash, useFlash } from '@/lib/flash';
 import { useFormat } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
+import { AfterPhase } from './after-phase';
 import { SupplierDeck } from './deck-page';
 import { LivePhase } from './live-phase';
-import { MeetingCapturePanel } from './meeting-capture';
 import { MeetingDocuments } from './meeting-documents';
 import { MeetingTranscriptPanel } from './meeting-transcript';
 import { PreReadSummary } from './pre-read-summary';
@@ -611,17 +610,12 @@ export function MeetingPhaseContent({
   place,
   meetingId,
   phase,
-  resultsLater,
 }: {
   place: MeetingPlace;
   meetingId: string;
   phase: MeetingPhase;
-  /** Text, wenn Danach vor dem Beginn angesehen wird */
-  resultsLater: string;
 }) {
-  return (
-    <MeetingContent place={place} meetingId={meetingId} phase={phase} resultsLater={resultsLater} />
-  );
+  return <MeetingContent place={place} meetingId={meetingId} phase={phase} />;
 }
 
 /**
@@ -650,12 +644,10 @@ function MeetingContent({
   place,
   meetingId,
   phase,
-  resultsLater,
 }: {
   place: MeetingPlace;
   meetingId: string;
   phase?: MeetingPhase;
-  resultsLater?: string;
 }) {
   const t = useT();
   const text = t.meetings;
@@ -691,8 +683,12 @@ function MeetingContent({
     query.data;
   const { live, canClose } = query.data;
   const base = `${webBase(place)}/${meetingId}`;
-  // KI-17: Ergebnisse gibt es ab Beginn des Termins.
-  const started = meeting.status !== 'planned' || new Date(meeting.startsAt) <= appNow();
+  // K3-e.3b: frühere Erfassung (vor PR-01), die beim Käufer unter Danach bleibt
+  const legacy =
+    Boolean(meeting.protocol) ||
+    decisions.length > 0 ||
+    Boolean(note) ||
+    meeting.status === 'closed';
   // TE-01 (K3-a.2): beim Käufer die Phase der Seite /termine/<id>; beim Lieferanten die Agenda
   const shownTab: MeetingTab = phase && place.side === 'buyer' ? phaseTabs[phase] : 'agenda';
   const supplierName = supplier.data?.name ?? text.brief.sideYou;
@@ -788,34 +784,37 @@ function MeetingContent({
           )}
         </div>
       )}
-      {tools}
-      {preRead}
-      {shownTab === 'results' && !started && (
-        <EmptyState title={text.capture.tab} description={resultsLater ?? ''} />
+      {(place.side !== 'buyer' || legacy) && tools}
+      {(place.side !== 'buyer' || legacy) && preRead}
+      {/* PR-01 (K3-e.3b, Vorlage Termin-Ergebnisse): Danach mit Ergänzungen, Ziel-Abgleich und
+          Transkript; ersetzt die Ergebnisse aus KI-17 (E-K3-29) */}
+      {shownTab === 'results' && (
+        <AfterPhase
+          relationshipId={place.relationshipId}
+          meetingId={meetingId}
+          supplier={supplierName}
+          transcript={
+            <MeetingTranscriptPanel
+              relationshipId={place.relationshipId}
+              meetingId={meetingId}
+              onCaptureNotes={() =>
+                document
+                  .getElementById('eigene-notizen')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+            />
+          }
+        />
       )}
-      {shownTab === 'results' && started && (
-        <div className="flex flex-col gap-5">
-          {/* IN-05: Transkript vor den Entwürfen; ohne Transkript Upload oder Notizen */}
-          <MeetingTranscriptPanel
-            relationshipId={place.relationshipId}
-            meetingId={meetingId}
-            onCaptureNotes={() =>
-              document
-                .getElementById('ergebnisse-erfassen')
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }
-          />
-          <MeetingCapturePanel
-            relationshipId={place.relationshipId}
-            meetingId={meetingId}
-            supplier={supplierName}
-          />
-        </div>
-      )}
-      {/* K3-e.1: Agenda, Stand, Protokoll, Notiz und Abschließen stehen beim Käufer bis zum Umbau von
-          Danach (K3-e.3, K3-e.4) unter Danach; Im Termin ist jetzt das Festhalten (PR-01) */}
-      {(shownTab === 'agenda' || place.side === 'buyer') && (
+      {/* K3-e.3b: Beim Käufer steht die frühere Erfassung (Protokoll als Text, Beschlüsse, Notiz,
+          Abschließen) nur noch unter Danach, wenn ein Termin sie hat; neue Termine nutzen PR-01 */}
+      {(shownTab === 'agenda' || (place.side === 'buyer' && legacy)) && (
         <>
+          {place.side === 'buyer' && (
+            <h2 className="px-1 pt-2 font-semibold text-muted-foreground text-sm uppercase tracking-label">
+              {text.legacyHeading}
+            </h2>
+          )}
           <Section
             id="termin-agenda"
             title={text.agenda}

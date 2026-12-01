@@ -106,7 +106,7 @@ const shot = async (page: Page, name: string, fullPage = true) => {
   }
 };
 
-test('Drehbuch K3 Schritte 1 bis 7: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck, Teilen, Präsentation', async ({
+test('Drehbuch K3 Schritte 1 bis 8: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck, Teilen, Präsentation, Danach', async ({
   page,
   context,
   browser,
@@ -651,12 +651,115 @@ test('Drehbuch K3 Schritte 1 bis 7: Termin aus Heute, Agenda freigeben, Beitrag 
     // Weiter blättern: das Folienfenster folgt
     await moderator.getByRole('button', { name: 'Weiter zu Folie 7' }).click();
     await expect(slides.getByRole('region', { name: 'Folie 7' })).toBeVisible();
-    // Beenden: zurück zum Termin, das Festgehaltene steht in Im Termin
+    // Beenden fragt auf der Seite (E-K3-32): hier nur die Präsentation, der Termin läuft weiter
     await page.getByRole('button', { name: 'Beenden' }).click();
+    const ending = page.getByRole('group', { name: 'Was endet?' });
+    await expect(ending.getByRole('button', { name: 'Termin beendet' })).toBeVisible();
+    await ending.getByRole('button', { name: 'Nur die Präsentation' }).click();
     await expect(page).toHaveURL(new RegExp(`/termine/${jbp}$`));
     await expect(main.getByRole('region', { name: 'Festgehalten · 2' })).toBeVisible();
+    // Zustimmung zum Transkript: alle sieben mit der Einladung (E-K3-31)
+    await expect(main.getByRole('region', { name: 'Zustimmung zum Transkript' })).toContainText(
+      'Alle 7 haben zugestimmt.',
+    );
     await expect(slides.getByText('Präsentation beendet')).toBeVisible();
     await slides.close();
+  });
+
+  await test.step('Schritt 8: Regie „Termin beenden (Transkript)“: Danach mit 9 festgehaltenen und 4 ergänzten Punkten', async () => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('/demo');
+    await page.getByRole('button', { name: 'Termin beenden (Transkript)' }).click();
+    await expect(
+      page.getByText(
+        /^JBP Rheintal um 11:51 beendet, Uhr auf Fr 04\.12\., 12:05\. Transkript übernommen/,
+      ),
+    ).toBeVisible({ timeout: 120_000 });
+
+    await page.goto(`/termine/${jbp}`);
+    const main = page.locator('#inhalt');
+    const phases = main.getByRole('navigation', { name: 'Phase des Termins' });
+    await expect(phases.getByRole('link', { name: 'Danach (jetzt)' })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    await expect(main.getByText(/10:02 bis 11:51/)).toBeVisible();
+    // Als Nächstes (Termin-Ergebnisse): 4 Ergänzungen prüfen, 9 Punkte festgehalten
+    await expect(
+      main.getByRole('heading', {
+        name: '4 Ergänzungen aus dem Transkript prüfen, dann das Protokoll teilen',
+      }),
+    ).toBeVisible();
+    await expect(
+      main.getByText(
+        /^9 Punkte habt ihr im Termin festgehalten\. Reziproq hat im Transkript vier weitere gefunden/,
+      ),
+    ).toBeVisible();
+    // T3-11: 9 festgehaltene und 4 ergänzte Punkte, jede Ergänzung mit Zitat und Uhrzeit
+    await expect(
+      main.getByText(
+        '13 Punkte: 2 Entscheidungen, 7 Zusagen, 3 offene Fragen, 1 Änderung an einer Zusage. Rheintal Elektronik trägt 4 Zusagen, ihr 2, eine tragen beide Seiten gemeinsam.',
+      ),
+    ).toBeVisible();
+    const additions = main.locator('#ergaenzungen');
+    await expect(
+      additions.getByText('Aus dem Transkript ergänzt · 4 · Entwurf von Reziproq'),
+    ).toBeVisible();
+    for (const line of [
+      '„Den 8D-Bericht habt ihr seit Freitag im Portal.“ · Tom Weber, 10:14',
+      '„Das Laminat kommt aus zwei Werken, das kläre ich.“ · Lea Brandt, 11:09',
+      '„Das Lager probieren wir ab dem zweiten Quartal, einverstanden.“ · Mia Kuhn, 11:38',
+      '„Wer gibt die Muster bei euch frei?“ · Tom Weber, 11:46',
+    ]) {
+      await expect(additions.getByText(line)).toBeVisible();
+    }
+    // T3-14: Ziel-Abgleich nur für euch
+    await expect(main.getByText(/^teilweise: /).first()).toBeVisible();
+    await expect(main.getByText(/^erreicht: Angebot Preisgleitklausel Kupfer/)).toBeVisible();
+    await expect(
+      main.getByText(
+        'Der Abgleich mit euren Zielen ist nur für euch und geht nicht ins Protokoll.',
+      ),
+    ).toBeVisible();
+    await expect(
+      main.getByRole('region', {
+        name: 'Zusagen · 7 · gehen nach Bestätigung durch Rheintal Elektronik in die Akte',
+      }),
+    ).toBeVisible();
+    const next = main.getByRole('region', { name: 'So geht es weiter' });
+    await expect(next).toContainText('Tom Weber, Lea Brandt, Mia Kuhn per Link');
+    await expect(main.getByRole('region', { name: 'Bleibt bei euch' })).toContainText(
+      '2 private Notizen an festgehaltenen Punkten',
+    );
+    await expect(main.getByRole('region', { name: 'Bleibt bei euch' })).toContainText(
+      'Transkript, Rohtext privat bis 04.03.2027',
+    );
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.waitForLoadState('networkidle');
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot(page, `8-danach-${width}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    // Rheintal sieht Danach nicht (nur Käufer)
+    const { hollmannSuppliers } = await import('../../../packages/db/src/index.js');
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+    const miaContext = await browser.newContext({ locale: 'de-DE' });
+    const mia = await miaContext.newPage();
+    await useRealApi(miaContext, mia);
+    await mia.goto('/demo/als/rheintal-mia-kuhn');
+    await expect(mia).not.toHaveURL(/\/demo\/als\//);
+    await mia.goto(`/kunden/${rheintal?.relationshipId}/umsetzung/termine/${jbp}`);
+    await expect(mia.locator('#inhalt')).not.toContainText('Ziel-Abgleich');
+    await expect(mia.locator('#inhalt')).not.toContainText('Aus dem Transkript ergänzt');
+    await expect(mia.locator('#inhalt')).not.toContainText('Den 8D-Bericht habt ihr');
+    await miaContext.close();
   });
 });
 

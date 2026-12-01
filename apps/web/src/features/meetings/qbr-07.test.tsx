@@ -90,7 +90,8 @@ beforeEach(() => {
   api.meetingObjects[mid] = meetingObject(mid, rel, {
     title: 'Quartalsreview Q1',
     type: 'quarterly_review',
-    phase: 'danach',
+    // K3-e.3b: Der Pre-Read gehört zur Vorbereitung
+    phase: 'vorbereiten',
   });
   current = open();
   sent = [];
@@ -189,7 +190,8 @@ describe('QBR-07 KI-Entwurf für den Pre-Read', () => {
   it('ohne Recht und ohne übernommene Zusammenfassung erscheint der Bereich nicht', async () => {
     summary = { canDraft: false, draft: null, accepted: null };
     renderAt(page);
-    expect(await screen.findByText('Zweitquelle Gehäuse')).toBeTruthy();
+    // Die Seite steht (Vorbereiten mit „Termin bearbeiten“), der Bereich fehlt
+    expect(await screen.findByRole('link', { name: 'Termin bearbeiten' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Zusammenfassung für den Pre-Read' })).toBeNull();
   });
 });

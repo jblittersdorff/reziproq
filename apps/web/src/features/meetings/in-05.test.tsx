@@ -122,9 +122,37 @@ beforeEach(() => {
       return Response.json(state);
     }
     if (request.url === base) return Response.json(detail);
+    // PR-01 (K3-e.3b): Danach ohne Punkte; das Transkript steht darunter
+    if (request.url === `${base}/danach`) return Response.json(emptyDanach);
     return undefined;
   };
 });
+
+const emptyDanach = {
+  meetingId: mid,
+  title: 'JBP mit Rheintal',
+  supplier: 'Rheintal Elektronik',
+  startsAt: '2026-12-04T09:00:00.000Z',
+  durationMinutes: 120,
+  heldFrom: null,
+  heldUntil: null,
+  after: true,
+  points: [],
+  counts: { captured: 0, supplements: 0, open: 0, internal: 0, privateNotes: 0 },
+  goals: [],
+  transcript: {
+    status: 'fetched',
+    blocked: null,
+    fetchedAt: null,
+    deleteAfter: null,
+    durationS: null,
+  },
+  consent: { total: 0, missing: [] },
+  participants: [],
+  draftAt: null,
+  notes: null,
+  canDecide: true,
+};
 
 afterEach(tearDownApp);
 

@@ -131,6 +131,9 @@ describe('TE-01 Termin als Objekt über die API', () => {
       source: 'reziproq',
       status: 'planned',
       phase: 'im_termin',
+      // K3-e.3: tatsächlicher Beginn und tatsächliches Ende erst nach „Termin beendet“
+      heldFrom: null,
+      heldUntil: null,
     });
     const outlook = meetingObjectSchema.parse(
       (await get(users.sro, `/termine/${meetings.outlook}`)).body,

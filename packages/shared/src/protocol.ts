@@ -84,6 +84,8 @@ export const danachViewSchema = z.object({
     durationS: z.number().int().nullable(),
   }),
   consent: z.object({ total: z.number().int(), missing: z.array(z.string()) }),
+  /** Teilnehmende; bestätigen werden die des Lieferanten (E-K3-30) */
+  participants: z.array(z.object({ name: z.string(), side: z.enum(['buyer', 'supplier']) })),
   /** Wann der Worker den Entwurf zuletzt geschrieben hat */
   draftAt: z.iso.datetime({ offset: true }).nullable(),
   /** Zuletzt ausgewertete Notizen (E-K3-29) */

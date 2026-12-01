@@ -135,9 +135,13 @@ export class ProtocolService {
       .orderBy(desc(schema.meetingCapture.createdAt))
       .limit(1);
     const participants = await tx
-      .select({ id: schema.meetingParticipant.id })
+      .select({
+        name: schema.meetingParticipant.name,
+        ownerOrgId: schema.meetingParticipant.ownerOrgId,
+      })
       .from(schema.meetingParticipant)
-      .where(eq(schema.meetingParticipant.meetingId, meeting.id));
+      .where(eq(schema.meetingParticipant.meetingId, meeting.id))
+      .orderBy(asc(schema.meetingParticipant.position));
     const drafted = [
       ...rows.filter((row) => row.origin !== 'human').map((row) => row.capturedAt.getTime()),
       ...goals.flatMap((goal) => (goal.checkedAt ? [goal.checkedAt.getTime()] : [])),
@@ -175,6 +179,10 @@ export class ProtocolService {
         durationS: transcript?.durationS ?? null,
       },
       consent: { total: participants.length, missing },
+      participants: participants.map((person) => ({
+        name: person.name,
+        side: person.ownerOrgId === scope.buyerOrgId ? ('buyer' as const) : ('supplier' as const),
+      })),
       draftAt: drafted.length > 0 ? new Date(Math.max(...drafted)).toISOString() : null,
       notes: notes?.text ?? null,
       canDecide: this.canDecide(scope),

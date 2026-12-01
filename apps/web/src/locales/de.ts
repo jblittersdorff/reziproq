@@ -3960,6 +3960,7 @@ export const de = {
     saved: 'Gespeichert.',
     saveFailed: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
     closedHint: 'Dieser Termin ist abgeschlossen und kann nicht mehr geändert werden.',
+    legacyHeading: 'Frühere Erfassung zu diesem Termin',
     // QBR-01b
     live: 'Aktueller Stand',
     liveFrozen: (date: string) => `Stand zum Abschluss am ${date}`,

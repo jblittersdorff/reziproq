@@ -3860,6 +3860,7 @@ export const en: Messages = {
     saved: 'Saved.',
     saveFailed: "That didn't work. Please try again.",
     closedHint: 'This meeting is closed and can no longer be changed.',
+    legacyHeading: 'Earlier record of this meeting',
     live: 'Current status',
     liveFrozen: (date: string) => `Status when closed on ${date}`,
     liveSections: {

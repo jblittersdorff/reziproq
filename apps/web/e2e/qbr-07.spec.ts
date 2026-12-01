@@ -78,8 +78,8 @@ async function mock(page: Page) {
   await routeMeetingObject(page, mid, id, {
     title: 'Quartalsreview Q1',
     type: 'quarterly_review',
-    // K3-e.1: Agenda, Protokoll und Pre-Read stehen beim Käufer bis K3-e.3 unter Danach
-    phase: 'danach',
+    // K3-e.3b: Der Pre-Read gehört zur Vorbereitung
+    phase: 'vorbereiten',
   });
   await page.route('**/api/me', (route) =>
     route.fulfill({

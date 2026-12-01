@@ -808,6 +808,8 @@ export function meetingObject(
     source: 'outlook_addin',
     status: 'planned',
     phase: 'vorbereiten',
+    heldFrom: null,
+    heldUntil: null,
     ...extra,
   };
 }

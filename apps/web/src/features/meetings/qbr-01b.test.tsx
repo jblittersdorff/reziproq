@@ -55,7 +55,8 @@ const open = (): MeetingDetail => ({
     location: 'Werk Nord',
     status: 'planned',
     ownerSide: 'buyer',
-    protocol: null,
+    // K3-e.3b: Live-Abschnitte und Abschließen stehen unter Danach bei der früheren Erfassung
+    protocol: 'Kurzprotokoll aus dem Termin.',
     createdByName: 'Sara Ost',
   },
   participants: [],

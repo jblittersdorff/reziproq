@@ -1,5 +1,5 @@
 import type { MeetingObject, ModerationView } from '@reziproq/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -14,7 +14,7 @@ import { StatusLine } from '@/components/ui/status-line';
 import { StepRing } from '@/components/ui/step-ring';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
-import { meetingObjectQueryOptions, moderationQueryOptions } from '@/lib/api';
+import { endMeeting, meetingObjectQueryOptions, moderationQueryOptions } from '@/lib/api';
 import { appNow } from '@/lib/clock';
 import { useMessages, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -89,6 +89,8 @@ function ModerationContent({ meeting, view }: { meeting: MeetingObject; view: Mo
   const t = useT();
   const navigate = useNavigate();
   const describe = usePointText(meeting.supplier);
+  const token = useToken();
+  const client = useQueryClient();
   const live = view.live;
   const slides = view.deck?.slides ?? [];
   const [index, setIndex] = useState(() =>
@@ -172,9 +174,24 @@ function ModerationContent({ meeting, view }: { meeting: MeetingObject; view: Mo
     const opened = openSlidesWindow(meeting.id);
     setBlocked(!opened);
   };
-  const end = () => {
+  // E-K3-32: „Beenden“ fragt auf der Seite, ob der Termin oder nur die Präsentation endet
+  const [ending, setEnding] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const leave = () => {
     send({ type: 'ende' });
     void navigate({ to: '/termine/$meetingId', params: { meetingId: meeting.id } });
+  };
+  const endMeetingNow = async () => {
+    setClosing(true);
+    try {
+      await endMeeting(token, meeting.relationshipId, meeting.id);
+      await client.invalidateQueries({ queryKey: ['termine'] });
+      leave();
+    } catch {
+      setMessage(text.endFailed);
+      setClosing(false);
+      setEnding(false);
+    }
   };
 
   const aside = (
@@ -198,9 +215,27 @@ function ModerationContent({ meeting, view }: { meeting: MeetingObject; view: Mo
           {text.openWindow}
         </Button>
       )}
-      <Button variant="outline" onClick={end}>
-        {text.end}
-      </Button>
+      {ending ? (
+        <fieldset className="flex flex-wrap items-center gap-2">
+          <legend className="sr-only">{text.endQuestion}</legend>
+          <span aria-hidden className="text-detail text-stage-muted">
+            {text.endQuestion}
+          </span>
+          <Button variant="mint" loading={closing} onClick={() => void endMeetingNow()}>
+            {text.endMeeting}
+          </Button>
+          <Button variant="dark" disabled={closing} onClick={leave}>
+            {text.endPresentation}
+          </Button>
+          <Button variant="outline" disabled={closing} onClick={() => setEnding(false)}>
+            {text.endCancel}
+          </Button>
+        </fieldset>
+      ) : (
+        <Button variant="outline" onClick={() => setEnding(true)}>
+          {text.end}
+        </Button>
+      )}
     </>
   );
 

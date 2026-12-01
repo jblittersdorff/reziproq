@@ -390,20 +390,21 @@ export class TranscriptsService {
       const manager = await this.isManager(scope, meeting);
       if (!row || !(manager || row.releasedToParticipants)) throw forbidden();
       if (row.status !== 'fetched' || !row.entriesRef || !row.keyRef) throw notFound();
+      // PR-01 (K3-e.3): Fundstellen sind die Zitate der Ergänzungen, die nicht verworfen sind
       const quotes = await scope.tx
-        .select({ excerpt: schema.aiSource.excerpt })
-        .from(schema.aiSource)
+        .select({ quote: schema.captureItem.quote })
+        .from(schema.captureItem)
         .where(
           and(
-            eq(schema.aiSource.targetType, 'meeting'),
-            eq(schema.aiSource.targetId, meetingId),
-            eq(schema.aiSource.objectType, 'meeting_capture'),
+            eq(schema.captureItem.meetingId, meetingId),
+            eq(schema.captureItem.origin, 'transcript'),
+            sql`${schema.captureItem.accepted} is not false`,
           ),
         );
       return {
         ref: row.entriesRef,
         keyRef: row.keyRef,
-        quotes: quotes.flatMap((quote) => (quote.excerpt ? [quote.excerpt] : [])),
+        quotes: quotes.flatMap((quote) => (quote.quote ? [quote.quote] : [])),
       };
     });
     const sealed = await this.files.get(found.ref);

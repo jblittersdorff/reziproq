@@ -105,6 +105,36 @@ async function meetingPage(page: Page) {
   await page.route(`**/api/suppliers/${id}/termine/${mid}/ergebnisse`, (route) =>
     route.fulfill({ json: capture }),
   );
+  // PR-01 (K3-e.3b): Danach ohne Punkte; das Transkript steht darunter
+  await page.route(`**/api/suppliers/${id}/termine/${mid}/danach`, (route) =>
+    route.fulfill({
+      json: {
+        meetingId: mid,
+        title: 'JBP mit Rheintal',
+        supplier: 'Rheintal Elektronik GmbH (Demo)',
+        startsAt: '2099-12-04T09:00:00.000Z',
+        durationMinutes: 120,
+        heldFrom: null,
+        heldUntil: null,
+        after: true,
+        points: [],
+        counts: { captured: 0, supplements: 0, open: 0, internal: 0, privateNotes: 0 },
+        goals: [],
+        transcript: {
+          status: 'fetched',
+          blocked: null,
+          fetchedAt: null,
+          deleteAfter: null,
+          durationS: null,
+        },
+        consent: { total: 0, missing: [] },
+        participants: [],
+        draftAt: null,
+        notes: null,
+        canDecide: true,
+      },
+    }),
+  );
   await page.route(`**/api/suppliers/${id}/termine/${mid}/transkript`, (route) =>
     route.fulfill({ json: state }),
   );

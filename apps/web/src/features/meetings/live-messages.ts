@@ -96,6 +96,19 @@ const de = {
   transcriptOff: 'Ohne Transkript: Das Protokoll entsteht aus dem Festgehaltenen.',
   groups: { buyer: 'Eure Seite', supplier: (supplier: string) => supplier },
   notInMeeting: 'nicht im Termin',
+  consentHeading: 'Zustimmung zum Transkript',
+  consentAll: (total: number) => `Alle ${total} haben zugestimmt.`,
+  consentMissing: (missing: number, total: number) =>
+    `${total - missing} von ${total} haben zugestimmt. Ohne Zustimmung aller holt Reziproq kein Transkript.`,
+  consentDone: 'Transkript möglich',
+  consentSources: (invitation: number, meeting: number) =>
+    [
+      invitation > 0 ? `${invitation} mit der Einladung` : null,
+      meeting > 0 ? `${meeting} im Termin` : null,
+    ]
+      .filter(Boolean)
+      .join(', '),
+  consentSave: 'Zustimmung eintragen',
 };
 
 export const liveMessages = defineMessages({
@@ -197,6 +210,19 @@ export const liveMessages = defineMessages({
     transcriptOff: 'No transcript: the minutes come from what was captured.',
     groups: { buyer: 'Your side', supplier: (supplier: string) => supplier },
     notInMeeting: 'not in the meeting',
+    consentHeading: 'Consent to the transcript',
+    consentAll: (total: number) => `All ${total} have agreed.`,
+    consentMissing: (missing: number, total: number) =>
+      `${total - missing} of ${total} have agreed. Without everyone's consent Reziproq fetches no transcript.`,
+    consentDone: 'Transcript possible',
+    consentSources: (invitation: number, meeting: number) =>
+      [
+        invitation > 0 ? `${invitation} with the invitation` : null,
+        meeting > 0 ? `${meeting} in the meeting` : null,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    consentSave: 'Record consent',
   } satisfies typeof de,
 });
 

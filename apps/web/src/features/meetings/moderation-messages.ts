@@ -21,6 +21,11 @@ const de = {
   windowOpen: 'Folienfenster offen',
   windowBlocked: 'Der Browser hat das Fenster blockiert. Bitte Pop-ups für Reziproq erlauben.',
   end: 'Beenden',
+  endQuestion: 'Was endet?',
+  endMeeting: 'Termin beendet',
+  endPresentation: 'Nur die Präsentation',
+  endCancel: 'Weiter präsentieren',
+  endFailed: 'Der Termin ließ sich nicht beenden. Bitte versuch es noch einmal.',
   agenda: 'Agenda',
   agendaDetail: (start: string | null, minutes: number | null, points: number) =>
     [start, minutes ? `${minutes} Min.` : null, points > 0 ? `${points} festgehalten` : null]
@@ -97,6 +102,11 @@ export const moderationMessages = defineMessages({
     windowOpen: 'Slides window open',
     windowBlocked: 'The browser blocked the window. Please allow pop-ups for Reziproq.',
     end: 'End',
+    endQuestion: 'What ends?',
+    endMeeting: 'Meeting ended',
+    endPresentation: 'Only the presentation',
+    endCancel: 'Keep presenting',
+    endFailed: 'The meeting could not be ended. Please try again.',
     agenda: 'Agenda',
     agendaDetail: (start: string | null, minutes: number | null, points: number) =>
       [start, minutes ? `${minutes} min` : null, points > 0 ? `${points} captured` : null]

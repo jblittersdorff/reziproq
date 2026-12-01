@@ -379,6 +379,8 @@ export class MeetingsService {
         source: meeting.source,
         status: meeting.status,
         phase: meetingPhase(meeting, currentTime()),
+        heldFrom: meeting.heldFrom?.toISOString() ?? null,
+        heldUntil: meeting.heldUntil?.toISOString() ?? null,
       });
     });
   }
