@@ -24,6 +24,7 @@ describe('Zeiträume und Summen der Ergebnisse', () => {
 
   it('gesichert zählt am Tag der Bestätigung, nicht im Monat der Wirkung (E-K4-9)', () => {
     const booking = (month: string, confirmedOn: string | null, cents: number): BookingFact => ({
+      id: `b-${month}`,
       relationshipId: 'r',
       initiativeId: 'i',
       valueType: 'ebit',

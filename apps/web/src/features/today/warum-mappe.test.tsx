@@ -192,7 +192,8 @@ describe('HE-01 Warum', () => {
 
 describe('HE-01 Fokus-Mappe', () => {
   it('Fünf Teile: worum es geht, Belege, Optionen, dein Schritt; rechts So geht es weiter und Nur für dich', async () => {
-    renderAt(`/mappe/wert/${uuid(1)}`);
+    // Die Art „wert“ ist seit K4-c.3 die Mappe „Wirkung freigeben“; hier eine allgemeine Fokus-Mappe
+    renderAt(`/mappe/freigabe/${uuid(1)}`);
     expect(
       await screen.findByRole('heading', {
         level: 1,
@@ -244,7 +245,8 @@ describe('HE-01 Fokus-Mappe', () => {
   });
 
   it('„Morgen erinnern“ stellt das Thema zurück', async () => {
-    renderAt(`/mappe/wert/${uuid(1)}`);
+    // Die Art „wert“ ist seit K4-c.3 die Mappe „Wirkung freigeben“; hier eine allgemeine Fokus-Mappe
+    renderAt(`/mappe/freigabe/${uuid(1)}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Morgen erinnern' }));
     await waitFor(() => expect(snoozed).toEqual([`/api/heute/${uuid(1)}/morgen`]));
   });

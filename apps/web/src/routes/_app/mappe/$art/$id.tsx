@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { MailDraftPage } from '@/features/postfach/mail-draft-page';
 import { SegmentMappePage } from '@/features/relationships/segment-mappe-page';
 import { MapPage } from '@/features/today/map-page';
+import { ValueFolderPage } from '@/features/value/folder-page';
 
 // HE-01 Fokus-Mappe (K1-e.4); die Art im Pfad nennt, worum es geht (z. B. freigabe, hinweis).
 // PO-01 (K2-d.3b): Zusagen aus einer Mail haben eine eigene Seite zum Entwurf (/mappe/mail/<Entwurf>)
@@ -11,6 +12,8 @@ export const Route = createFileRoute('/_app/mappe/$art/$id')({
     const { art, id } = Route.useParams();
     if (art === 'mail') return <MailDraftPage key={id} draftId={id} />;
     if (art === 'segment') return <SegmentMappePage key={id} relationshipId={id} />;
+    // WK-01 (K4-c.3): Mappe „Wirkung freigeben“ je Buchung des ersten Monats
+    if (art === 'wert') return <ValueFolderPage key={id} id={id} />;
     return <MapPage id={id} />;
   },
 });

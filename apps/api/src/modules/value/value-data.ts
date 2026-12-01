@@ -137,6 +137,7 @@ export async function bookingsOf(
   if (relationshipIds.length === 0) return [];
   const rows = (
     await tx.execute<{
+      id: string;
       relationship_id: string;
       initiative_id: string;
       value_type: ValueType;
@@ -145,7 +146,7 @@ export async function bookingsOf(
       value_cents: string | number;
       closed_at: Date | string | null;
       confirmed_on: string | null;
-    }>(sql`select relationship_id, initiative_id, value_type, state, month, value_cents, closed_at,
+    }>(sql`select id, relationship_id, initiative_id, value_type, state, month, value_cents, closed_at,
         to_char(confirmed_at at time zone 'Europe/Berlin', 'YYYY-MM-DD') as confirmed_on
       from value_booking
       where relationship_id = any(${uuids(relationshipIds)}) and currency = ${currency}
@@ -153,6 +154,7 @@ export async function bookingsOf(
           where s.initiative_id = value_booking.initiative_id)`)
   ).rows;
   return rows.map((row) => ({
+    id: row.id,
     relationshipId: row.relationship_id,
     initiativeId: row.initiative_id,
     valueType: row.value_type,

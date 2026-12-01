@@ -157,7 +157,8 @@ for (const width of [390, 1440]) {
       .locator('[data-slot="next-card"]')
       .getByRole('link', { name: /Mappe öffnen/ })
       .click();
-    await expect(page).toHaveURL(/\/mappe\/wert\//);
+    // WK-01 (K4-c.3): ohne Mappe „Wirkung freigeben“ die allgemeine Fokus-Mappe
+    await expect(page).toHaveURL(/\/mappe\/freigabe\//);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Wirkung freigeben · Preis Leiterplatten' }),
     ).toBeVisible();

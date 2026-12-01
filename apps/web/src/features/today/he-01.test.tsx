@@ -350,7 +350,8 @@ describe('HE-01 Heute, Ansicht Fokus (Vorlage Main)', () => {
     const open = within(card).getByRole('link', { name: /öffnen/ });
     // K1-e.4: „Mappe öffnen“ führt in die Fokus-Mappe des Themas
     expect(open.textContent).toBe('Mappe öffnen');
-    expect(open.getAttribute('href')).toBe(`/mappe/${validation.art}/${validation.id}`);
+    // WK-01 (K4-c.3): ohne Mappe „Wirkung freigeben“ die allgemeine Fokus-Mappe
+    expect(open.getAttribute('href')).toBe(`/mappe/freigabe/${validation.id}`);
     expect(within(card).getByRole('button', { name: 'Morgen erinnern' })).toBeTruthy();
     // „Das Wichtigste“ zeigt die übrigen zwei, zusammen mit der Karte drei
     const important = screen.getByRole('region', { name: 'Das Wichtigste' });

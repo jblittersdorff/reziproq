@@ -123,9 +123,9 @@ test('Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Werta
     /Wirkung „Preis Leiterplatten“ für Juli bis September freigeben: 24\sT€ EBIT/,
   );
   await expect(next).toContainText('8 % über Plan');
-  await expect(next.getByRole('link', { name: 'Freigabe öffnen' })).toHaveAttribute(
+  await expect(next.getByRole('link', { name: 'Mappe öffnen' })).toHaveAttribute(
     'href',
-    /\/lieferanten\/.+\/wirkung\/initiativen\/.+\/freigabe$/,
+    /^\/mappe\/wert\/[0-9a-f-]{36}$/,
   );
   // Zusammengefasst von Reziproq: Satz, Spiegel, Läuft, Prüfen, Potenzial
   const summary = main.locator('[data-slot="so-what"]');
@@ -297,4 +297,96 @@ test('Wertkonto Rheintal (390): ohne seitliches Scrollen', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   expect(await sideScroll(page)).toBe(0);
   await shot(page, 'wertkonto-390');
+});
+
+// K4-c.3 (Vorlage W-Pruefung): die Mappe „Wirkung freigeben“; ändert den Stand, deshalb zuletzt
+async function openFolder(page: Page) {
+  await signIn(page);
+  await page.goto('/wert');
+  await page.locator('[data-slot="next-step"]').getByRole('link', { name: 'Mappe öffnen' }).click();
+  await expect(page).toHaveURL(/\/mappe\/wert\/[0-9a-f-]{36}$/);
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Wirkung „Preis Leiterplatten“ Juli bis September freigeben',
+    }),
+  ).toBeVisible();
+}
+
+test('Mappe Wirkung freigeben (390): ohne seitliches Scrollen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await openFolder(page);
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'mappe-390');
+});
+
+test('Mappe Wirkung freigeben (1440): Rechenweg aus der Engine, Empfehlung, Optionen; An das Controlling geben', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await openFolder(page);
+  const main = page.locator('#inhalt');
+  await expect(main.locator('header')).toContainText(
+    /Rheintal Elektronik · 24,0\sT€ EBIT · danach entscheidet das Controlling über R5/,
+  );
+  await expect(main.getByRole('link', { name: /Wertkonto Rheintal Elektronik/ })).toHaveAttribute(
+    'href',
+    /^\/beziehungen\/.+\/wert$/,
+  );
+  const next = main.locator('[data-slot="next-step"]');
+  await expect(next).toContainText('Als Nächstes · Empfehlung von Reziproq');
+  await expect(next).toContainText(
+    'Freigeben: Die Rechnung stimmt, der September liegt knapp unter Plan',
+  );
+  await expect(next).toContainText(
+    'Gerechnet nach Version 1 der Rechenregel mit eingefrorener Baseline. Der Nachweis (Neuer Rahmenvertrag seit Januar 2026) liegt vor. Achtung: Die Ersparnis je Stück sinkt seit Juli.',
+  );
+  const summary = main.locator('[data-slot="so-what"]');
+  await expect(summary).toContainText(
+    /Preis Leiterplatten bringt im dritten Quartal 24,0\sT€, 8 % über Plan\./,
+  );
+  await expect(summary).toContainText(
+    /Regel\s*\(Preis alt − Preis neu\) × Menge, Baseline 12,34\s€ je Stück, eingefroren 10\.01\./,
+  );
+  await expect(summary).toContainText(
+    'Nachweis' + 'Neuer Rahmenvertrag seit Januar 2026, Sara Ost, 01.02.',
+  );
+  await expect(summary).toContainText(/Achtung\s*Ersparnis je Stück sinkt von 0,39\s€ auf 0,31\s€/);
+  const circuit = main.getByRole('region', { name: 'Rechenweg · Monatswerte' });
+  await expect(circuit.locator('[data-slot="row"]')).toHaveCount(4);
+  await expect(circuit.locator('[data-slot="row"]').nth(0)).toContainText(
+    /Juli\s*11,95\s€ × 21\.000 Stück · Plan 7\.000\s€\s*8\.190\s€/,
+  );
+  await expect(circuit.locator('[data-slot="row"]').nth(3)).toContainText(
+    /Summe\s*Plan 22\.300\s€\s*23\.990\s€/,
+  );
+  const options = main.getByRole('region', { name: 'Optionen' });
+  await expect(options).toContainText(
+    /A · An das Controlling geben\s*24,0\sT€ EBIT, Wertart EBIT, GuV-Zeile Materialaufwand\s*Empfohlen/,
+  );
+  await expect(options).toContainText(/B · Zurückstellen\s*mit Grund, Sara Ost bekommt ihn/);
+  await expect(options).toContainText(
+    /C · Rechenregel ändern\s*neue Version, alte Monate bleiben nach Version 1/,
+  );
+  const steps = main.getByRole('region', { name: 'So geht es weiter' });
+  await expect(steps).toContainText(/Wert-Engine rechnet\s*02\.10\. · Juli bis September/);
+  await expect(steps).toContainText(/Controlling bestätigt\s*Nina Graf, dann gesichert/);
+  await expect(steps).toContainText(/Wertkonto und Ergebnisse\s*412\sT€ → 436\sT€ EBIT/);
+  await expect(main).toContainText(
+    'Rheintal Elektronik sieht die Initiative und ihren Stand, nie diesen Betrag und nie die Rechnung.',
+  );
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'mappe-1440');
+  // A · An das Controlling geben: freigegeben, Nina Graf bekommt den Link
+  await next.getByRole('button', { name: 'An das Controlling geben' }).click();
+  await expect(main).toContainText('An das Controlling gegeben. Nina Graf bekommt den Link.');
+  await expect(
+    main.getByRole('heading', {
+      level: 1,
+      name: 'Wirkung „Preis Leiterplatten“ Juli bis September beim Controlling',
+    }),
+  ).toBeVisible();
+  await expect(main.locator('[data-slot="next-step"]')).toHaveCount(0);
+  await shot(page, 'mappe-freigegeben-1440');
 });

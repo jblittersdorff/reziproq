@@ -29,19 +29,20 @@ import { valueMessages } from './value-messages';
 // zählt im Zeitraum der Bestätigung (E-K4-9), je Wertart ohne Summe. Abweichungen von der Vorlage:
 // Titel „Ergebnisse“ (E-K2-8); der Spiegel zeigt für die Lieferanten „noch keine Schätzung“, bis
 // K4-d sie rechnet (E-K4-10); Reibung, Wertbericht und Beziehungsrendite kommen mit K4-d und K4-f;
-// „Morgen erinnern“ kommt mit der Mappe (K4-c), bis dahin führt die Karte zur Freigabe der Initiative.
+// „Mappe öffnen“ führt in die Mappe „Wirkung freigeben“ (K4-c.3); „Morgen erinnern“ kommt mit dem
+// Fokus-Thema in Heute (K4-c.5).
 
 type Text = (typeof valueMessages)['de'];
 
 /** Tausend Euro ohne Nachkommastelle, z. B. „412 T€“ */
 export function useKilo() {
   const format = useFormat();
-  return (cents: number, currency: string) => format.kilo({ amountCents: cents, currency });
+  return (cents: number, currency: string, digits = 0) =>
+    format.kilo({ amountCents: cents, currency }, digits);
 }
 
-/** Freigabe der Initiative, bis die Mappe „Wirkung freigeben“ mit K4-c kommt */
-export const releaseHref = (review: ValueReview) =>
-  `/lieferanten/${review.relationshipId}/wirkung/initiativen/${review.initiativeId}/freigabe`;
+/** Mappe „Wirkung freigeben“ (K4-c.3) */
+export const releaseHref = (review: ValueReview) => `/mappe/wert/${review.bookingId}`;
 
 export function ResultsPage({ period }: { period: ValuePeriod }) {
   const text = useMessages(valueMessages);

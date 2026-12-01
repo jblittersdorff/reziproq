@@ -60,6 +60,8 @@ const currencyCode = z.string().regex(/^[A-Z]{3}$/);
 
 /** Monate einer Initiative in Prüfung: Mappe „Wirkung freigeben“ (K4-c) */
 export const valueReviewSchema = z.object({
+  /** Buchung des ersten Monats: Adresse der Mappe /mappe/wert/<bookingId> (K4-c.3) */
+  bookingId: z.uuid(),
   relationshipId: z.uuid(),
   relationshipName: z.string(),
   initiativeId: z.uuid(),

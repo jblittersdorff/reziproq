@@ -15,6 +15,7 @@ import {
 // zählt im Zeitraum der Bestätigung durch das Controlling (E-K4-9), je Wertart ohne Summe (T4-12).
 
 export interface BookingFact {
+  id: string;
   relationshipId: string;
   initiativeId: string;
   valueType: ValueType;
@@ -149,6 +150,7 @@ export function reviewsOf(
     const last = open.at(-1);
     if (!first || !last) continue;
     reviews.push({
+      bookingId: first.id,
       relationshipId: initiative.relationshipId,
       relationshipName:
         relationships.find((entry) => entry.id === initiative.relationshipId)?.name ?? '',

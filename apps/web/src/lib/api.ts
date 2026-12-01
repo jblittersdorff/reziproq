@@ -395,6 +395,7 @@ import {
   validationDetailSchema,
   validationListSchema,
   valueAccountSchema,
+  valueFolderSchema,
   valueOpportunitiesSchema,
   valueOverviewSchema,
   valueResultsSchema,
@@ -4535,6 +4536,26 @@ export const valueResultsQueryOptions = (accessToken: string, period: ValuePerio
     queryFn: () => getJson(`/wert?zeitraum=${period}`, valueResultsSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+/** WK-01 (K4-c.3): Mappe „Wirkung freigeben“ */
+export const valueFolderQueryOptions = (accessToken: string, id: string) =>
+  queryOptions({
+    queryKey: ['wert', 'mappe', id],
+    queryFn: () => getJson(`/mappe/wert/${id}`, valueFolderSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const releaseValueFolder = (accessToken: string, id: string, token: string) =>
+  sendJson('POST', `/mappe/wert/${id}/freigeben`, { token }, valueFolderSchema, accessToken);
+
+export const deferValueFolder = (accessToken: string, id: string, reason: string) =>
+  sendJson('POST', `/mappe/wert/${id}/zurueckstellen`, { reason }, valueFolderSchema, accessToken);
+
+export const confirmValueFolder = (
+  accessToken: string,
+  id: string,
+  input: { result: 'confirmed'; realized: boolean } | { result: 'declined'; reason: string },
+) => sendJson('POST', `/mappe/wert/${id}/bestaetigen`, input, valueFolderSchema, accessToken);
 
 /** WK-01 (K4-b.4): Wertkonto einer Beziehung, nur Käufer */
 export const valueAccountQueryOptions = (accessToken: string, relationshipId: string) =>

@@ -128,6 +128,21 @@ const dayOnlyEn = (iso: string) =>
     month: 'short',
   }).format(new Date(iso));
 
+/** „20.11.2026“ in Berlin */
+const dateDe = (iso: string) =>
+  new Intl.DateTimeFormat('de-DE', {
+    timeZone: 'Europe/Berlin',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(iso));
+const dateEn = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Berlin',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(iso));
+
 const de = {
   title: 'Ergebnisse',
   where: (org: string, year: number, today: string) =>
@@ -149,8 +164,7 @@ const de = {
   nextEyebrowPhone: 'Als Nächstes · Controlling wartet',
   nextText: (from: string, to: string, pct: number | null) =>
     `Die Wert-Engine hat ${spanDe(from, to)} aus Bestellungen und Preisen gerechnet${deviationDe(pct)}. Mit deiner Freigabe geht der Nachweis an das Controlling; erst dann zählt der Wert als gesichert.`,
-  // Bis zur Mappe (K4-c) führt die Karte zur Freigabe der Initiative
-  nextAction: 'Freigabe öffnen',
+  nextAction: 'Mappe öffnen',
   // Das Wichtigste
   summaryHeading: 'Zusammengefasst von Reziproq',
   sources: ['Wertkonto', 'Controlling', 'Wertfinder'],
@@ -264,6 +278,136 @@ const de = {
   seesChip: 'nie Zahlen',
   sees: (name: string) =>
     `Übernommene Themen und Initiativen mit Nutzen für beide Seiten. Nie eure Werte, Rechenwege, Spannen oder die Schätzung für ${name}.`,
+  // Mappe „Wirkung freigeben“ (K4-c.3, Vorlage W-Pruefung)
+  folderTitle: (data: { initiativeTitle: string; months: { month: string }[]; state: string }) =>
+    `Wirkung „${data.initiativeTitle}“ ${spanDe(data.months[0]?.month ?? '', data.months.at(-1)?.month ?? '')} ${
+      data.state === 'bestaetigt'
+        ? 'bestätigt'
+        : data.state === 'freigegeben'
+          ? 'beim Controlling'
+          : 'freigeben'
+    }`,
+  folderTitleBare: 'Wirkung freigeben',
+  folderWhere: (relationship: string, amount: string, type: string) =>
+    `${relationship} · ${amount} ${type} · danach entscheidet das Controlling über R5`,
+  folderLoading: 'Mappe wird geladen …',
+  folderFailed: 'Die Mappe konnte nicht geladen werden.',
+  folderDeniedTitle: 'Kein Zugriff auf diese Mappe',
+  folderDenied: 'Die Mappe sehen Lead, Admin, das Team der Beziehung und das Controlling.',
+  backToAccount: (relationship: string) => `Wertkonto ${relationship}`,
+  releasedStatus: (controlling: string | null) =>
+    controlling
+      ? `An das Controlling gegeben. ${controlling} bekommt den Link.`
+      : 'An das Controlling gegeben.',
+  deferredStatus: (owner: string) => `Zurückgestellt. ${owner} bekommt den Grund.`,
+  confirmedStatus: 'Bestätigt. Der Wert zählt jetzt als gesichert.',
+  declinedStatus: 'Zurück mit Grund. Die Monate stehen wieder in Prüfung.',
+  folderActionFailed: 'Das hat nicht geklappt. Bitte lade die Mappe neu.',
+  rejectedLine: (by: string, reason: string) => `${by}: Etwas stimmt nicht – ${reason}`,
+  recommendationEyebrow: 'Als Nächstes · Empfehlung von Reziproq',
+  recommendation: (below: string | null) =>
+    below
+      ? `Freigeben: Die Rechnung stimmt, der ${monthsDe[monthOf(below)]} liegt knapp unter Plan`
+      : 'Freigeben: Die Rechnung stimmt',
+  recommendationText: (version: number, evidence: string | null, savingSince: string | null) =>
+    [
+      `Gerechnet nach Version ${version} der Rechenregel mit eingefrorener Baseline.`,
+      evidence ? `Der Nachweis (${evidence}) liegt vor.` : 'Ein Nachweis fehlt noch.',
+      savingSince
+        ? `Achtung: Die Ersparnis je Stück sinkt seit ${monthsDe[monthOf(savingSince)]}.`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  optionRelease: 'An das Controlling geben',
+  optionDefer: 'Zurückstellen',
+  confirmEyebrow: (by: string) =>
+    by ? `Als Nächstes · freigegeben von ${by}` : 'Als Nächstes · Controlling',
+  confirmTitle: (title: string, quarter: string, amount: string) =>
+    `Bestätigen: ${title} ${quarter}, ${amount}`,
+  confirmText:
+    'Mit deiner Bestätigung zählt der Wert als gesichert. R5 vergibst du nur, wenn die Initiative realisiert ist.',
+  realizedLabel: 'Initiative ist realisiert (R5)',
+  confirmAction: 'Bestätigen',
+  declineAction: 'Etwas stimmt nicht',
+  folderState: (data: { state: string; controlling: string | null }) =>
+    data.state === 'bestaetigt'
+      ? 'Bestätigt'
+      : data.state === 'freigegeben'
+        ? `Beim Controlling${data.controlling ? ` · ${data.controlling}` : ''}`
+        : 'In Prüfung',
+  folderStateDetail: (data: {
+    state: string;
+    release: { byName: string; at: string } | null;
+    confirmation: { byName: string; at: string; realized: boolean } | null;
+  }) =>
+    data.confirmation
+      ? `${data.confirmation.byName} am ${dateDe(data.confirmation.at)}${data.confirmation.realized ? ' · R5 realisiert' : ''}`
+      : data.release
+        ? `freigegeben von ${data.release.byName} am ${dateDe(data.release.at)}`
+        : 'Freigeben kann der SRO der Beziehung oder ein Admin.',
+  engineHeading: 'Gerechnet von der Wert-Engine, nicht formuliert',
+  engineSources: ['Bestellungen', 'Preise', 'Rahmenvertrag'],
+  engineStatement: (title: string, quarter: string, amount: string, pct: number | null) =>
+    `${title} bringt ${quarter} ${amount}${deviationDe(pct)}.`,
+  pointRule: 'Regel',
+  pointEvidence: 'Nachweis',
+  pointAttention: 'Achtung',
+  baselinePrice: (price: string) => `Baseline ${price} je Stück`,
+  frozen: (at: string) => `eingefroren ${dateDe(at).slice(0, 6)}`,
+  evidenceLine: (text: string, by: string, at: string) =>
+    `${text}, ${by}, ${dateDe(at).slice(0, 6)}`,
+  savingDrops: (from: string, to: string) => `Ersparnis je Stück sinkt von ${from} auf ${to}`,
+  quarterOrSpan: (from: string, to: string) => {
+    const quarter = quarterOf(from, to);
+    return quarter
+      ? `im ${['ersten', 'zweiten', 'dritten', 'vierten'][Number(quarter.slice(1)) - 1]} Quartal`
+      : `von ${spanDe(from, to)}`;
+  },
+  circuitLabel: 'Rechenweg · Monatswerte',
+  monthName: (month: string) => monthsDe[monthOf(month)] ?? month,
+  priceTimes: (price: string, quantity: string) => `${price} × ${quantity} Stück`,
+  plan: (amount: string) => `Plan ${amount}`,
+  sum: 'Summe',
+  circuitNote:
+    'Jede Zahl kommt aus Bestellungen und Preisen im ERP. Reziproq hat nur die Sätze formuliert.',
+  optionsLabel: 'Optionen',
+  optionReleaseDetail: (amount: string, type: string, line: string | null) =>
+    [`${amount} ${type}`, `Wertart ${type}`, line ? `GuV-Zeile ${line}` : null]
+      .filter(Boolean)
+      .join(', '),
+  recommended: 'Empfohlen',
+  optionDeferDetail: (owner: string) =>
+    `mit Grund, ${owner} bekommt ihn; die Monate bleiben in Prüfung`,
+  optionRule: 'Rechenregel ändern',
+  optionRuleDetail: (version: number) =>
+    `neue Version, alte Monate bleiben nach Version ${version}`,
+  deferReason: (owner: string) => `Warum zurückstellen? ${owner} bekommt den Grund.`,
+  declineReason: (owner: string) =>
+    `Was stimmt nicht? Der Grund geht an ${owner} und an die Person, die freigab.`,
+  deferSend: 'Zurückstellen',
+  declineSend: 'Grund senden',
+  cancel: 'Abbrechen',
+  deferralsLabel: 'Zurückgestellt',
+  deferralBy: (by: string, at: string) => `${by}, ${dateDe(at)}`,
+  nextLabel: 'So geht es weiter',
+  stepEngine: 'Wert-Engine rechnet',
+  stepEngineDetail: (at: string | null, from: string, to: string) =>
+    [at ? dateDe(at).slice(0, 6) : null, spanDe(from, to)].filter(Boolean).join(' · '),
+  stepRelease: 'Du gibst frei',
+  stepReleaseDetail: 'Nachweis vollständig',
+  stepReleaseDone: (by: string, at: string) => `${by}, ${dateDe(at).slice(0, 6)}`,
+  stepConfirm: 'Controlling bestätigt',
+  stepConfirmDetail: (controlling: string | null) =>
+    controlling ? `${controlling}, dann gesichert` : 'dann gesichert',
+  stepConfirmDone: (by: string, at: string) => `${by}, ${dateDe(at).slice(0, 6)}`,
+  stepAccount: 'Wertkonto und Ergebnisse',
+  stepAccountDetail: (now: string, after: string) =>
+    now === after ? `${now} EBIT` : `${now} → ${after} EBIT`,
+  privateTitle: 'Nur für euch',
+  privateChip: 'privat',
+  privateText: (relationship: string) =>
+    `${relationship} sieht die Initiative und ihren Stand, nie diesen Betrag und nie die Rechnung.`,
   span: spanDe,
   shortSpan: shortSpanDe,
   range: (low: string, high: string) => (low === high ? low : `${low} bis ${high}`),
@@ -291,7 +435,7 @@ export const valueMessages = defineMessages({
     nextEyebrowPhone: 'Next · controlling waiting',
     nextText: (from: string, to: string, pct: number | null) =>
       `The value engine calculated ${spanEn(from, to)} from orders and prices${deviationEn(pct)}. With your release the evidence goes to controlling; only then does the value count as secured.`,
-    nextAction: 'Open release',
+    nextAction: 'Open folder',
     summaryHeading: 'Summarised by Reziproq',
     sources: ['Value account', 'Controlling', 'Value finder'],
     statement: (amount: string, pct: number | null, period: 'quartal' | 'jahr' | 'seit-start') =>
@@ -402,6 +546,126 @@ export const valueMessages = defineMessages({
     seesChip: 'never figures',
     sees: (name: string) =>
       `Adopted topics and initiatives with the benefit for both sides. Never your values, calculations, ranges or the estimate for ${name}.`,
+    folderTitle: (data: { initiativeTitle: string; months: { month: string }[]; state: string }) =>
+      `${data.state === 'bestaetigt' ? 'Confirmed' : data.state === 'freigegeben' ? 'With controlling' : 'Release'}: impact of “${data.initiativeTitle}” ${spanEn(data.months[0]?.month ?? '', data.months.at(-1)?.month ?? '')}`,
+    folderTitleBare: 'Release impact',
+    folderWhere: (relationship: string, amount: string, type: string) =>
+      `${relationship} · ${amount} ${type} · controlling then decides on R5`,
+    folderLoading: 'Loading folder …',
+    folderFailed: 'The folder could not be loaded.',
+    folderDeniedTitle: 'No access to this folder',
+    folderDenied: 'Leads, admins, the relationship team and controlling see this folder.',
+    backToAccount: (relationship: string) => `Value account ${relationship}`,
+    releasedStatus: (controlling: string | null) =>
+      controlling
+        ? `Passed to controlling. ${controlling} gets the link.`
+        : 'Passed to controlling.',
+    deferredStatus: (owner: string) => `Deferred. ${owner} gets the reason.`,
+    confirmedStatus: 'Confirmed. The value now counts as secured.',
+    declinedStatus: 'Sent back with a reason. The months are in review again.',
+    folderActionFailed: 'That did not work. Please reload the folder.',
+    rejectedLine: (by: string, reason: string) => `${by}: something is wrong – ${reason}`,
+    recommendationEyebrow: 'Next · recommended by Reziproq',
+    recommendation: (below: string | null) =>
+      below
+        ? `Release: the calculation is right, ${monthsEn[monthOf(below)]} is slightly below plan`
+        : 'Release: the calculation is right',
+    recommendationText: (version: number, evidence: string | null, savingSince: string | null) =>
+      [
+        `Calculated with version ${version} of the rule and a frozen baseline.`,
+        evidence ? `The evidence (${evidence}) is there.` : 'Evidence is still missing.',
+        savingSince
+          ? `Note: the saving per unit has been falling since ${monthsEn[monthOf(savingSince)]}.`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    optionRelease: 'Pass to controlling',
+    optionDefer: 'Defer',
+    confirmEyebrow: (by: string) => (by ? `Next · released by ${by}` : 'Next · controlling'),
+    confirmTitle: (title: string, quarter: string, amount: string) =>
+      `Confirm: ${title} ${quarter}, ${amount}`,
+    confirmText:
+      'With your confirmation the value counts as secured. Award R5 only if the initiative is realised.',
+    realizedLabel: 'Initiative is realised (R5)',
+    confirmAction: 'Confirm',
+    declineAction: 'Something is wrong',
+    folderState: (data: { state: string; controlling: string | null }) =>
+      data.state === 'bestaetigt'
+        ? 'Confirmed'
+        : data.state === 'freigegeben'
+          ? `With controlling${data.controlling ? ` · ${data.controlling}` : ''}`
+          : 'In review',
+    folderStateDetail: (data: {
+      state: string;
+      release: { byName: string; at: string } | null;
+      confirmation: { byName: string; at: string; realized: boolean } | null;
+    }) =>
+      data.confirmation
+        ? `${data.confirmation.byName} on ${dateEn(data.confirmation.at)}${data.confirmation.realized ? ' · R5 realised' : ''}`
+        : data.release
+          ? `released by ${data.release.byName} on ${dateEn(data.release.at)}`
+          : 'The SRO of the relationship or an admin can release.',
+    engineHeading: 'Calculated by the value engine, not written',
+    engineSources: ['Orders', 'Prices', 'Framework contract'],
+    engineStatement: (title: string, quarter: string, amount: string, pct: number | null) =>
+      `${title} brings ${amount} ${quarter}${deviationEn(pct)}.`,
+    pointRule: 'Rule',
+    pointEvidence: 'Evidence',
+    pointAttention: 'Note',
+    baselinePrice: (price: string) => `baseline ${price} per unit`,
+    frozen: (at: string) => `frozen ${dateEn(at)}`,
+    evidenceLine: (text: string, by: string, at: string) => `${text}, ${by}, ${dateEn(at)}`,
+    savingDrops: (from: string, to: string) => `Saving per unit falls from ${from} to ${to}`,
+    quarterOrSpan: (from: string, to: string) => {
+      const quarter = quarterOf(from, to);
+      return quarter
+        ? `in the ${['first', 'second', 'third', 'fourth'][Number(quarter.slice(1)) - 1]} quarter`
+        : `from ${spanEn(from, to)}`;
+    },
+    circuitLabel: 'Calculation · monthly values',
+    monthName: (month: string) => monthsEn[monthOf(month)] ?? month,
+    priceTimes: (price: string, quantity: string) => `${price} × ${quantity} units`,
+    plan: (amount: string) => `plan ${amount}`,
+    sum: 'Total',
+    circuitNote:
+      'Every figure comes from orders and prices in the ERP. Reziproq only wrote the sentences.',
+    optionsLabel: 'Options',
+    optionReleaseDetail: (amount: string, type: string, line: string | null) =>
+      [`${amount} ${type}`, `value type ${type}`, line ? `P&L line ${line}` : null]
+        .filter(Boolean)
+        .join(', '),
+    recommended: 'Recommended',
+    optionDeferDetail: (owner: string) =>
+      `with a reason, ${owner} gets it; the months stay in review`,
+    optionRule: 'Change the rule',
+    optionRuleDetail: (version: number) => `new version, earlier months stay on version ${version}`,
+    deferReason: (owner: string) => `Why defer? ${owner} gets the reason.`,
+    declineReason: (owner: string) =>
+      `What is wrong? The reason goes to ${owner} and to whoever released it.`,
+    deferSend: 'Defer',
+    declineSend: 'Send reason',
+    cancel: 'Cancel',
+    deferralsLabel: 'Deferred',
+    deferralBy: (by: string, at: string) => `${by}, ${dateEn(at)}`,
+    nextLabel: 'What happens next',
+    stepEngine: 'Value engine calculates',
+    stepEngineDetail: (at: string | null, from: string, to: string) =>
+      [at ? dateEn(at) : null, spanEn(from, to)].filter(Boolean).join(' · '),
+    stepRelease: 'You release',
+    stepReleaseDetail: 'evidence complete',
+    stepReleaseDone: (by: string, at: string) => `${by}, ${dateEn(at)}`,
+    stepConfirm: 'Controlling confirms',
+    stepConfirmDetail: (controlling: string | null) =>
+      controlling ? `${controlling}, then secured` : 'then secured',
+    stepConfirmDone: (by: string, at: string) => `${by}, ${dateEn(at)}`,
+    stepAccount: 'Value account and results',
+    stepAccountDetail: (now: string, after: string) =>
+      now === after ? `${now} EBIT` : `${now} → ${after} EBIT`,
+    privateTitle: 'For you only',
+    privateChip: 'private',
+    privateText: (relationship: string) =>
+      `${relationship} sees the initiative and its status, never this amount and never the calculation.`,
     span: spanEn,
     shortSpan: shortSpanEn,
     range: (low: string, high: string) => (low === high ? low : `${low} to ${high}`),

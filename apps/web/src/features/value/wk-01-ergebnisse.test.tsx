@@ -36,6 +36,7 @@ const results = (period: ValueResults['period']): ValueResults => ({
   currency: 'EUR',
   organizationName: 'Hollmann Antriebe',
   next: {
+    bookingId: '0190a0a0-0000-7000-8000-000000000003',
     relationshipId: rel,
     relationshipName: 'Rheintal Elektronik',
     initiativeId: '0190a0a0-0000-7000-8000-000000000002',

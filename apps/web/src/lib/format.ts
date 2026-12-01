@@ -36,8 +36,8 @@ export function createFormat(locale: Locale) {
     number: (value: number) => plain.format(value),
     money: (money: Money, options?: Parameters<typeof formatMoney>[2]) =>
       formatMoney(money, locale, options),
-    /** Ganze Tausend, z. B. „412 T€“ (Ergebnisse, Wertkonto) */
-    kilo: (money: Money) => formatKilo(money, locale),
+    /** Tausend, z. B. „412 T€“ (Ergebnisse, Wertkonto) oder mit Nachkommastelle „24,0 T€“ (Mappe) */
+    kilo: (money: Money, digits = 0) => formatKilo(money, locale, digits),
   };
 }
 
