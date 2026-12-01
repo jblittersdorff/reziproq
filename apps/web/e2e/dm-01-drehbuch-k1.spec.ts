@@ -118,7 +118,8 @@ async function signInAs(page: Page, person: string) {
 async function startState(page: Page) {
   // Schritt 1 und 10: Heute mit sieben Fokus-Themen (seit K2-d.7a mit „Ruf Nils Ott an“, E-K2-16, seit
   // K2-f.1 mit Jan-Lukas offener Antwort zum Puls, E-K2-36), sechs Entwürfen (seit K2-e.1 mit
-  // Baltic, seit K2-f.4 mit der Einladung für Nils Ott, E-K2-50), 13 Vorgängen im Hintergrund
+  // Baltic, seit K2-f.4 mit der Einladung für Nils Ott, E-K2-50), 14 Vorgängen im Hintergrund (seit
+  // K4-d.2 mit dem Monatslauf des Wertfinders)
   await expect(page).toHaveURL(/\/heute$/);
   await expect(page.getByText(/^Montag, 23\. November · /)).toBeVisible();
   // K2-g.2 (E-K2-51): dazu „Mandat für Rheintal Elektronik bestätigen“; K3-b.3 (E-K3-11): dazu
@@ -126,7 +127,7 @@ async function startState(page: Page) {
   await expect(page.getByRole('link', { name: /^Heute/ }).first()).toContainText('7');
   // E-K2-21 (K2-e.1): dazu die vorausgefüllte Bewertung von Baltic Logistics
   await expect(page.getByText('Kurz prüfen · 6 Entwürfe', { exact: false })).toBeVisible();
-  await expect(page.getByText('Erledigt im Hintergrund · 13')).toBeVisible();
+  await expect(page.getByText('Erledigt im Hintergrund · 14')).toBeVisible();
 }
 
 async function morning(page: Page) {
@@ -135,13 +136,13 @@ async function morning(page: Page) {
   await startState(page);
   await shot(page, '1-heute');
 
-  // Schritt 2: Erledigt mit 13 Vorgängen und der Mail von Nils Ott (das Briefing zum JBP ist seit
+  // Schritt 2: Erledigt mit 14 Vorgängen und der Mail von Nils Ott (das Briefing zum JBP ist seit
   // K3-b.3 vom Fr 20.11., E-K3-15)
-  await page.getByText('Erledigt im Hintergrund · 13').click();
+  await page.getByText('Erledigt im Hintergrund · 14').click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Erledigt im Hintergrund' }),
   ).toBeVisible();
-  await expect(page.getByText(/^13 Vorgänge seit gestern 18:00/)).toBeVisible();
+  await expect(page.getByText(/^14 Vorgänge seit gestern 18:00/)).toBeVisible();
   const nils = page
     .locator('[data-slot="row"]')
     .filter({ hasText: 'Mail von Nils Ott der Beziehung Rheintal Elektronik zugeordnet' });

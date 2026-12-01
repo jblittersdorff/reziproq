@@ -567,7 +567,8 @@ export async function seedMorning(tx: TenantTransaction, refs: MorningRefs) {
     // aktuell: „Briefing JBP“ in der Akte öffnet es ohne neuen Lauf, und der Zeitplan der Regie
     // startet keinen. Ändert sich der Seed von Rheintal, nennt ak-01.test.ts (API) den neuen Wert.
     // K2-f.1: neu mit Lücke und Thema aus dem Jahres-Feedback 2026 (hollmann-feedback.ts)
-    inputChecksum: '74d3c98eadc6ce08:e1232e0cd0b4907d4b815dce1c108d69',
+    // K4-d.2: neu mit dem Rechenweg von „Prognose gegen Preis“ aus dem Wertfinder (E-K4-21)
+    inputChecksum: '74d3c98eadc6ce08:c902055cc203ede3d6275f9c99060367',
   });
 
   // ——— Notizen der beiden vergangenen Termine

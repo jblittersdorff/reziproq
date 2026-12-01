@@ -2,7 +2,8 @@ import type { OpportunityTemplateKey } from '@reziproq/shared';
 
 /** Titel der Hebel-Vorlagen (KI-11, Startbestand) */
 export const templateTitles: Record<OpportunityTemplateKey, string> = {
-  forecast_sharing: 'Prognose teilen',
+  // K4-d.2 (E-K4-21): Prognose gegen Preis, gerechnet aus der Reibung
+  forecast_sharing: 'Prognose gegen Preis',
   market_standard: 'Spezifikation auf Marktstandard',
   consignment: 'Konsignationslager',
   volume_bundling: 'Volumen bündeln',
@@ -19,7 +20,7 @@ export const templateTitles: Record<OpportunityTemplateKey, string> = {
  */
 export const templateShareText: Record<OpportunityTemplateKey, string> = {
   forecast_sharing:
-    'Wir möchten Bedarfsprognosen regelmäßig teilen, damit ihr Umrüstungen und Bestände besser planen könnt.',
+    'Wir möchten euch eine rollierende Prognose über 12 Monate geben, damit Eilabrufe wegfallen; im Gegenzug sprechen wir über Preis und Lieferzeit.',
   market_standard:
     'Wir möchten gemeinsam prüfen, welche Spezifikationen auf einen Marktstandard umgestellt werden können.',
   consignment:
@@ -45,10 +46,9 @@ export { templateAssumptionDefaults as templateAssumptions } from '@reziproq/sha
 
 /** Beschreibung je fehlender Eingabe für die Datenlücke */
 export const dataGapDescriptions: Record<string, string> = {
-  forecast_accuracy: 'Prognosetreue der letzten zwölf Monate',
-  setups_per_year: 'Eilaufträge mit Umrüstung je Jahr',
-  cost_per_setup_cents: 'Kosten je Umrüstung beim Lieferanten',
-  supplier_inventory_cents: 'Sicherheitsbestand beim Lieferanten',
+  annual_volume_cents: 'Volumen beim Lieferanten im Jahr',
+  rush_orders: 'Eilabrufe der letzten zwölf Monate (Reibung)',
+  cost_per_rush_cents: 'Mehrkosten je Eilabruf beim Lieferanten',
   eligible_quantity: 'Mengen der Teile mit Spezifikation über Standard',
   unit_price_cents: 'Preis je Teil mit Spezifikation über Standard',
   eligible_buyer_inventory_cents: 'Eigener Bestand der Teile des Lieferanten',

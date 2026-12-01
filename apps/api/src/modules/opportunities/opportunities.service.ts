@@ -313,11 +313,60 @@ export class OpportunitiesService {
     };
   }
 
-  /** Eingaben je Vorlage: Annahmen, eigener Spend, Werte aus Signalen mit Quellen */
+  /**
+   * K4-d.2 (E-K4-21): Eingaben aus der Reibung für „Prognose gegen Preis“. Eilabrufe der letzten
+   * 12 Monate (eigene Daten, belegt mit dem letzten), Mehrkosten je Eilabruf aus dem Kostensatz der
+   * Einstellungen (Annahme je Kunde, E-K4-3). Ohne Eilabrufe fehlt die Eingabe.
+   */
+  private async frictionInputs(
+    tx: TenantTransaction,
+    orgId: string,
+    relationshipId: string,
+    asOf: string,
+  ): Promise<{ rushOrders: OpportunityInput; costPerRush: OpportunityInput } | null> {
+    const [rush] = (
+      await tx.execute<{ count: number; last_id: string | null }>(sql`
+        select count(*)::int as count,
+          (array_agg(id order by occurred_at desc))[1] as last_id
+        from friction_event
+        where relationship_id = ${relationshipId} and kind = 'eilabruf'
+          and occurred_at > (${asOf}::date + 1) - interval '12 months'`)
+    ).rows;
+    const [rate] = (
+      await tx.execute<{ low_cents: string | number; high_cents: string | number }>(sql`
+        select low_cents, high_cents from friction_rate
+        where org_id = ${orgId} and kind = 'eilabruf'
+        order by version desc limit 1`)
+    ).rows;
+    if (!rush?.count || !rush.last_id || !rate) return null;
+    return {
+      rushOrders: {
+        low: String(rush.count),
+        high: String(rush.count),
+        source: {
+          kind: 'own_data',
+          reference: {
+            objectType: 'friction_event',
+            objectId: rush.last_id,
+            relationshipId,
+            observedOn: asOf,
+          },
+        },
+      },
+      costPerRush: {
+        low: String(rate.low_cents),
+        high: String(rate.high_cents),
+        source: { kind: 'template_assumption' },
+      },
+    };
+  }
+
+  /** Eingaben je Vorlage: Annahmen, eigener Spend, Reibung, Werte aus Signalen mit Quellen */
   private factsFor(
     spend: OpportunityInput | null,
     findings: MarketFinding[],
     overrides: ValueAssumption[] = [],
+    friction: { rushOrders: OpportunityInput; costPerRush: OpportunityInput } | null = null,
   ) {
     const facts: Partial<
       Record<OpportunityTemplateKey, { inputs: Record<string, OpportunityInput> }>
@@ -333,6 +382,14 @@ export class OpportunitiesService {
         };
       }
       if (key === 'index_clause' && spend) inputs.eligible_annual_cost_cents = spend;
+      // K4-d.2 (E-K4-21): Prognose gegen Preis aus Volumen und Reibung
+      if (key === 'forecast_sharing') {
+        if (spend) inputs.annual_volume_cents = spend;
+        if (friction) {
+          inputs.rush_orders = friction.rushOrders;
+          inputs.cost_per_rush_cents = friction.costPerRush;
+        }
+      }
       const kind = publicInputs[key];
       const finding = kind ? findings.find((entry) => entry.kind === kind) : undefined;
       if (finding?.values) {
@@ -485,7 +542,8 @@ export class OpportunitiesService {
           .map((finding) => ({ ...finding, sources: datedSources(finding.sources, asOf) }))
           .filter((finding) => finding.sources.length > 0);
       }
-      const facts = this.factsFor(spend, findings, settings.valueAssumptions);
+      const friction = await this.frictionInputs(tx, orgId, relationshipId, asOf);
+      const facts = this.factsFor(spend, findings, settings.valueAssumptions, friction);
       const results = await calculateOpportunities(tx, facts, { relationshipId, asOf });
       await tx
         .update(schema.agentStep)

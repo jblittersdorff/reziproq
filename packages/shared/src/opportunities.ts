@@ -256,12 +256,8 @@ export type SendDataRequest = z.infer<typeof sendDataRequestSchema>;
 export const templateAssumptionDefaults: Partial<
   Record<OpportunityTemplateKey, Record<string, { low: string; high: string }>>
 > = {
-  forecast_sharing: {
-    avoidable_setups: { low: '0.6', high: '0.8' },
-    inventory_reduction: { low: '0.4', high: '0.6' },
-    capital_rate: { low: '0.09', high: '0.09' },
-    pass_through: { low: '0.5', high: '0.5' },
-  },
+  // K4-d.2 (E-K4-21): Preisnachlass im Gegenzug für die Prognose
+  forecast_sharing: { price_concession: { low: '0.015', high: '0.015' } },
   market_standard: { unit_price_reduction: { low: '0.05', high: '0.12' } },
   index_clause: { material_share: { low: '0.3', high: '0.5' } },
 };

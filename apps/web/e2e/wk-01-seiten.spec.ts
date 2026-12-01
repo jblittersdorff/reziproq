@@ -137,8 +137,10 @@ test('Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Werta
   await expect(summary).toContainText(
     /Prüfen\s*Preis Leiterplatten Q3: 24\sT€ warten auf das Controlling/,
   );
+  // K4-d.2: alle Potenziale des Wertfinders mit EBIT und Sicherheit hoch oder mittel (K4-d.3b: wie
+  // die Vorlage mit 11 Potenzialen, Mio. € und Kessler)
   await expect(summary).toContainText(
-    /Potenzial\s*Wertfinder: 2 Potenziale, 123\sT€ bis 153\sT€ EBIT/,
+    /Potenzial\s*Wertfinder: 9 Potenziale, 600\sT€ bis 900\sT€ EBIT/,
   );
   // Drei Wertarten nebeneinander, nie addiert (T4-12)
   const tiles = main.locator('[data-slot="tile"]');
@@ -171,7 +173,7 @@ test('Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Werta
     /Rheintal Elektronik\s*Leiterplatten · 3 Initiativen · Ziel 100\sT€ · Potenzial 123\sT€ bis 153\sT€\s*74\sT€/,
   );
   await expect(rows.nth(5)).toContainText(
-    /Kessler Präzision\s*Drehteile · Ziel 250\sT€ · Plan nicht freigegeben\s*0\sT€/,
+    /Kessler Präzision\s*Drehteile · Ziel 250\sT€ · Potenzial 210\sT€ bis 320\sT€ · Plan nicht freigegeben\s*0\sT€/,
   );
   await expect(accounts.locator('[data-slot="row"]')).toContainText(
     /9 weitere Beziehungen\s*zusammen 140\sT€ EBIT gesichert/,
@@ -271,7 +273,8 @@ test('Wertkonto Rheintal (1440): aus Ergebnisse, 74 von 100 T€, gebucht je Ini
     /In Prüfung\s*Preis Leiterplatten Juli bis September\s*24\sT€/,
   );
   const potentials = main.getByRole('region', { name: /^Potenziale · Wertfinder vom/ });
-  await expect(potentials.getByRole('link')).toHaveCount(2);
+  // K4-d.2 (Vorlage W-Initiative): Prognose, Kupfer, Starrflex (niedrig), Konsignationslager (Cash)
+  await expect(potentials.getByRole('link')).toHaveCount(4);
   await expect(potentials).toContainText(
     /Preisgleitklausel Kupfer\s*Sicherheit mittel\s*60\sT€ bis 90\sT€ EBIT/,
   );

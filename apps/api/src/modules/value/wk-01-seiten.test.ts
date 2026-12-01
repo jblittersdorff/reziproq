@@ -168,9 +168,12 @@ describe('WK-01 Ergebnisse und Wertkonto (Hollmann)', () => {
     expect(account.reviews.map((entry) => [entry.initiativeTitle, entry.cents])).toEqual([
       ['Preis Leiterplatten', 23_990_00],
     ]);
+    // K4-d.2 (Vorlage W-Initiative): Prognose, Kupfer, Starrflex (niedrig), Konsignationslager (Cash)
     expect(account.potentials.map((entry) => entry.title)).toEqual([
-      'Preisgleitklausel Kupfer',
       'Prognose gegen Preis und Lieferzeit',
+      'Preisgleitklausel Kupfer',
+      'Starrflex acht Lagen',
+      'Konsignationslager',
     ]);
   });
 

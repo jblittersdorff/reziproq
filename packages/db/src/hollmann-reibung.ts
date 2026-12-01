@@ -54,6 +54,11 @@ const rushOrders: { daysAgo: number; leadDays: number; reference: string | null 
   { daysAgo: 4, leadDays: 6, reference: 'Baureihe X' },
 ];
 
+/** Ids der Ereignisse; der letzte Eilabruf (Baureihe X, 19.11.) belegt die Zahl im Wertfinder */
+export const frictionEventIds = (nid: (n: number) => string) => ({
+  last: nid(2610 + rushOrders.length - 1),
+});
+
 const today = Date.parse('2026-11-23T08:00:00+01:00');
 const daysBefore = (days: number) => new Date(today - days * 86_400_000);
 

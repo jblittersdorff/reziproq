@@ -220,7 +220,9 @@ export async function potentialsOf(
         buyer_high_cents, supplier_low_cents, supplier_high_cents, confidence, created_at
       from value_opportunity
       where relationship_id = any(${uuids(relationshipIds)}) and status = 'new'
-      order by buyer_high_cents desc, title`)
+      -- K4-d.2 (Vorlage W-Initiative): EBIT vor anderen Wertarten, niedrige Sicherheit zuletzt in
+      -- ihrer Wertart, sonst nach dem unteren Wert
+      order by (impact_type = 'ebit') desc, (confidence = 'low'), buyer_low_cents desc, title`)
   ).rows;
   return rows.map((row) => ({
     id: row.id,

@@ -6358,7 +6358,7 @@ export const de = {
       rowValue: (count: number) => (count === 1 ? '1 neues' : `${count} neue`),
     },
     templates: {
-      forecast_sharing: 'Prognose teilen',
+      forecast_sharing: 'Prognose gegen Preis',
       market_standard: 'Spezifikation auf Marktstandard',
       consignment: 'Konsignationslager',
       volume_bundling: 'Volumen bündeln',
@@ -6369,14 +6369,11 @@ export const de = {
       tariffs: 'Zölle und Herkunft',
     } as Record<string, string>,
     fields: {
-      forecast_accuracy: 'Eure Prognosetreue',
-      setups_per_year: 'Eilaufträge mit Umrüstung im Jahr',
-      cost_per_setup_cents: 'Kosten je Umrüstung',
-      avoidable_setups: 'Vermeidbar mit rollierender Prognose',
-      supplier_inventory_cents: 'Sicherheitsbestand beim Lieferanten',
-      inventory_reduction: 'Abbau des Bestands',
-      capital_rate: 'Kapitalkosten',
-      pass_through: 'Weitergabe an euch',
+      // K4-d.2 (E-K4-21): Prognose gegen Preis
+      annual_volume_cents: 'Volumen beim Lieferanten im Jahr',
+      price_concession: 'Preisnachlass im Gegenzug',
+      rush_orders: 'Eilabrufe in 12 Monaten',
+      cost_per_rush_cents: 'Mehrkosten je Eilabruf beim Lieferanten',
       eligible_quantity: 'Mengen mit Spezifikation über Standard',
       unit_price_cents: 'Preis je Teil',
       unit_price_reduction: 'Erwartete Preissenkung',

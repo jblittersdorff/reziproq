@@ -20,16 +20,13 @@ const cents = (key: string) => field(key, 'cents');
 const quantity = (key: string) => field(key, 'quantity');
 
 const catalog = {
+  // K4-d.2 (E-K4-21, Vorlage K1-Warum): Prognose gegen Preis
   forecast_sharing: {
     fields: [
-      percentile('forecast_accuracy'),
-      quantity('setups_per_year'),
-      cents('cost_per_setup_cents'),
-      percentile('avoidable_setups'),
-      cents('supplier_inventory_cents'),
-      percentile('inventory_reduction'),
-      percentile('capital_rate'),
-      percentile('pass_through'),
+      cents('annual_volume_cents'),
+      percentile('price_concession'),
+      quantity('rush_orders'),
+      cents('cost_per_rush_cents'),
     ],
     effect: 'ebit',
   },
@@ -166,9 +163,13 @@ const none = sql`null::numeric`;
 function formulas(key: OpportunityTemplateKey) {
   switch (key) {
     case 'forecast_sharing': {
-      const gross = sql`(${n('setups_per_year')} * ${n('cost_per_setup_cents')} * ${n('avoidable_setups')}
-        + ${n('supplier_inventory_cents')} * ${n('inventory_reduction')} * ${n('capital_rate')})`;
-      return { buyer: sql`${gross} * ${n('pass_through')}`, supplier: gross };
+      // K4-d.2 (E-K4-21): für uns der Preisnachlass auf das Volumen; für den Lieferanten die
+      // Eilabrufe, die die Prognose ersetzt, abzüglich des Nachlasses (Schätzung, nur für uns)
+      const concession = sql`${n('annual_volume_cents')} * ${n('price_concession')}`;
+      return {
+        buyer: concession,
+        supplier: sql`${n('rush_orders')} * ${n('cost_per_rush_cents')} - ${concession}`,
+      };
     }
     case 'market_standard':
       return {

@@ -110,26 +110,23 @@ describe('KI-11 versionierte Berechnung', () => {
     await testApp?.close();
   });
 
-  it('rechnet Prognose und Weitergabe als Cent-Spannen nach der Referenz', async () => {
+  it('K4-d.2 (E-K4-21, K1-Warum): Prognose gegen Preis, für uns 1,5 % von 4,2 Mio. €, für Rheintal die Eilabrufe abzüglich des Nachlasses', async () => {
     const facts = {
-      forecast_accuracy: own('0.72'),
-      setups_per_year: own('56'),
-      cost_per_setup_cents: own('420000'),
-      avoidable_setups: assumption('0.6', '0.8'),
-      supplier_inventory_cents: own('61000000'),
-      inventory_reduction: assumption('0.4', '0.6'),
-      capital_rate: assumption('0.09'),
-      pass_through: assumption('0.5'),
+      annual_volume_cents: own('420000000'),
+      price_concession: assumption('0.015'),
+      rush_orders: own('23'),
+      cost_per_rush_cents: assumption('304400', '434800'),
     };
     const result = await testApp.adminDb.transaction((tx) =>
       calculateOpportunity(tx, 'forecast_sharing', facts, context),
     );
+    // 23 × 3.044 € = 70.012 €, 23 × 4.348 € = 100.004 €; minus 63.000 €
     expect(result).toEqual({
       kind: 'opportunity',
       version: 1,
       effect: 'ebit',
-      buyer: { low: 8154000, high: 11055000 },
-      supplier: { low: 16308000, high: 22110000 },
+      buyer: { low: 6_300_000, high: 6_300_000 },
+      supplier: { low: 701_200, high: 3_700_400 },
       confidence: { level: 'medium', reason: 'template_assumption' },
     });
   });
