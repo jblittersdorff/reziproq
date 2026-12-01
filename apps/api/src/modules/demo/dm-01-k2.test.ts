@@ -3,6 +3,7 @@ import {
   callPointsSchema,
   confirmLinkViewSchema,
   demoLinkSchema,
+  demoRegieSchema,
   doneListSchema,
   mailApprovalTokensSchema,
   mailCommitmentsViewSchema,
@@ -222,18 +223,12 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
     });
     // Akte (K2-d.7b): Als Nächstes ist nicht mehr das Gespräch; das Blatt nennt den neuen Termin
     const akteNext = nextActionResponseSchema.parse(
-      (await call(janLuka, 'GET', `/start/als-naechstes?beziehung=${eightD.relationship_id}`))
-        .body,
+      (await call(janLuka, 'GET', `/start/als-naechstes?beziehung=${eightD.relationship_id}`)).body,
     ).next;
     expect(akteNext?.item.kind).not.toBe('call');
     const sheet = callPointsSchema.parse(
-      (
-        await call(
-          janLuka,
-          'GET',
-          `/beziehungen/${eightD.relationship_id}/gespraech/${eightD.id}`,
-        )
-      ).body,
+      (await call(janLuka, 'GET', `/beziehungen/${eightD.relationship_id}/gespraech/${eightD.id}`))
+        .body,
     );
     expect(sheet).toMatchObject({
       open: false,
@@ -269,13 +264,21 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
     const view = async (token: string) => fetch(`${app.baseUrl}/api/bestaetigen/${token}`);
     expect((await view(old)).status).toBe(200);
 
+    // K3-f.2 (E-K3-37): die Regie nennt den offenen Link von Kim Kaiser
+    const regie = demoRegieSchema.parse((await call(janLuka, 'GET', '/demo/regie')).body);
+    expect(regie.links).toContainEqual({
+      person: 'rheintal-kim-kaiser',
+      name: 'Kim Kaiser',
+      count: 2,
+      purpose: 'commitment',
+    });
     const response = await call(janLuka, 'POST', '/demo/regie/link', {
       person: 'rheintal-kim-kaiser',
     });
     expect(response.status).toBe(200);
     // E-K2-13: Kim Kaiser bestätigt die Musterteile und die Zeichnung, um die sie gebeten hat
     const link = demoLinkSchema.parse(response.body);
-    expect(link).toMatchObject({ name: 'Kim Kaiser', count: 2 });
+    expect(link).toMatchObject({ name: 'Kim Kaiser', count: 2, purpose: 'commitment' });
     const fresh = await view(link.href.slice('/b/'.length));
     expect(fresh.status).toBe(200);
     expect(confirmLinkViewSchema.parse(await fresh.json())).toMatchObject({
@@ -287,9 +290,9 @@ describe('DM-01 Drehbuch K2: Gespräch statt dritter Erinnerung (E-K2-16, T2-09)
   });
 
   it('E-K2-17: eine Stunde später nennt „Im Hintergrund“ nichts mehr', async () => {
-    expect(
-      (await call(janLuka, 'POST', '/demo/regie/zeit', { aktion: 'stunde' })).status,
-    ).toBe(200);
+    expect((await call(janLuka, 'POST', '/demo/regie/zeit', { aktion: 'stunde' })).status).toBe(
+      200,
+    );
     // Die Regie stößt dabei Briefings an; ein laufender Lauf geht vor, Erledigtes steht nicht mehr da
     expect((await today()).background?.state ?? null).not.toBe('done');
   });

@@ -19,6 +19,7 @@ import {
 import {
   type AiMode,
   type DemoLink,
+  type DemoOpenLink,
   type DemoRegie,
   type DemoRun,
   type DemoRunKey,
@@ -106,6 +107,46 @@ export class DemoRegieService {
       demoNow: demoNow.toISOString(),
       mode: row?.ai_mode ?? 'live',
       runs,
+      links: await this.openLinks(session, demoNow),
+    });
+  }
+
+  /**
+   * K3-f.2 (E-K3-37): offene Links von Personen des Gegenübers, je Person der neueste. Nur Personen,
+   * die es als Demo-Person gibt; die Regie öffnet sie mit `openLink`.
+   */
+  private async openLinks(session: Session, now: Date): Promise<DemoOpenLink[]> {
+    const rows = await this.tenant.run(
+      session,
+      async (tx) =>
+        (
+          await tx.execute<{
+            name: string;
+            supplier_org_id: string;
+            count: number;
+            purpose: DemoOpenLink['purpose'];
+          }>(sql`
+            select distinct on (lower(l.name), r.supplier_org_id)
+              l.name, r.supplier_org_id, cardinality(l.object_ids)::int as count, l.purpose
+            from confirm_link l
+            join relationship r on r.id = l.relationship_id
+            where l.org_id = ${session.organizationId}
+              and l.used_at is null and l.expires_at > ${now.toISOString()}::timestamptz
+            order by lower(l.name), r.supplier_org_id, l.created_at desc`)
+        ).rows,
+      { readOnly: true },
+    );
+    if (rows.length === 0) return [];
+    const persons = await this.accounts.demoPersons();
+    return rows.flatMap((row) => {
+      const person = persons.find(
+        (entry) =>
+          entry.orgId === row.supplier_org_id &&
+          entry.name.toLowerCase() === row.name.toLowerCase(),
+      );
+      return person
+        ? [{ person: person.id, name: row.name, count: row.count, purpose: row.purpose }]
+        : [];
     });
   }
 
@@ -274,8 +315,13 @@ export class DemoRegieService {
     const now = currentTime();
     const link = await this.tenant.run(session, async (tx) => {
       const [row] = (
-        await tx.execute<{ id: string; name: string; count: number }>(sql`
-          select l.id, l.name, cardinality(l.object_ids)::int as count
+        await tx.execute<{
+          id: string;
+          name: string;
+          count: number;
+          purpose: DemoOpenLink['purpose'];
+        }>(sql`
+          select l.id, l.name, cardinality(l.object_ids)::int as count, l.purpose
           from confirm_link l
           join relationship r on r.id = l.relationship_id
           where l.org_id = ${session.organizationId} and r.supplier_org_id = ${person.orgId}
@@ -293,7 +339,12 @@ export class DemoRegieService {
     });
     if (!link) throw new NotFoundException({ statusCode: 404, code: 'kein_link' });
     await this.log(session, 'link.neues_token', { linkId: link.id, person: person.id }, now);
-    return demoLinkSchema.parse({ href: `/b/${token}`, name: link.name, count: link.count });
+    return demoLinkSchema.parse({
+      href: `/b/${token}`,
+      name: link.name,
+      count: link.count,
+      purpose: link.purpose,
+    });
   }
 
   private async session(auth: AuthContext): Promise<Session> {

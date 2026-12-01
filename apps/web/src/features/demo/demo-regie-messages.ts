@@ -141,17 +141,30 @@ export const demoRegieMessages = defineMessages({
       janLuka: 'Jan-Luka · SRO',
       saraOst: 'Sara Ost · Lead',
       kimKaiser: 'Kim Kaiser · Rheintal',
+      // K3-f.2: Personen von Rheintal aus Kapitel 3
+      tomWeber: 'Tom Weber · Rheintal',
+      miaKuhn: 'Mia Kuhn · Rheintal',
       active: 'aktiv',
-      note: 'Kim Kaiser hat eine eigene Akte mit eigener Seite. Die Rolle wechselt das Fenster, nicht die Daten.',
-      // E-K2-18 (K2-d.7c): Link-Seite von Kim Kaiser im zweiten Fenster
-      openLink: 'Link von Kim Kaiser öffnen',
+      note: 'Rheintal hat eine eigene Akte mit eigener Seite. Die Rolle wechselt das Fenster, nicht die Daten.',
+      // E-K2-18 (K2-d.7c), E-K3-37 (K3-f.2): Link-Seite einer Person von Rheintal im zweiten Fenster
+      links: 'Offene Links',
+      openLink: (name: string) => `Link von ${name} öffnen`,
       linkNote:
-        'Öffnet ihre Link-Seite im zweiten Fenster, mit Code und Passkey wie im Betrieb. Dafür gibt es ein neues Token; der Link aus der Mail gilt danach nicht mehr.',
-      linkOpened: (name: string, count: number) =>
-        `Die Link-Seite von ${name} ist im zweiten Fenster offen: ${count === 1 ? '1 Zusage' : `${count} Zusagen`}.`,
+        'Öffnet die Link-Seite im zweiten Fenster, mit Code und Passkey wie im Betrieb. Dafür gibt es ein neues Token; der Link aus der Mail gilt danach nicht mehr.',
+      linkOpened: (name: string, count: number, purpose: 'commitment' | 'contribution') =>
+        `Die Link-Seite von ${name} ist im zweiten Fenster offen: ${
+          purpose === 'contribution'
+            ? count === 1
+              ? '1 Anfrage'
+              : `${count} Anfragen`
+            : count === 1
+              ? '1 Zusage'
+              : `${count} Zusagen`
+        }.`,
       linkManual: 'Link-Seite öffnen',
-      noLink:
-        'Kim Kaiser hat noch keinen offenen Link. Erst die Zusagen aus ihrer Mail freigeben und senden (Drehbuch K2, Schritt 4).',
+      noLinks:
+        'Gerade hat niemand bei Rheintal einen offenen Link. Links entstehen mit Zusagen aus einer Mail, Anfragen für Beiträge und dem geteilten Protokoll.',
+      noLink: (name: string) => `${name} hat keinen offenen Link mehr.`,
       linkFailed: 'Der Link ließ sich nicht öffnen.',
     },
     counterpart: {
@@ -279,16 +292,28 @@ export const demoRegieMessages = defineMessages({
       janLuka: 'Jan-Luka · SRO',
       saraOst: 'Sara Ost · Lead',
       kimKaiser: 'Kim Kaiser · Rheintal',
+      tomWeber: 'Tom Weber · Rheintal',
+      miaKuhn: 'Mia Kuhn · Rheintal',
       active: 'active',
-      note: 'Kim Kaiser has her own file with her own page. The role changes the window, not the data.',
-      openLink: 'Open Kim Kaiser’s link',
+      note: 'Rheintal has its own file with its own page. The role changes the window, not the data.',
+      links: 'Open links',
+      openLink: (name: string) => `Open ${name}’s link`,
       linkNote:
-        'Opens her link page in a second window, with code and passkey as in production. This issues a new token; the link from the mail no longer works.',
-      linkOpened: (name: string, count: number) =>
-        `${name}’s link page is open in a second window: ${count === 1 ? '1 commitment' : `${count} commitments`}.`,
+        'Opens the link page in a second window, with code and passkey as in production. This issues a new token; the link from the mail no longer works.',
+      linkOpened: (name: string, count: number, purpose: 'commitment' | 'contribution') =>
+        `${name}’s link page is open in a second window: ${
+          purpose === 'contribution'
+            ? count === 1
+              ? '1 request'
+              : `${count} requests`
+            : count === 1
+              ? '1 commitment'
+              : `${count} commitments`
+        }.`,
       linkManual: 'Open link page',
-      noLink:
-        'Kim Kaiser has no open link yet. First approve and send the commitments from her mail (script K2, step 4).',
+      noLinks:
+        'Nobody at Rheintal has an open link right now. Links come with commitments from a mail, requests for contributions and the shared minutes.',
+      noLink: (name: string) => `${name} no longer has an open link.`,
       linkFailed: 'The link could not be opened.',
     },
     counterpart: {

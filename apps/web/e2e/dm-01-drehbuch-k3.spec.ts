@@ -10,8 +10,8 @@ import { lockHollmann } from './hollmann-lock.js';
 // seinen Beitrag per Link mit Vorschau und sendet nicht (K3-c.3). Schritt 4: Mi 25.11. erinnert
 // Reziproq Tom Weber, Lea Brandt und Jonas Feld (Erledigt, zurücknehmbar); Lea Brandt liefert über
 // ihren Link (K3-c.4). Schritte 5 bis 9: Deck, Teilen, Präsentation, Danach und Protokoll teilen
-// (K3-d, K3-e). Seit K3-f.1 springt die Regie über die Sprungmarken der JBP-Woche; Schritt 10
-// folgt mit K3-f.2.
+// (K3-d, K3-e). Seit K3-f.1 springt die Regie über die Sprungmarken der JBP-Woche; seit K3-f.2
+// öffnet sie Tom Webers Links (Schritte 3 und 10), Schritt 10 bestätigt er seine sechs Zusagen.
 
 test.use({
   locale: 'de-DE',
@@ -108,7 +108,7 @@ const shot = async (page: Page, name: string, fullPage = true) => {
   }
 };
 
-test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck, Teilen, Präsentation, Danach, Protokoll teilen', async ({
+test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck, Teilen, Präsentation, Danach, Protokoll teilen, Rheintal bestätigt', async ({
   page,
   context,
   browser,
@@ -244,9 +244,22 @@ test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag 
     await shot(page, '2-geteilt-1440');
   });
 
-  await test.step('Schritt 3: Tom Weber öffnet seinen Beitrag per Link, mit Vorschau, sendet nicht', async () => {
-    // Die Rolle in der Regie kommt mit K3-f; hier öffnet der Test den Link aus Toms Mail direkt
-    const tom = await context.newPage();
+  // K3-f.2 (E-K3-37): Toms Fenster mit virtuellem Authenticator bleibt bis Schritt 10 offen; die Regie
+  // öffnet seine Links, das Fenster übernimmt die Adresse
+  const tom = await context.newPage();
+  /** Regie: „Link von <Person> öffnen“ öffnet das zweite Fenster; dessen Adresse geht an `to` */
+  const openViaRegie = async (name: string, to: Page) => {
+    await page.goto('/demo');
+    const popup = page.waitForEvent('popup');
+    await page.getByRole('button', { name: `Link von ${name} öffnen` }).click();
+    const second = await popup;
+    await second.waitForURL(/\/b\/[A-Za-z0-9_-]{43}$/);
+    const href = new URL(second.url()).pathname;
+    await second.close();
+    await to.goto(href);
+  };
+
+  await test.step('Schritt 3: Regie öffnet Tom Webers Beitrag per Link, mit Vorschau, er sendet nicht', async () => {
     const cdp = await context.newCDPSession(tom);
     await cdp.send('WebAuthn.enable');
     await cdp.send('WebAuthn.addVirtualAuthenticator', {
@@ -259,7 +272,7 @@ test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag 
       },
     });
     await tom.setViewportSize({ width: 390, height: 900 });
-    await tom.goto(await mailLink('tom'));
+    await openViaRegie('Tom Weber', tom);
     await expect(
       tom.getByRole('heading', { level: 1, name: 'Hollmann Antriebe bittet Sie um einen Beitrag' }),
     ).toBeVisible();
@@ -287,7 +300,6 @@ test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag 
       ),
     ).toBe(0);
     await shot(tom, '3-beitrag-390');
-    await tom.close();
   });
 
   await test.step('Schritt 4: Mi 25.11., Reziproq erinnert Tom Weber, Lea Brandt und Jonas Feld (Erledigt)', async () => {
@@ -857,6 +869,72 @@ test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag 
     await protocol.scrollIntoViewIfNeeded();
     await shot(mia, '9-rheintal-390', false);
     await miaContext.close();
+  });
+
+  await test.step('Schritt 10: Regie öffnet Tom Webers Link, er bestätigt seine sechs Zusagen; sie stehen in der Akte', async () => {
+    // E-K3-37: über den echten Link. Ein Passkey gilt je Link (BL-01): Code aus der Mail, dann ein
+    // neuer Passkey im selben Fenster
+    await openViaRegie('Tom Weber', tom);
+    await tom.getByRole('button', { name: 'Code senden' }).click();
+    // Erst wenn das Feld da ist, liegt der neue Code in der Ausgangspost
+    await expect(tom.getByLabel('Code aus der Mail')).toBeVisible();
+    await tom.getByLabel('Code aus der Mail').fill(await codeFor('tom'));
+    await tom.getByRole('button', { name: 'Weiter' }).click();
+    await tom.getByRole('button', { name: 'Passkey anlegen' }).click();
+    await expect(
+      tom.getByRole('heading', {
+        level: 1,
+        name: 'Hollmann Antriebe hat 6 Zusagen aus dem Termin am 04.12. eingetragen',
+      }),
+    ).toBeVisible();
+    await expect(
+      tom.getByText(/^Festgehalten im Termin „JBP mit Rheintal Elektronik“ am 04\.12\./),
+    ).toBeVisible();
+    await shot(tom, '10-bestaetigen-390');
+    await tom.getByRole('button', { name: 'Alle sechs bestätigen' }).click();
+    await expect(tom.getByText(/^Bereits bestätigt am /)).toBeVisible();
+    await tom.close();
+
+    // Jan-Luka: der Link steht als bestätigt, die Zusagen in der Akte mit Herkunft „Termin 04.12.“
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/termine/${jbp}`);
+    const main = page.locator('#inhalt');
+    const links = main.getByRole('region', { name: 'Links zum Bestätigen' });
+    await expect(links.locator('[data-slot="row"]').filter({ hasText: 'Tom Weber' })).toContainText(
+      'bestätigt',
+    );
+    const { hollmannSuppliers } = await import('../../../packages/db/src/index.js');
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+    await page.goto(`/beziehungen/${rheintal?.relationshipId}`);
+    const commitments = main.getByRole('region', { name: /^Zusagen · / });
+    // Toms Zusagen sind beidseitig bestätigt („offen“), die von Lea Brandt und Mia Kuhn warten noch
+    await expect(
+      commitments.getByRole('link', { name: /^Liefertreue-Bericht monatlich bis zum 5\. Werktag/ }),
+    ).toHaveAccessibleName(
+      /Tom Weber · bis 08\.01\. · Termin 04\.12\. · von euch eingetragen offen$/,
+    );
+    await expect(
+      commitments.getByRole('link', { name: /^Angebot Preisgleitklausel Kupfer/ }),
+    ).toHaveAccessibleName(
+      /Termin 04\.12\. · von euch eingetragen Rheintal Elektronik bestätigt noch$/,
+    );
+    // Der Spiegel hat sich mit dem Teilen bewegt (8D-Bericht erledigt: Rheintal 78 auf 80 %); die neuen
+    // Zusagen zählen, sobald sie fällig sind (ZQ-01 Regel 2)
+    await expect(
+      main.getByRole('img', { name: 'Gehaltene Zusagen 2026: ihr 90 %, Rheintal Elektronik 80 %' }),
+    ).toBeVisible();
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.waitForLoadState('networkidle');
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot(page, `10-akte-${width}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
   });
 });
 

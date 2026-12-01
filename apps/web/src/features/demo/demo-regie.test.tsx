@@ -30,7 +30,12 @@ const session: DemoSession = {
     buyer: true,
   },
 };
-const start: DemoRegie = { demoNow: '2026-11-23T06:30:00.000Z', mode: 'replay', runs: [] };
+const start: DemoRegie = {
+  demoNow: '2026-11-23T06:30:00.000Z',
+  mode: 'replay',
+  runs: [],
+  links: [{ person: 'rheintal-kim-kaiser', name: 'Kim Kaiser', count: 2, purpose: 'commitment' }],
+};
 let requests: { method: string; url: string; body: unknown }[];
 let state: DemoRegie | 'none';
 let linkOpen: boolean;
@@ -167,13 +172,47 @@ describe('DM-01 Demo-Regie', () => {
     // Ohne offenen Link: Hinweis, das leere Fenster schließt sich
     linkOpen = false;
     fireEvent.click(screen.getByRole('button', { name: 'Link von Kim Kaiser öffnen' }));
-    expect(
-      await screen.findByText(
-        'Kim Kaiser hat noch keinen offenen Link. Erst die Zusagen aus ihrer Mail freigeben und senden (Drehbuch K2, Schritt 4).',
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText('Kim Kaiser hat keinen offenen Link mehr.')).toBeTruthy();
     expect(target.close).toHaveBeenCalled();
     open.mockRestore();
+  });
+
+  it('K3-f.2 (E-K3-37): Rollen von Rheintal und je Person mit offenem Link eine Pille', async () => {
+    state = {
+      ...start,
+      links: [
+        { person: 'rheintal-lea-brandt', name: 'Lea Brandt', count: 1, purpose: 'commitment' },
+        { person: 'rheintal-tom-weber', name: 'Tom Weber', count: 1, purpose: 'contribution' },
+      ],
+    };
+    renderAt('/demo');
+    const role = await screen.findByRole('region', { name: 'Rolle' });
+    expect(
+      within(role).getByRole('link', { name: 'Tom Weber · Rheintal' }).getAttribute('href'),
+    ).toBe('/demo/als/rheintal-tom-weber');
+    expect(
+      within(role).getByRole('link', { name: 'Mia Kuhn · Rheintal' }).getAttribute('href'),
+    ).toBe('/demo/als/rheintal-mia-kuhn');
+    expect(within(role).queryByRole('button', { name: 'Link von Kim Kaiser öffnen' })).toBeNull();
+    expect(within(role).getByRole('button', { name: 'Link von Lea Brandt öffnen' })).toBeTruthy();
+    fireEvent.click(within(role).getByRole('button', { name: 'Link von Tom Weber öffnen' }));
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        method: 'POST',
+        url: '/api/demo/regie/link',
+        body: { person: 'rheintal-tom-weber' },
+      }),
+    );
+  });
+
+  it('ohne offene Links sagt die Regie, woher sie kommen', async () => {
+    state = { ...start, links: [] };
+    renderAt('/demo');
+    expect(
+      await screen.findByText(
+        'Gerade hat niemand bei Rheintal einen offenen Link. Links entstehen mit Zusagen aus einer Mail, Anfragen für Beiträge und dem geteilten Protokoll.',
+      ),
+    ).toBeTruthy();
   });
 
   it('Zurücksetzen fragt nach und meldet die Uhr', async () => {

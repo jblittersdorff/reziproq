@@ -3,10 +3,39 @@ import { defineMessages } from '@/lib/i18n';
 // BL-01 (K2-d.5b): Texte der Seite /b/<token> nach der Vorlage K2-Bestaetigen-Mobil. Die Person
 // beim Lieferanten hat kein Konto; die Seite siezt wie die Vorlage.
 
+// K3-f.2: bis zwölf ausgeschrieben (Tom Weber bestätigt sechs Zusagen aus dem JBP)
 const countDe = (count: number) =>
-  ['keine', 'eine', 'zwei', 'drei', 'vier', 'fünf'][count] ?? String(count);
+  [
+    'keine',
+    'eine',
+    'zwei',
+    'drei',
+    'vier',
+    'fünf',
+    'sechs',
+    'sieben',
+    'acht',
+    'neun',
+    'zehn',
+    'elf',
+    'zwölf',
+  ][count] ?? String(count);
 const countEn = (count: number) =>
-  ['no', 'one', 'two', 'three', 'four', 'five'][count] ?? String(count);
+  [
+    'no',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
+    'eleven',
+    'twelve',
+  ][count] ?? String(count);
 
 export const confirmLinkMessages = defineMessages({
   de: {
@@ -56,7 +85,8 @@ export const confirmLinkMessages = defineMessages({
     together: (buyer: string) => `Gemeinsam mit ${buyer}`,
     commitment: (title: string, due: string) => `${title} bis ${due}`,
     yourSide: (owner: string) => `Ihre Seite · ${owner}`,
-    theirSide: (buyer: string, owner: string) => `${buyer} · ${owner}`,
+    // K3-f.2: Ohne verantwortliche Person steht die Organisation als Träger (E-K3-30), nicht doppelt
+    theirSide: (buyer: string, owner: string) => (owner === buyer ? buyer : `${buyer} · ${owner}`),
     confirmed: 'bestätigt',
     confirmAll: (count: number) =>
       count === 1 ? 'Bestätigen' : `Alle ${countDe(count)} bestätigen`,
@@ -125,7 +155,8 @@ export const confirmLinkMessages = defineMessages({
     together: (buyer: string) => `Together with ${buyer}`,
     commitment: (title: string, due: string) => `${title} by ${due}`,
     yourSide: (owner: string) => `Your side · ${owner}`,
-    theirSide: (buyer: string, owner: string) => `${buyer} · ${owner}`,
+    // K3-f.2: Ohne verantwortliche Person steht die Organisation als Träger (E-K3-30), nicht doppelt
+    theirSide: (buyer: string, owner: string) => (owner === buyer ? buyer : `${buyer} · ${owner}`),
     confirmed: 'confirmed',
     confirmAll: (count: number) => (count === 1 ? 'Confirm' : `Confirm all ${countEn(count)}`),
     somethingWrong: 'Something is not right',

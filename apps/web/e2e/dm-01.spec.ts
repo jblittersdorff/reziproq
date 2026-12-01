@@ -147,7 +147,12 @@ for (const width of [390, 1440]) {
 }
 
 // K1-g.4: Stand der Regie wie nach pnpm demo:hollmann; jede Aktion antwortet mit dem neuen Stand
-const regie: DemoRegie = { demoNow: '2026-11-23T06:30:00.000Z', mode: 'replay', runs: [] };
+const regie: DemoRegie = {
+  demoNow: '2026-11-23T06:30:00.000Z',
+  mode: 'replay',
+  runs: [],
+  links: [],
+};
 
 async function mockRegie(page: Page) {
   const actions: { method: string; path: string; body: unknown }[] = [];

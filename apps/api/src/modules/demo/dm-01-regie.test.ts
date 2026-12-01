@@ -105,6 +105,8 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
       demoNow: start.toISOString(),
       mode: 'live',
       runs: [],
+      // K3-f.2: ohne Links in dieser Demo keine Pillen
+      links: [],
     });
   });
 

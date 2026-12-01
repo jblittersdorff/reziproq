@@ -101,11 +101,27 @@ export const demoRunSchema = z.object({
 });
 export type DemoRun = z.infer<typeof demoRunSchema>;
 
+/**
+ * K3-f.2 (E-K3-37): offener Link einer Person des Gegenübers, den die Regie im zweiten Fenster öffnen
+ * kann; je Person der neueste (Beitrag oder Bestätigen)
+ */
+export const demoOpenLinkSchema = z.object({
+  /** ID der Demo-Person, wie in /demo/als/<Person> */
+  person: z.string().min(1),
+  name: z.string(),
+  /** Zusagen oder Anfragen auf dem Link */
+  count: z.number().int().min(1),
+  purpose: z.enum(['commitment', 'contribution']),
+});
+export type DemoOpenLink = z.infer<typeof demoOpenLinkSchema>;
+
 export const demoRegieSchema = z.object({
   demoNow: z.iso.datetime({ offset: true }),
   mode: z.enum(aiModeValues),
   /** Läufe der letzten Zeit-Aktion, für die Rückmeldung in der Regie */
   runs: z.array(demoRunSchema),
+  /** K3-f.2: offene Links von Personen des Gegenübers */
+  links: z.array(demoOpenLinkSchema).default([]),
 });
 export type DemoRegie = z.infer<typeof demoRegieSchema>;
 
@@ -138,11 +154,16 @@ export type DemoSignalResult = z.infer<typeof demoSignalResultSchema>;
 export const demoModeRequestSchema = z.object({ mode: z.enum(aiModeValues) }).strict();
 export type DemoModeRequest = z.infer<typeof demoModeRequestSchema>;
 
-/** Rollen der Regie (DM-01): Personen der Geschichte, je mit eigener Demo-Sitzung */
+/**
+ * Rollen der Regie (DM-01): Personen der Geschichte, je mit eigener Demo-Sitzung. K3-f.2: Tom Weber
+ * und Mia Kuhn von Rheintal für Kapitel 3 (Beiträge per Link, Unterlagen, Protokoll)
+ */
 export const demoRoles = [
   { id: 'hollmann-jan-luka', key: 'janLuka' },
   { id: 'hollmann-sara-ost', key: 'saraOst' },
   { id: 'rheintal-kim-kaiser', key: 'kimKaiser' },
+  { id: 'rheintal-tom-weber', key: 'tomWeber' },
+  { id: 'rheintal-mia-kuhn', key: 'miaKuhn' },
 ] as const;
 export type DemoRoleKey = (typeof demoRoles)[number]['key'];
 
@@ -158,7 +179,8 @@ export const demoLinkSchema = z.object({
   /** /b/<Token> */
   href: z.string().regex(/^\/b\/[A-Za-z0-9_-]{43}$/),
   name: z.string(),
-  /** Zusagen auf dem Link */
+  /** Zusagen oder Anfragen auf dem Link */
   count: z.number().int().min(1),
+  purpose: z.enum(['commitment', 'contribution']).default('commitment'),
 });
 export type DemoLink = z.infer<typeof demoLinkSchema>;

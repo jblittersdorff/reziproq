@@ -3,6 +3,7 @@ import type { ConfirmLinkView } from '@reziproq/shared';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, renderAt, setUpApp, tearDownApp } from '@/testing/app-harness';
+import { confirmLinkMessages } from './confirm-link-messages';
 
 // BL-01 (K2-d.5b): Seite /b/<token> nach der Vorlage K2-Bestaetigen-Mobil, ohne Konto. Erst der
 // Einmalcode, dann der Passkey (hier ersetzt; geprüft wird er auf dem Server, bl-01.test.ts der
@@ -276,6 +277,13 @@ describe('BL-01 Seite /b/<token> (K2-d.5b)', () => {
         'Festgehalten im Termin „JBP mit Hollmann Antriebe“ am 04.12., eingetragen von Jan-Luka von Blittersdorff. Bitte prüfen Sie, ob es so stimmt.',
       ),
     ).toBeTruthy();
+    // Ohne verantwortliche Person trägt die Organisation die Zusage (E-K3-30); ihr Name steht nur
+    // einmal da
+    for (const locale of ['de', 'en'] as const) {
+      const text = confirmLinkMessages[locale];
+      expect(text.theirSide('Hollmann Antriebe', 'Hollmann Antriebe')).toBe('Hollmann Antriebe');
+      expect(text.theirSide('Hollmann Antriebe', 'Tom Berg')).toBe('Hollmann Antriebe · Tom Berg');
+    }
   });
 
   it('T2-08: ein genutzter Link zeigt „bereits bestätigt“ mit Datum', async () => {

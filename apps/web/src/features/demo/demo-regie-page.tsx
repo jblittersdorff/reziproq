@@ -149,17 +149,23 @@ export function DemoRegiePage() {
         tone: 'warning',
       }),
   });
-  // E-K2-18 (K2-d.7c): Link-Seite von Kim Kaiser im zweiten Fenster. Ein eigenes Fenster des
-  // Browsers, keine Überlagerung (Designsprache, Regel 6). Es öffnet sich im Klick, sonst hielte der
-  // Browser es auf; die Adresse mit dem neuen Token folgt, sobald die API sie nennt.
+  // E-K2-18 (K2-d.7c), E-K3-37 (K3-f.2): Link-Seite einer Person von Rheintal im zweiten Fenster.
+  // Ein eigenes Fenster des Browsers, keine Überlagerung (Designsprache, Regel 6). Es öffnet sich im
+  // Klick, sonst hielte der Browser es auf; die Adresse mit dem neuen Token folgt, sobald die API sie
+  // nennt.
   const [manualLink, setManualLink] = useState<string | null>(null);
-  const link = useMutation({ mutationFn: () => openDemoLink(accessToken, 'rheintal-kim-kaiser') });
-  const openLink = () => {
+  const link = useMutation({
+    mutationFn: (person: string) => openDemoLink(accessToken, person),
+  });
+  const openLink = (person: string, name: string) => {
     const target = window.open('', '_blank');
     setManualLink(null);
-    link.mutate(undefined, {
+    link.mutate(person, {
       onSuccess: (result) => {
-        setStatus({ message: text.role.linkOpened(result.name, result.count), tone: 'success' });
+        setStatus({
+          message: text.role.linkOpened(result.name, result.count, result.purpose),
+          tone: 'success',
+        });
         if (target) {
           target.opener = null;
           target.location.href = result.href;
@@ -172,7 +178,7 @@ export function DemoRegiePage() {
         setStatus({
           message:
             error instanceof ApiError && error.status === 404
-              ? text.role.noLink
+              ? text.role.noLink(name)
               : text.role.linkFailed,
           tone: 'warning',
         });
@@ -350,21 +356,39 @@ export function DemoRegiePage() {
               ))}
             </div>
             <p className="text-detail text-muted-foreground">{text.role.note}</p>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Button variant="secondary" loading={link.isPending} onClick={openLink}>
-                {text.role.openLink}
-              </Button>
-              {manualLink && (
-                <a
-                  href={manualLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({ variant: 'secondary' })}
-                >
-                  {text.role.linkManual}
-                </a>
+            {/* K3-f.2 (E-K3-37): je Person von Rheintal mit offenem Link eine Pille */}
+            <div className="flex flex-col gap-2">
+              <h3 className="font-semibold text-muted-foreground text-sm uppercase tracking-label">
+                {text.role.links}
+              </h3>
+              {data.links.length === 0 ? (
+                <p className="text-detail text-muted-foreground">{text.role.noLinks}</p>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {data.links.map((entry) => (
+                    <Button
+                      key={entry.person}
+                      variant="secondary"
+                      loading={link.isPending && link.variables === entry.person}
+                      disabled={link.isPending && link.variables !== entry.person}
+                      onClick={() => openLink(entry.person, entry.name)}
+                    >
+                      {text.role.openLink(entry.name)}
+                    </Button>
+                  ))}
+                </div>
               )}
             </div>
+            {manualLink && (
+              <a
+                href={manualLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${buttonVariants({ variant: 'secondary' })} self-start`}
+              >
+                {text.role.linkManual}
+              </a>
+            )}
             <p className="text-detail text-muted-foreground">{text.role.linkNote}</p>
           </SectionCard>
 
