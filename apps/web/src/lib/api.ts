@@ -2541,6 +2541,13 @@ export const declineCommitments = (token: string, session: string, reason: strin
     reason,
   });
 
+/** WK-01 (K4-c.4): das Controlling bestätigt die Wirkung per Link oder gibt sie mit Grund zurück */
+export const confirmValueLink = (
+  token: string,
+  session: string,
+  input: { result: 'confirmed'; realized: boolean } | { result: 'declined'; reason: string },
+) => confirmLinkJson('POST', linkPath(token, '/wert'), confirmLinkViewSchema, session, input);
+
 /** HE-01 Erledigt im Hintergrund (K1-e.3): Läufe von Reziproq für die Person */
 export const doneQueryOptions = (accessToken: string) =>
   queryOptions({

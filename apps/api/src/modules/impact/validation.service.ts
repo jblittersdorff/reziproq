@@ -60,7 +60,7 @@ export class ValidationService {
     );
   }
 
-  private async load(tx: TenantTransaction, auth: AuthContext, id: string) {
+  private async load(tx: TenantTransaction, auth: AuthContext | null, id: string) {
     const [validation] = await validationsOf(tx, { id });
     if (!validation) throw notFound();
     const [impact] = await tx
@@ -107,7 +107,8 @@ export class ValidationService {
       months,
       totals,
       maturity: await maturityOf(tx, validation.initiativeId),
-      canDecide: validation.status === 'requested' && can(auth, 'wirkung.freigeben'),
+      canDecide:
+        validation.status === 'requested' && auth !== null && can(auth, 'wirkung.freigeben'),
     });
   }
 
@@ -118,102 +119,128 @@ export class ValidationService {
   decide(auth: AuthContext, id: string, input: DecideValidation): Promise<ValidationDetail> {
     if (!can(auth, 'wirkung.freigeben')) throw forbidden();
     return this.run(auth, async (tx, orgId) => {
-      const detail = await this.load(tx, auth, id);
-      const { validation } = detail;
-      if (validation.status !== 'requested') throw conflict('nicht_offen');
       const actor = await actorOf(tx, auth, orgId);
-      if (input.decision === 'approved') {
-        // R5 nur mit Ist-Werten im Zeitraum und von R4 aus.
-        if (!detail.months.some((month) => month.actual)) throw conflict('keine_ist_werte');
-        if (detail.maturity.level !== 4) throw conflict('erst_ab_r4');
-      }
-      await auditedChange(tx, actor, validationAudit, async () => {
-        await tx
-          .update(schema.initiativeValidation)
-          .set({
-            status: input.decision,
-            decidedBy: auth.userId,
-            decidedByName: actor.name,
-            decidedAt: currentTime(),
-            comment: input.comment,
-          })
-          .where(eq(schema.initiativeValidation.id, id));
-        return {
-          objectId: id,
+      await this.decideIn(tx, actor, id, input);
+      return this.load(tx, auth, id);
+    });
+  }
+
+  /**
+   * WK-01 (K4-c.4, E-K4-1): das Controlling entscheidet per Link, ohne Konto. Im Mandanten der
+   * Käuferseite; entschieden hat die Person des Links (Name), Quelle ist der Link.
+   */
+  decideByLink(
+    organizationId: string,
+    actor: { userId: string; name: string },
+    id: string,
+    input: DecideValidation,
+  ): Promise<void> {
+    return this.tenant.run({ userId: 'system:bestaetigen', organizationId }, (tx) =>
+      this.decideIn(tx, { ...actor, organizationId }, id, input),
+    );
+  }
+
+  /** Entscheiden über eine offene Anfrage; R5 nur, wenn das Controlling „realisiert“ angibt */
+  private async decideIn(
+    tx: TenantTransaction,
+    actor: { userId: string; name: string; organizationId: string },
+    id: string,
+    input: DecideValidation,
+  ): Promise<void> {
+    const orgId = actor.organizationId;
+    const detail = await this.load(tx, null, id);
+    const { validation } = detail;
+    if (validation.status !== 'requested') throw conflict('nicht_offen');
+    if (input.decision === 'approved') {
+      // R5 nur mit Ist-Werten im Zeitraum und von R4 aus.
+      if (!detail.months.some((month) => month.actual)) throw conflict('keine_ist_werte');
+      if (detail.maturity.level !== 4) throw conflict('erst_ab_r4');
+    }
+    await auditedChange(tx, actor, validationAudit, async () => {
+      await tx
+        .update(schema.initiativeValidation)
+        .set({
+          status: input.decision,
+          decidedBy: actor.userId,
+          decidedByName: actor.name,
+          decidedAt: currentTime(),
+          comment: input.comment,
+        })
+        .where(eq(schema.initiativeValidation.id, id));
+      return {
+        objectId: id,
+        relationshipId: validation.relationshipId,
+        action: input.decision === 'approved' ? ('approved' as const) : ('updated' as const),
+        before: { status: 'requested', period: null, comment: null },
+        after: {
+          status: input.decision,
+          period: `${validation.periodFrom} – ${validation.periodTo}`,
+          comment: input.comment,
+        },
+        result: undefined,
+      };
+    });
+    // E-K4-14: R5 nur, wenn das Controlling die Initiative als realisiert angibt
+    if (input.decision === 'approved' && input.realized) {
+      await auditedChange(tx, actor, maturityAudit, async () => {
+        await tx.insert(schema.maturityStep).values({
           relationshipId: validation.relationshipId,
-          action: input.decision === 'approved' ? ('approved' as const) : ('updated' as const),
-          before: { status: 'requested', period: null, comment: null },
-          after: {
-            status: input.decision,
-            period: `${validation.periodFrom} – ${validation.periodTo}`,
-            comment: input.comment,
-          },
+          ownerOrgId: orgId,
+          visibility: 'shared',
+          initiativeId: validation.initiativeId,
+          fromLevel: 4,
+          toLevel: 5,
+          // Teilbar formuliert: realisiert und bestätigt, ohne Details der Prüfung.
+          evidence: 'Realisiert und durch Controlling bestätigt',
+          decidedBy: actor.userId,
+          decidedByName: actor.name,
+        });
+        return {
+          objectId: validation.initiativeId,
+          relationshipId: validation.relationshipId,
+          action: 'updated' as const,
+          before: { level: 'R4', evidence: null },
+          after: { level: 'R5', evidence: 'Realisiert und durch Controlling bestätigt' },
           result: undefined,
         };
       });
-      // E-K4-14: R5 nur, wenn das Controlling die Initiative als realisiert angibt
-      if (input.decision === 'approved' && input.realized) {
-        await auditedChange(tx, actor, maturityAudit, async () => {
-          await tx.insert(schema.maturityStep).values({
-            relationshipId: validation.relationshipId,
-            ownerOrgId: orgId,
-            visibility: 'shared',
-            initiativeId: validation.initiativeId,
-            fromLevel: 4,
-            toLevel: 5,
-            // Teilbar formuliert: realisiert und bestätigt, ohne Details der Prüfung.
-            evidence: 'Realisiert und durch Controlling bestätigt',
-            decidedBy: auth.userId,
-            decidedByName: actor.name,
-          });
-          return {
-            objectId: validation.initiativeId,
-            relationshipId: validation.relationshipId,
-            action: 'updated' as const,
-            before: { level: 'R4', evidence: null },
-            after: { level: 'R5', evidence: 'Realisiert und durch Controlling bestätigt' },
-            result: undefined,
-          };
-        });
+    }
+    // Die Engine bucht neu: bestätigt, oder nach Zurückweisen wieder in Prüfung (K4-c.4)
+    await recompute(tx, validation.initiativeId);
+    if (input.decision !== 'approved') {
+      // Zurückgewiesen: Der SRO, der angefordert hat, bekommt eine Mail.
+      const [requester] = await tx
+        .select({
+          email: schema.appUser.email,
+          name: schema.appUser.name,
+          locale: schema.appUser.locale,
+          id: schema.appUser.id,
+        })
+        .from(schema.appUser)
+        .innerJoin(
+          schema.initiativeValidation,
+          eq(schema.initiativeValidation.requestedBy, schema.appUser.id),
+        )
+        .where(eq(schema.initiativeValidation.id, id));
+      if (requester?.email) {
+        const email = requester.email;
+        await auditedChange(tx, actor, validationAudit, async () => ({
+          objectId: `${id}:${requester.id}`,
+          relationshipId: validation.relationshipId,
+          action: 'created' as const,
+          after: { status: 'rejected', period: null, comment: null },
+          result: undefined,
+          email: this.email.prepare({
+            recipient: email,
+            template: 'escalation',
+            locale: requester.locale ?? 'de',
+            firstName: requester.name.split(' ')[0] ?? requester.name,
+            title: `Wirkung zurückgewiesen: ${validation.initiative}`,
+            link: `/lieferanten/${validation.relationshipId}/wirkung/initiativen/${validation.initiativeId}`,
+          }),
+        }));
       }
-      if (input.decision === 'approved') {
-        await recompute(tx, validation.initiativeId);
-      } else {
-        // Zurückgewiesen: Der SRO, der angefordert hat, bekommt eine Mail.
-        const [requester] = await tx
-          .select({
-            email: schema.appUser.email,
-            name: schema.appUser.name,
-            locale: schema.appUser.locale,
-            id: schema.appUser.id,
-          })
-          .from(schema.appUser)
-          .innerJoin(
-            schema.initiativeValidation,
-            eq(schema.initiativeValidation.requestedBy, schema.appUser.id),
-          )
-          .where(eq(schema.initiativeValidation.id, id));
-        if (requester?.email) {
-          const email = requester.email;
-          await auditedChange(tx, actor, validationAudit, async () => ({
-            objectId: `${id}:${requester.id}`,
-            relationshipId: validation.relationshipId,
-            action: 'created' as const,
-            after: { status: 'rejected', period: null, comment: null },
-            result: undefined,
-            email: this.email.prepare({
-              recipient: email,
-              template: 'escalation',
-              locale: requester.locale ?? 'de',
-              firstName: requester.name.split(' ')[0] ?? requester.name,
-              title: `Wirkung zurückgewiesen: ${validation.initiative}`,
-              link: `/lieferanten/${validation.relationshipId}/wirkung/initiativen/${validation.initiativeId}`,
-            }),
-          }));
-        }
-      }
-      return this.load(tx, auth, id);
-    });
+    }
   }
 
   /** Start: offene Anfragen für Personen mit Zusatzrolle Controlling. */

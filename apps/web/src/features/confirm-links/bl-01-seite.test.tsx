@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ConfirmLinkView } from '@reziproq/shared';
+import type { ConfirmLinkView, ValueFolder } from '@reziproq/shared';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, renderAt, setUpApp, tearDownApp } from '@/testing/app-harness';
@@ -49,6 +49,7 @@ const base: ConfirmLinkView = {
   contributions: null,
   meetingTitle: null,
   meetingStartsAt: null,
+  value: null,
 };
 
 /** BE-01 (K3-c.3): Anfrage für einen Beitrag, wie Tom Weber sie sieht (K3-Beitrag-Mobil) */
@@ -393,5 +394,194 @@ describe('BL-01 Seite /b/<token> (K2-d.5b)', () => {
     expect(body).toBeInstanceOf(FormData);
     expect(JSON.parse(String(body.get('answers')))).toEqual({ [contribution.id]: {} });
     expect((body.get(`datei_${contribution.id}`) as File).name).toBe('Lieferzeit_Rheintal.pdf');
+  });
+});
+
+/** WK-01 (K4-c.4): die Mappe „Wirkung freigeben“, wie Nina Graf (Controlling) sie per Link sieht */
+const folder = (patch: Partial<ValueFolder> = {}): ValueFolder => ({
+  id: '0190a0a0-0000-7000-8000-0000000f0001',
+  relationshipId: '0190a0a0-0000-7000-8000-0000000f0002',
+  relationshipName: 'Rheintal Elektronik',
+  initiativeId: '0190a0a0-0000-7000-8000-0000000f0003',
+  initiativeTitle: 'Preis Leiterplatten',
+  valueType: 'ebit',
+  lever: 'price',
+  pnlLine: 'Materialaufwand',
+  currency: 'EUR',
+  state: 'freigegeben',
+  months: [
+    {
+      month: '2026-07-01',
+      cents: 8_190_00,
+      planCents: 7_000_00,
+      inputs: { price_new: '1195', quantity: '21000' },
+    },
+    {
+      month: '2026-08-01',
+      cents: 8_050_00,
+      planCents: 7_400_00,
+      inputs: { price_new: '1199', quantity: '23000' },
+    },
+    {
+      month: '2026-09-01',
+      cents: 7_750_00,
+      planCents: 7_900_00,
+      inputs: { price_new: '1203', quantity: '25000' },
+    },
+  ],
+  cents: 23_990_00,
+  planCents: 22_300_00,
+  planDeviationPct: 8,
+  rule: {
+    templateVersion: 1,
+    baselineVersion: 1,
+    baseline: { price_old: '1234' },
+    frozenAt: '2026-01-10T09:00:00.000Z',
+  },
+  evidence: {
+    text: 'Neuer Rahmenvertrag seit Januar 2026',
+    byName: 'Sara Ost',
+    at: '2026-02-01T15:00:00.000Z',
+  },
+  attention: [{ kind: 'below_plan', month: '2026-09-01' }],
+  computedAt: '2026-10-02T07:00:00.000Z',
+  release: { byName: 'Jan-Luka von Blittersdorff', at: '2026-11-23T08:00:00.000Z' },
+  confirmation: null,
+  deferrals: [],
+  rejection: null,
+  securedNowCents: 412_000_00,
+  securedAfterCents: 435_990_00,
+  owner: 'Sara Ost',
+  controlling: 'Nina Graf',
+  token: 'stand',
+  can: { release: false, defer: false, confirm: true },
+  ...patch,
+});
+
+function serveValue(current: ValueFolder = folder()) {
+  const view: ConfirmLinkView = {
+    ...base,
+    name: 'Nina Graf',
+    emailHint: 'n•••@hollmann.example',
+    purpose: 'value_confirmation',
+  };
+  api.handle = (request) => {
+    if (!request.url.startsWith(`/api/bestaetigen/${token}`)) return undefined;
+    const withSession = request.headers.get('x-bestaetigen-sitzung');
+    sent.push({
+      method: request.method,
+      url: request.url,
+      body: request.body,
+      session: withSession,
+    });
+    if (request.method === 'GET') {
+      return Response.json(
+        withSession === session ? { ...view, stage: 'ready', value: current } : view,
+      );
+    }
+    if (request.url.endsWith('/wert')) {
+      const body = request.body as { result: 'confirmed' | 'declined' };
+      return Response.json({
+        ...view,
+        status: 'used',
+        stage: 'login',
+        usedAt: '2026-11-24T09:30:00.000Z',
+        result: body.result,
+      });
+    }
+    return undefined;
+  };
+}
+
+describe('WK-01 Wirkung bestätigen per Link (K4-c.4)', () => {
+  it('ohne Sitzung: eigene Worte, für die Käuferseite, kein Betrag', async () => {
+    serveValue();
+    renderAt(page);
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Hollmann Antriebe bittet Sie, eine Wirkung zu bestätigen',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('für Hollmann Antriebe')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Damit nur Sie Rechenweg und Beträge sehen, schicken wir einen Code an n•••@hollmann.example.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Leiterplatten/)).toBeNull();
+  });
+
+  it('mit Sitzung: Rechenweg wie in der Mappe, Bestätigen mit R5 schickt realized', async () => {
+    sessionStorage.setItem(`reziproq:bestaetigen:${token}`, session);
+    serveValue();
+    renderAt(page);
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /^Bestätigen: Preis Leiterplatten im dritten Quartal, 24,0\sT€$/,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Freigegeben von Jan-Luka von Blittersdorff für die Beziehung mit Rheintal Elektronik. Bitte prüfen Sie Rechenweg und Nachweis.',
+      ),
+    ).toBeTruthy();
+    const circuit = screen.getByRole('region', { name: 'Rechenweg · Monatswerte' });
+    expect(circuit.textContent).toMatch(/Juli.*11,95\s€ × 21\.000 Stück/);
+    expect(circuit.textContent).toMatch(/Summe.*Plan 22\.300\s€.*23\.990\s€/);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Initiative ist realisiert (R5)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Bestätigt am 24.11.2026' }),
+    ).toBeTruthy();
+    expect(sent.find((entry) => entry.url.endsWith('/wert'))).toMatchObject({
+      method: 'POST',
+      session,
+      body: { result: 'confirmed', realized: true },
+    });
+    expect(sessionStorage.getItem(`reziproq:bestaetigen:${token}`)).toBeNull();
+  });
+
+  it('„Etwas stimmt nicht“ geht nur mit Grund und gibt die Wirkung zurück', async () => {
+    sessionStorage.setItem(`reziproq:bestaetigen:${token}`, session);
+    serveValue();
+    renderAt(page);
+    fireEvent.click(await screen.findByRole('button', { name: 'Etwas stimmt nicht' }));
+    const send = screen.getByRole('button', { name: 'Grund senden' });
+    expect(send.hasAttribute('disabled')).toBe(true);
+    fireEvent.change(
+      screen.getByLabelText(
+        'Was stimmt nicht? Der Grund geht an Sara Ost und an die Person, die freigab.',
+      ),
+      { target: { value: 'Menge September fehlt im Nachweis' } },
+    );
+    fireEvent.click(send);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Zurückgegeben am 24.11.2026' }),
+    ).toBeTruthy();
+    expect(sent.find((entry) => entry.url.endsWith('/wert'))?.body).toEqual({
+      result: 'declined',
+      reason: 'Menge September fehlt im Nachweis',
+    });
+  });
+
+  it('schon in der App bestätigt: der Link zeigt nur den Stand', async () => {
+    sessionStorage.setItem(`reziproq:bestaetigen:${token}`, session);
+    serveValue(
+      folder({
+        state: 'bestaetigt',
+        confirmation: { byName: 'Nina Graf', at: '2026-11-24T09:00:00.000Z', realized: false },
+        can: { release: false, defer: false, confirm: false },
+      }),
+    );
+    renderAt(page);
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Bereits bestätigt von Nina Graf am 24.11.2026',
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Bestätigen' })).toBeNull();
   });
 });

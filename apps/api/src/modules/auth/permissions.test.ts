@@ -595,6 +595,8 @@ describe('PLT-05a: Rollen und Rechte über die API', () => {
         '/api/bestaetigen/00000000-0000-7000-8000-000000000000/ablehnen',
         // BE-01 (K3-c.3): Beitrag per Link
         '/api/bestaetigen/00000000-0000-7000-8000-000000000000/beitrag',
+        // WK-01 (K4-c.4): Wirkung bestätigen per Link (Controlling)
+        '/api/bestaetigen/00000000-0000-7000-8000-000000000000/wert',
       ]),
     );
   });

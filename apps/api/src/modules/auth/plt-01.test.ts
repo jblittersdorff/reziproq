@@ -77,9 +77,11 @@ describe('PLT-01: Zugriff auf die API nur mit gültigem Token', () => {
         'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/ablehnen',
         // BE-01 (K3-c.3): Beitrag per Link
         'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/beitrag',
+        // WK-01 (K4-c.4): Wirkung bestätigen per Link (Controlling)
+        'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/wert',
       ]),
     );
-    expect(routes.filter((r) => r.isPublic)).toHaveLength(22);
+    expect(routes.filter((r) => r.isPublic)).toHaveLength(23);
   });
 
   it('Jede andere Route antwortet ohne Token mit 401', async () => {

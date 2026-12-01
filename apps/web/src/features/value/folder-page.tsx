@@ -77,14 +77,9 @@ export function ValueFolderPage({ id }: { id: string }) {
 }
 
 function Folder({ data, text }: { data: ValueFolder; text: Text }) {
-  const t = useT();
-  const format = useFormat();
   const kilo = useKilo();
   const accessToken = useToken();
   const client = useQueryClient();
-  const euro = (cents: number) =>
-    format.money({ amountCents: cents, currency: data.currency }, { wholeUnits: true });
-  const unit = (cents: number) => format.money({ amountCents: cents, currency: data.currency });
   // Vorlage W-Pruefung: „24,0 T€“; gesichert heute und danach in ganzen Tausend („412 → 436 T€“)
   const thousands = (cents: number) => kilo(cents, data.currency, 1);
   const whole = (cents: number) => kilo(cents, data.currency);
@@ -125,45 +120,7 @@ function Folder({ data, text }: { data: ValueFolder; text: Text }) {
     (hint): hint is Extract<ValueFolderAttention, { kind: 'below_plan' }> =>
       hint.kind === 'below_plan',
   );
-  const saving = data.attention.find(
-    (hint): hint is Extract<ValueFolderAttention, { kind: 'saving_drops' }> =>
-      hint.kind === 'saving_drops',
-  );
-  const ruleText = t.impact.leverRules[data.lever] ?? '';
-  const baseline =
-    data.lever === 'price' && data.rule.baseline.price_old
-      ? text.baselinePrice(unit(Number(data.rule.baseline.price_old)))
-      : null;
-  const points: SoWhatPoint[] = [
-    {
-      key: 'regel',
-      status: text.pointRule,
-      tone: 'neutral',
-      text: [ruleText, baseline, data.rule.frozenAt ? text.frozen(data.rule.frozenAt) : null]
-        .filter(Boolean)
-        .join(', '),
-    },
-    ...(data.evidence
-      ? [
-          {
-            key: 'nachweis',
-            status: text.pointEvidence,
-            tone: 'success' as const,
-            text: text.evidenceLine(data.evidence.text, data.evidence.byName, data.evidence.at),
-          },
-        ]
-      : []),
-    ...(saving
-      ? [
-          {
-            key: 'achtung',
-            status: text.pointAttention,
-            tone: 'warning' as const,
-            text: text.savingDrops(unit(saving.fromCents), unit(saving.toCents)),
-          },
-        ]
-      : []),
-  ];
+  const saving = savingOf(data);
   const quarter = text.quarterOrSpan(from, to);
   const ownerFirst = data.owner;
   return (
@@ -258,46 +215,7 @@ function Folder({ data, text }: { data: ValueFolder; text: Text }) {
               <Row title={text.folderState(data)} detail={text.folderStateDetail(data)} wrap />
             </RowGroup>
           )}
-          <SoWhat
-            heading={text.engineHeading}
-            sources={text.engineSources}
-            statement={text.engineStatement(
-              data.initiativeTitle,
-              quarter,
-              thousands(data.cents),
-              data.planDeviationPct,
-            )}
-            points={points}
-          />
-          <RowGroup label={text.circuitLabel}>
-            {data.months.map((month) => (
-              <Row
-                key={month.month}
-                title={text.monthName(month.month)}
-                detail={[
-                  data.lever === 'price' && month.inputs.price_new && month.inputs.quantity
-                    ? text.priceTimes(
-                        unit(Number(month.inputs.price_new)),
-                        format.number(Number(month.inputs.quantity)),
-                      )
-                    : null,
-                  month.planCents === null ? null : text.plan(euro(month.planCents)),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                value={euro(month.cents)}
-                valueTone="strong"
-                wrap
-              />
-            ))}
-            <Row
-              title={text.sum}
-              {...(data.planCents === null ? {} : { detail: text.plan(euro(data.planCents)) })}
-              value={euro(data.cents)}
-              valueTone="strong"
-            />
-          </RowGroup>
-          <p className="px-1 text-muted-foreground text-sm">{text.circuitNote}</p>
+          <ValueCircuit data={data} />
           {(data.can.release || deferring) && (
             <RowGroup label={text.optionsLabel}>
               <Row
@@ -454,5 +372,107 @@ function Folder({ data, text }: { data: ValueFolder; text: Text }) {
         </aside>
       </div>
     </div>
+  );
+}
+
+const savingOf = (data: ValueFolder) =>
+  data.attention.find(
+    (hint): hint is Extract<ValueFolderAttention, { kind: 'saving_drops' }> =>
+      hint.kind === 'saving_drops',
+  );
+
+/**
+ * WK-01 (K4-c.4): Aussage der Engine mit Regel, Nachweis und Achtung, darunter der Rechenweg je
+ * Monat. Dieselbe Darstellung in der Mappe und auf der Linkseite des Controllings (/b/<Token>).
+ */
+export function ValueCircuit({ data }: { data: ValueFolder }) {
+  const text = useMessages(valueMessages);
+  const t = useT();
+  const format = useFormat();
+  const kilo = useKilo();
+  const euro = (cents: number) =>
+    format.money({ amountCents: cents, currency: data.currency }, { wholeUnits: true });
+  const unit = (cents: number) => format.money({ amountCents: cents, currency: data.currency });
+  const saving = savingOf(data);
+  const from = data.months[0]?.month ?? '';
+  const to = data.months.at(-1)?.month ?? '';
+  const ruleText = t.impact.leverRules[data.lever] ?? '';
+  const baseline =
+    data.lever === 'price' && data.rule.baseline.price_old
+      ? text.baselinePrice(unit(Number(data.rule.baseline.price_old)))
+      : null;
+  const points: SoWhatPoint[] = [
+    {
+      key: 'regel',
+      status: text.pointRule,
+      tone: 'neutral',
+      text: [ruleText, baseline, data.rule.frozenAt ? text.frozen(data.rule.frozenAt) : null]
+        .filter(Boolean)
+        .join(', '),
+    },
+    ...(data.evidence
+      ? [
+          {
+            key: 'nachweis',
+            status: text.pointEvidence,
+            tone: 'success' as const,
+            text: text.evidenceLine(data.evidence.text, data.evidence.byName, data.evidence.at),
+          },
+        ]
+      : []),
+    ...(saving
+      ? [
+          {
+            key: 'achtung',
+            status: text.pointAttention,
+            tone: 'warning' as const,
+            text: text.savingDrops(unit(saving.fromCents), unit(saving.toCents)),
+          },
+        ]
+      : []),
+  ];
+  return (
+    <>
+      <SoWhat
+        heading={text.engineHeading}
+        sources={text.engineSources}
+        statement={text.engineStatement(
+          data.initiativeTitle,
+          text.quarterOrSpan(from, to),
+          kilo(data.cents, data.currency, 1),
+          data.planDeviationPct,
+        )}
+        points={points}
+      />
+      <RowGroup label={text.circuitLabel}>
+        {data.months.map((month) => (
+          <Row
+            key={month.month}
+            title={text.monthName(month.month)}
+            detail={[
+              data.lever === 'price' && month.inputs.price_new && month.inputs.quantity
+                ? text.priceTimes(
+                    unit(Number(month.inputs.price_new)),
+                    format.number(Number(month.inputs.quantity)),
+                  )
+                : null,
+              month.planCents === null ? null : text.plan(euro(month.planCents)),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            value={euro(month.cents)}
+            valueTone="strong"
+            wrap
+          />
+        ))}
+        <Row
+          title={text.sum}
+          {...(data.planCents === null ? {} : { detail: text.plan(euro(data.planCents)) })}
+          value={euro(data.cents)}
+          valueTone="strong"
+        />
+      </RowGroup>
+      <p className="px-1 text-muted-foreground text-sm">{text.circuitNote}</p>
+    </>
   );
 }

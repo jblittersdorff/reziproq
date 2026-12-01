@@ -9,13 +9,14 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { auditedChange } from '@reziproq/db';
+import { auditedChange, sql } from '@reziproq/db';
 import {
   type ConfirmAuthentication,
   type ConfirmCodeSent,
   type ConfirmLinkView,
   type ConfirmRegistration,
   type ConfirmSession,
+  type ConfirmValue,
   confirmLinkViewSchema,
 } from '@reziproq/shared';
 import { ConfirmLinkStore, type LinkRow, TenantDatabase } from '../../common/database.module.js';
@@ -28,7 +29,9 @@ import {
   type UploadedFile,
 } from '../documents/documents.service.js';
 import { EmailService } from '../email/email.service.js';
+import { ValidationService } from '../impact/validation.service.js';
 import { confirmLinkAudit } from '../mails/audit.js';
+import { loadFolder } from '../value/value-folder.js';
 import {
   authenticationOptions,
   registrationOptions,
@@ -117,6 +120,7 @@ export class ConfirmLinksService {
     @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
     @Inject(EmailService) private readonly email: EmailService,
     @Inject(FILE_STORE) private readonly files: FileStore,
+    @Inject(ValidationService) private readonly validations: ValidationService,
   ) {}
 
   private async row(token: string, session?: string | null): Promise<LinkRow> {
@@ -228,7 +232,73 @@ export class ConfirmLinksService {
   }
 
   async view(token: string, session: string | null): Promise<ConfirmLinkView> {
-    return this.present(await this.row(token, session));
+    const row = await this.row(token, session);
+    const view = this.present(row);
+    const validationId = row.objects?.[0];
+    if (row.purpose !== 'value_confirmation' || !validationId) return view;
+    // WK-01 (K4-c.4): die Mappe „Wirkung freigeben“ im Mandanten der Käuferseite, nur mit Sitzung
+    const value = await this.tenant.run(
+      { userId: systemUser, organizationId: row.org_id },
+      async (tx) => {
+        const [first] = (
+          await tx.execute<{ id: string; requested: boolean }>(sql`select b.id,
+              v.status = 'requested' as requested
+            from value_booking b
+            join initiative_validation v on v.initiative_id = b.initiative_id
+            where v.id = ${validationId} and b.month between v.period_from and v.period_to
+            order by b.month limit 1`)
+        ).rows;
+        if (!first) return null;
+        // Bestätigen nur, solange genau diese Anfrage offen ist; entschied jemand in der App oder
+        // wurde neu freigegeben, zeigt der Link nur noch den Stand
+        return loadFolder(tx, row.org_id, first.id, (state) => ({
+          release: false,
+          defer: false,
+          confirm: state === 'freigegeben' && first.requested && row.status === 'open',
+        }));
+      },
+    );
+    return confirmLinkViewSchema.parse({ ...view, value });
+  }
+
+  /**
+   * WK-01 (K4-c.4, E-K4-1, E-K4-14): das Controlling bestätigt per Link, R5 nur auf Angabe, oder
+   * „Etwas stimmt nicht“ mit Grund. Erst die Entscheidung, dann ist der Link genutzt.
+   */
+  async confirmValue(
+    token: string,
+    session: string | null,
+    input: ConfirmValue,
+  ): Promise<ConfirmLinkView> {
+    if (!tokenPattern.test(token)) throw notFound();
+    if (!session) throw databaseErrors.confirm_session?.() ?? notFound();
+    const row = await this.row(token, session);
+    this.open(row);
+    if (row.purpose !== 'value_confirmation') {
+      throw databaseErrors.confirm_result_invalid?.() ?? notFound();
+    }
+    // Ohne gültige Sitzung nennt der Link keine Anfrage; die Seite meldet sich dann neu an
+    const validationId = row.objects?.[0];
+    if (row.stage !== 'ready' || !validationId) {
+      throw databaseErrors.confirm_session?.() ?? notFound();
+    }
+    await this.validations.decideByLink(
+      row.org_id,
+      { userId: `link:${row.link_id}`, name: row.name },
+      validationId,
+      input.result === 'confirmed'
+        ? { decision: 'approved', comment: null, realized: input.realized }
+        : { decision: 'rejected', comment: input.reason },
+    );
+    await translated(() =>
+      this.store.finishValue(
+        hash(token),
+        hash(session),
+        input.result,
+        input.result === 'declined' ? input.reason : null,
+      ),
+    );
+    return this.view(token, null);
   }
 
   /**

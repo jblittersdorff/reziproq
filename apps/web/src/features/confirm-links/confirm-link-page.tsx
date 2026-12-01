@@ -3,6 +3,7 @@ import {
   type ConfirmLinkContribution,
   type ConfirmLinkView,
   maxDocumentBytes,
+  type ValueFolder,
 } from '@reziproq/shared';
 import {
   browserSupportsWebAuthn,
@@ -11,9 +12,10 @@ import {
 } from '@simplewebauthn/browser';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinkIcon } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { Logo } from '@/components/ui/brand-mark';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FileButton } from '@/components/ui/file-button';
@@ -27,6 +29,9 @@ import { StatusLine } from '@/components/ui/status-line';
 import { Textarea } from '@/components/ui/textarea';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { shortDate } from '@/features/start/next-action';
+import { ValueCircuit } from '@/features/value/folder-page';
+import { useKilo } from '@/features/value/results-page';
+import { valueMessages } from '@/features/value/value-messages';
 import {
   ApiError,
   checkConfirmCode,
@@ -34,6 +39,7 @@ import {
   confirmLinkQueryOptions,
   confirmLogin,
   confirmLoginOptions,
+  confirmValueLink,
   declineCommitments,
   registerConfirmPasskey,
   requestConfirmCode,
@@ -43,6 +49,7 @@ import { useLocale, useMessages } from '@/lib/i18n';
 import { localeTags } from '@/lib/money';
 import { confirmLinkMessages } from './confirm-link-messages';
 import { contributionLinkMessages } from './contribution-link-messages';
+import { valueLinkMessages } from './value-link-messages';
 
 /**
  * BL-01 (K2-d.5b): Bestätigen per Link nach der Vorlage K2-Bestaetigen-Mobil, ohne Seitenleiste und
@@ -67,10 +74,30 @@ function writeSession(token: string, session: string | null) {
   } catch {}
 }
 
-/** BE-01 (K3-c.3): Bei einem Link für Beiträge gelten die Texte der Anfrage */
+/**
+ * BE-01 (K3-c.3): Bei einem Link für Beiträge gelten die Texte der Anfrage; WK-01 (K4-c.4): beim
+ * Controlling die Texte zur Wirkung
+ */
 function useLinkTexts(view: ConfirmLinkView | null) {
   const base = useMessages(confirmLinkMessages);
   const contribution = useMessages(contributionLinkMessages);
+  const value = useMessages(valueLinkMessages);
+  if (view?.purpose === 'value_confirmation') {
+    return {
+      ...base,
+      documentTitle: value.documentTitle,
+      askTitle: value.askTitle,
+      codeIntro: value.codeIntro,
+      loginIntro: value.loginIntro,
+      privacy: value.privacy,
+      doneTitle: value.doneTitle,
+      doneDetail: value.doneDetail,
+      declinedTitle: value.declinedTitle,
+      declinedDetail: value.declinedDetail,
+      expiredTitle: value.expiredTitle,
+      expiredDetail: value.expiredDetail,
+    };
+  }
   if (view?.purpose !== 'contribution') return base;
   return {
     ...base,
@@ -149,8 +176,13 @@ export function ConfirmLinkPage({ token }: { token: string }) {
       </Frame>
     );
   }
+  // WK-01 (K4-c.4): Das Controlling handelt für die Käuferseite, nicht für den Lieferanten
   return (
-    <Frame supplier={query.data.supplier}>
+    <Frame
+      supplier={
+        query.data.purpose === 'value_confirmation' ? query.data.buyer : query.data.supplier
+      }
+    >
       <LinkState view={query.data} token={token} session={session} remember={remember} />
     </Frame>
   );
@@ -168,6 +200,7 @@ function LinkState({
   remember: (value: string | null) => void;
 }) {
   const text = useLinkTexts(view);
+  const valueText = useMessages(valueLinkMessages);
   const { locale } = useLocale();
   const day = (iso: string) =>
     new Intl.DateTimeFormat(localeTags[locale], {
@@ -194,6 +227,30 @@ function LinkState({
     return view.result === 'declined'
       ? ended(text.declinedTitle(date), text.declinedDetail(view.buyer))
       : ended(text.doneTitle(date), text.doneDetail(view.buyer));
+  }
+  if (view.purpose === 'value_confirmation') {
+    if (view.stage !== 'ready' || !view.value || !session) {
+      return <SignIn view={view} token={token} remember={remember} />;
+    }
+    // Inzwischen in der App entschieden oder neu freigegeben: nur noch der Stand
+    if (!view.value.can.confirm) {
+      const { confirmation } = view.value;
+      return confirmation
+        ? ended(
+            valueText.settledTitle(confirmation.byName, day(confirmation.at)),
+            valueText.settledDetail(view.buyer),
+          )
+        : ended(valueText.staleTitle, valueText.staleDetail);
+    }
+    return (
+      <ValueConfirmation
+        view={view}
+        value={view.value}
+        token={token}
+        session={session}
+        remember={remember}
+      />
+    );
   }
   if (view.purpose === 'contribution') {
     return view.stage === 'ready' && view.contributions && session ? (
@@ -703,6 +760,131 @@ function Contributions({
           {contributions.length === 1 ? own.send : own.sendMany(contributions.length)}
         </Button>
       </form>
+      <p className="text-muted-foreground text-sm">
+        {own.privacy(view.buyer, shortDate(locale, view.expiresAt.slice(0, 10)))}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * WK-01 (K4-c.4, E-K4-1, E-K4-14), nach Regeln im Aufbau von K2-Bestaetigen-Mobil: Das Controlling
+ * sieht dieselbe Aussage der Engine und denselben Rechenweg wie in der Mappe, bestätigt mit oder
+ * ohne R5 oder gibt die Wirkung mit Grund zurück. Danach ist der Link genutzt.
+ */
+function ValueConfirmation({
+  view,
+  value,
+  token,
+  session,
+  remember,
+}: {
+  view: ConfirmLinkView;
+  value: ValueFolder;
+  token: string;
+  session: string;
+  remember: (value: string | null) => void;
+}) {
+  const own = useMessages(valueLinkMessages);
+  const folder = useMessages(valueMessages);
+  const base = useMessages(confirmLinkMessages);
+  const { locale } = useLocale();
+  const kilo = useKilo();
+  const client = useQueryClient();
+  const [realized, setRealized] = useState(false);
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const realizedId = useId();
+  const decide = useMutation({
+    mutationFn: (
+      input: { result: 'confirmed'; realized: boolean } | { result: 'declined'; reason: string },
+    ) => confirmValueLink(token, session, input),
+    onSuccess: (result) => {
+      // Genutzt: Die Sitzung braucht es nicht mehr; die Seite zeigt den Endzustand
+      client.setQueryData(confirmLinkQueryOptions(token, null).queryKey, result);
+      remember(null);
+    },
+    onError: (error) => {
+      if (codeOf(error) === 'sitzung_abgelaufen') {
+        remember(null);
+        return;
+      }
+      setMessage(codeOf(error) === 'nicht_offen' ? own.closed : own.failed);
+    },
+  });
+  const from = value.months[0]?.month ?? '';
+  const to = value.months.at(-1)?.month ?? '';
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageTitle
+        back={<p className="text-muted-foreground text-sm">{base.greeting(view.name)}</p>}
+        title={folder.confirmTitle(
+          value.initiativeTitle,
+          folder.quarterOrSpan(from, to),
+          kilo(value.cents, value.currency, 1),
+        )}
+      />
+      <p className="text-base text-muted-foreground">
+        {own.intro(value.release?.byName ?? null, value.relationshipName)}
+      </p>
+      {message && <StatusLine message={message} tone="warning" />}
+      <ValueCircuit data={value} />
+      {!declining ? (
+        <div className="flex flex-col gap-3">
+          <p className="text-base">{own.confirmText}</p>
+          <label htmlFor={realizedId} className="flex min-h-11 items-center gap-2.5 text-base">
+            <Checkbox
+              id={realizedId}
+              checked={realized}
+              onCheckedChange={(next) => setRealized(next === true)}
+            />
+            {folder.realizedLabel}
+          </label>
+          <Button
+            size="touch"
+            loading={decide.isPending}
+            onClick={() => decide.mutate({ result: 'confirmed', realized })}
+          >
+            {folder.confirmAction}
+          </Button>
+          <Button variant="secondary" size="touch" onClick={() => setDeclining(true)}>
+            {folder.declineAction}
+          </Button>
+        </div>
+      ) : (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (reason.trim()) decide.mutate({ result: 'declined', reason: reason.trim() });
+          }}
+        >
+          <FormField label={own.reasonLabel(value.owner)}>
+            {(field) => (
+              <Textarea
+                {...field}
+                rows={3}
+                maxLength={1000}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            )}
+          </FormField>
+          <Button type="submit" size="touch" disabled={!reason.trim()} loading={decide.isPending}>
+            {folder.declineSend}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="touch"
+            onClick={() => setDeclining(false)}
+          >
+            {folder.cancel}
+          </Button>
+        </form>
+      )}
       <p className="text-muted-foreground text-sm">
         {own.privacy(view.buyer, shortDate(locale, view.expiresAt.slice(0, 10)))}
       </p>

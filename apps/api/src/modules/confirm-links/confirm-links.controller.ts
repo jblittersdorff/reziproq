@@ -21,10 +21,12 @@ import {
   type ConfirmLinkView,
   type ConfirmRegistration,
   type ConfirmSession,
+  type ConfirmValue,
   confirmCodeCheckSchema,
   confirmCredentialResponseSchema,
   confirmDeclineSchema,
   confirmSessionHeader,
+  confirmValueSchema,
   maxDocumentBytes,
   sendContributionSchema,
 } from '@reziproq/shared';
@@ -97,6 +99,17 @@ export class ConfirmLinksController {
     @Headers(confirmSessionHeader) session: string | undefined,
   ): Promise<ConfirmLinkView> {
     return this.links.finish(token, session ?? null, 'confirmed', null);
+  }
+
+  /** WK-01 (K4-c.4): Controlling bestätigt die Wirkung oder „Etwas stimmt nicht“ mit Grund */
+  @Post(':token/wert')
+  @HttpCode(200)
+  confirmValue(
+    @Param('token') token: string,
+    @Headers(confirmSessionHeader) session: string | undefined,
+    @Body(new ZodValidationPipe(confirmValueSchema)) body: ConfirmValue,
+  ): Promise<ConfirmLinkView> {
+    return this.links.confirmValue(token, session ?? null, body);
   }
 
   /**

@@ -46,7 +46,8 @@ describe('WK-01 Mappe „Wirkung freigeben“ (Hollmann)', () => {
     const [row] = (
       await db.execute<{ id: string }>(sql`select b.id from value_booking b
         join initiative i on i.id = b.initiative_id
-        where i.title = 'Preis Leiterplatten' and b.month = '2026-07-01'`)
+        where i.relationship_id = ${rheintal} and i.title = 'Preis Leiterplatten'
+          and b.month = '2026-07-01'`)
     ).rows;
     id = row?.id ?? '';
   }, hollmannTimeout);
@@ -182,7 +183,8 @@ describe('WK-01 Mappe „Wirkung freigeben“ (Hollmann)', () => {
     });
     const [level] = (
       await db.execute<{ level: number }>(sql`select s.to_level as level from maturity_step s
-        join initiative i on i.id = s.initiative_id where i.title = 'Preis Leiterplatten'
+        join initiative i on i.id = s.initiative_id
+        where i.relationship_id = ${rheintal} and i.title = 'Preis Leiterplatten'
         order by s.decided_at desc, s.to_level desc limit 1`)
     ).rows;
     expect(level?.level).toBe(4);

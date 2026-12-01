@@ -107,6 +107,8 @@ describe('PLT-02 über die API', () => {
       'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/ablehnen',
       // BE-01 (K3-c.3): Beitrag per Link
       'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/beitrag',
+      // WK-01 (K4-c.4): Wirkung bestätigen per Link (Controlling)
+      'POST /api/bestaetigen/00000000-0000-7000-8000-000000000000/wert',
     ];
     const routes = discoverRoutes(testApp.app).filter(
       (route) =>

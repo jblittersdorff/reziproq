@@ -458,8 +458,10 @@ export interface LinkRow {
   credentials: StoredCredential[];
   commitments: StoredCommitment[] | null;
   /** BE-01 (K3-c.3): Zweck des Links und bei Beiträgen die Anfragen der Person */
-  purpose: 'commitment' | 'contribution';
+  purpose: 'commitment' | 'contribution' | 'value_confirmation';
   contributions: Record<string, unknown>[] | null;
+  /** WK-01 (K4-c.4): beim Wert die Anfrage (initiative_validation), nur mit Sitzung */
+  objects: string[] | null;
   /** PR-01 (K3-e.4): Termin, aus dessen Protokoll die Zusagen stammen */
   meeting_title: string | null;
   meeting_starts_at: Date | null;
@@ -588,6 +590,27 @@ export class ConfirmLinkStore {
       select * from app_bestaetigen_abschliessen(${tokenHash}, ${sessionHash}, ${result}, ${reason})`);
     return rows.rows[0] ?? null;
   }
+
+  /** WK-01 (K4-c.4): Link des Controllings abschließen; die Entscheidung trifft danach die API */
+  async finishValue(
+    tokenHash: string,
+    sessionHash: string,
+    result: 'confirmed' | 'declined',
+    reason: string | null,
+  ): Promise<FinishedValueLink | null> {
+    const rows = await this.db.execute<FinishedValueLink & Record<string, unknown>>(sql`
+      select * from app_wert_link_abschliessen(${tokenHash}, ${sessionHash}, ${result}, ${reason})`);
+    return rows.rows[0] ?? null;
+  }
+}
+
+export interface FinishedValueLink {
+  link_id: string;
+  org_id: string;
+  relationship_id: string;
+  name: string;
+  email: string;
+  object_ids: string[];
 }
 
 @Global()
