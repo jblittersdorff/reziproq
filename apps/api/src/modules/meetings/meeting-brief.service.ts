@@ -1836,10 +1836,17 @@ export class MeetingBriefService {
     agenda: BriefContent['agenda'] | null,
   ) {
     const { tx } = scope;
+    // K3-e.2: auch nach der Freigabe (Agenda geteilt); die Verknüpfung selbst bleibt privat
     const items = await tx
       .select({ id: schema.meetingAgendaItem.id })
       .from(schema.meetingAgendaItem)
-      .where(this.ownBriefAgenda(scope, meetingId))
+      .where(
+        and(
+          eq(schema.meetingAgendaItem.meetingId, meetingId),
+          eq(schema.meetingAgendaItem.ownerOrgId, scope.orgId),
+          eq(schema.meetingAgendaItem.origin, 'reziproq'),
+        ),
+      )
       .orderBy(asc(schema.meetingAgendaItem.position));
     if (items.length === 0) return;
     await tx.delete(schema.meetingAgendaGoal).where(

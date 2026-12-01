@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (25): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (144): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (114): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (116): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -94,6 +94,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/erledigt` | – (Erledigt im Hintergrund) | K1-e.3 | bleibt |
 | `/feedback` | – (Eigene Fragebögen beantworten) | K2-f.1 | bleibt |
 | `/feedback/$id` | – (Eigene Fragebögen beantworten) | K2-f.1 | bleibt |
+| `/folien/$meetingId` | – (Folienfenster „Reziproq · Folien“ für den geteilten Bildschirm (E-K3-28)) | K3-e.2 | bleibt |
 | `/fragen` | `/heute?frag=1` (öffnet Frag Reziproq) | K1-d | aktiv |
 | `/heute` | – (Fokus und Alles) | K1-e | bleibt |
 | `/hinweise` | `/heute?ansicht=alles` (Gruppe Hinweise) | K1-e.4 | aktiv |
@@ -253,6 +254,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/mein-tag` | `/heute` | K1-d | aktiv |
 | `/mein-tag/eingang` | `/heute?ansicht=alles` (Gruppe Zuordnen) | K1-e.3 | aktiv |
 | `/menu` | – | PLT-11 | bleibt |
+| `/moderation/$meetingId` | – (Präsentationsmodus, Moderatoransicht im Vollbild (PR-01)) | K3-e.2 | bleibt |
 | `/portfolio` | `/beziehungen?linse=segmente` (Linse Segmente) | K2-b | aktiv |
 | `/portfolio/fokus` | – (Fokus setzen) | K2-e.5c | bleibt |
 | `/portfolio/fokus/$id` | – (Fokus setzen) | K2-e.5c | bleibt |

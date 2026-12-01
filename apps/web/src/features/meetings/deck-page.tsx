@@ -40,6 +40,7 @@ import {
 } from '@/lib/api';
 import { useLocale, useMessages } from '@/lib/i18n';
 import { deckMessages } from './deck-messages';
+import { useStartPresentation } from './presentation-channel';
 
 // DK-01 (K3-d.3, E-K3-3, E-K3-24): Deck zum Termin nach Vorlage J-Deck. Kopf wie der Termin
 // (‹ Termin, Datumskreis, Titel, graue Zeile, Frag zum Termin, Phasen), Als Nächstes, links die
@@ -154,6 +155,7 @@ function DeckContent({
   const { locale } = useLocale();
   const dates = useDates();
   const ask = useAsk();
+  const startPresentation = useStartPresentation();
   const client = useQueryClient();
   const [failed, setFailed] = useState(false);
   const build = useMutation({
@@ -259,12 +261,18 @@ function DeckContent({
             : text.subEmpty
         }
         aside={
-          <Button
-            variant="secondary"
-            onClick={() => ask({ supplier: view.meeting.relationshipId })}
-          >
-            {text.ask}
-          </Button>
+          <div className="flex flex-wrap gap-2.5">
+            <Button
+              variant="secondary"
+              onClick={() => ask({ supplier: view.meeting.relationshipId })}
+            >
+              {text.ask}
+            </Button>
+            {/* K3-e.2 (E-K3-28, Vorlage J-Deck): Folienfenster und Moderatoransicht */}
+            <Button variant="secondary" onClick={() => startPresentation(view.meeting.id)}>
+              {text.present}
+            </Button>
+          </div>
         }
       />
       <PhaseSwitch
@@ -585,7 +593,7 @@ function chipOf(entry: SlideView, chips: { upload: string; gap: string; fonts: s
 }
 
 /** Die gewählte Folie: je Art Inhalt, unten die Quelle */
-function SlidePreview({ entry }: { entry: SlideView }) {
+export function SlidePreview({ entry }: { entry: SlideView }) {
   const text = useMessages(deckMessages);
   const dates = useDates();
   const label = text.slideLabel(entry.position);

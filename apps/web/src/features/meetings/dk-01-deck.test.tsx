@@ -35,6 +35,7 @@ const slide = (position: number, extra: Partial<SlideView>): SlideView => ({
   kind: 'point',
   side: null,
   agendaPosition: null,
+  agendaItemId: null,
   agendaTitle: null,
   title: `Folie ${position}`,
   claim: null,

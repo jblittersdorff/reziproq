@@ -24,6 +24,7 @@ export const blocksMessages = defineMessages({
     },
     sections: {
       captured: 'CapturedPoint · Festgehalten',
+      presenter: 'Presenter · Präsentationsmodus',
       next: 'NextCard · Als Nächstes',
       soWhat: 'SoWhat · Das Wichtigste',
       chart: 'ChartCard · Diagrammkarte',
@@ -356,6 +357,13 @@ export const blocksMessages = defineMessages({
         'Freigabe',
       ],
     },
+    presenter: {
+      transcript: 'Transkript: an',
+      hint: 'In Teams nur das Fenster „Reziproq · Folien“ teilen',
+      privateTitle: 'Nur auf deinem Bildschirm · aus der Vorbereitung',
+      goal: 'Prognose gegen Preis und Lieferzeit',
+      status: 'Stand: 1 Entscheidung, 1 Zusage festgehalten',
+    },
     captured: {
       decisionKind: 'Entscheidung',
       decision: 'Hollmann teilt ab Januar eine rollierende Prognose für 12 Monate.',
@@ -405,6 +413,7 @@ export const blocksMessages = defineMessages({
     },
     sections: {
       captured: 'CapturedPoint · captured',
+      presenter: 'Presenter · presentation mode',
       next: 'NextCard · Up next',
       soWhat: 'SoWhat · What matters',
       chart: 'ChartCard · chart card',
@@ -734,6 +743,13 @@ export const blocksMessages = defineMessages({
         'Scorecard',
         'Approval',
       ],
+    },
+    presenter: {
+      transcript: 'Transcript: on',
+      hint: 'In Teams share only the window “Reziproq · Slides”',
+      privateTitle: 'Only on your screen · from the preparation',
+      goal: 'Forecast against price and lead time',
+      status: 'State: 1 decision, 1 commitment captured',
     },
     captured: {
       decisionKind: 'Decision',

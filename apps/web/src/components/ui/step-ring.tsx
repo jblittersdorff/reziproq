@@ -14,6 +14,7 @@ function StepRing({
   number,
   doneLabel,
   size = 'md',
+  surface = 'card',
 }: {
   state: StepState;
   number: number;
@@ -21,6 +22,8 @@ function StepRing({
   doneLabel: string;
   /** sm 32 px, md 36 px */
   size?: 'sm' | 'md';
+  /** stage: auf der dunklen Bühne (Moderatoransicht), offen ohne weiße Fläche */
+  surface?: 'card' | 'stage';
 }) {
   return (
     <span
@@ -32,7 +35,10 @@ function StepRing({
         state === 'done' && 'border-petrol bg-petrol text-primary-foreground',
         state === 'current' && 'border-ink bg-mint text-ink',
         state === 'progress' && 'border-petrol bg-card text-petrol-dark',
-        state === 'open' && 'border-ring-open bg-card text-muted-foreground',
+        state === 'open' &&
+          (surface === 'stage'
+            ? 'border-stage-input bg-stage text-stage-foreground'
+            : 'border-ring-open bg-card text-muted-foreground'),
       )}
     >
       {state === 'done' ? (

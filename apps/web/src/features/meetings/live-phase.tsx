@@ -6,7 +6,7 @@ import type {
   PointPerson,
 } from '@reziproq/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CapturedPoint } from '@/components/ui/captured-point';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,6 +16,7 @@ import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
 import { NativeSelect } from '@/components/ui/native-select';
+import { NextCard } from '@/components/ui/next-card';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SectionCard } from '@/components/ui/section-card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -23,10 +24,17 @@ import { StatusLine } from '@/components/ui/status-line';
 import { StepRing } from '@/components/ui/step-ring';
 import { Textarea } from '@/components/ui/textarea';
 import { useToken } from '@/features/ratings/use-rating';
-import { ApiError, capturePoint, liveCaptureQueryOptions, removePoint } from '@/lib/api';
+import {
+  ApiError,
+  capturePoint,
+  liveCaptureQueryOptions,
+  moderationQueryOptions,
+  removePoint,
+} from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { useLocale, useMessages } from '@/lib/i18n';
 import { liveMessages } from './live-messages';
+import { useStartPresentation } from './presentation-channel';
 
 // PR-01 (K3-e.1, E-K3-27): Phase Im Termin, nach Regeln (die Vorlage J-Moderation ist die
 // Moderatoransicht im Vollbild, sie kommt mit K3-e.2). Links Festhalten mit den Knöpfen Zusage,
@@ -109,6 +117,7 @@ function LiveView({
 }) {
   const text = useMessages(liveMessages);
   const clock = useClock();
+  const startPresentation = useStartPresentation();
   const [message, setMessage] = useState<string | null>(null);
   const currentIndex = live.agenda.findIndex((item) => item.id === live.currentAgendaItemId);
   return (
@@ -116,6 +125,14 @@ function LiveView({
       {message && <StatusLine message={message} onHidden={() => setMessage(null)} />}
       <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5.5">
+          {live.started && (
+            <NextCard
+              kicker={text.nextKicker}
+              title={text.nextTitle}
+              text={text.nextText(supplier)}
+              action={{ label: text.present, onClick: () => startPresentation(meetingId) }}
+            />
+          )}
           {!live.started ? (
             <EmptyState
               title={text.notYet}
@@ -194,25 +211,34 @@ function LiveView({
   );
 }
 
-/** Festhalten: Art, Punkt, Text, Wer und Frist; private Notiz auf Wunsch */
-function CaptureForm({
+/**
+ * Festhalten: Art, Punkt, Text, Wer und Frist; private Notiz auf Wunsch. `focusPoint` ist der Punkt,
+ * der gerade dran ist (in der Moderatoransicht der Punkt der Folie); wechselt er, folgt die Auswahl.
+ */
+export function CaptureForm({
   live,
   relationshipId,
   meetingId,
   supplier,
   onSaved,
+  focusPoint,
 }: {
   live: LiveCapture;
   relationshipId: string;
   meetingId: string;
   supplier: string;
   onSaved: (message: string) => void;
+  focusPoint?: string | null;
 }) {
   const text = useMessages(liveMessages);
   const token = useToken();
   const client = useQueryClient();
   const [kind, setKind] = useState<PointKind>('zusage');
-  const [point, setPoint] = useState<string>(live.currentAgendaItemId ?? '');
+  const start = focusPoint === undefined ? live.currentAgendaItemId : focusPoint;
+  const [point, setPoint] = useState<string>(start ?? '');
+  useEffect(() => {
+    if (focusPoint !== undefined) setPoint(focusPoint ?? '');
+  }, [focusPoint]);
   const [body, setBody] = useState('');
   const [who, setWho] = useState('');
   const [partner, setPartner] = useState('');
@@ -264,6 +290,10 @@ function CaptureForm({
     try {
       const next = await capturePoint(token, relationshipId, meetingId, input);
       client.setQueryData(liveCaptureQueryOptions(token, relationshipId, meetingId).queryKey, next);
+      // K3-e.2: Die Moderatoransicht zeigt Stand und Zuletzt festgehalten aus ihrer eigenen Abfrage
+      void client.invalidateQueries({
+        queryKey: moderationQueryOptions(token, relationshipId, meetingId).queryKey,
+      });
       setBody('');
       setNote('');
       setNoteOpen(false);
@@ -496,6 +526,10 @@ function PointList({
     try {
       const next = await removePoint(token, relationshipId, meetingId, point.id);
       client.setQueryData(liveCaptureQueryOptions(token, relationshipId, meetingId).queryKey, next);
+      // K3-e.2: Die Moderatoransicht zeigt Stand und Zuletzt festgehalten aus ihrer eigenen Abfrage
+      void client.invalidateQueries({
+        queryKey: moderationQueryOptions(token, relationshipId, meetingId).queryKey,
+      });
       onSaved(text.removed);
     } catch {
       onSaved(text.saveFailed);

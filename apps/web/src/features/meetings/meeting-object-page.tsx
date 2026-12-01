@@ -21,13 +21,13 @@ import { meetingObjectQueryOptions } from '@/lib/api';
 import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { meetingObjectMessages } from './meeting-object-messages';
 import { MeetingPhaseContent } from './meeting-pages';
+import { useStartPresentation } from './presentation-channel';
 
 // TE-01 (K3-a.2, E-K3-9, Vorlage Termin-Briefing): der Termin als Objekt mit eigenem Kopf (E-K0-25):
 // ‹ Beziehung, Datumskreis, Titel, graue Zeile, Frag zum Termin und der Phasen-Umschalter. Die Phase
 // rechnet der Server mit der Uhr des Mandanten; `?phase=` zeigt eine andere. Darunter steht je Phase
 // der bisherige Inhalt; Vorbereiten nach Vorlage kommt mit K3-b.
-// Bewusst abweichend von der Vorlage: „Präsentation starten“ fehlt, bis es Deck und Moderation gibt
-// (K3-d, K3-e).
+// K3-e.2 (E-K3-28): „Präsentation starten“ öffnet das Folienfenster und die Moderatoransicht.
 
 const zone = 'Europe/Berlin';
 
@@ -101,6 +101,7 @@ function MeetingObjectView({ meeting, shown }: { meeting: MeetingObject; shown: 
   const { locale } = useLocale();
   const when = useWhen();
   const ask = useAsk();
+  const startPresentation = useStartPresentation();
   const start = new Date(meeting.startsAt);
   const end = new Date(start.getTime() + meeting.durationMinutes * 60_000);
   const sub = [
@@ -127,9 +128,14 @@ function MeetingObjectView({ meeting, shown }: { meeting: MeetingObject; shown: 
         title={meeting.title}
         where={sub}
         aside={
-          <Button variant="secondary" onClick={() => ask({ supplier: meeting.relationshipId })}>
-            {text.ask}
-          </Button>
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="secondary" onClick={() => ask({ supplier: meeting.relationshipId })}>
+              {text.ask}
+            </Button>
+            <Button variant="secondary" onClick={() => startPresentation(meeting.id)}>
+              {text.present}
+            </Button>
+          </div>
         }
       />
       <PhaseSwitch

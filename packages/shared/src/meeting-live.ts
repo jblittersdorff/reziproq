@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { slideViewSchema } from './deck.js';
 
 // PR-01 (K3-e.1, E-K3-27): Im Termin festhalten. Knöpfe Zusage, Entscheidung, Offene Frage und
 // Änderung (an einer bestehenden Zusage); einen Knopf „Maßnahme“ gibt es nicht (T3-10). Jeder Punkt
@@ -181,3 +182,58 @@ export function pointSide(kind: PointKind, people: PointPerson[]): PointSide | n
 export function agendaBreak(item: { title: string; leads: unknown[] }): boolean {
   return item.leads.length === 0 && /^(pause|break)$/i.test(item.title.trim());
 }
+
+// PR-01 (K3-e.2, E-K3-28, Vorlage J-Moderation): Moderatoransicht. Auf dem geteilten Bildschirm die
+// zuletzt geteilte Fassung des Decks; nur auf dem eigenen Bildschirm Ziele mit Stand und die Fragen
+// aus der Vorbereitung.
+
+export const moderationGoalSchema = z.object({
+  id: z.uuid(),
+  position: z.number().int(),
+  title: z.string(),
+  achievedWhen: z.string().nullable(),
+  /** Punkte der Agenda, die dieses Ziel verfolgen */
+  agendaItemIds: z.array(z.uuid()),
+  /** Stand: Festgehaltenes zu diesen Punkten */
+  captured: z.object({
+    zusage: z.number().int(),
+    entscheidung: z.number().int(),
+    frage: z.number().int(),
+    aenderung: z.number().int(),
+  }),
+});
+export type ModerationGoal = z.infer<typeof moderationGoalSchema>;
+
+export const moderationQuestionSchema = z.object({
+  key: z.string(),
+  /** ask: Frage an den Lieferanten; expected: was er fragen wird, mit Antwortvorschlag */
+  kind: z.enum(['ask', 'expected']),
+  goalPosition: z.number().int().nullable(),
+  text: z.string(),
+  answer: z.string().nullable(),
+});
+export type ModerationQuestion = z.infer<typeof moderationQuestionSchema>;
+
+export const moderationViewSchema = z.object({
+  live: liveCaptureSchema,
+  deck: z
+    .object({
+      version: z.number().int(),
+      sharedAt: z.iso.datetime({ offset: true }),
+      slides: z.array(slideViewSchema),
+    })
+    .nullable(),
+  goals: z.array(moderationGoalSchema),
+  questions: z.array(moderationQuestionSchema),
+  location: z.string().nullable(),
+  online: z.boolean(),
+  participants: z.number().int(),
+});
+export type ModerationView = z.infer<typeof moderationViewSchema>;
+
+/** Folien für das Folienfenster: nur die geteilte Fassung, nichts Privates */
+export const presentationSlidesSchema = z.object({
+  title: z.string(),
+  deck: moderationViewSchema.shape.deck,
+});
+export type PresentationSlides = z.infer<typeof presentationSlidesSchema>;

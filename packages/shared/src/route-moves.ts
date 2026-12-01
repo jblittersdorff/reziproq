@@ -46,6 +46,20 @@ export const routeMoves: readonly RouteMove[] = [
   move('/termine/$meetingId', '/termine/$meetingId', 'K3-a.2', 'bleibt', 'Termin mit drei Phasen'),
   move('/termine/$meetingId/deck', '/termine/$meetingId/deck', 'K3-d.3', 'bleibt', 'Deck (DK-01)'),
   move(
+    '/moderation/$meetingId',
+    '/moderation/$meetingId',
+    'K3-e.2',
+    'bleibt',
+    'Präsentationsmodus, Moderatoransicht im Vollbild (PR-01)',
+  ),
+  move(
+    '/folien/$meetingId',
+    '/folien/$meetingId',
+    'K3-e.2',
+    'bleibt',
+    'Folienfenster „Reziproq · Folien“ für den geteilten Bildschirm (E-K3-28)',
+  ),
+  move(
     '/beziehungen/$id/feedback',
     '/beziehungen/$id/feedback',
     'K2-f.1',

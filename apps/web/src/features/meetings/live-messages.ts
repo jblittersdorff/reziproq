@@ -11,6 +11,11 @@ const de = {
   notYet: 'Festhalten geht ab Beginn des Termins',
   notYetText: (start: string) =>
     `Ab ${start} hältst du hier Zusagen, Entscheidungen und offene Fragen fest.`,
+  nextKicker: 'Als Nächstes · Im Termin',
+  nextTitle: 'Präsentation starten und festhalten',
+  nextText: (supplier: string) =>
+    `Agenda, Folien und Festhalten in einer Ansicht. In Teams teilst du nur das Fenster „Reziproq · Folien“; Ziele und Antwortvorschläge sieht ${supplier} nicht.`,
+  present: 'Präsentation starten',
   capture: 'Festhalten',
   forPoint: (position: number) => `zu Punkt ${position}`,
   kindLabel: 'Art des Punkts',
@@ -102,6 +107,11 @@ export const liveMessages = defineMessages({
     notYet: 'Capturing starts when the meeting begins',
     notYetText: (start: string) =>
       `From ${start} you capture commitments, decisions and open questions here.`,
+    nextKicker: 'Up next · In the meeting',
+    nextTitle: 'Start the presentation and capture',
+    nextText: (supplier: string) =>
+      `Agenda, slides and capturing in one view. In Teams you share only the window “Reziproq · Slides”; ${supplier} does not see goals and suggested answers.`,
+    present: 'Start presentation',
     capture: 'Capture',
     forPoint: (position: number) => `for item ${position}`,
     kindLabel: 'Kind of point',

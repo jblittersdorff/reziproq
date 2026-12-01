@@ -506,44 +506,50 @@ export class DeckService {
   ): Promise<SupplierDeckView> {
     return this.meetings.supplier(auth, relationshipId, async (scope) => {
       await this.meetingIn(scope.tx, scope.relationshipId, meetingId);
-      const [deck] = await scope.tx
-        .select()
-        .from(schema.deck)
-        .where(and(eq(schema.deck.meetingId, meetingId), eq(schema.deck.visibility, 'shared')))
-        .orderBy(desc(schema.deck.version))
-        .limit(1);
-      if (!deck) return supplierDeckViewSchema.parse({ deck: null });
-      const slides = await this.slidesOf(scope.tx, deck.id);
-      const agenda = new Map(
-        (
-          await scope.tx
-            .select({ id: schema.meetingAgendaItem.id, title: schema.meetingAgendaItem.title })
-            .from(schema.meetingAgendaItem)
-            .where(eq(schema.meetingAgendaItem.meetingId, meetingId))
-        ).map((row) => [row.id, row.title]),
-      );
-      const documents = new Map(
-        (
-          await scope.tx
-            .select({
-              id: schema.document.id,
-              fileName: schema.document.fileName,
-              kind: schema.document.kind,
-              pages: schema.document.pages,
-              by: schema.document.uploadedByName,
-            })
-            .from(schema.document)
-            .where(eq(schema.document.meetingId, meetingId))
-        ).map((row) => [row.id, row]),
-      );
-      return supplierDeckViewSchema.parse({
-        deck: {
-          version: deck.version,
-          sharedAt: (deck.sharedAt ?? deck.builtAt).toISOString(),
-          slides: slideViews(slides, agenda, documents, false),
-        },
-      });
+      return supplierDeckViewSchema.parse({ deck: await this.sharedDeckIn(scope.tx, meetingId) });
     });
+  }
+
+  /**
+   * Die zuletzt geteilte Fassung ohne Sprechernotizen: beim Lieferanten (E-K3-25) und auf dem
+   * geteilten Bildschirm im Termin (K3-e.2, E-K3-28)
+   */
+  async sharedDeckIn(tx: TenantTransaction, meetingId: string) {
+    const [deck] = await tx
+      .select()
+      .from(schema.deck)
+      .where(and(eq(schema.deck.meetingId, meetingId), eq(schema.deck.visibility, 'shared')))
+      .orderBy(desc(schema.deck.version))
+      .limit(1);
+    if (!deck) return null;
+    const slides = await this.slidesOf(tx, deck.id);
+    const agenda = new Map(
+      (
+        await tx
+          .select({ id: schema.meetingAgendaItem.id, title: schema.meetingAgendaItem.title })
+          .from(schema.meetingAgendaItem)
+          .where(eq(schema.meetingAgendaItem.meetingId, meetingId))
+      ).map((row) => [row.id, row.title]),
+    );
+    const documents = new Map(
+      (
+        await tx
+          .select({
+            id: schema.document.id,
+            fileName: schema.document.fileName,
+            kind: schema.document.kind,
+            pages: schema.document.pages,
+            by: schema.document.uploadedByName,
+          })
+          .from(schema.document)
+          .where(eq(schema.document.meetingId, meetingId))
+      ).map((row) => [row.id, row]),
+    );
+    return {
+      version: deck.version,
+      sharedAt: (deck.sharedAt ?? deck.builtAt).toISOString(),
+      slides: slideViews(slides, agenda, documents, false),
+    };
   }
 
   /** Der eigene Entwurf eines Termins; 409, wenn es keinen gibt (geteilt oder nie gebaut) */
@@ -615,6 +621,7 @@ function slideViews(
       kind: slide.kind,
       side: slide.side,
       agendaPosition: slide.agendaPosition,
+      agendaItemId: slide.agendaItemId,
       agendaTitle: slide.agendaItemId ? (agenda.get(slide.agendaItemId) ?? null) : null,
       title: slide.title,
       claim: slide.claim,

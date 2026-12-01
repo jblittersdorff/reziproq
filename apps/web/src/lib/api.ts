@@ -201,6 +201,7 @@ import {
   meetingObjectSchema,
   meetingTranscriptStateSchema,
   meResponseSchema,
+  moderationViewSchema,
   myActionsSchema,
   myAgentSchema,
   myAgentTaskSchema,
@@ -238,6 +239,7 @@ import {
   preparedFeedbackWaveSchema,
   preparedInvitationSchema,
   preReadDraftSchema,
+  presentationSlidesSchema,
   promptEventSchema,
   publicInvitationSchema,
   publicSurveySchema,
@@ -4656,6 +4658,39 @@ export const removePoint = (
     liveCaptureSchema,
     accessToken,
   );
+
+/** K3-e.2 (PR-01, E-K3-28): Moderatoransicht und Folienfenster */
+export const moderationQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  queryOptions({
+    queryKey: ['termine', meetingId, 'moderation'],
+    queryFn: () =>
+      getJson(
+        `/suppliers/${relationshipId}/termine/${meetingId}/moderation`,
+        moderationViewSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
+
+export const presentationSlidesQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  queryOptions({
+    queryKey: ['termine', meetingId, 'folien'],
+    queryFn: () =>
+      getJson(
+        `/suppliers/${relationshipId}/termine/${meetingId}/moderation/folien`,
+        presentationSlidesSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
 
 /** K3-d.3 (DK-01): Deck zum Termin, gebaut nach der Frist der Beiträge */
 const deckPath = (relationshipId: string, meetingId: string) =>

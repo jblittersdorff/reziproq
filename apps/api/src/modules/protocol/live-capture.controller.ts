@@ -14,14 +14,17 @@ import {
   type EditMeetingPoint,
   editMeetingPointSchema,
   type LiveCapture,
+  type ModerationView,
   type NewMeetingPoint,
   newMeetingPointSchema,
+  type PresentationSlides,
 } from '@reziproq/shared';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { LiveCaptureService } from './live-capture.service.js';
+import { ModerationService } from './moderation.service.js';
 
 /** PR-01 (K3-e.1): Festhalten im Termin, nur im Käuferpfad */
 @Controller('suppliers/:id/termine/:meetingId/punkte')
@@ -71,5 +74,32 @@ export class LiveCaptureController {
     @Param('pointId', ParseUUIDPipe) pointId: string,
   ): Promise<LiveCapture> {
     return this.capture.remove(auth, id, meetingId, pointId);
+  }
+}
+
+/** PR-01 (K3-e.2, E-K3-28): Moderatoransicht und Folienfenster, nur im Käuferpfad */
+@Controller('suppliers/:id/termine/:meetingId/moderation')
+export class ModerationController {
+  constructor(@Inject(ModerationService) private readonly moderation: ModerationService) {}
+
+  @Get()
+  @Requires('termine.sehen')
+  view(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('meetingId', ParseUUIDPipe) meetingId: string,
+  ): Promise<ModerationView> {
+    return this.moderation.view(auth, id, meetingId);
+  }
+
+  /** Nur die geteilte Fassung des Decks, ohne Ziele, Fragen und Festgehaltenes */
+  @Get('folien')
+  @Requires('termine.sehen')
+  slides(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('meetingId', ParseUUIDPipe) meetingId: string,
+  ): Promise<PresentationSlides> {
+    return this.moderation.slides(auth, id, meetingId);
   }
 }

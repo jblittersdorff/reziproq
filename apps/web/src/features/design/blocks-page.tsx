@@ -30,6 +30,7 @@ import { MiniMirror } from '@/components/ui/mini-mirror';
 import { Mirror } from '@/components/ui/mirror';
 import { Monogram } from '@/components/ui/monogram';
 import { NextCard } from '@/components/ui/next-card';
+import { PresenterChip, PresenterPrivate } from '@/components/ui/presenter';
 import { PrivateNote } from '@/components/ui/private-note';
 import { type ChainState, ProcessChain } from '@/components/ui/process-chain';
 import { ReleaseDialog } from '@/components/ui/release-dialog';
@@ -705,6 +706,20 @@ export function BlocksPage() {
             title={t.captured.question}
             detail={t.captured.questionDetail}
           />
+        </div>
+
+        {section('presenter', t.sections.presenter)}
+        <div className="flex flex-col gap-3 rounded-lg bg-stage p-4 text-stage-foreground">
+          <div className="flex flex-wrap gap-2">
+            <PresenterChip tone="accent">{t.presenter.transcript}</PresenterChip>
+            <PresenterChip>{t.presenter.hint}</PresenterChip>
+          </div>
+          <PresenterPrivate title={t.presenter.privateTitle}>
+            <p className="font-display font-semibold text-lg">{t.presenter.goal}</p>
+            <div>
+              <PresenterChip>{t.presenter.status}</PresenterChip>
+            </div>
+          </PresenterPrivate>
         </div>
 
         {section('category', t.sections.category)}

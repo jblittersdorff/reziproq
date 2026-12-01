@@ -31,6 +31,8 @@ export const slideViewSchema = z.object({
   kind: z.enum(slideKindValues),
   side: z.enum(['buyer', 'supplier']).nullable(),
   agendaPosition: z.number().int().nullable(),
+  /** Punkt der Agenda (K3-e.2: die Folie auf dem Bildschirm bestimmt den Punkt im Termin) */
+  agendaItemId: z.uuid().nullable().default(null),
   /** Titel des Agendapunkts („2 · Liefertreue und Qualität“) */
   agendaTitle: z.string().nullable().default(null),
   title: z.string(),

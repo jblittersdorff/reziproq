@@ -20,6 +20,7 @@ export const meetingObjectMessages = defineMessages({
       inbound_mail: 'aus einer weitergeleiteten Mail',
     } satisfies Record<Source, string>,
     ask: 'Frag zum Termin',
+    present: 'Präsentation starten',
     phasesLabel: 'Phase des Termins',
     now: 'jetzt',
     phases: {
@@ -43,6 +44,7 @@ export const meetingObjectMessages = defineMessages({
       inbound_mail: 'from a forwarded email',
     } satisfies Record<Source, string>,
     ask: 'Ask about this meeting',
+    present: 'Start presentation',
     phasesLabel: 'Meeting phase',
     now: 'now',
     phases: {

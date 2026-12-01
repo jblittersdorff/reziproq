@@ -106,13 +106,13 @@ const shot = async (page: Page, name: string, fullPage = true) => {
   }
 };
 
-test('Drehbuch K3 Schritte 1 bis 6: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck, Teilen', async ({
+test('Drehbuch K3 Schritte 1 bis 7: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck, Teilen, Präsentation', async ({
   page,
   context,
   browser,
 }) => {
   // Schritt 4 und 5 führen die Regie über drei Tage; jeder Haltepunkt führt die Läufe der Demo aus
-  test.setTimeout(420_000);
+  test.setTimeout(900_000);
   await useRealApi(context, page);
   await page.goto('/demo/als/hollmann-jan-luka');
   await expect(page).not.toHaveURL(/\/demo\/als\//);
@@ -543,6 +543,120 @@ test('Drehbuch K3 Schritte 1 bis 6: Termin aus Heute, Agenda freigeben, Beitrag 
     await deck.scrollIntoViewIfNeeded();
     await shot(mia, '6-rheintal-390', false);
     await miaContext.close();
+  });
+
+  await test.step('Schritt 7: Fr 04.12., 10:30, „Präsentation starten“, Entscheidung und Zusage festhalten', async () => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const main = page.locator('#inhalt');
+    // Vor dem Termin übernimmt Jan-Luka die Ziele in Vorbereiten; so steht Ziel 1 im Termin
+    await page.goto(`/termine/${jbp}?phase=vorbereiten`);
+    await main
+      .getByRole('region', { name: 'Ziele für das Gespräch' })
+      .getByRole('button', { name: 'Ziele übernehmen' })
+      .click();
+    await expect(main.getByRole('button', { name: 'Ziele übernehmen' })).toHaveCount(0);
+    // Regie: auf Fr 04.12. springen (07:30), dann drei Stunden; die Sprungmarke 10:30 kommt mit K3-f
+    await page.goto('/demo');
+    await page.getByLabel('Station').selectOption('2026-12-04');
+    await page.getByRole('button', { name: 'Auf Datum springen' }).click();
+    await expect(page.getByText(/^Uhr auf Fr 04\.12\., 07:30/)).toBeVisible({ timeout: 300_000 });
+    for (const hour of ['08', '09', '10']) {
+      await page.getByRole('button', { name: 'Eine Stunde weiter' }).click();
+      await expect(page.getByText(new RegExp(`^Uhr auf Fr 04\\.12\\., ${hour}:30`))).toBeVisible({
+        timeout: 120_000,
+      });
+    }
+
+    await page.goto(`/termine/${jbp}`);
+    const phases = main.getByRole('navigation', { name: 'Phase des Termins' });
+    await expect(phases.getByRole('link', { name: 'Im Termin (jetzt)' })).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    const popup = page.waitForEvent('popup');
+    await main
+      .locator('[data-slot="next-card"]')
+      .getByRole('button', { name: 'Präsentation starten' })
+      .click();
+    const slides = await popup;
+    await expect(page).toHaveURL(new RegExp(`/moderation/${jbp}$`));
+    await expect(slides).toHaveTitle('Reziproq · Folien');
+
+    // Moderatoransicht: Punkt 3 ist dran, auf dem geteilten Bildschirm die Lücke zu Punkt 3
+    const moderator = page.locator('#inhalt');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'JBP mit Rheintal Elektronik' }),
+    ).toBeVisible();
+    await expect(page.getByText('Transkript: an')).toBeVisible();
+    const agenda = moderator.getByRole('region', { name: 'Agenda' });
+    await expect(agenda.locator('[aria-current="step"]')).toContainText(
+      'Prognose, Preis und Lieferzeit',
+    );
+    await expect(agenda.locator('[aria-current="step"]')).toContainText('25 Min. von 25 übrig');
+    await expect(moderator.getByRole('region', { name: 'Folie 6' })).toContainText(
+      'Beitrag fehlt · Tom Weber',
+    );
+    await expect(page.getByText('Folienfenster offen')).toBeVisible();
+    await expect(slides.getByRole('region', { name: 'Folie 6' })).toBeVisible();
+    // Nur auf dem eigenen Bildschirm: Ziel 1 mit Stand und die Fragen aus der Vorbereitung
+    const own = moderator.getByRole('region', {
+      name: 'Nur auf deinem Bildschirm · aus der Vorbereitung',
+    });
+    await expect(own).toContainText('Ziel 1');
+    await expect(own).toContainText('Prognose gegen Preis und Lieferzeit');
+    await expect(own).toContainText('Stand: noch nichts festgehalten');
+    await expect(own).toContainText('Wie verbindlich ist eure Prognose?');
+    await expect(slides.getByText('Wie verbindlich ist eure Prognose?')).toHaveCount(0);
+
+    // Eine Entscheidung und eine Zusage festhalten (J-Moderation)
+    await moderator
+      .getByRole('group', { name: 'Art des Punkts' })
+      .getByText('Entscheidung')
+      .click();
+    await moderator
+      .getByLabel('Was ist entschieden')
+      .fill('Hollmann teilt ab Januar eine rollierende Prognose für 12 Monate.');
+    await moderator.getByLabel('Wer entschied').selectOption({ label: 'Sara Ost' });
+    await moderator.getByRole('button', { name: 'Festhalten' }).click();
+    await expect(moderator.getByText('Entscheidung festgehalten.')).toBeVisible();
+    await moderator.getByRole('group', { name: 'Art des Punkts' }).getByText('Zusage').click();
+    await moderator
+      .getByLabel('Neue Zusage')
+      .fill('Rheintal prüft 1,5 % Preis und 6 Wochen Lieferzeit ab Q2 2027');
+    await moderator.getByLabel('Wer', { exact: true }).selectOption({ label: 'Tom Weber' });
+    await moderator.getByLabel('Bis', { exact: true }).fill('2026-12-12');
+    await moderator.getByRole('button', { name: 'Festhalten' }).click();
+    await expect(moderator.getByText('Zusage festgehalten.')).toBeVisible();
+    await expect(own).toContainText('Stand: 1 Entscheidung, 1 Zusage festgehalten');
+    const recent = moderator.getByRole('region', { name: 'Zuletzt festgehalten' });
+    await expect(recent).toContainText(
+      'Rheintal Elektronik · Tom Weber · bis 12.12.2026 · Punkt 3',
+    );
+    await expect(recent).toContainText('Sara Ost · beide Seiten · Punkt 3');
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.waitForLoadState('networkidle');
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot(page, `7-moderation-${width}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await slides.setViewportSize({ width: 1280, height: 800 });
+    await shot(slides, '7-folien-1280', false);
+
+    // Weiter blättern: das Folienfenster folgt
+    await moderator.getByRole('button', { name: 'Weiter zu Folie 7' }).click();
+    await expect(slides.getByRole('region', { name: 'Folie 7' })).toBeVisible();
+    // Beenden: zurück zum Termin, das Festgehaltene steht in Im Termin
+    await page.getByRole('button', { name: 'Beenden' }).click();
+    await expect(page).toHaveURL(new RegExp(`/termine/${jbp}$`));
+    await expect(main.getByRole('region', { name: 'Festgehalten · 2' })).toBeVisible();
+    await expect(slides.getByText('Präsentation beendet')).toBeVisible();
+    await slides.close();
   });
 });
 

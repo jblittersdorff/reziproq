@@ -25,6 +25,8 @@ import { Route as AddinOutlookRouteImport } from './routes/addin/outlook'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as BTokenRouteImport } from './routes/b/$token'
 import { Route as EinladungTokenRouteRouteImport } from './routes/einladung/$token/route'
+import { Route as FolienMeetingIdRouteImport } from './routes/folien/$meetingId'
+import { Route as ModerationMeetingIdRouteImport } from './routes/moderation/$meetingId'
 import { Route as UmfrageTokenRouteImport } from './routes/umfrage/$token'
 import { Route as AppBetreiberKundenRouteImport } from './routes/_app/betreiber/kunden'
 import { Route as AppBewertungenIndexRouteImport } from './routes/_app/bewertungen/index'
@@ -350,6 +352,16 @@ const BTokenRoute = BTokenRouteImport.update({
 const EinladungTokenRouteRoute = EinladungTokenRouteRouteImport.update({
   id: '/einladung/$token',
   path: '/einladung/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FolienMeetingIdRoute = FolienMeetingIdRouteImport.update({
+  id: '/folien/$meetingId',
+  path: '/folien/$meetingId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModerationMeetingIdRoute = ModerationMeetingIdRouteImport.update({
+  id: '/moderation/$meetingId',
+  path: '/moderation/$meetingId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UmfrageTokenRoute = UmfrageTokenRouteImport.update({
@@ -1814,6 +1826,8 @@ export interface FileRoutesByFullPath {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/folien/$meetingId': typeof FolienMeetingIdRoute
+  '/moderation/$meetingId': typeof ModerationMeetingIdRoute
   '/umfrage/$token': typeof UmfrageTokenRoute
   '/kunden/$id': typeof AppKundenIdRouteRouteWithChildren
   '/lieferanten/$id': typeof AppLieferantenIdRouteRouteWithChildren
@@ -2077,6 +2091,8 @@ export interface FileRoutesByTo {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/folien/$meetingId': typeof FolienMeetingIdRoute
+  '/moderation/$meetingId': typeof ModerationMeetingIdRoute
   '/umfrage/$token': typeof UmfrageTokenRoute
   '/betreiber/kunden': typeof AppBetreiberKundenRoute
   '/beziehungen/$id': typeof AppBeziehungenIdRouteWithChildren
@@ -2340,6 +2356,8 @@ export interface FileRoutesById {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/folien/$meetingId': typeof FolienMeetingIdRoute
+  '/moderation/$meetingId': typeof ModerationMeetingIdRoute
   '/umfrage/$token': typeof UmfrageTokenRoute
   '/_app/kunden/$id': typeof AppKundenIdRouteRouteWithChildren
   '/_app/lieferanten/$id': typeof AppLieferantenIdRouteRouteWithChildren
@@ -2606,6 +2624,8 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/folien/$meetingId'
+    | '/moderation/$meetingId'
     | '/umfrage/$token'
     | '/kunden/$id'
     | '/lieferanten/$id'
@@ -2869,6 +2889,8 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/folien/$meetingId'
+    | '/moderation/$meetingId'
     | '/umfrage/$token'
     | '/betreiber/kunden'
     | '/beziehungen/$id'
@@ -3131,6 +3153,8 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/folien/$meetingId'
+    | '/moderation/$meetingId'
     | '/umfrage/$token'
     | '/_app/kunden/$id'
     | '/_app/lieferanten/$id'
@@ -3390,6 +3414,8 @@ export interface RootRouteChildren {
   AddinOutlookRoute: typeof AddinOutlookRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BTokenRoute: typeof BTokenRoute
+  FolienMeetingIdRoute: typeof FolienMeetingIdRoute
+  ModerationMeetingIdRoute: typeof ModerationMeetingIdRoute
   UmfrageTokenRoute: typeof UmfrageTokenRoute
   DemoAlsPersonRoute: typeof DemoAlsPersonRoute
 }
@@ -3506,6 +3532,20 @@ declare module '@tanstack/react-router' {
       path: '/einladung/$token'
       fullPath: '/einladung/$token'
       preLoaderRoute: typeof EinladungTokenRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/folien/$meetingId': {
+      id: '/folien/$meetingId'
+      path: '/folien/$meetingId'
+      fullPath: '/folien/$meetingId'
+      preLoaderRoute: typeof FolienMeetingIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/moderation/$meetingId': {
+      id: '/moderation/$meetingId'
+      path: '/moderation/$meetingId'
+      fullPath: '/moderation/$meetingId'
+      preLoaderRoute: typeof ModerationMeetingIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/umfrage/$token': {
@@ -5945,6 +5985,8 @@ const rootRouteChildren: RootRouteChildren = {
   AddinOutlookRoute: AddinOutlookRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BTokenRoute: BTokenRoute,
+  FolienMeetingIdRoute: FolienMeetingIdRoute,
+  ModerationMeetingIdRoute: ModerationMeetingIdRoute,
   UmfrageTokenRoute: UmfrageTokenRoute,
   DemoAlsPersonRoute: DemoAlsPersonRoute,
 }
