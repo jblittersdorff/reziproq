@@ -123,7 +123,9 @@ function serve(overrides: Partial<ConfirmLinkView> = {}) {
           contributions: [contribution],
         });
       }
-      if (withSession === session) return Response.json({ ...base, stage: 'ready', commitments });
+      if (withSession === session) {
+        return Response.json({ ...base, ...overrides, stage: 'ready', commitments });
+      }
       return Response.json({ ...base, stage: passkey ? 'login' : 'code', ...overrides });
     }
     if (rest === '/code') return Response.json({ emailHint: base.emailHint });
@@ -252,6 +254,28 @@ describe('BL-01 Seite /b/<token> (K2-d.5b)', () => {
         reason: 'Der 8D-Bericht kommt erst am 4.12.',
       }),
     );
+  });
+
+  it('PR-01 (K3-e.4b, T3-13): Zusagen aus dem Protokoll nennen den Termin statt der Mail', async () => {
+    passkey = true;
+    serve({
+      mailSentAt: null,
+      meetingTitle: 'JBP mit Hollmann Antriebe',
+      meetingStartsAt: '2026-12-04T09:00:00.000Z',
+    });
+    renderAt(page);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mit Passkey öffnen' }));
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Hollmann Antriebe hat 3 Zusagen aus dem Termin am 04.12. eingetragen',
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Festgehalten im Termin „JBP mit Hollmann Antriebe“ am 04.12., eingetragen von Jan-Luka von Blittersdorff. Bitte prüfen Sie, ob es so stimmt.',
+      ),
+    ).toBeTruthy();
   });
 
   it('T2-08: ein genutzter Link zeigt „bereits bestätigt“ mit Datum', async () => {

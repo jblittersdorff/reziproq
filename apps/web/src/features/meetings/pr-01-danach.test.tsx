@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { DanachView, MeetingPoint } from '@reziproq/shared';
+import type { DanachView, MeetingPoint, ProtocolSharePreview } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -349,5 +349,155 @@ describe('PR-01 Danach (K3-e.3b)', () => {
     current = { ...view([]), after: false };
     renderAt(`/termine/${mid}?phase=danach`);
     expect(await screen.findByText('Danach beginnt, wenn der Termin beendet ist')).toBeTruthy();
+  });
+});
+
+// PR-01 Teilen (K3-e.4b, T3-12, T3-13, E-K3-33 bis E-K3-36): Sind alle Ergänzungen entschieden,
+// führt Als Nächstes zu „So teilen“; Teilen mit Token schließt den Termin ab, danach stehen die
+// Links mit ihrem Stand rechts.
+describe('PR-01 Protokoll teilen (K3-e.4b)', () => {
+  const shareToken = '0190a0a0-0000-7000-8000-0000000006f1';
+  const preview = (extra: Partial<ProtocolSharePreview> = {}): ProtocolSharePreview => ({
+    token: shareToken,
+    supplier: 'Rheintal Elektronik',
+    items: current.points
+      .filter((entry) => !entry.internal)
+      .map((entry) => ({
+        kind: entry.kind,
+        text: entry.text,
+        people: entry.people,
+        side: entry.side,
+        dueOn: entry.dueOn,
+        dueFrom: entry.dueFrom,
+        agendaPosition: entry.agendaPosition,
+        agendaTitle: entry.agendaTitle,
+        change: null,
+        related: null,
+        origin: entry.origin === 'human' ? 'festgehalten' : 'ergaenzt',
+      })),
+    recipients: [
+      { name: 'Tom Weber', count: 1, result: null },
+      { name: 'Lea Brandt', count: 1, result: null },
+    ],
+    withoutAddress: [],
+    blocked: null,
+    missingDue: [],
+    changes: [{ title: '8D-Bericht Charge 4711', dueOn: null }],
+    internal: 0,
+    ...extra,
+  });
+  let shared: unknown[];
+  let nextPreview: ProtocolSharePreview;
+
+  beforeEach(() => {
+    // Beide Ergänzungen entschieden: die Änderung übernommen, die Frage verworfen
+    open = [];
+    current = view([...captured, { ...supplements[0], accepted: true } as MeetingPoint]);
+    shared = [];
+    nextPreview = preview();
+    const inner = api.handle;
+    api.handle = (request) => {
+      const base = `/api/suppliers/${rel}/termine/${mid}/danach/teilen`;
+      if (request.url === base && request.method === 'GET') return Response.json(nextPreview);
+      if (request.url === base && request.method === 'POST') {
+        shared.push(request.body);
+        current = {
+          ...current,
+          canDecide: false,
+          protocol: {
+            version: 1,
+            sharedAt: '2026-12-04T11:20:00.000Z',
+            sharedByName: 'Jan-Luka',
+            heldFrom: current.heldFrom,
+            heldUntil: current.heldUntil,
+            items: nextPreview.items,
+            participants: [],
+          },
+          links: [
+            { name: 'Tom Weber', count: 1, result: 'confirmed' },
+            { name: 'Lea Brandt', count: 1, result: null },
+          ],
+        };
+        return Response.json(current);
+      }
+      return inner?.(request);
+    };
+  });
+
+  it('T3-12: So teilen zeigt Inhalt, wer bestätigt und was gebucht wird; Teilen mit Token', async () => {
+    renderAt(`/termine/${mid}`);
+    expect(
+      await screen.findByRole('heading', { name: 'Protokoll mit Rheintal Elektronik teilen' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        '5 Punkte gehen ins Protokoll; Tom Weber und Lea Brandt bestätigen die Zusagen per Link.',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'So teilen' }));
+    const dialog = await screen.findByRole('dialog', { name: 'So teilen' });
+    expect(within(dialog).getByText('Geht an Rheintal Elektronik · Protokoll')).toBeTruthy();
+    expect(within(dialog).getByText('5 Punkte')).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        '3 Zusagen, 1 Entscheidung, 0 Fragen, 1 Änderung · Ohne Zitate und Uhrzeiten aus dem Transkript, ohne interne Punkte und Notizen',
+      ),
+    ).toBeTruthy();
+    const who = within(dialog).getByRole('region', { name: 'Wer bestätigt' });
+    expect(within(who).getAllByText('1 Zusage per Link mit Mail')).toHaveLength(2);
+    const booked = within(dialog).getByRole('region', { name: 'Mit dem Teilen gebucht' });
+    expect(within(booked).getByText('8D-Bericht Charge 4711: erledigt')).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        'Danach ist der Termin abgeschlossen; Festhalten, Ergänzungen und Notizen sind gesperrt.',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Teilen' }));
+    await waitFor(() => expect(shared).toEqual([{ token: shareToken }]));
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Das Protokoll ist mit Rheintal Elektronik geteilt',
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Geteilt. Tom Weber und Lea Brandt bekommen je einen Link.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Tom Weber und Lea Brandt bestätigen per Link; bestätigte Zusagen stehen mit Herkunft „Termin 04.12.“ in der Akte.',
+      ),
+    ).toBeTruthy();
+    // Rechts: Links mit Stand als Text, So geht es weiter rückt nach
+    const links = screen.getByRole('region', { name: 'Links zum Bestätigen' });
+    expect(within(links).getByText('bestätigt')).toBeTruthy();
+    expect(within(links).getByText('offen')).toBeTruthy();
+    const next = screen.getByRole('region', { name: 'So geht es weiter' });
+    expect(within(next).getByText('geteilt Fr, 04.12., 12:20')).toBeTruthy();
+    expect(within(next).getByText('Tom Weber bestätigt, Lea Brandt offen')).toBeTruthy();
+    const protocol = screen.getByRole('region', {
+      name: 'So sieht Rheintal Elektronik das Protokoll',
+    });
+    expect(within(protocol).getByText('geteilt am Fr, 04.12., 12:20 von Jan-Luka')).toBeTruthy();
+    // E-K3-36: keine Notizen mehr auswerten
+    expect(screen.queryByRole('button', { name: 'Notizen auswerten' })).toBeNull();
+  });
+
+  it('E-K3-34: Fehlt einer Zusage die Frist, bleibt Teilen gesperrt', async () => {
+    nextPreview = preview({
+      token: null,
+      blocked: 'frist_fehlt',
+      missingDue: ['Starrflex-Muster freigeben'],
+    });
+    renderAt(`/termine/${mid}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'So teilen' }));
+    const dialog = await screen.findByRole('dialog', { name: 'So teilen' });
+    expect(
+      within(dialog).getByText(
+        'Diese Zusagen brauchen noch eine Frist: Starrflex-Muster freigeben. Trag sie unter Im Termin nach.',
+      ),
+    ).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Teilen' }).hasAttribute('disabled')).toBe(
+      true,
+    );
   });
 });

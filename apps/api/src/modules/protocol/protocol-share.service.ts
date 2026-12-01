@@ -121,7 +121,7 @@ export class ProtocolShareService {
         missingDue: plan.missingDue,
         changes: plan.changes.map((entry) => ({
           title: entry.title,
-          change: 'status' in entry.change ? 'erledigt' : `neues Datum ${day(entry.change.dueOn)}`,
+          dueOn: 'status' in entry.change ? null : entry.change.dueOn,
         })),
         internal: plan.internal,
       }) satisfies ProtocolSharePreview;

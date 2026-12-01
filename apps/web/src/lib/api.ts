@@ -245,6 +245,7 @@ import {
   preReadDraftSchema,
   presentationSlidesSchema,
   promptEventSchema,
+  protocolSharePreviewSchema,
   publicInvitationSchema,
   publicSurveySchema,
   questionListSchema,
@@ -359,6 +360,7 @@ import {
   supplierOverviewSchema,
   supplierPlanResponseSchema,
   supplierProfileSchema,
+  supplierProtocolViewSchema,
   supplierRingsSchema,
   suppliersResponseSchema,
   supportHeader,
@@ -4683,6 +4685,33 @@ export const danachQueryOptions = (
     retry: retryUnlessDenied,
   });
 
+/** K3-e.4 (T3-12, E-K3-33): „So teilen“ mit Inhalt, Empfängern, Buchungen und Token */
+export const protocolSharePreview = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  getJson(
+    `${meetingPath(relationshipId, meetingId)}/danach/teilen`,
+    protocolSharePreviewSchema,
+    accessToken,
+  );
+
+/** Teilen mit Token (E-K3-36: schließt den Termin ab); Antwort ist Danach mit Protokoll und Links */
+export const shareProtocol = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  token: string,
+) =>
+  sendJson(
+    'POST',
+    `${meetingPath(relationshipId, meetingId)}/danach/teilen`,
+    { token },
+    danachViewSchema,
+    accessToken,
+  );
+
 /** E-K3-32: „Termin beendet“ */
 export const endMeeting = (accessToken: string, relationshipId: string, meetingId: string) =>
   sendJson(
@@ -4837,6 +4866,23 @@ export const shareDeck = (
   );
 
 /** E-K3-25: die geteilte Fassung auf der Terminseite des Lieferanten */
+/** K3-e.4: das geteilte Protokoll auf der Terminseite des Lieferanten, nur lesen */
+export const supplierProtocolQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  queryOptions({
+    queryKey: ['kunden', meetingId, 'protokoll'],
+    queryFn: () =>
+      getJson(
+        `/kunden/${relationshipId}/termine/${meetingId}/protokoll`,
+        supplierProtocolViewSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
+
 export const supplierDeckQueryOptions = (
   accessToken: string,
   relationshipId: string,

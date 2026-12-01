@@ -159,7 +159,8 @@ export const routeMoves: readonly RouteMove[] = [
     'Überblick; nur die Zielkarte (AW-01) fehlt der Akte noch',
   ),
   // TE-01, E-K3-10 (K3-a.2): Der Termin ist ein Objekt unter /termine/<id>; die Liste steht in der
-  // Akte („Nächste Wochen“). Neu, Bearbeiten, Agenda, Notiz und Protokoll bleiben bis zu ihren Paketen.
+  // Akte („Nächste Wochen“). Neu und Bearbeiten bleiben bis zu ihren Paketen. K3-e.4b: Agenda (in
+  // Vorbereiten seit K3-c), Notiz und Protokoll (Im Termin und Danach, PR-01) leiten zum Termin.
   move('/lieferanten/$id/umsetzung', '/beziehungen/$id', 'K3-a.2', 'aktiv', 'Termine in der Akte'),
   move(
     '/lieferanten/$id/umsetzung/termine',
@@ -185,16 +186,16 @@ export const routeMoves: readonly RouteMove[] = [
   ),
   move(
     '/lieferanten/$id/umsetzung/termine/$meetingId/agenda',
-    null,
-    'K3-c',
-    'geplant',
-    'Agenda in Vorbereiten',
+    '/termine/$meetingId',
+    'K3-e.4b',
+    'aktiv',
+    'Agenda in Vorbereiten (K3-c)',
   ),
   move(
     '/lieferanten/$id/umsetzung/termine/$meetingId/*',
-    null,
-    'K3-e',
-    'geplant',
+    '/termine/$meetingId',
+    'K3-e.4b',
+    'aktiv',
     'Notiz und Protokoll in Im Termin und Danach',
   ),
   move('/lieferanten/$id/plan/*', '/beziehungen/$id/plan', 'K4-e', 'geplant', 'Gemeinsamer Plan'),

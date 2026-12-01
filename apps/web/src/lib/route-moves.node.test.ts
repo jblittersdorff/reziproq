@@ -117,12 +117,16 @@ describe('Weiterleitungen alt → neu (TN-07)', () => {
     );
     expect(movedTo(`/lieferanten/${rel}/umsetzung/termine`)).toBe(`/beziehungen/${rel}`);
     expect(movedTo(`/lieferanten/${rel}/umsetzung`)).toBe(`/beziehungen/${rel}`);
-    for (const path of ['neu', `${meeting}/bearbeiten`, `${meeting}/agenda`, `${meeting}/notiz`]) {
+    for (const path of ['neu', `${meeting}/bearbeiten`]) {
       expect(movedTo(`/lieferanten/${rel}/umsetzung/termine/${path}`), path).toBeNull();
     }
-    expect(
-      routeMoveFor(`/lieferanten/${rel}/umsetzung/termine/${meeting}/protokoll`)?.move.package,
-    ).toBe('K3-e');
+    // PR-01 (K3-e.4b): Agenda, Notiz und Protokoll leiten zum Termin; der Lieferant behält sie bis K5
+    for (const path of ['agenda', 'notiz', 'protokoll']) {
+      expect(movedTo(`/lieferanten/${rel}/umsetzung/termine/${meeting}/${path}`), path).toBe(
+        `/termine/${meeting}`,
+      );
+      expect(movedTo(`/kunden/${rel}/umsetzung/termine/${meeting}/${path}`), path).toBeNull();
+    }
     expect(movedTo(`/kunden/${rel}/umsetzung/termine/${meeting}`)).toBeNull();
     expect(movedTo('/heute')).toBeNull();
     // MA-01 T1-MA5 (K1-f.5): keine Seite Agenten mehr; ein Lauf steht im Warum

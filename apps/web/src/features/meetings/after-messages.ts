@@ -9,6 +9,10 @@ const number = (n: number) =>
 
 type Counts = { zusage: number; entscheidung: number; frage: number; aenderung: number };
 
+/** „Tom Weber, Lea Brandt und Mia Kuhn“ */
+const list = (names: string[], and: string) =>
+  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}`;
+
 const de = {
   loading: 'Ergebnisse werden geladen …',
   failed: 'Die Ergebnisse konnten nicht geladen werden.',
@@ -168,6 +172,58 @@ const de = {
       : `Ausgewertet: ${count} ${plural(count, 'Ergänzung', 'Ergänzungen')} aus deinen Notizen.`,
   notesEmpty: 'Bitte schreib Notizen, die Reziproq auswerten soll.',
   transcriptHeading: 'Transkript',
+  // K3-e.4b (T3-12, T3-13, E-K3-33 bis E-K3-36): So teilen und der Stand danach
+  shareTitle: (supplier: string) => `Protokoll mit ${supplier} teilen`,
+  shareText: (total: number, names: string[]) =>
+    names.length > 0
+      ? `${total} Punkte gehen ins Protokoll; ${list(names, 'und')} ${plural(names.length, 'bestätigt', 'bestätigen')} die Zusagen per Link.`
+      : `${total} Punkte gehen ins Protokoll.`,
+  shareAction: 'So teilen',
+  sharedKicker: (when: string) => `Geteilt am ${when}`,
+  sharedTitle: (supplier: string) => `Das Protokoll ist mit ${supplier} geteilt`,
+  sharedText: (names: string[], day: string) =>
+    `${names.length > 0 ? `${list(names, 'und')} ${plural(names.length, 'bestätigt', 'bestätigen')} per Link; bestätigte` : 'Bestätigte'} Zusagen stehen mit Herkunft „Termin ${day}“ in der Akte.`,
+  toAkte: 'Zusagen in der Akte',
+  dialogTitle: 'So teilen',
+  dialogSubtitle: (supplier: string) => `Geht an ${supplier} · Protokoll`,
+  dialogClose: 'Schließen',
+  dialogWhat: 'Was geteilt wird',
+  dialogItems: (total: number) => `${total} ${plural(total, 'Punkt', 'Punkte')}`,
+  dialogWithout: 'Ohne Zitate und Uhrzeiten aus dem Transkript, ohne interne Punkte und Notizen',
+  dialogInternal: (count: number) =>
+    `${count} interne ${plural(count, 'Punkt bleibt', 'Punkte bleiben')} bei euch`,
+  dialogWho: 'Wer bestätigt',
+  dialogRecipient: (count: number) =>
+    `${count} ${plural(count, 'Zusage', 'Zusagen')} per Link mit Mail`,
+  dialogNoAddress: (names: string[]) =>
+    `Ohne Adresse, kein Link: ${list(names, 'und')}. Diese Zusagen bestätigt ${plural(names.length, 'die Person', 'jede Person')} in ihrer Akte.`,
+  dialogChanges: 'Mit dem Teilen gebucht',
+  dialogBlockedOpen: 'Erst jede Ergänzung übernehmen oder verwerfen, dann teilen.',
+  dialogBlockedDue: (titles: string[]) =>
+    `Diese Zusagen brauchen noch eine Frist: ${titles.join(', ')}. Trag sie unter Im Termin nach.`,
+  dialogNote:
+    'Danach ist der Termin abgeschlossen; Festhalten, Ergänzungen und Notizen sind gesperrt.',
+  dialogShare: 'Teilen',
+  dialogCancel: 'Abbrechen',
+  shareFailed: 'Das Teilen hat nicht geklappt. Bitte versuch es noch einmal.',
+  sharedDone: (names: string[]) =>
+    names.length > 0
+      ? `Geteilt. ${list(names, 'und')} ${plural(names.length, 'bekommt', 'bekommen je')} einen Link.`
+      : 'Geteilt.',
+  linksHeading: 'Links zum Bestätigen',
+  linkCount: (count: number) => `${count} ${plural(count, 'Zusage', 'Zusagen')}`,
+  linkStatus: { confirmed: 'bestätigt', declined: 'abgelehnt', open: 'offen' },
+  reviewShared: (when: string) => `geteilt ${when}`,
+  confirmState: (entries: { name: string; status: string }[]) =>
+    entries.map((entry) => `${entry.name} ${entry.status}`).join(', '),
+  protocolShared: (when: string, by: string) => `geteilt am ${when} von ${by}`,
+  supplierLabel: (when: string) => `Protokoll · geteilt am ${when}`,
+  supplierHint: 'Ihre Zusagen bestätigen Sie über den Link in Ihrer Mail.',
+  supplierSides: (customer: string) => ({
+    buyer: customer,
+    supplier: 'Ihre Seite',
+    both: 'beide Seiten',
+  }),
 };
 
 export const afterMessages = defineMessages({
@@ -332,5 +388,56 @@ export const afterMessages = defineMessages({
         : `Evaluated: ${count} ${plural(count, 'addition', 'additions')} from your notes.`,
     notesEmpty: 'Please write notes for Reziproq to evaluate.',
     transcriptHeading: 'Transcript',
+    shareTitle: (supplier: string) => `Share the minutes with ${supplier}`,
+    shareText: (total: number, names: string[]) =>
+      names.length > 0
+        ? `${total} points go into the minutes; ${list(names, 'and')} ${plural(names.length, 'confirms', 'confirm')} the commitments by link.`
+        : `${total} points go into the minutes.`,
+    shareAction: 'Share like this',
+    sharedKicker: (when: string) => `Shared on ${when}`,
+    sharedTitle: (supplier: string) => `The minutes are shared with ${supplier}`,
+    sharedText: (names: string[], day: string) =>
+      `${names.length > 0 ? `${list(names, 'and')} ${plural(names.length, 'confirms', 'confirm')} by link; confirmed` : 'Confirmed'} commitments appear in the file with origin “Meeting ${day}”.`,
+    toAkte: 'Commitments in the file',
+    dialogTitle: 'Share like this',
+    dialogSubtitle: (supplier: string) => `Goes to ${supplier} · minutes`,
+    dialogClose: 'Close',
+    dialogWhat: 'What is shared',
+    dialogItems: (total: number) => `${total} ${plural(total, 'point', 'points')}`,
+    dialogWithout:
+      'Without quotes and times from the transcript, without internal points and notes',
+    dialogInternal: (count: number) =>
+      `${count} internal ${plural(count, 'point stays', 'points stay')} with you`,
+    dialogWho: 'Who confirms',
+    dialogRecipient: (count: number) =>
+      `${count} ${plural(count, 'commitment', 'commitments')} by link with email`,
+    dialogNoAddress: (names: string[]) =>
+      `No address, no link: ${list(names, 'and')}. ${plural(names.length, 'This person confirms', 'Each person confirms')} in their file.`,
+    dialogChanges: 'Booked when sharing',
+    dialogBlockedOpen: 'First accept or discard every addition, then share.',
+    dialogBlockedDue: (titles: string[]) =>
+      `These commitments still need a due date: ${titles.join(', ')}. Add it under In the meeting.`,
+    dialogNote: 'Afterwards the meeting is closed; capturing, additions and notes are locked.',
+    dialogShare: 'Share',
+    dialogCancel: 'Cancel',
+    shareFailed: 'Sharing did not work. Please try again.',
+    sharedDone: (names: string[]) =>
+      names.length > 0
+        ? `Shared. ${list(names, 'and')} ${plural(names.length, 'gets', 'each get')} a link.`
+        : 'Shared.',
+    linksHeading: 'Links to confirm',
+    linkCount: (count: number) => `${count} ${plural(count, 'commitment', 'commitments')}`,
+    linkStatus: { confirmed: 'confirmed', declined: 'declined', open: 'open' },
+    reviewShared: (when: string) => `shared ${when}`,
+    confirmState: (entries: { name: string; status: string }[]) =>
+      entries.map((entry) => `${entry.name} ${entry.status}`).join(', '),
+    protocolShared: (when: string, by: string) => `shared on ${when} by ${by}`,
+    supplierLabel: (when: string) => `Minutes · shared on ${when}`,
+    supplierHint: 'You confirm your commitments through the link in your email.',
+    supplierSides: (customer: string) => ({
+      buyer: customer,
+      supplier: 'your side',
+      both: 'both sides',
+    }),
   } satisfies typeof de,
 });

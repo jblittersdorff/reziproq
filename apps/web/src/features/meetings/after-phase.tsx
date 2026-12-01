@@ -1,7 +1,8 @@
-import type { DanachView, MeetingPoint } from '@reziproq/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { DanachView, MeetingPoint, ProtocolSharePreview } from '@reziproq/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { AiDraft } from '@/components/ui/ai-draft';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CapturedPoint } from '@/components/ui/captured-point';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -13,6 +14,7 @@ import { Mirror } from '@/components/ui/mirror';
 import { Monogram } from '@/components/ui/monogram';
 import { NextCard } from '@/components/ui/next-card';
 import { PrivateNote } from '@/components/ui/private-note';
+import { ReleaseDialog } from '@/components/ui/release-dialog';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SectionCard } from '@/components/ui/section-card';
 import { SoWhat, type SoWhatTone } from '@/components/ui/so-what';
@@ -28,6 +30,8 @@ import {
   deckQueryOptions,
   evaluateNotes,
   liveCaptureQueryOptions,
+  protocolSharePreview,
+  shareProtocol,
 } from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { useLocale, useMessages } from '@/lib/i18n';
@@ -39,8 +43,12 @@ import { afterMessages } from './after-messages';
 // als Entwurf von Reziproq; Zusagen sowie Entscheidungen und Fragen, wie sie ins Protokoll gehen;
 // rechts So geht es weiter, So sieht <Lieferant> das Protokoll, Bleibt bei euch und die Wege zu Im
 // Termin und Deck. Darunter eigene Notizen als Quelle (E-K3-29) und das Transkript.
+// K3-e.4b (T3-12, T3-13, E-K3-33 bis E-K3-36): Sind alle Ergänzungen entschieden, führt Als
+// Nächstes zu „So teilen“ (Dialog nach E-K0-01, Teilen mit Token); danach nennt die Karte den Stand,
+// rechts stehen die Links mit ihrem Stand und So geht es weiter rückt nach.
 // Bewusst abweichend von der Vorlage: „Gemeinsamer Plan, Version 3“ fehlt in So geht es weiter,
-// bis es den Plan gibt (K4-e); Protokoll teilen kommt mit K3-e.4.
+// bis es den Plan gibt (K4-e). Die Vorlage zeigt nur den Stand vor dem Teilen; Karte, Dialog und
+// Links danach sind nach Regeln gebaut (wie „So teilen“ beim Deck, Vorlage J-Deck).
 
 const zone = 'Europe/Berlin';
 
@@ -55,8 +63,13 @@ function useTimes() {
     timeZone: zone,
   });
   const month = new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const short = new Intl.DateTimeFormat(tag, { day: '2-digit', month: '2-digit', timeZone: zone });
   return {
     time: (iso: string) => time.format(new Date(iso)),
+    /** „04.12.“ wie in der Herkunft „Termin 04.12.“ */
+    short: (iso: string) => short.format(new Date(iso)),
+    dayTime: (iso: string) =>
+      `${day.format(new Date(iso)).replace('.,', ',')}, ${time.format(new Date(iso))}`,
     day: (iso: string) => day.format(new Date(iso)).replace('.,', ','),
     month: (iso: string) => month.format(new Date(`${iso}T00:00:00Z`)),
   };
@@ -133,6 +146,8 @@ function AfterView({
   const ownName = me.data?.organization?.name ?? text.sides.buyer;
   const [message, setMessage] = useState<{ text: string; tone?: 'warning' } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [preview, setPreview] = useState<ProtocolSharePreview | null>(null);
+  const [shareFailed, setShareFailed] = useState(false);
   const deck = useQuery({
     ...deckQueryOptions(token, relationshipId, meetingId),
     enabled: token !== '',
@@ -143,6 +158,29 @@ function AfterView({
       queryKey: liveCaptureQueryOptions(token, relationshipId, meetingId).queryKey,
     });
   };
+
+  // „So teilen“ holt Inhalt, Empfänger, Buchungen und das Token; Teilen schließt den Termin ab
+  const openShare = useMutation({
+    mutationFn: () => protocolSharePreview(token, relationshipId, meetingId),
+    onMutate: () => setShareFailed(false),
+    onSuccess: (result) => setPreview(result),
+    onError: () => setMessage({ text: text.shareFailed, tone: 'warning' }),
+  });
+  const share = useMutation({
+    mutationFn: () => shareProtocol(token, relationshipId, meetingId, preview?.token ?? ''),
+    onMutate: () => setShareFailed(false),
+    onSuccess: (next) => {
+      store(next);
+      setPreview(null);
+      setMessage({ text: text.sharedDone(next.links.map((link) => link.name)) });
+      // Kopf und Phasen kennen jetzt den abgeschlossenen Termin
+      void client.invalidateQueries({
+        predicate: (entry) =>
+          entry.queryKey.includes(meetingId) && !entry.queryKey.includes('danach'),
+      });
+    },
+    onError: () => setShareFailed(true),
+  });
 
   // Was ins Protokoll geht: nicht intern, nicht verworfen (offene Ergänzungen mitgezählt)
   const shared = view.points.filter((point) => !point.internal);
@@ -181,6 +219,12 @@ function AfterView({
         ? text.dueFrom(times.month(point.dueOn))
         : text.due(format.date(point.dueOn))
       : null;
+  const protocol = view.protocol;
+  const linkNames = view.links.map((link) => link.name);
+  const allConfirmed =
+    protocol !== null &&
+    view.links.length > 0 &&
+    view.links.every((link) => link.result === 'confirmed');
   const pointLabel = (point: MeetingPoint) =>
     point.agendaPosition ? text.point(point.agendaPosition) : null;
 
@@ -231,17 +275,32 @@ function AfterView({
     },
     {
       key: 'review',
-      state: view.draftAt ? 'current' : 'open',
+      state: protocol ? 'done' : view.draftAt ? 'current' : 'open',
       title: text.steps.review,
-      detail: text.steps.reviewDetail(open.length),
+      detail: protocol
+        ? text.reviewShared(times.dayTime(protocol.sharedAt))
+        : text.steps.reviewDetail(open.length),
     },
     {
       key: 'confirm',
-      state: 'open',
+      state: allConfirmed ? 'done' : protocol ? 'current' : 'open',
       title: text.steps.confirm(supplier),
-      detail: text.steps.confirmDetail(confirmers),
+      detail:
+        protocol && view.links.length > 0
+          ? text.confirmState(
+              view.links.map((link) => ({
+                name: link.name,
+                status: text.linkStatus[link.result ?? 'open'],
+              })),
+            )
+          : text.steps.confirmDetail(confirmers),
     },
-    { key: 'file', state: 'open', title: text.steps.file, detail: text.steps.fileDetail },
+    {
+      key: 'file',
+      state: allConfirmed ? 'done' : 'open',
+      title: text.steps.file,
+      detail: text.steps.fileDetail,
+    },
   ];
 
   const goalTone = (status: string | null): SoWhatTone =>
@@ -259,7 +318,7 @@ function AfterView({
       )}
       <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5.5">
-          {open.length > 0 && (
+          {open.length > 0 ? (
             <NextCard
               kicker={text.nextKicker(supplier)}
               title={text.nextTitle(open.length, fromTranscript)}
@@ -273,7 +332,26 @@ function AfterView({
                 ) : undefined
               }
             />
-          )}
+          ) : protocol ? (
+            <NextCard
+              kicker={text.sharedKicker(times.dayTime(protocol.sharedAt))}
+              title={text.sharedTitle(supplier)}
+              text={text.sharedText(linkNames, times.short(view.heldFrom ?? view.startsAt))}
+              action={{ label: text.toAkte, href: `/beziehungen/${relationshipId}` }}
+              renderLink={routerLink}
+            />
+          ) : view.canDecide ? (
+            <NextCard
+              kicker={text.nextKicker(supplier)}
+              title={text.shareTitle(supplier)}
+              text={text.shareText(shared.length, confirmers)}
+              action={{
+                label: text.shareAction,
+                onClick: () => openShare.mutate(),
+                loading: openShare.isPending,
+              }}
+            />
+          ) : null}
           <SoWhat
             heading={text.summaryHeading}
             sources={[
@@ -524,12 +602,49 @@ function AfterView({
             ))}
           </RowGroup>
           <RowGroup tone="shared" label={text.protocolHeading(supplier)}>
-            <Row
-              title={text.protocolTitle(shared.length)}
-              detail={text.protocolDetail(counts, open.filter((point) => !point.internal).length)}
-              wrap
-            />
+            {protocol ? (
+              <Row
+                title={text.protocolTitle(protocol.items.length)}
+                detail={text.protocolShared(
+                  times.dayTime(protocol.sharedAt),
+                  protocol.sharedByName,
+                )}
+                wrap
+              />
+            ) : (
+              <Row
+                title={text.protocolTitle(shared.length)}
+                detail={text.protocolDetail(counts, open.filter((point) => !point.internal).length)}
+                wrap
+              />
+            )}
           </RowGroup>
+          {view.links.length > 0 && (
+            <RowGroup tone="shared" label={text.linksHeading}>
+              {view.links.map((link) => (
+                <Row
+                  key={link.name}
+                  lead={<Monogram name={link.name} tone="petrol" />}
+                  title={link.name}
+                  detail={text.linkCount(link.count)}
+                  value={
+                    <Badge
+                      variant={
+                        link.result === 'confirmed'
+                          ? 'success'
+                          : link.result === 'declined'
+                            ? 'warning'
+                            : 'neutral'
+                      }
+                    >
+                      {text.linkStatus[link.result ?? 'open']}
+                    </Badge>
+                  }
+                  wrap
+                />
+              ))}
+            </RowGroup>
+          )}
           <PrivateNote
             title={text.privateHeading}
             chip={text.privateChip}
@@ -580,7 +695,99 @@ function AfterView({
           />
         </aside>
       </div>
+      {/* E-K0-01: Dialog „So teilen“; Teilen bindet gegenüber und braucht das Token */}
+      <ReleaseDialog
+        open={preview !== null}
+        onClose={() => setPreview(null)}
+        title={text.dialogTitle}
+        subtitle={preview ? text.dialogSubtitle(preview.supplier) : undefined}
+        closeLabel={text.dialogClose}
+        actions={
+          <>
+            <Button
+              variant="mint"
+              loading={share.isPending}
+              disabled={!preview?.token}
+              onClick={() => share.mutate()}
+            >
+              {text.dialogShare}
+            </Button>
+            <Button variant="secondary" onClick={() => setPreview(null)}>
+              {text.dialogCancel}
+            </Button>
+          </>
+        }
+      >
+        {preview && <SharePreview preview={preview} />}
+        {shareFailed && (
+          <p role="alert" className="text-destructive text-sm">
+            {text.shareFailed}
+          </p>
+        )}
+      </ReleaseDialog>
     </div>
+  );
+}
+
+/** Inhalt von „So teilen“: was geteilt wird, wer bestätigt, was gebucht wird */
+function SharePreview({ preview }: { preview: ProtocolSharePreview }) {
+  const text = useMessages(afterMessages);
+  const format = useFormat();
+  const counts = { zusage: 0, entscheidung: 0, frage: 0, aenderung: 0 };
+  for (const item of preview.items) counts[item.kind] += 1;
+  return (
+    <>
+      {preview.blocked && (
+        <StatusLine
+          tone="warning"
+          message={
+            preview.blocked === 'ergaenzungen_offen'
+              ? text.dialogBlockedOpen
+              : text.dialogBlockedDue(preview.missingDue)
+          }
+        />
+      )}
+      <RowGroup label={text.dialogWhat}>
+        <Row
+          title={text.dialogItems(preview.items.length)}
+          detail={`${text.protocolDetail(counts, 0)} · ${text.dialogWithout}`}
+          wrap
+        />
+        {preview.internal > 0 && <Row title={text.dialogInternal(preview.internal)} wrap />}
+      </RowGroup>
+      {(preview.recipients.length > 0 || preview.withoutAddress.length > 0) && (
+        <RowGroup label={text.dialogWho}>
+          {preview.recipients.map((recipient) => (
+            <Row
+              key={recipient.name}
+              lead={<Monogram name={recipient.name} tone="petrol" />}
+              title={recipient.name}
+              detail={text.dialogRecipient(recipient.count)}
+              wrap
+            />
+          ))}
+          {preview.withoutAddress.length > 0 && (
+            <Row title={text.dialogNoAddress(preview.withoutAddress)} wrap />
+          )}
+        </RowGroup>
+      )}
+      {preview.changes.length > 0 && (
+        <RowGroup label={text.dialogChanges}>
+          {preview.changes.map((change) => (
+            <Row
+              key={change.title}
+              title={
+                change.dueOn
+                  ? text.changeDue(change.title, format.date(change.dueOn))
+                  : text.changeKept(change.title)
+              }
+              wrap
+            />
+          ))}
+        </RowGroup>
+      )}
+      <p className="text-detail text-muted-foreground">{text.dialogNote}</p>
+    </>
   );
 }
 

@@ -259,10 +259,7 @@ import { Route as AppLieferantenIdStrategieLieferantenplanZusammenfassungBearbei
 import { Route as AppLieferantenIdStrategieProfilKennzahlenKennzahlRouteImport } from './routes/_app/lieferanten/$id/strategie/profil/kennzahlen/$kennzahl'
 import { Route as AppLieferantenIdStrategieProfilKennzahlenImportRouteImport } from './routes/_app/lieferanten/$id/strategie/profil/kennzahlen/import'
 import { Route as AppLieferantenIdStrategieProfilKennzahlenNeuRouteImport } from './routes/_app/lieferanten/$id/strategie/profil/kennzahlen/neu'
-import { Route as AppLieferantenIdUmsetzungTermineMeetingIdAgendaRouteImport } from './routes/_app/lieferanten/$id/umsetzung/termine/$meetingId/agenda'
 import { Route as AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRouteImport } from './routes/_app/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten'
-import { Route as AppLieferantenIdUmsetzungTermineMeetingIdNotizRouteImport } from './routes/_app/lieferanten/$id/umsetzung/termine/$meetingId/notiz'
-import { Route as AppLieferantenIdUmsetzungTermineMeetingIdProtokollRouteImport } from './routes/_app/lieferanten/$id/umsetzung/termine/$meetingId/protokoll'
 import { Route as AppLieferantenIdWirkungInitiativenInitiativeIdIndexRouteImport } from './routes/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/index'
 import { Route as AppLieferantenIdWirkungInitiativenInitiativeIdBaselineRouteImport } from './routes/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline'
 import { Route as AppLieferantenIdWirkungInitiativenInitiativeIdEinrichtenRouteImport } from './routes/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten'
@@ -1715,28 +1712,10 @@ const AppLieferantenIdStrategieProfilKennzahlenNeuRoute =
     path: '/strategie/profil/kennzahlen/neu',
     getParentRoute: () => AppLieferantenIdRouteRoute,
   } as any)
-const AppLieferantenIdUmsetzungTermineMeetingIdAgendaRoute =
-  AppLieferantenIdUmsetzungTermineMeetingIdAgendaRouteImport.update({
-    id: '/umsetzung/termine/$meetingId/agenda',
-    path: '/umsetzung/termine/$meetingId/agenda',
-    getParentRoute: () => AppLieferantenIdRouteRoute,
-  } as any)
 const AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRoute =
   AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRouteImport.update({
     id: '/umsetzung/termine/$meetingId/bearbeiten',
     path: '/umsetzung/termine/$meetingId/bearbeiten',
-    getParentRoute: () => AppLieferantenIdRouteRoute,
-  } as any)
-const AppLieferantenIdUmsetzungTermineMeetingIdNotizRoute =
-  AppLieferantenIdUmsetzungTermineMeetingIdNotizRouteImport.update({
-    id: '/umsetzung/termine/$meetingId/notiz',
-    path: '/umsetzung/termine/$meetingId/notiz',
-    getParentRoute: () => AppLieferantenIdRouteRoute,
-  } as any)
-const AppLieferantenIdUmsetzungTermineMeetingIdProtokollRoute =
-  AppLieferantenIdUmsetzungTermineMeetingIdProtokollRouteImport.update({
-    id: '/umsetzung/termine/$meetingId/protokoll',
-    path: '/umsetzung/termine/$meetingId/protokoll',
     getParentRoute: () => AppLieferantenIdRouteRoute,
   } as any)
 const AppLieferantenIdWirkungInitiativenInitiativeIdIndexRoute =
@@ -2054,10 +2033,7 @@ export interface FileRoutesByFullPath {
   '/lieferanten/$id/strategie/profil/kennzahlen/$kennzahl': typeof AppLieferantenIdStrategieProfilKennzahlenKennzahlRoute
   '/lieferanten/$id/strategie/profil/kennzahlen/import': typeof AppLieferantenIdStrategieProfilKennzahlenImportRoute
   '/lieferanten/$id/strategie/profil/kennzahlen/neu': typeof AppLieferantenIdStrategieProfilKennzahlenNeuRoute
-  '/lieferanten/$id/umsetzung/termine/$meetingId/agenda': typeof AppLieferantenIdUmsetzungTermineMeetingIdAgendaRoute
   '/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten': typeof AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRoute
-  '/lieferanten/$id/umsetzung/termine/$meetingId/notiz': typeof AppLieferantenIdUmsetzungTermineMeetingIdNotizRoute
-  '/lieferanten/$id/umsetzung/termine/$meetingId/protokoll': typeof AppLieferantenIdUmsetzungTermineMeetingIdProtokollRoute
   '/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline': typeof AppLieferantenIdWirkungInitiativenInitiativeIdBaselineRoute
   '/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten': typeof AppLieferantenIdWirkungInitiativenInitiativeIdEinrichtenRoute
   '/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe': typeof AppLieferantenIdWirkungInitiativenInitiativeIdFreigabeRoute
@@ -2316,10 +2292,7 @@ export interface FileRoutesByTo {
   '/lieferanten/$id/strategie/profil/kennzahlen/$kennzahl': typeof AppLieferantenIdStrategieProfilKennzahlenKennzahlRoute
   '/lieferanten/$id/strategie/profil/kennzahlen/import': typeof AppLieferantenIdStrategieProfilKennzahlenImportRoute
   '/lieferanten/$id/strategie/profil/kennzahlen/neu': typeof AppLieferantenIdStrategieProfilKennzahlenNeuRoute
-  '/lieferanten/$id/umsetzung/termine/$meetingId/agenda': typeof AppLieferantenIdUmsetzungTermineMeetingIdAgendaRoute
   '/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten': typeof AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRoute
-  '/lieferanten/$id/umsetzung/termine/$meetingId/notiz': typeof AppLieferantenIdUmsetzungTermineMeetingIdNotizRoute
-  '/lieferanten/$id/umsetzung/termine/$meetingId/protokoll': typeof AppLieferantenIdUmsetzungTermineMeetingIdProtokollRoute
   '/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline': typeof AppLieferantenIdWirkungInitiativenInitiativeIdBaselineRoute
   '/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten': typeof AppLieferantenIdWirkungInitiativenInitiativeIdEinrichtenRoute
   '/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe': typeof AppLieferantenIdWirkungInitiativenInitiativeIdFreigabeRoute
@@ -2584,10 +2557,7 @@ export interface FileRoutesById {
   '/_app/lieferanten/$id/strategie/profil/kennzahlen/$kennzahl': typeof AppLieferantenIdStrategieProfilKennzahlenKennzahlRoute
   '/_app/lieferanten/$id/strategie/profil/kennzahlen/import': typeof AppLieferantenIdStrategieProfilKennzahlenImportRoute
   '/_app/lieferanten/$id/strategie/profil/kennzahlen/neu': typeof AppLieferantenIdStrategieProfilKennzahlenNeuRoute
-  '/_app/lieferanten/$id/umsetzung/termine/$meetingId/agenda': typeof AppLieferantenIdUmsetzungTermineMeetingIdAgendaRoute
   '/_app/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten': typeof AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRoute
-  '/_app/lieferanten/$id/umsetzung/termine/$meetingId/notiz': typeof AppLieferantenIdUmsetzungTermineMeetingIdNotizRoute
-  '/_app/lieferanten/$id/umsetzung/termine/$meetingId/protokoll': typeof AppLieferantenIdUmsetzungTermineMeetingIdProtokollRoute
   '/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline': typeof AppLieferantenIdWirkungInitiativenInitiativeIdBaselineRoute
   '/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten': typeof AppLieferantenIdWirkungInitiativenInitiativeIdEinrichtenRoute
   '/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe': typeof AppLieferantenIdWirkungInitiativenInitiativeIdFreigabeRoute
@@ -2852,10 +2822,7 @@ export interface FileRouteTypes {
     | '/lieferanten/$id/strategie/profil/kennzahlen/$kennzahl'
     | '/lieferanten/$id/strategie/profil/kennzahlen/import'
     | '/lieferanten/$id/strategie/profil/kennzahlen/neu'
-    | '/lieferanten/$id/umsetzung/termine/$meetingId/agenda'
     | '/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten'
-    | '/lieferanten/$id/umsetzung/termine/$meetingId/notiz'
-    | '/lieferanten/$id/umsetzung/termine/$meetingId/protokoll'
     | '/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline'
     | '/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten'
     | '/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe'
@@ -3114,10 +3081,7 @@ export interface FileRouteTypes {
     | '/lieferanten/$id/strategie/profil/kennzahlen/$kennzahl'
     | '/lieferanten/$id/strategie/profil/kennzahlen/import'
     | '/lieferanten/$id/strategie/profil/kennzahlen/neu'
-    | '/lieferanten/$id/umsetzung/termine/$meetingId/agenda'
     | '/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten'
-    | '/lieferanten/$id/umsetzung/termine/$meetingId/notiz'
-    | '/lieferanten/$id/umsetzung/termine/$meetingId/protokoll'
     | '/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline'
     | '/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten'
     | '/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe'
@@ -3381,10 +3345,7 @@ export interface FileRouteTypes {
     | '/_app/lieferanten/$id/strategie/profil/kennzahlen/$kennzahl'
     | '/_app/lieferanten/$id/strategie/profil/kennzahlen/import'
     | '/_app/lieferanten/$id/strategie/profil/kennzahlen/neu'
-    | '/_app/lieferanten/$id/umsetzung/termine/$meetingId/agenda'
     | '/_app/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten'
-    | '/_app/lieferanten/$id/umsetzung/termine/$meetingId/notiz'
-    | '/_app/lieferanten/$id/umsetzung/termine/$meetingId/protokoll'
     | '/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline'
     | '/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten'
     | '/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe'
@@ -5172,32 +5133,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLieferantenIdStrategieProfilKennzahlenNeuRouteImport
       parentRoute: typeof AppLieferantenIdRouteRoute
     }
-    '/_app/lieferanten/$id/umsetzung/termine/$meetingId/agenda': {
-      id: '/_app/lieferanten/$id/umsetzung/termine/$meetingId/agenda'
-      path: '/umsetzung/termine/$meetingId/agenda'
-      fullPath: '/lieferanten/$id/umsetzung/termine/$meetingId/agenda'
-      preLoaderRoute: typeof AppLieferantenIdUmsetzungTermineMeetingIdAgendaRouteImport
-      parentRoute: typeof AppLieferantenIdRouteRoute
-    }
     '/_app/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten': {
       id: '/_app/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten'
       path: '/umsetzung/termine/$meetingId/bearbeiten'
       fullPath: '/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten'
       preLoaderRoute: typeof AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRouteImport
-      parentRoute: typeof AppLieferantenIdRouteRoute
-    }
-    '/_app/lieferanten/$id/umsetzung/termine/$meetingId/notiz': {
-      id: '/_app/lieferanten/$id/umsetzung/termine/$meetingId/notiz'
-      path: '/umsetzung/termine/$meetingId/notiz'
-      fullPath: '/lieferanten/$id/umsetzung/termine/$meetingId/notiz'
-      preLoaderRoute: typeof AppLieferantenIdUmsetzungTermineMeetingIdNotizRouteImport
-      parentRoute: typeof AppLieferantenIdRouteRoute
-    }
-    '/_app/lieferanten/$id/umsetzung/termine/$meetingId/protokoll': {
-      id: '/_app/lieferanten/$id/umsetzung/termine/$meetingId/protokoll'
-      path: '/umsetzung/termine/$meetingId/protokoll'
-      fullPath: '/lieferanten/$id/umsetzung/termine/$meetingId/protokoll'
-      preLoaderRoute: typeof AppLieferantenIdUmsetzungTermineMeetingIdProtokollRouteImport
       parentRoute: typeof AppLieferantenIdRouteRoute
     }
     '/_app/lieferanten/$id/wirkung/initiativen/$initiativeId/': {
@@ -5519,10 +5459,7 @@ interface AppLieferantenIdRouteRouteChildren {
   AppLieferantenIdStrategieProfilKennzahlenKennzahlRoute: typeof AppLieferantenIdStrategieProfilKennzahlenKennzahlRoute
   AppLieferantenIdStrategieProfilKennzahlenImportRoute: typeof AppLieferantenIdStrategieProfilKennzahlenImportRoute
   AppLieferantenIdStrategieProfilKennzahlenNeuRoute: typeof AppLieferantenIdStrategieProfilKennzahlenNeuRoute
-  AppLieferantenIdUmsetzungTermineMeetingIdAgendaRoute: typeof AppLieferantenIdUmsetzungTermineMeetingIdAgendaRoute
   AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRoute: typeof AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRoute
-  AppLieferantenIdUmsetzungTermineMeetingIdNotizRoute: typeof AppLieferantenIdUmsetzungTermineMeetingIdNotizRoute
-  AppLieferantenIdUmsetzungTermineMeetingIdProtokollRoute: typeof AppLieferantenIdUmsetzungTermineMeetingIdProtokollRoute
   AppLieferantenIdWirkungInitiativenInitiativeIdBaselineRoute: typeof AppLieferantenIdWirkungInitiativenInitiativeIdBaselineRoute
   AppLieferantenIdWirkungInitiativenInitiativeIdEinrichtenRoute: typeof AppLieferantenIdWirkungInitiativenInitiativeIdEinrichtenRoute
   AppLieferantenIdWirkungInitiativenInitiativeIdFreigabeRoute: typeof AppLieferantenIdWirkungInitiativenInitiativeIdFreigabeRoute
@@ -5643,14 +5580,8 @@ const AppLieferantenIdRouteRouteChildren: AppLieferantenIdRouteRouteChildren = {
     AppLieferantenIdStrategieProfilKennzahlenImportRoute,
   AppLieferantenIdStrategieProfilKennzahlenNeuRoute:
     AppLieferantenIdStrategieProfilKennzahlenNeuRoute,
-  AppLieferantenIdUmsetzungTermineMeetingIdAgendaRoute:
-    AppLieferantenIdUmsetzungTermineMeetingIdAgendaRoute,
   AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRoute:
     AppLieferantenIdUmsetzungTermineMeetingIdBearbeitenRoute,
-  AppLieferantenIdUmsetzungTermineMeetingIdNotizRoute:
-    AppLieferantenIdUmsetzungTermineMeetingIdNotizRoute,
-  AppLieferantenIdUmsetzungTermineMeetingIdProtokollRoute:
-    AppLieferantenIdUmsetzungTermineMeetingIdProtokollRoute,
   AppLieferantenIdWirkungInitiativenInitiativeIdBaselineRoute:
     AppLieferantenIdWirkungInitiativenInitiativeIdBaselineRoute,
   AppLieferantenIdWirkungInitiativenInitiativeIdEinrichtenRoute:

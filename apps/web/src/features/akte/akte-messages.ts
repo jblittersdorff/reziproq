@@ -101,6 +101,8 @@ export const akteMessages = defineMessages({
         initiative: 'aus einer Initiative',
       } as Record<string, string>,
       plan: (year: number) => `aus dem JBP ${year}`,
+      // PR-01 (K3-e.4b, T3-13): Herkunft „Termin 04.12.“
+      meeting: (day: string) => `Termin ${day}`,
       enteredByOwn: 'von euch eingetragen',
       enteredByCounterpart: (name: string) => `von ${name} eingetragen`,
       chips: {
@@ -244,6 +246,7 @@ export const akteMessages = defineMessages({
         initiative: 'from an initiative',
       } as Record<string, string>,
       plan: (year: number) => `from the JBP ${year}`,
+      meeting: (day: string) => `Meeting ${day}`,
       enteredByOwn: 'entered by you',
       enteredByCounterpart: (name: string) => `entered by ${name}`,
       chips: {

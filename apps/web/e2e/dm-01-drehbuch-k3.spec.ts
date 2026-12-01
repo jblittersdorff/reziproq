@@ -9,7 +9,8 @@ import { lockHollmann } from './hollmann-lock.js';
 // freigeben“ mit Token, Agenda geteilt, drei Anfragen raus (K3-c.2). Schritt 3: Tom Weber öffnet
 // seinen Beitrag per Link mit Vorschau und sendet nicht (K3-c.3). Schritt 4: Mi 25.11. erinnert
 // Reziproq Tom Weber, Lea Brandt und Jonas Feld (Erledigt, zurücknehmbar); Lea Brandt liefert über
-// ihren Link (K3-c.4). Die übrigen folgen mit K3-d bis K3-f.
+// ihren Link (K3-c.4). Schritte 5 bis 9: Deck, Teilen, Präsentation, Danach und Protokoll teilen
+// (K3-d, K3-e). Schritt 10 folgt mit K3-f.
 
 test.use({
   locale: 'de-DE',
@@ -106,7 +107,7 @@ const shot = async (page: Page, name: string, fullPage = true) => {
   }
 };
 
-test('Drehbuch K3 Schritte 1 bis 8: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck, Teilen, Präsentation, Danach', async ({
+test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck, Teilen, Präsentation, Danach, Protokoll teilen', async ({
   page,
   context,
   browser,
@@ -759,6 +760,114 @@ test('Drehbuch K3 Schritte 1 bis 8: Termin aus Heute, Agenda freigeben, Beitrag 
     await expect(mia.locator('#inhalt')).not.toContainText('Ziel-Abgleich');
     await expect(mia.locator('#inhalt')).not.toContainText('Aus dem Transkript ergänzt');
     await expect(mia.locator('#inhalt')).not.toContainText('Den 8D-Bericht habt ihr');
+    await miaContext.close();
+  });
+
+  await test.step('Schritt 9: vier Ergänzungen übernehmen, So teilen; Links an Tom Weber, Lea Brandt, Mia Kuhn, Rheintal sieht das Protokoll', async () => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/termine/${jbp}`);
+    const main = page.locator('#inhalt');
+    const accept = main.locator('#ergaenzungen').getByRole('button', { name: /übernehmen$/ });
+    await expect(accept).toHaveCount(4);
+    for (const left of [3, 2, 1, 0]) {
+      await accept.first().click();
+      await expect(accept).toHaveCount(left);
+    }
+    // E-K3-34: erst jetzt führt Als Nächstes zum Teilen
+    await expect(
+      main.getByRole('heading', { name: 'Protokoll mit Rheintal Elektronik teilen' }),
+    ).toBeVisible();
+    await expect(
+      main.getByText(
+        '13 Punkte gehen ins Protokoll; Tom Weber, Lea Brandt und Mia Kuhn bestätigen die Zusagen per Link.',
+      ),
+    ).toBeVisible();
+    await main.getByRole('button', { name: 'So teilen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'So teilen' });
+    await expect(dialog).toContainText('Geht an Rheintal Elektronik · Protokoll');
+    await expect(dialog).toContainText('13 Punkte');
+    await expect(dialog).toContainText('ohne interne Punkte und Notizen');
+    const who = dialog.getByRole('region', { name: 'Wer bestätigt' });
+    await expect(who.locator('[data-slot="row"]')).toHaveCount(3);
+    await expect(who).toContainText('Tom Weber');
+    await expect(who).toContainText('Lea Brandt');
+    await expect(who).toContainText('Mia Kuhn');
+    // E-K3-35: die Änderung am 8D-Bericht wird mit dem Teilen gebucht
+    await expect(dialog.getByRole('region', { name: 'Mit dem Teilen gebucht' })).toContainText(
+      '8D-Bericht Charge 4711: erledigt',
+    );
+    await shot(page, '9-teilen-1440', false);
+    await page.setViewportSize({ width: 390, height: 1000 });
+    await shot(page, '9-teilen-390', false);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await dialog.getByRole('button', { name: 'Teilen' }).click();
+    await expect(
+      main.getByRole('heading', { name: 'Das Protokoll ist mit Rheintal Elektronik geteilt' }),
+    ).toBeVisible();
+    await expect(
+      main.getByText('Geteilt. Tom Weber, Lea Brandt und Mia Kuhn bekommen je einen Link.'),
+    ).toBeVisible();
+    const links = main.getByRole('region', { name: 'Links zum Bestätigen' });
+    await expect(links.locator('[data-slot="row"]')).toHaveCount(3);
+    await expect(links.getByText('offen')).toHaveCount(3);
+    await expect(main.getByRole('region', { name: 'So geht es weiter' })).toContainText(
+      'Tom Weber offen, Lea Brandt offen, Mia Kuhn offen',
+    );
+    // E-K3-36: der Termin ist abgeschlossen, Notizen auswerten gibt es nicht mehr
+    await expect(main.getByRole('button', { name: 'Notizen auswerten' })).toHaveCount(0);
+    await expect(main.getByText('Frühere Erfassung zu diesem Termin')).toHaveCount(0);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.waitForLoadState('networkidle');
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await shot(page, `9-geteilt-${width}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
+    // T3-13: je Person des Lieferanten im Termin ein Link per Mail
+    if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+    const { hollmann, hollmannSuppliers, sql } = await import('../../../packages/db/src/index.js');
+    const mails = (
+      await testApp.adminDb.execute<{ recipient: string }>(sql`
+        select email_recipient as recipient from outbox_event
+        where org_id = ${hollmann.org.id} and email_template = 'confirm_link'
+          and email_title like ${'%aus dem JBP am 04.12.'}`)
+    ).rows.map((row) => row.recipient.split('@')[0]);
+    expect(mails.sort()).toEqual(['lea-brandt', 'mia-kuhn', 'tom-weber']);
+
+    // Rheintal: das Protokoll auf der eigenen Terminseite, ohne Zitate, Notizen und Internes
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+    const miaContext = await browser.newContext({
+      locale: 'de-DE',
+      viewport: { width: 390, height: 900 },
+    });
+    const mia = await miaContext.newPage();
+    await useRealApi(miaContext, mia);
+    await mia.goto('/demo/als/rheintal-mia-kuhn');
+    await expect(mia).not.toHaveURL(/\/demo\/als\//);
+    await mia.goto(`/kunden/${rheintal?.relationshipId}/umsetzung/termine/${jbp}`);
+    const protocol = mia
+      .locator('#inhalt')
+      .getByRole('region', { name: /^Protokoll · geteilt am 04\.12\./ });
+    await expect(protocol.locator('[data-slot="row"]')).toHaveCount(13);
+    await expect(protocol).toContainText('8D-Bericht Charge 4711: erledigt');
+    await expect(protocol).not.toContainText('Den 8D-Bericht habt ihr');
+    await expect(mia.locator('#inhalt')).not.toContainText('Preisgrenze');
+    await expect(mia.locator('#inhalt')).toContainText(
+      'Ihre Zusagen bestätigen Sie über den Link in Ihrer Mail.',
+    );
+    expect(
+      await mia.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    await protocol.scrollIntoViewIfNeeded();
+    await shot(mia, '9-rheintal-390', false);
     await miaContext.close();
   });
 });

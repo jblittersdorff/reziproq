@@ -123,7 +123,7 @@ describe('PR-01 Protokoll teilen und bestätigen (Hollmann, JBP Rheintal)', () =
     expect(share.blocked).toBeNull();
     expect(share.token).not.toBeNull();
     expect(share.items).toHaveLength(13);
-    expect(share.changes).toEqual([{ title: '8D-Bericht Charge 4711', change: 'erledigt' }]);
+    expect(share.changes).toEqual([{ title: '8D-Bericht Charge 4711', dueOn: null }]);
     // E-K3-30: Links nur an Teilnehmende; Zusagen ohne Person im Termin bestätigt, wer führt
     expect(share.recipients).toEqual([
       { name: 'Tom Weber', count: 6, result: null },

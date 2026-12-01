@@ -195,8 +195,12 @@ test('QBR-01a Termine beim Käufer', async ({ page }, testInfo) => {
   await expect(page.locator('#inhalt h1')).toHaveText('Quartalsreview Q1 2027');
   await shoot(page, testInfo, 'qbr-01a-termin');
 
+  // PR-01 (K3-e.4b): Agenda, Notiz und Protokoll des Käufers stehen im Termin; die alten Seiten
+  // leiten dorthin, und der Termin verlinkt sie nicht mehr
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: 'Agenda: Bearbeiten' }).click();
-  await expect(page.locator('#inhalt h1')).toHaveText('Agenda bearbeiten');
-  await shoot(page, testInfo, 'qbr-01a-agenda');
+  await expect(page.getByRole('link', { name: 'Agenda: Bearbeiten' })).toHaveCount(0);
+  for (const old of ['agenda', 'notiz', 'protokoll']) {
+    await page.goto(`/lieferanten/${rel}/umsetzung/termine/${mid}/${old}`);
+    await expect(page).toHaveURL(new RegExp(`/termine/${mid}$`));
+  }
 });

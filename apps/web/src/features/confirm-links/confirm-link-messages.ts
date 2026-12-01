@@ -27,6 +27,13 @@ export const confirmLinkMessages = defineMessages({
       `Aus Ihrer Mail vom ${date} an ${sender}. Bitte prüfen Sie, ob es so stimmt.`,
     fromMailNoDate: (sender: string) =>
       `Eingetragen von ${sender}. Bitte prüfen Sie, ob es so stimmt.`,
+    // PR-01 (K3-e.4b): Zusagen aus dem geteilten Protokoll eines Termins
+    readyTitleMeeting: (buyer: string, count: number, day: string) =>
+      count === 1
+        ? `${buyer} hat eine Zusage aus dem Termin am ${day} eingetragen`
+        : `${buyer} hat ${count} Zusagen aus dem Termin am ${day} eingetragen`,
+    fromMeeting: (title: string, day: string, sender: string) =>
+      `Festgehalten im Termin „${title}“ am ${day}, eingetragen von ${sender}. Bitte prüfen Sie, ob es so stimmt.`,
     codeIntro: (hint: string) =>
       `Damit nur Sie Ihre Zusagen sehen, schicken wir einen Code an ${hint}.`,
     sendCode: 'Code senden',
@@ -90,6 +97,12 @@ export const confirmLinkMessages = defineMessages({
       `From your mail of ${date} to ${sender}. Please check whether this is correct.`,
     fromMailNoDate: (sender: string) =>
       `Recorded by ${sender}. Please check whether this is correct.`,
+    readyTitleMeeting: (buyer: string, count: number, day: string) =>
+      count === 1
+        ? `${buyer} recorded one commitment from the meeting on ${day}`
+        : `${buyer} recorded ${count} commitments from the meeting on ${day}`,
+    fromMeeting: (title: string, day: string, sender: string) =>
+      `Captured in the meeting “${title}” on ${day}, recorded by ${sender}. Please check whether this is correct.`,
     codeIntro: (hint: string) =>
       `So that only you see your commitments, we send a code to ${hint}.`,
     sendCode: 'Send code',

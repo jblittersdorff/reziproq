@@ -418,15 +418,31 @@ function Commitments({
       : null;
   const mailDate = date(view.mailSentAt);
   const sender = view.sender ?? view.buyer;
+  // PR-01 (K3-e.4b): Zusagen aus dem Protokoll nennen den Termin statt einer Mail
+  const meetingDay = view.meetingStartsAt
+    ? new Intl.DateTimeFormat(localeTags[locale], {
+        day: '2-digit',
+        month: '2-digit',
+        timeZone: 'Europe/Berlin',
+      }).format(new Date(view.meetingStartsAt))
+    : null;
 
   return (
     <div className="flex flex-col gap-5">
       <PageTitle
         back={<p className="text-muted-foreground text-sm">{text.greeting(view.name)}</p>}
-        title={text.readyTitle(view.buyer, commitments.length)}
+        title={
+          meetingDay
+            ? text.readyTitleMeeting(view.buyer, commitments.length, meetingDay)
+            : text.readyTitle(view.buyer, commitments.length)
+        }
       />
       <p className="text-base text-muted-foreground">
-        {mailDate ? text.fromMail(mailDate, sender) : text.fromMailNoDate(sender)}
+        {meetingDay && view.meetingTitle
+          ? text.fromMeeting(view.meetingTitle, meetingDay, sender)
+          : mailDate
+            ? text.fromMail(mailDate, sender)
+            : text.fromMailNoDate(sender)}
       </p>
       {message && <StatusLine message={message} tone="warning" />}
       <RowGroup tone="shared" label={text.together(view.buyer)}>

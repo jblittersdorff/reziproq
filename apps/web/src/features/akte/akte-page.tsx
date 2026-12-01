@@ -338,9 +338,11 @@ function Commitments({
           const origin =
             entry.origin === 'plan' && entry.planYear
               ? text.commitments.plan(entry.planYear)
-              : entry.origin
-                ? (text.commitments.origin[entry.origin] ?? null)
-                : null;
+              : entry.origin === 'meeting' && entry.originDate
+                ? text.commitments.meeting(plainDate(entry.originDate))
+                : entry.origin
+                  ? (text.commitments.origin[entry.origin] ?? null)
+                  : null;
           const entered =
             entry.side === 'supplier' && entry.enteredBy === 'buyer'
               ? text.commitments.enteredByOwn

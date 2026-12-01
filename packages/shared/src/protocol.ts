@@ -168,8 +168,8 @@ export const protocolSharePreviewSchema = z.object({
   /** Was das Teilen sperrt (E-K3-34): offene Ergänzungen, Zusagen ohne Frist */
   blocked: z.enum(['ergaenzungen_offen', 'frist_fehlt']).nullable(),
   missingDue: z.array(z.string()),
-  /** Gebucht wird mit dem Teilen (E-K3-35) */
-  changes: z.array(z.object({ title: z.string(), change: z.string() })),
+  /** Gebucht wird mit dem Teilen (E-K3-35): erledigt (ohne Datum) oder neues Datum */
+  changes: z.array(z.object({ title: z.string(), dueOn: z.iso.date().nullable() })),
   internal: z.number().int(),
 });
 export type ProtocolSharePreview = z.infer<typeof protocolSharePreviewSchema>;

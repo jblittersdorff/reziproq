@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { MeetingDetail, MeetingList, SupplierDetail } from '@reziproq/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   actionsFor,
@@ -182,31 +182,15 @@ describe('QBR-01a beim Käufer', () => {
     expect(within(note).getByText('Preisdruck ansprechen')).toBeDefined();
   });
 
-  it('die Agenda bearbeitet nur die eigenen Punkte', async () => {
-    const router = renderAt(`${buyerBase}/${mid}/agenda`);
-    const first = await screen.findByLabelText('Punkt 1');
-    expect((first as HTMLInputElement).value).toBe('Rückblick auf das Quartal');
-    expect(screen.getByText('Neue Kapazitäten')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Punkt hinzufügen' }));
-    fireEvent.change(screen.getByLabelText('Punkt 2'), { target: { value: 'Preise 2027' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/termine/${mid}`));
-    expect(sent[0]).toMatchObject({
-      method: 'PUT',
-      url: `/api/suppliers/${rel}/termine/${mid}/agenda`,
-      body: { items: ['Rückblick auf das Quartal', 'Preise 2027'] },
-    });
-  });
-
-  it('wer den Termin angelegt hat, schreibt Protokoll und eigene Beschlüsse', async () => {
-    renderAt(`${buyerBase}/${mid}/protokoll`);
-    fireEvent.change(await screen.findByLabelText('Protokoll'), { target: { value: 'Neu' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]?.body).toEqual({
-      protocol: 'Neu',
-      decisions: ['Kapazität bis April abstimmen'],
-    });
+  // PR-01 (K3-e.4b): Agenda (Vorbereiten, K3-c), Protokoll und Notiz (Im Termin und Danach) des
+  // Käufers stehen im Termin; die alten Seiten leiten dorthin. Der Lieferant behält sie bis K5.
+  it('die alten Seiten Agenda, Protokoll und Notiz des Käufers leiten zum Termin', async () => {
+    for (const page of ['agenda', 'protokoll', 'notiz']) {
+      const router = renderAt(`${buyerBase}/${mid}/${page}`);
+      await waitFor(() => expect(router.state.location.pathname, page).toBe(`/termine/${mid}`));
+      cleanup();
+    }
+    expect(sent).toEqual([]);
   });
 });
 

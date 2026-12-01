@@ -53,6 +53,7 @@ import { MeetingDocuments } from './meeting-documents';
 import { MeetingTranscriptPanel } from './meeting-transcript';
 import { PreReadSummary } from './pre-read-summary';
 import { PreparePhase } from './prepare-phase';
+import { SupplierProtocol } from './supplier-protocol';
 
 // QBR-01a: Termine für beide Seiten. Der Käufer arbeitet unter /lieferanten/<id>/umsetzung/termine,
 // der Lieferant unter /kunden/<beziehung>/umsetzung/termine; die API unterscheidet genauso.
@@ -683,12 +684,9 @@ function MeetingContent({
     query.data;
   const { live, canClose } = query.data;
   const base = `${webBase(place)}/${meetingId}`;
-  // K3-e.3b: frühere Erfassung (vor PR-01), die beim Käufer unter Danach bleibt
-  const legacy =
-    Boolean(meeting.protocol) ||
-    decisions.length > 0 ||
-    Boolean(note) ||
-    meeting.status === 'closed';
+  // K3-e.3b: frühere Erfassung (vor PR-01), die beim Käufer unter Danach bleibt. K3-e.4b: Ein
+  // abgeschlossener Termin allein zählt nicht mehr; das Teilen des Protokolls schließt ihn ab (E-K3-36)
+  const legacy = Boolean(meeting.protocol) || decisions.length > 0 || Boolean(note);
   // TE-01 (K3-a.2): beim Käufer die Phase der Seite /termine/<id>; beim Lieferanten die Agenda
   const shownTab: MeetingTab = phase && place.side === 'buyer' ? phaseTabs[phase] : 'agenda';
   const supplierName = supplier.data?.name ?? text.brief.sideYou;
@@ -770,7 +768,9 @@ function MeetingContent({
       {closedMessage && (
         <StatusLine message={closedMessage} onHidden={() => setClosedMessage(null)} />
       )}
-      {meeting.status === 'closed' && <StatusLine message={text.closedHint} tone="warning" />}
+      {meeting.status === 'closed' && (place.side !== 'buyer' || legacy) && (
+        <StatusLine message={text.closedHint} tone="warning" />
+      )}
       {!headless && (
         <div className="flex flex-col gap-1 text-muted-foreground text-sm">
           <p>
@@ -818,7 +818,7 @@ function MeetingContent({
           <Section
             id="termin-agenda"
             title={text.agenda}
-            editHref={canContribute ? `${base}/agenda` : undefined}
+            editHref={canContribute && place.side === 'supplier' ? `${base}/agenda` : undefined}
           >
             {agenda.length === 0 ? (
               <p className="text-muted-foreground">{text.agendaEmpty}</p>
@@ -845,6 +845,10 @@ function MeetingContent({
           {/* E-K3-25 (K3-d.4): das geteilte Deck, nur lesen */}
           {place.side === 'supplier' && (
             <SupplierDeck relationshipId={place.relationshipId} meetingId={meetingId} />
+          )}
+          {/* PR-01 (K3-e.4b): das geteilte Protokoll, nur lesen */}
+          {place.side === 'supplier' && (
+            <SupplierProtocol relationshipId={place.relationshipId} meetingId={meetingId} />
           )}
           {live.sections.length > 0 && (
             <Section
@@ -900,7 +904,7 @@ function MeetingContent({
           <Section
             id="termin-protokoll"
             title={text.protocol}
-            editHref={canContribute ? `${base}/protokoll` : undefined}
+            editHref={canContribute && place.side === 'supplier' ? `${base}/protokoll` : undefined}
           >
             {meeting.protocol ? (
               <p className="whitespace-pre-line">{meeting.protocol}</p>
@@ -925,7 +929,7 @@ function MeetingContent({
             id="termin-notiz"
             title={text.note}
             badge={<VisibilityBadge visibility="internal" label={text.internal} />}
-            editHref={canContribute ? `${base}/notiz` : undefined}
+            editHref={canContribute && place.side === 'supplier' ? `${base}/notiz` : undefined}
           >
             {note ? (
               <p className="whitespace-pre-line">{note}</p>

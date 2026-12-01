@@ -90,6 +90,19 @@ describe('Weiterleitungen mit 301 (TN-07)', () => {
         '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung',
         '/beziehungen/550e8400-e29b-41d4-a716-446655440010',
       ],
+      // PR-01 (K3-e.4b): Agenda, Notiz und Protokoll des Käufers stehen im Termin
+      [
+        '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/termine/550e8400-e29b-41d4-a716-446655440060/agenda',
+        '/termine/550e8400-e29b-41d4-a716-446655440060',
+      ],
+      [
+        '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/termine/550e8400-e29b-41d4-a716-446655440060/protokoll',
+        '/termine/550e8400-e29b-41d4-a716-446655440060',
+      ],
+      [
+        '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/termine/550e8400-e29b-41d4-a716-446655440060/notiz',
+        '/termine/550e8400-e29b-41d4-a716-446655440060',
+      ],
     ];
     for (const [from, to] of moves) {
       const response = await open(from);
@@ -110,8 +123,7 @@ describe('Weiterleitungen mit 301 (TN-07)', () => {
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/massnahmen',
       // K3-a.2 (E-K3-10): Neu, Bearbeiten, Agenda, Notiz und Protokoll bleiben bis zu ihren Paketen
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/termine/neu',
-      '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/termine/550e8400-e29b-41d4-a716-446655440060/agenda',
-      '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/termine/550e8400-e29b-41d4-a716-446655440060/protokoll',
+      '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/termine/550e8400-e29b-41d4-a716-446655440060/bearbeiten',
       '/termine/550e8400-e29b-41d4-a716-446655440060',
       '/kunden/550e8400-e29b-41d4-a716-446655440010/umsetzung/termine/550e8400-e29b-41d4-a716-446655440060',
       // K2-f.1: Neue Welle bis K2-f.2, Einladen und Frist bleiben

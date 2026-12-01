@@ -221,6 +221,23 @@ describe('AK-01 Sicht Gemeinsam (Vorlage L-Ueberblick)', () => {
     ).toBe(`/lieferanten/${id}/umsetzung/massnahmen?status=kept&art=zusage`);
   });
 
+  it('PR-01 (K3-e.4b, T3-13): Zusagen aus einem geteilten Protokoll tragen die Herkunft „Termin 04.12.“', async () => {
+    api.akte = {
+      ...api.akte,
+      shared: {
+        ...sampleAkteShared,
+        commitments: sampleAkteShared.commitments.map((entry, index) =>
+          index === 1 ? { ...entry, origin: 'meeting', originDate: '2026-12-04' } : entry,
+        ),
+      },
+    };
+    renderAt(akte);
+    const commitments = await screen.findByRole('region', { name: /Zusagen · 5 offen/ });
+    expect(
+      within(commitments).getByRole('link', { name: /Beitrag Machbarkeit/ }).textContent,
+    ).toContain('Termin 04.12.');
+  });
+
   it('T2-I09: Scorecard mit Stand je Kennzahl als Text und der fehlenden eigenen Unterschrift', async () => {
     renderAt(akte);
     const card = await screen.findByRole('region', { name: /Scorecard 2026 · Kennzahlen Oktober/ });

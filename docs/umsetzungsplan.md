@@ -115,6 +115,12 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K3-c.2 Dialog „Agenda freigeben“ mit Token: Agenda geteilt, Anfragen abwählbar, Links an den Lieferanten, interne Aufgabe (T3-04).
   - K3-c.3 Beitrag per Link nach Vorlage K3-Beitrag-Mobil (T3-05).
   - K3-c.4 Erinnern 2 Tage vor der Frist (T3-06), Drehbuch K3 Schritte 2 bis 4 als E2E.
+- K3-e fertig am 01.12.2026 (sechs Commits: K3-e.1, K3-e.2, K3-e.3a, K3-e.3b, K3-e.4a, K3-e.4b):
+  - Festhalten im Termin mit Zusage, Entscheidung, Offener Frage und Änderung, ohne Knopf „Maßnahme“ (T3-10).
+  - Präsentationsmodus mit zweitem Fenster „Reziproq · Folien“ und Moderatoransicht (E-K3-28); Drehbuch Schritt 7.
+  - Protokoll-Worker mit Ergänzungen aus Transkript oder Notizen, Zustimmung je Person, „Termin beenden“; Danach nach Vorlage Termin-Ergebnisse mit Ziel-Abgleich nur für euch (T3-11, T3-14, T3-PR1); Drehbuch Schritt 8.
+  - Protokoll teilen mit Token: Zusagen in der Mitte, Änderungen gebucht, Links an Tom Weber, Lea Brandt, Mia Kuhn, Termin danach abgeschlossen; Ansicht beim Lieferanten, Herkunft „Termin 04.12.“ in Akte und auf der Link-Seite; Rohtext nach der Frist gelöscht (T3-12, T3-13, T3-PR2); Drehbuch Schritt 9.
+  - Weiterleitungen: Agenda, Notiz und Protokoll des Käufers leiten zum Termin; Neu und Bearbeiten bleiben bis K3-b, die Seiten des Lieferanten bis K5.
 - K3-e: Umfang am 01.12.2026 (Go des Gründers, E-K3-27 bis E-K3-30). Schritte:
   - K3-e.1 Festhalten: Tabelle `capture_item`, Knöpfe Zusage, Entscheidung, Offene Frage, Änderung mit Zeit, Person, Punkt, Seite und privater Notiz; Zusagen sofort als Entwurf mit Seite und Frist (T3-10).
   - K3-e.2 Präsentationsmodus nach Vorlage J-Moderation: „Präsentation starten“, Moderatoransicht, zweites Fenster „Reziproq · Folien“ (E-K3-28); Drehbuch K3 Schritt 7.
