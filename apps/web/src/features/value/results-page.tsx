@@ -1,5 +1,5 @@
 import type { ValuePeriod, ValueResults, ValueReview, ValueType } from '@reziproq/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { LockIcon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
@@ -15,12 +15,13 @@ import { PageTitle } from '@/components/ui/page-title';
 import { Row, RowGroup, RowHead, RowHeads } from '@/components/ui/row-group';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SoWhat, type SoWhatPoint } from '@/components/ui/so-what';
+import { StatusLine } from '@/components/ui/status-line';
 import { Tile, TileMetric } from '@/components/ui/tile';
 import { ExportButton } from '@/features/impact/portfolio-pages';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
-import { ApiError, valueResultsQueryOptions } from '@/lib/api';
+import { ApiError, snoozeDueTopic, valueResultsQueryOptions } from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { useMessages } from '@/lib/i18n';
 import { valueMessages } from './value-messages';
@@ -190,46 +191,72 @@ export function Next({
   text: Text;
 }) {
   const kilo = useKilo();
+  const accessToken = useToken();
+  const client = useQueryClient();
+  // K4-c.5 (Vorlage Uebersicht): „Morgen erinnern“ stellt „Wirkung freigeben“ in Heute bis morgen
+  // 07:00 zurück; nur, wer freigibt, hat es (E-K4-16)
+  const remind = useMutation({
+    mutationFn: () => snoozeDueTopic(accessToken, 'value_release', review.bookingId),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['heute'] }),
+  });
   const amount = kilo(review.cents, currency);
   const type = review.valueType === 'ebit' ? 'EBIT' : '';
   return (
-    <NextStep
-      eyebrow={
-        <>
-          <span className="hidden shell:inline">{text.nextEyebrow(review.waitingSince)}</span>
-          <span className="shell:hidden">{text.nextEyebrowPhone}</span>
-        </>
-      }
-      title={
-        <>
+    <>
+      <NextStep
+        eyebrow={
+          <>
+            <span className="hidden shell:inline">{text.nextEyebrow(review.waitingSince)}</span>
+            <span className="shell:hidden">{text.nextEyebrowPhone}</span>
+          </>
+        }
+        title={
+          <>
+            <span className="hidden shell:inline">
+              {text.nextTitle(review.initiativeTitle, review.from, review.to, amount, type)}
+            </span>
+            <span className="shell:hidden">
+              {text.nextTitlePhone(review.initiativeTitle, review.from, review.to, amount)}
+            </span>
+          </>
+        }
+        text={
           <span className="hidden shell:inline">
-            {text.nextTitle(review.initiativeTitle, review.from, review.to, amount, type)}
+            {text.nextText(review.from, review.to, review.planDeviationPct)}
           </span>
-          <span className="shell:hidden">
-            {text.nextTitlePhone(review.initiativeTitle, review.from, review.to, amount)}
-          </span>
-        </>
-      }
-      text={
-        <span className="hidden shell:inline">
-          {text.nextText(review.from, review.to, review.planDeviationPct)}
-        </span>
-      }
-      action={
-        <Button variant="mint" size="hero" asChild>
-          {routerLink({
-            href: releaseHref(review),
-            className: '',
-            children: (
-              <>
-                {text.nextAction}
-                <NextStepArrow />
-              </>
-            ),
-          })}
-        </Button>
-      }
-    />
+        }
+        action={
+          <Button variant="mint" size="hero" asChild>
+            {routerLink({
+              href: releaseHref(review),
+              className: '',
+              children: (
+                <>
+                  {text.nextAction}
+                  <NextStepArrow />
+                </>
+              ),
+            })}
+          </Button>
+        }
+        {...(review.remind
+          ? {
+              secondary: (
+                <Button
+                  variant="dark"
+                  size="lg"
+                  loading={remind.isPending}
+                  disabled={remind.isSuccess}
+                  onClick={() => remind.mutate()}
+                >
+                  {remind.isSuccess ? text.reminded : text.remind}
+                </Button>
+              ),
+            }
+          : {})}
+      />
+      {remind.isError && <StatusLine tone="warning" message={text.remindFailed} />}
+    </>
   );
 }
 

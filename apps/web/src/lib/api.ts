@@ -97,10 +97,10 @@ import {
   type DecideCategorySegment,
   type DecideImportRows,
   type DecideJbp,
-  type DecideValidation,
   type DemoSignalKey,
   type DemoTimeRequest,
   type DismissHint,
+  type DueItem,
   danachViewSchema,
   dataExportListSchema,
   decisionHistorySchema,
@@ -392,8 +392,6 @@ import {
   type UserLocale,
   undoResultSchema,
   type ValuePeriod,
-  validationDetailSchema,
-  validationListSchema,
   valueAccountSchema,
   valueFolderSchema,
   valueOpportunitiesSchema,
@@ -2186,6 +2184,10 @@ export const todayAllQueryOptions = (accessToken: string) =>
 export const snoozeTopic = (accessToken: string, id: string) =>
   sendJson('POST', `/heute/${id}/morgen`, {}, snoozeResultSchema, accessToken);
 
+/** WK-01 (K4-c.5): „Morgen erinnern“ an einer Frist außerhalb von Heute (Ergebnisse, Wertkonto) */
+export const snoozeDueTopic = (accessToken: string, kind: DueItem['kind'], id: string) =>
+  sendJson('POST', `/heute/frist/${kind}/${id}/morgen`, {}, snoozeResultSchema, accessToken);
+
 /** HE-01 Kurz prüfen (K1-e.2): der Stapel der Entwürfe */
 /**
  * HE-01 Kurz prüfen; `entwurf` nimmt einen Vorschlag zum Zuordnen dazu, der nicht im Stapel liegt
@@ -3729,29 +3731,6 @@ export const requestValidation = (
     `/suppliers/${relationshipId}/wirkung/initiativen/${initiativeId}/freigabe`,
     request,
     impactDetailSchema,
-    accessToken,
-  );
-
-export const validationsQueryOptions = (accessToken: string) =>
-  queryOptions({
-    queryKey: ['validations'],
-    queryFn: () => getJson('/wirkung/freigaben', validationListSchema, accessToken),
-    retry: retryUnlessDenied,
-  });
-
-export const validationQueryOptions = (accessToken: string, id: string) =>
-  queryOptions({
-    queryKey: ['validations', id],
-    queryFn: () => getJson(`/wirkung/freigaben/${id}`, validationDetailSchema, accessToken),
-    retry: retryUnlessDenied,
-  });
-
-export const decideValidation = (accessToken: string, id: string, request: DecideValidation) =>
-  sendJson(
-    'POST',
-    `/wirkung/freigaben/${id}/entscheiden`,
-    request,
-    validationDetailSchema,
     accessToken,
   );
 

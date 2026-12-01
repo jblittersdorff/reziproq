@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ImpactDetail, ValidationDetail, ValidationList } from '@reziproq/shared';
+import type { ImpactDetail } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
@@ -82,44 +82,7 @@ const detail = (extra: Partial<ImpactDetail> = {}): ImpactDetail => ({
   canRequestValidation: true,
   ...extra,
 });
-const validation = {
-  id: validationId,
-  relationshipId: rel,
-  supplier: 'Rheintal Elektronik GmbH (Demo)',
-  initiativeId,
-  initiative: 'Preis Leiterplatten',
-  periodFrom: '2027-03-01',
-  periodTo: '2027-03-01',
-  status: 'requested' as const,
-  requestedByName: 'Sara Ost',
-  requestedAt: '2027-04-02T09:00:00Z',
-  decidedByName: null,
-  decidedAt: null,
-  comment: null,
-};
-const review = (canDecide: boolean): ValidationDetail => ({
-  validation,
-  impact,
-  baseline,
-  months,
-  totals: { plan: 0, actual: 34_000 },
-  maturity: {
-    level: 4,
-    steps: [
-      {
-        fromLevel: 3,
-        toLevel: 4,
-        evidence: 'Neuer Rahmenvertrag',
-        evidenceLink: null,
-        decidedByName: 'Sara Ost',
-        decidedAt: '2027-03-01T10:00:00Z',
-      },
-    ],
-  },
-  canDecide,
-});
 let current: ImpactDetail;
-let canDecide: boolean;
 let sent: { method: string; url: string; body: unknown }[];
 let preview: { status: number; body: unknown };
 
@@ -129,7 +92,6 @@ beforeEach(() => {
   api.permissions = [...actionsFor.admin, 'wirkung.sehen', 'wirkung.bearbeiten'];
   sent = [];
   current = detail();
-  canDecide = true;
   preview = { status: 200, body: { rows: [], valid: 0, invalid: 0 } };
   api.handle = (request) => {
     if (request.url === `/api/suppliers/${rel}`) return Response.json(supplier);
@@ -149,14 +111,6 @@ beforeEach(() => {
     if (request.url.startsWith(`/api/suppliers/${rel}/wirkung/initiativen/`)) {
       if (request.method !== 'GET') sent.push(request);
       return Response.json(current, { status: request.method === 'POST' ? 201 : 200 });
-    }
-    if (request.url === '/api/wirkung/freigaben') {
-      const list: ValidationList = { validations: [validation], canDecide };
-      return Response.json(list);
-    }
-    if (request.url.startsWith(`/api/wirkung/freigaben/${validationId}`)) {
-      if (request.method !== 'GET') sent.push(request);
-      return Response.json(review(canDecide), { status: request.method === 'POST' ? 201 : 200 });
     }
     return undefined;
   };
@@ -238,49 +192,13 @@ describe('PNL-05, PNL-06 Monatswerte und Freigabe in der Oberfläche', () => {
     });
   });
 
-  it('die Liste führt zur Prüfseite mit Regel, Baseline, Monaten und Nachweisen', async () => {
+  it('K4-c.5 (E-K4-15): /wirkung/freigaben leitet auf Ergebnisse', async () => {
     const router = renderAt('/wirkung/freigaben');
-    fireEvent.click(await screen.findByRole('link', { name: 'Preis Leiterplatten' }));
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(`/wirkung/freigaben/${validationId}`),
-    );
-    expect(
-      await screen.findByText(/Rechenregel \(Version 1\): \(Preis alt − Preis neu\) × Menge/),
-    ).toBeDefined();
-    expect(
-      (screen.getByRole('heading', { name: 'Baseline' }).closest('section') as HTMLElement)
-        .textContent,
-    ).toMatch(/12,34\s€/);
-    const table = screen.getByRole('table');
-    expect(table.querySelector('[data-month="2027-03-01"]')?.textContent).toMatch(/340,00\s€/);
-    expect(screen.getByText('Neuer Rahmenvertrag')).toBeDefined();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/wert'));
   });
 
-  it('Zurückweisen verlangt eine Begründung; Freigeben schickt die Entscheidung', async () => {
-    renderAt(`/wirkung/freigaben/${validationId}`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Zurückweisen' }));
-    expect(await screen.findByText('Bitte ausfüllen.')).toBeDefined();
-    expect(sent).toEqual([]);
-    fireEvent.change(screen.getByLabelText('Begründung'), {
-      target: { value: 'Menge nicht belegt' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Zurückweisen' }));
-    await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toMatchObject({
-      url: `/api/wirkung/freigaben/${validationId}/entscheiden`,
-      body: { decision: 'rejected', comment: 'Menge nicht belegt' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Freigeben' }));
-    await waitFor(() => expect(sent).toHaveLength(2));
-    expect(sent[1]?.body).toEqual({ decision: 'approved', comment: null });
-  });
-
-  it('ohne Zusatzrolle Controlling gibt es keine Entscheidung', async () => {
-    canDecide = false;
-    renderAt(`/wirkung/freigaben/${validationId}`);
-    expect(
-      await screen.findByText('Freigeben darf nur, wer die Zusatzrolle Controlling hat.'),
-    ).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Freigeben' })).toBeNull();
+  it('K4-c.5 (E-K4-18): /wirkung/freigaben/<Anfrage> leitet in die Mappe über die Anfrage', async () => {
+    const router = renderAt(`/wirkung/freigaben/${validationId}`);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/mappe/wert/${validationId}`));
   });
 });

@@ -80,6 +80,18 @@ export class TodayController {
     return this.triage.snooze(auth, id);
   }
 
+  /** WK-01 (K4-c.5): „Morgen erinnern“ an einer Frist, etwa „Wirkung freigeben“ in Ergebnisse */
+  @Post('heute/frist/:art/:id/morgen')
+  @HttpCode(200)
+  @Requires('start.sehen')
+  snoozeDue(
+    @CurrentUser() auth: AuthContext,
+    @Param('art') kind: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.triage.snoozeDue(auth, kind, id);
+  }
+
   /**
    * „Als Nächstes“ (`next_action`): scope global, mit `beziehung` scope relationship, mit
    * `bereich=beziehungen` scope relationships (BZ-01, Seite Lieferanten)

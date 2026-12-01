@@ -171,6 +171,8 @@ export function reviewsOf(
           .filter((value): value is string => value !== null)
           .sort()
           .at(-1) ?? new Date(0).toISOString(),
+      // Wer freigibt, steht erst im Dienst fest (releaserOf)
+      remind: false,
     });
   }
   return reviews.sort((a, b) => b.cents - a.cents);

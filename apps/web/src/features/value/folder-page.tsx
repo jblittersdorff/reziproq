@@ -1,7 +1,8 @@
 import type { ValueFolder, ValueFolderAttention } from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { LockIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,11 +43,20 @@ type Text = (typeof valueMessages)['de'];
 export function ValueFolderPage({ id }: { id: string }) {
   const text = useMessages(valueMessages);
   const accessToken = useToken();
+  const client = useQueryClient();
+  const navigate = useNavigate();
   const query = useQuery({
     ...valueFolderQueryOptions(accessToken, id),
     enabled: accessToken !== '',
   });
   useDocumentTitle(query.data ? text.folderTitle(query.data) : text.folderTitleBare);
+  // K4-c.5 (E-K4-18): über die Anfrage geöffnet, gilt danach die Adresse der Buchung des ersten Monats
+  const canonical = query.data?.id;
+  useEffect(() => {
+    if (!canonical || canonical === id) return;
+    client.setQueryData(['wert', 'mappe', canonical], query.data);
+    void navigate({ to: '/mappe/$art/$id', params: { art: 'wert', id: canonical }, replace: true });
+  }, [canonical, id, client, navigate, query.data]);
   if (query.isError) {
     const denied = query.error instanceof ApiError && query.error.status === 403;
     return (

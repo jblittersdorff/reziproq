@@ -47,6 +47,7 @@ const results = (period: ValueResults['period']): ValueResults => ({
     cents: 23_990_00,
     planDeviationPct: 8,
     waitingSince: '2026-11-20T08:00:00.000Z',
+    remind: true,
   },
   totals: [
     {
@@ -138,6 +139,27 @@ describe('WK-01 Ergebnisse', () => {
     );
     // Keine Summe über Wertarten (T4-12): 412 + 85 + 120 steht nirgends
     expect(document.body.textContent).not.toMatch(/617/);
+  });
+
+  it('K4-c.5 (Vorlage Uebersicht): „Morgen erinnern“ stellt „Wirkung freigeben“ in Heute zurück', async () => {
+    const handle = api.handle;
+    const posted: string[] = [];
+    api.handle = (request) => {
+      if (request.method === 'POST' && request.url.startsWith('/api/heute/frist/')) {
+        posted.push(request.url);
+        return Response.json({ snoozedUntil: '2026-11-24T06:00:00.000Z' });
+      }
+      return handle?.(request);
+    };
+    renderAt('/wert');
+    fireEvent.click(await screen.findByRole('button', { name: 'Morgen erinnern' }));
+    expect(await screen.findByRole('button', { name: 'Erinnert dich morgen' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(posted).toEqual([
+      '/api/heute/frist/value_release/0190a0a0-0000-7000-8000-000000000003/morgen',
+    ]);
   });
 
   it('der Zeitraum steht in der Adresse und lädt neu', async () => {

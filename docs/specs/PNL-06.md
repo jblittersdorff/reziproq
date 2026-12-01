@@ -48,6 +48,12 @@ Als Controlling prüfe ich Rechenweg, Baseline und Ist-Werte einer Wirkung und g
   bestätigt“ an und rechnet neu; die Monate des Zeitraums sind danach gesperrt (API 409).
 - Zurückweisen schickt dem anfordernden SRO die Mail `escalation` mit dem Titel
   „Wirkung zurückgewiesen: …“; eine eigene Vorlage folgt bei Bedarf.
+- **Seit K4-c (WK-01, E-K4-14, E-K4-15, E-K4-18):** Die Freigabe setzt R5 nur mit der Angabe
+  „Initiative ist realisiert“. Liste und Prüfseite sind durch die Mappe „Wirkung freigeben“
+  ersetzt: `/wirkung/freigaben` leitet auf Ergebnisse (`/wert`), `/wirkung/freigaben/<id>` auf
+  `/mappe/wert/<id>`; die Mappe öffnet auch über die Anfrage und zeigt den vollständigen Rechenweg.
+  Aufgabe, Mails „Freigabe angefragt“ und „Wirkung zurückgewiesen“ führen in die Mappe. Die API
+  unter `/api/wirkung/freigaben` bleibt für Anfragen von der Seite einer Initiative (bis K4-e).
 
 ## Fertig, wenn
 

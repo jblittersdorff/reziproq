@@ -6,6 +6,7 @@ import {
   dueListSchema,
   todayPageSchema,
   valueFolderSchema,
+  valueResultsSchema,
 } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
@@ -90,6 +91,26 @@ describe('WK-01 Wirkung freigeben und bestätigen in Heute (Hollmann)', () => {
       counterpart: 'Rheintal Elektronik',
       sentence: 'Heute fällig.',
     });
+  });
+
+  it('Morgen erinnern aus Ergebnisse: nur wer freigibt; danach steht es nicht unter den sichtbaren', async () => {
+    const results = valueResultsSchema.parse((await call(janLuka, 'GET', '/wert')).body);
+    expect(results.next).toMatchObject({ bookingId: booking, remind: true });
+    expect(valueResultsSchema.parse((await call(sara, 'GET', '/wert')).body).next?.remind).toBe(
+      false,
+    );
+    expect((await call(sara, 'POST', `/heute/frist/value_release/${booking}/morgen`)).status).toBe(
+      404,
+    );
+    expect((await call(janLuka, 'POST', `/heute/frist/unbekannt/${booking}/morgen`)).status).toBe(
+      404,
+    );
+    const snoozed = await call(janLuka, 'POST', `/heute/frist/value_release/${booking}/morgen`);
+    expect(snoozed).toMatchObject({ status: 200, body: { snoozedUntil: expect.any(String) } });
+    const page = todayPageSchema.parse((await call(janLuka, 'GET', '/heute')).body);
+    expect([page.next, ...page.more].some((topic) => topic?.item?.kind === 'value_release')).toBe(
+      false,
+    );
   });
 
   it('Zurückstellen: der Grund geht an Sara Ost, Jan-Luka hat eine Woche Ruhe', async () => {

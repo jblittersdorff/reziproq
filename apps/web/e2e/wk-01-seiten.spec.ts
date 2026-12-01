@@ -116,8 +116,9 @@ test('Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Werta
   await expect(main.locator('header')).toContainText(
     'Hollmann Antriebe · 2026 · Stand Mo 23.11. · nur vom Controlling bestätigte Werte zählen als gesichert',
   );
-  // Als Nächstes: die Mappe in Prüfung (bis K4-c die Freigabe der Initiative)
+  // Als Nächstes: die Mappe in Prüfung; Jan-Luka gibt frei, also mit „Morgen erinnern“ (K4-c.5)
   const next = main.locator('[data-slot="next-step"]');
+  await expect(next.getByRole('button', { name: 'Morgen erinnern' })).toBeVisible();
   await expect(next).toContainText('Als Nächstes · Controlling wartet seit Fr 20.11.');
   await expect(next).toContainText(
     /Wirkung „Preis Leiterplatten“ für Juli bis September freigeben: 24\sT€ EBIT/,

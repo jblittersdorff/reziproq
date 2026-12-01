@@ -165,6 +165,9 @@ const de = {
   nextText: (from: string, to: string, pct: number | null) =>
     `Die Wert-Engine hat ${spanDe(from, to)} aus Bestellungen und Preisen gerechnet${deviationDe(pct)}. Mit deiner Freigabe geht der Nachweis an das Controlling; erst dann zählt der Wert als gesichert.`,
   nextAction: 'Mappe öffnen',
+  remind: 'Morgen erinnern',
+  reminded: 'Erinnert dich morgen',
+  remindFailed: 'Das Erinnern hat nicht geklappt. Bitte noch einmal versuchen.',
   // Das Wichtigste
   summaryHeading: 'Zusammengefasst von Reziproq',
   sources: ['Wertkonto', 'Controlling', 'Wertfinder'],
@@ -436,6 +439,9 @@ export const valueMessages = defineMessages({
     nextText: (from: string, to: string, pct: number | null) =>
       `The value engine calculated ${spanEn(from, to)} from orders and prices${deviationEn(pct)}. With your release the evidence goes to controlling; only then does the value count as secured.`,
     nextAction: 'Open folder',
+    remind: 'Remind me tomorrow',
+    reminded: 'Reminding you tomorrow',
+    remindFailed: 'The reminder did not work. Please try again.',
     summaryHeading: 'Summarised by Reziproq',
     sources: ['Value account', 'Controlling', 'Value finder'],
     statement: (amount: string, pct: number | null, period: 'quartal' | 'jahr' | 'seit-start') =>

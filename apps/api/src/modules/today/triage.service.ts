@@ -20,6 +20,7 @@ import {
   type DoneAction,
   type DueItem,
   daysBetween,
+  dueKinds,
   dueMinutes,
   type FocusTopic,
   type FocusTopicKind,
@@ -79,6 +80,7 @@ import {
   type Locale,
   type RunRow,
   shownSentence,
+  sourceIdOf,
   type TriageCandidate,
 } from './triage.js';
 
@@ -596,6 +598,35 @@ export class TriageService {
   }
 
   /** „Morgen erinnern“ (HE-01 Dienst 4): bis zum nächsten Tag 07:00 nach der Uhr des Mandanten */
+  /**
+   * WK-01 (K4-c.5): „Morgen erinnern“ an einer Frist außerhalb von Heute (Ergebnisse, Wertkonto). Die
+   * Triage legt das Fokus-Thema an, falls Heute es noch nicht gezeigt hat; dann wie in Heute.
+   */
+  async snoozeDue(auth: AuthContext, kind: string, id: string): Promise<{ snoozedUntil: string }> {
+    const session = this.session(auth);
+    if (!session || auth.supportOrganization) throw notFound();
+    if (!(dueKinds as readonly string[]).includes(kind)) throw notFound();
+    await this.collect(auth);
+    const [row] = await this.tenant.run(
+      session,
+      (tx) =>
+        tx
+          .select({ id: schema.focusItem.id })
+          .from(schema.focusItem)
+          .where(
+            and(
+              eq(schema.focusItem.orgId, session.organizationId as string),
+              eq(schema.focusItem.userId, session.userId),
+              eq(schema.focusItem.sourceType, 'due'),
+              eq(schema.focusItem.sourceId, sourceIdOf('due', `${kind}:${id}`)),
+            ),
+          ),
+      { readOnly: true },
+    );
+    if (!row) throw notFound();
+    return this.snooze(auth, row.id);
+  }
+
   async snooze(auth: AuthContext, id: string): Promise<{ snoozedUntil: string }> {
     const session = this.session(auth);
     if (!session || auth.supportOrganization) throw notFound();

@@ -105,8 +105,6 @@ import { Route as AppPortfolioRundenNeuRouteImport } from './routes/_app/portfol
 import { Route as AppTermineMeetingIdDeckRouteImport } from './routes/_app/termine/$meetingId_/deck'
 import { Route as AppWarengruppenIdIndexRouteImport } from './routes/_app/warengruppen/$id/index'
 import { Route as AppWarengruppenIdSegmentierungRouteImport } from './routes/_app/warengruppen/$id/segmentierung'
-import { Route as AppWirkungFreigabenIndexRouteImport } from './routes/_app/wirkung/freigaben/index'
-import { Route as AppWirkungFreigabenValidationIdRouteImport } from './routes/_app/wirkung/freigaben/$validationId'
 import { Route as AppBeziehungenIdGespraechCommitmentIdRouteImport } from './routes/_app/beziehungen/$id/gespraech/$commitmentId'
 import { Route as AppBeziehungenIdKennzahlenKpiIdRouteImport } from './routes/_app/beziehungen/$id/kennzahlen/$kpiId'
 import { Route as AppEinstellungenBusinessUnitsIdBearbeitenRouteImport } from './routes/_app/einstellungen/business-units/$id/bearbeiten'
@@ -782,18 +780,6 @@ const AppWarengruppenIdSegmentierungRoute =
   AppWarengruppenIdSegmentierungRouteImport.update({
     id: '/warengruppen/$id/segmentierung',
     path: '/warengruppen/$id/segmentierung',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppWirkungFreigabenIndexRoute =
-  AppWirkungFreigabenIndexRouteImport.update({
-    id: '/wirkung/freigaben/',
-    path: '/wirkung/freigaben/',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppWirkungFreigabenValidationIdRoute =
-  AppWirkungFreigabenValidationIdRouteImport.update({
-    id: '/wirkung/freigaben/$validationId',
-    path: '/wirkung/freigaben/$validationId',
     getParentRoute: () => AppRoute,
   } as any)
 const AppBeziehungenIdGespraechCommitmentIdRoute =
@@ -1851,7 +1837,6 @@ export interface FileRoutesByFullPath {
   '/portfolio/runden/neu': typeof AppPortfolioRundenNeuRoute
   '/termine/$meetingId/deck': typeof AppTermineMeetingIdDeckRoute
   '/warengruppen/$id/segmentierung': typeof AppWarengruppenIdSegmentierungRoute
-  '/wirkung/freigaben/$validationId': typeof AppWirkungFreigabenValidationIdRoute
   '/bewertungen/$id/': typeof AppBewertungenIdIndexRoute
   '/einstellungen/business-units/': typeof AppEinstellungenBusinessUnitsIndexRoute
   '/einstellungen/fragebogen/': typeof AppEinstellungenFragebogenIndexRoute
@@ -1865,7 +1850,6 @@ export interface FileRoutesByFullPath {
   '/lieferanten/$id/': typeof AppLieferantenIdIndexRoute
   '/portfolio/fokus/': typeof AppPortfolioFokusIndexRoute
   '/warengruppen/$id/': typeof AppWarengruppenIdIndexRoute
-  '/wirkung/freigaben/': typeof AppWirkungFreigabenIndexRoute
   '/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
   '/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
@@ -2108,7 +2092,6 @@ export interface FileRoutesByTo {
   '/portfolio/runden/neu': typeof AppPortfolioRundenNeuRoute
   '/termine/$meetingId/deck': typeof AppTermineMeetingIdDeckRoute
   '/warengruppen/$id/segmentierung': typeof AppWarengruppenIdSegmentierungRoute
-  '/wirkung/freigaben/$validationId': typeof AppWirkungFreigabenValidationIdRoute
   '/bewertungen/$id': typeof AppBewertungenIdIndexRoute
   '/einstellungen/business-units': typeof AppEinstellungenBusinessUnitsIndexRoute
   '/einstellungen/fragebogen': typeof AppEinstellungenFragebogenIndexRoute
@@ -2122,7 +2105,6 @@ export interface FileRoutesByTo {
   '/lieferanten/$id': typeof AppLieferantenIdIndexRoute
   '/portfolio/fokus': typeof AppPortfolioFokusIndexRoute
   '/warengruppen/$id': typeof AppWarengruppenIdIndexRoute
-  '/wirkung/freigaben': typeof AppWirkungFreigabenIndexRoute
   '/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
   '/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
@@ -2369,7 +2351,6 @@ export interface FileRoutesById {
   '/_app/portfolio/runden/neu': typeof AppPortfolioRundenNeuRoute
   '/_app/termine/$meetingId_/deck': typeof AppTermineMeetingIdDeckRoute
   '/_app/warengruppen/$id/segmentierung': typeof AppWarengruppenIdSegmentierungRoute
-  '/_app/wirkung/freigaben/$validationId': typeof AppWirkungFreigabenValidationIdRoute
   '/_app/bewertungen/$id/': typeof AppBewertungenIdIndexRoute
   '/_app/einstellungen/business-units/': typeof AppEinstellungenBusinessUnitsIndexRoute
   '/_app/einstellungen/fragebogen/': typeof AppEinstellungenFragebogenIndexRoute
@@ -2383,7 +2364,6 @@ export interface FileRoutesById {
   '/_app/lieferanten/$id/': typeof AppLieferantenIdIndexRoute
   '/_app/portfolio/fokus/': typeof AppPortfolioFokusIndexRoute
   '/_app/warengruppen/$id/': typeof AppWarengruppenIdIndexRoute
-  '/_app/wirkung/freigaben/': typeof AppWirkungFreigabenIndexRoute
   '/_app/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
   '/_app/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/_app/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
@@ -2631,7 +2611,6 @@ export interface FileRouteTypes {
     | '/portfolio/runden/neu'
     | '/termine/$meetingId/deck'
     | '/warengruppen/$id/segmentierung'
-    | '/wirkung/freigaben/$validationId'
     | '/bewertungen/$id/'
     | '/einstellungen/business-units/'
     | '/einstellungen/fragebogen/'
@@ -2645,7 +2624,6 @@ export interface FileRouteTypes {
     | '/lieferanten/$id/'
     | '/portfolio/fokus/'
     | '/warengruppen/$id/'
-    | '/wirkung/freigaben/'
     | '/lieferanten/$id/strategie/lieferantenplan'
     | '/beziehungen/$id/gespraech/$commitmentId'
     | '/beziehungen/$id/kennzahlen/$kpiId'
@@ -2888,7 +2866,6 @@ export interface FileRouteTypes {
     | '/portfolio/runden/neu'
     | '/termine/$meetingId/deck'
     | '/warengruppen/$id/segmentierung'
-    | '/wirkung/freigaben/$validationId'
     | '/bewertungen/$id'
     | '/einstellungen/business-units'
     | '/einstellungen/fragebogen'
@@ -2902,7 +2879,6 @@ export interface FileRouteTypes {
     | '/lieferanten/$id'
     | '/portfolio/fokus'
     | '/warengruppen/$id'
-    | '/wirkung/freigaben'
     | '/beziehungen/$id/gespraech/$commitmentId'
     | '/beziehungen/$id/kennzahlen/$kpiId'
     | '/einstellungen/business-units/$id/bearbeiten'
@@ -3148,7 +3124,6 @@ export interface FileRouteTypes {
     | '/_app/portfolio/runden/neu'
     | '/_app/termine/$meetingId_/deck'
     | '/_app/warengruppen/$id/segmentierung'
-    | '/_app/wirkung/freigaben/$validationId'
     | '/_app/bewertungen/$id/'
     | '/_app/einstellungen/business-units/'
     | '/_app/einstellungen/fragebogen/'
@@ -3162,7 +3137,6 @@ export interface FileRouteTypes {
     | '/_app/lieferanten/$id/'
     | '/_app/portfolio/fokus/'
     | '/_app/warengruppen/$id/'
-    | '/_app/wirkung/freigaben/'
     | '/_app/lieferanten/$id/strategie/lieferantenplan'
     | '/_app/beziehungen/$id/gespraech/$commitmentId'
     | '/_app/beziehungen/$id/kennzahlen/$kpiId'
@@ -4014,20 +3988,6 @@ declare module '@tanstack/react-router' {
       path: '/warengruppen/$id/segmentierung'
       fullPath: '/warengruppen/$id/segmentierung'
       preLoaderRoute: typeof AppWarengruppenIdSegmentierungRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/wirkung/freigaben/': {
-      id: '/_app/wirkung/freigaben/'
-      path: '/wirkung/freigaben'
-      fullPath: '/wirkung/freigaben/'
-      preLoaderRoute: typeof AppWirkungFreigabenIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/wirkung/freigaben/$validationId': {
-      id: '/_app/wirkung/freigaben/$validationId'
-      path: '/wirkung/freigaben/$validationId'
-      fullPath: '/wirkung/freigaben/$validationId'
-      preLoaderRoute: typeof AppWirkungFreigabenValidationIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/beziehungen/$id/gespraech/$commitmentId': {
@@ -5629,7 +5589,6 @@ interface AppRouteChildren {
   AppPortfolioRundenNeuRoute: typeof AppPortfolioRundenNeuRoute
   AppTermineMeetingIdDeckRoute: typeof AppTermineMeetingIdDeckRoute
   AppWarengruppenIdSegmentierungRoute: typeof AppWarengruppenIdSegmentierungRoute
-  AppWirkungFreigabenValidationIdRoute: typeof AppWirkungFreigabenValidationIdRoute
   AppBewertungenIdIndexRoute: typeof AppBewertungenIdIndexRoute
   AppEinstellungenBusinessUnitsIndexRoute: typeof AppEinstellungenBusinessUnitsIndexRoute
   AppEinstellungenFragebogenIndexRoute: typeof AppEinstellungenFragebogenIndexRoute
@@ -5641,7 +5600,6 @@ interface AppRouteChildren {
   AppEinstellungenZielkategorienIndexRoute: typeof AppEinstellungenZielkategorienIndexRoute
   AppPortfolioFokusIndexRoute: typeof AppPortfolioFokusIndexRoute
   AppWarengruppenIdIndexRoute: typeof AppWarengruppenIdIndexRoute
-  AppWirkungFreigabenIndexRoute: typeof AppWirkungFreigabenIndexRoute
   AppEinstellungenBusinessUnitsIdBearbeitenRoute: typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   AppEinstellungenDatenImportBatchIdRoute: typeof AppEinstellungenDatenImportBatchIdRoute
   AppEinstellungenFragebogenKindQuestionKeyRoute: typeof AppEinstellungenFragebogenKindQuestionKeyRoute
@@ -5751,7 +5709,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppPortfolioRundenNeuRoute: AppPortfolioRundenNeuRoute,
   AppTermineMeetingIdDeckRoute: AppTermineMeetingIdDeckRoute,
   AppWarengruppenIdSegmentierungRoute: AppWarengruppenIdSegmentierungRoute,
-  AppWirkungFreigabenValidationIdRoute: AppWirkungFreigabenValidationIdRoute,
   AppBewertungenIdIndexRoute: AppBewertungenIdIndexRoute,
   AppEinstellungenBusinessUnitsIndexRoute:
     AppEinstellungenBusinessUnitsIndexRoute,
@@ -5768,7 +5725,6 @@ const AppRouteChildren: AppRouteChildren = {
     AppEinstellungenZielkategorienIndexRoute,
   AppPortfolioFokusIndexRoute: AppPortfolioFokusIndexRoute,
   AppWarengruppenIdIndexRoute: AppWarengruppenIdIndexRoute,
-  AppWirkungFreigabenIndexRoute: AppWirkungFreigabenIndexRoute,
   AppEinstellungenBusinessUnitsIdBearbeitenRoute:
     AppEinstellungenBusinessUnitsIdBearbeitenRoute,
   AppEinstellungenDatenImportBatchIdRoute:

@@ -75,6 +75,11 @@ export const valueReviewSchema = z.object({
   planDeviationPct: z.number().int().nullable(),
   /** Abschluss des letzten Monats: seitdem wartet das Controlling auf die Freigabe */
   waitingSince: z.iso.datetime({ offset: true }),
+  /**
+   * K4-c.5: Die Person hat „Wirkung freigeben“ in Heute (SRO, ohne SRO Admin, E-K4-16); dann gibt es
+   * „Morgen erinnern“ wie in der Vorlage Uebersicht
+   */
+  remind: z.boolean().default(false),
 });
 export type ValueReview = z.infer<typeof valueReviewSchema>;
 

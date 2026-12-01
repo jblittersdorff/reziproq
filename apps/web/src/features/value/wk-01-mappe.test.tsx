@@ -165,6 +165,21 @@ describe('WK-01 Mappe „Wirkung freigeben“', () => {
     );
   });
 
+  it('K4-c.5 (E-K4-18): über die Anfrage geöffnet, gilt danach die Adresse der Buchung', async () => {
+    const request = '0190a0a0-0000-7000-8000-000000000009';
+    const handle = api.handle;
+    api.handle = (call) =>
+      call.url === `/api/mappe/wert/${request}` ? Response.json(current) : handle?.(call);
+    const router = renderAt(`/mappe/wert/${request}`);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/mappe/wert/${id}`));
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Wirkung „Preis Leiterplatten“ Juli bis September beim Controlling',
+      }),
+    ).toBeDefined();
+  });
+
   it('ohne Recht ein Hinweis statt der Mappe', async () => {
     api.handle = (request) =>
       request.url.startsWith('/api/mappe/wert/')

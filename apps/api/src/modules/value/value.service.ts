@@ -8,6 +8,7 @@ import {
   type ValueMonthClosed,
   type ValuePeriod,
   type ValueResults,
+  type ValueReview,
   valueAccountSchema,
   valueMonthClosedSchema,
   valueResultsSchema,
@@ -27,7 +28,7 @@ import {
   relationshipsOf,
   valuesOf,
 } from './value-data.js';
-import { valueDueItems } from './value-due.js';
+import { releaserOf, valueDueItems } from './value-due.js';
 import {
   accountInitiatives,
   fiscalPosition,
@@ -63,7 +64,6 @@ export class ValueService {
     @Inject(ImpactService) private readonly impact: ImpactService,
   ) {}
 
-  /** Ergebnisse (`/wert`): alle Beziehungen, die die Person sehen darf (RLS) */
   /**
    * WK-01 (K4-c.5, E-K4-16, E-K4-17): Fristen für Heute. „Wirkung freigeben“ beim SRO, Gründe aus
    * „Zurückstellen“ und „Etwas stimmt nicht“ bei der verantwortlichen Person der Initiative.
@@ -83,6 +83,7 @@ export class ValueService {
     );
   }
 
+  /** Ergebnisse (`/wert`): alle Beziehungen, die die Person sehen darf (RLS) */
   results(auth: AuthContext, period: ValuePeriod): Promise<ValueResults> {
     const organization = auth.organization;
     if (!organization?.buyer || !can(auth, 'wirkung.sehen')) throw forbidden();
@@ -93,28 +94,46 @@ export class ValueService {
       const relationships = await relationshipsOf(tx, organization.id, fiscalYear);
       const ids = relationships.map((entry) => entry.id);
       const initiatives = await initiativesOf(tx, ids);
-      return valueResultsSchema.parse(
-        resultsOf({
-          period,
-          calendar,
-          currency,
-          organizationName: organization.name,
-          annualGoalCents: await annualGoalOf(tx, organization.id, fiscalYear),
-          relationships,
-          initiatives,
-          bookings: await bookingsOf(tx, ids, currency),
-          potentials: await potentialsOf(tx, ids),
-          values: await valuesOf(
-            tx,
-            initiatives.map((entry) => entry.id),
-          ),
-        }),
-      ) satisfies ValueResults;
+      const releaser = await releaserOf(tx, {
+        orgId: organization.id,
+        userId: auth.userId,
+        admin: auth.orgRole === 'admin',
+      });
+      const results = resultsOf({
+        period,
+        calendar,
+        currency,
+        organizationName: organization.name,
+        annualGoalCents: await annualGoalOf(tx, organization.id, fiscalYear),
+        relationships,
+        initiatives,
+        bookings: await bookingsOf(tx, ids, currency),
+        potentials: await potentialsOf(tx, ids),
+        values: await valuesOf(
+          tx,
+          initiatives.map((entry) => entry.id),
+        ),
+      });
+      // K4-c.5: „Morgen erinnern“ nur für die Person, die freigibt (E-K4-16)
+      const mark = (review: ValueReview): ValueReview => ({
+        ...review,
+        remind: releaser.has(review.relationshipId),
+      });
+      return valueResultsSchema.parse({
+        ...results,
+        next: results.next ? mark(results.next) : null,
+        reviews: results.reviews.map(mark),
+      }) satisfies ValueResults;
     });
   }
 
   account(auth: AuthContext, relationshipId: string): Promise<ValueAccount> {
     return this.impact.run(auth, relationshipId, async ({ tx, orgId }) => {
+      const releaser = await releaserOf(tx, {
+        orgId,
+        userId: auth.userId,
+        admin: auth.orgRole === 'admin',
+      });
       const sums = (
         await tx.execute<{
           value_type: (typeof valueTypes)[number];
@@ -173,7 +192,9 @@ export class ValueService {
         planApproved: relationship?.planApproved ?? false,
         totals: totalsOf(facts, periodRange('jahr', calendar), relationship?.targetCents ?? null),
         initiatives: accountInitiatives(initiatives, facts, values, calendar),
-        reviews: reviewsOf(facts, initiatives, relationship ? [relationship] : [], values),
+        reviews: reviewsOf(facts, initiatives, relationship ? [relationship] : [], values).map(
+          (review) => ({ ...review, remind: releaser.has(review.relationshipId) }),
+        ),
         potentials: potentials.map((entry) => ({
           id: entry.id,
           title: entry.title,

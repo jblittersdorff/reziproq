@@ -349,7 +349,15 @@ export const routeMoves: readonly RouteMove[] = [
   // Wert (WK-01, WB-01)
   move('/uebersicht/ergebnisse', '/wert', 'K4-b.5', 'aktiv', 'Ergebnisse (WK-01)'),
   move('/uebersicht/wertpotenziale', null, 'K4-d', 'geplant', 'Wertfinder'),
-  move('/wirkung/freigaben/*', null, 'K4-c', 'geplant', 'Mappe Wirkung freigeben'),
+  // K4-c.5 (E-K4-15, E-K4-18): Die Mappe öffnet auch über die Anfrage; die Liste ist Ergebnisse
+  move(
+    '/wirkung/freigaben/$validationId',
+    '/mappe/wert/$validationId',
+    'K4-c.5',
+    'aktiv',
+    'Mappe Wirkung freigeben (WK-01)',
+  ),
+  move('/wirkung/freigaben', '/wert', 'K4-c.5', 'aktiv', 'Ergebnisse (WK-01)'),
 
   // Warengruppen (ST-01, nach K5-g, G-9)
   move('/warengruppen', '/warengruppen', 'WG-01', 'bleibt'),

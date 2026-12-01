@@ -2,8 +2,8 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (29): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (137): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **aktiv** (31): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (135): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
 - **bleibt** (117): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
@@ -289,5 +289,5 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/warum/$id` | – (Warum) | K1-e.4 | bleibt |
 | `/wert` | – (seit K4-b.3 Ergebnisse nach WK-01) | K1-d | bleibt |
 | `/wirkung` | `/wert` | K1-d | aktiv |
-| `/wirkung/freigaben` | offen (Mappe Wirkung freigeben) | K4-c | geplant |
-| `/wirkung/freigaben/$validationId` | offen (Mappe Wirkung freigeben) | K4-c | geplant |
+| `/wirkung/freigaben` | `/wert` (Ergebnisse (WK-01)) | K4-c.5 | aktiv |
+| `/wirkung/freigaben/$validationId` | `/mappe/wert/$validationId` (Mappe Wirkung freigeben (WK-01)) | K4-c.5 | aktiv |

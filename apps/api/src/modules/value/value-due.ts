@@ -9,6 +9,15 @@ import type { DueItem } from '@reziproq/shared';
 // - Der Grund aus „Zurückstellen“ oder „Etwas stimmt nicht“ geht an die verantwortliche Person der
 //   Initiative, solange die Monate in Prüfung stehen (E-K4-13).
 
+/** Wer in einer Beziehung freigibt: der SRO, ohne SRO die Admins (E-K4-16) */
+const releases = (
+  viewer: { userId: string; admin: boolean },
+  relationship: ReturnType<typeof sql>,
+) => sql`(exists (select 1 from relationship_member m where m.relationship_id = ${relationship}
+    and m.user_id = ${viewer.userId} and m.team_role = 'sro')
+  or (${viewer.admin} and not exists (select 1 from relationship_member m
+    where m.relationship_id = ${relationship} and m.team_role = 'sro')))`;
+
 /** Tage nach dem Monatsabschluss bis zur Frist von „Wirkung freigeben“ */
 export const releaseDays = 3;
 /** So lange schweigt „Wirkung freigeben“ nach „Zurückstellen“ */
@@ -61,10 +70,7 @@ export async function valueDueItems(
         coalesce(side.display_name, org.name) as supplier, o.booking_id,
         to_char(coalesce(o.closed_at, o.booked_at) at time zone 'Europe/Berlin', 'YYYY-MM-DD')
           as waiting_on,
-        (exists (select 1 from relationship_member m where m.relationship_id = o.relationship_id
-            and m.user_id = ${viewer.userId} and m.team_role = 'sro')
-          or (${viewer.admin} and not exists (select 1 from relationship_member m
-            where m.relationship_id = o.relationship_id and m.team_role = 'sro'))) as releaser,
+        ${releases(viewer, sql`o.relationship_id`)} as releaser,
         i.owner_buyer_user_id = ${viewer.userId} as owner,
         (last.kind = 'deferred' and last.at > coalesce(o.closed_at, o.booked_at)
           and last.at > app_now() - make_interval(days => ${deferDays}::int)) as deferred_recently,
@@ -115,4 +121,20 @@ export async function valueDueItems(
     }
   }
   return items;
+}
+
+/**
+ * K4-c.5 (E-K4-16): Beziehungen, in denen die Person „Wirkung freigeben“ bekommt. Ergebnisse und
+ * Wertkonto zeigen dafür „Morgen erinnern“.
+ */
+export async function releaserOf(
+  tx: TenantTransaction,
+  viewer: { orgId: string; userId: string; admin: boolean },
+): Promise<Set<string>> {
+  const rows = (
+    await tx.execute<{ id: string }>(sql`select r.id from relationship r
+      where r.buyer_org_id = ${viewer.orgId} and r.status = 'active'
+        and ${releases(viewer, sql`r.id`)}`)
+  ).rows;
+  return new Set(rows.map((row) => row.id));
 }
