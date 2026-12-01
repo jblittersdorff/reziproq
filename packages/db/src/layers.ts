@@ -1284,6 +1284,18 @@ export const layerRegister: Record<string, LayerEntry> = {
       inputs: '{}',
     }),
   },
+  // E-K4-13 (K4-c.1): Mappe „Wirkung freigeben“ zurückgestellt, mit Grund
+  value_deferral: {
+    kind: 'buyer_private',
+    testValues: ({ buyer, probe }) => ({
+      initiative_id: buyer && probe('initiative', buyer),
+      period_from: '2027-01-01',
+      period_to: '2027-03-01',
+      reason: 'Probe',
+      deferred_by: 'probe',
+      deferred_by_name: 'Probe',
+    }),
+  },
   value_period_close: {
     kind: 'org_private',
     computed: true,

@@ -129,7 +129,7 @@ describe('WK-01 Ergebnisse und Wertkonto (Hollmann)', () => {
 
   it('Was Reziproq gebucht hat (Oktober bis heute) und Initiativen nach Reife', async () => {
     const data = await results();
-    expect(data.booked).toEqual({ from: '2026-10-01', cents: 24_500_00 });
+    expect(data.booked).toEqual({ from: '2026-10-01', cents: 24_470_00 });
     expect(data.maturity).toEqual([
       { level: 1, count: 0 },
       { level: 2, count: 0 },
@@ -164,7 +164,7 @@ describe('WK-01 Ergebnisse und Wertkonto (Hollmann)', () => {
       ['Logistik bündeln', 12, 5, '2026-04-01', '2026-09-01', null],
       ['Fehlerkosten senken', 6, 5, '2026-06-01', '2026-09-01', null],
     ]);
-    expect(account.initiatives[0]?.bookedCents).toBe(11_500_00);
+    expect(account.initiatives[0]?.bookedCents).toBe(11_470_00);
     expect(account.reviews.map((entry) => [entry.initiativeTitle, entry.cents])).toEqual([
       ['Preis Leiterplatten', 23_990_00],
     ]);

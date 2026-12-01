@@ -547,12 +547,12 @@ describe('demo:hollmann', () => {
       from value_booking b join relationship r on r.id = b.relationship_id
       where r.buyer_org_id = ${hollmann.org.id}
       group by b.value_type, b.state order by b.value_type, b.state`);
-    // Oktober und November offen: gebucht aus Bestellungen (Leiterplatten 11,5, Nordwerk 6, Silesia 7)
+    // Oktober und November offen: gebucht aus Bestellungen (Leiterplatten 11,47, Nordwerk 6, Silesia 7)
     expect(sums).toEqual([
       { value_type: 'cash', state: 'bestaetigt', cents: String(120_000_00) },
       { value_type: 'cost_avoidance', state: 'bestaetigt', cents: String(85_000_00) },
       { value_type: 'ebit', state: 'bestaetigt', cents: String(412_000_00) },
-      { value_type: 'ebit', state: 'gebucht', cents: String(24_500_00) },
+      { value_type: 'ebit', state: 'gebucht', cents: String(24_470_00) },
       { value_type: 'ebit', state: 'in_pruefung', cents: String(23_990_00) },
     ]);
     const [target] = await query<{ cents: string }>(sql`
@@ -613,7 +613,8 @@ describe('demo:hollmann', () => {
       ['2026-08', 8050],
       ['2026-09', 7750],
     ]);
-    expect(circuits.map((row) => 1234 - Number(row.inputs.price_new))).toEqual([65, 56, 50]);
+    // Vorlage W-Pruefung: 11,95 €, 11,99 €, 12,03 € je Stück, die Ersparnis sinkt von 0,39 auf 0,31 €
+    expect(circuits.map((row) => 1234 - Number(row.inputs.price_new))).toEqual([39, 35, 31]);
     // „8 % über Plan“: Januar bis Juni und Juli bis September gegen die Planwerte
     const [plan] = await query<{ first: string; third: string }>(sql`
       select

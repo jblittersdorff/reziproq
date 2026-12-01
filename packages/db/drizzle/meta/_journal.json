@@ -1261,6 +1261,13 @@
       "when": 1796137538828,
       "tag": "0179_k4a_werte_nie_beim_lieferanten",
       "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1796153662771,
+      "tag": "0180_k4c_wert_freigabe",
+      "breakpoints": true
     }
   ]
 }

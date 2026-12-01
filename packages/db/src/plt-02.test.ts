@@ -271,6 +271,7 @@ describe('PLT-02 in der Datenbank', () => {
       'user_setting',
       'value_booking',
       'value_data_gap',
+      'value_deferral',
       'value_market_signal',
       'value_opportunity',
       'value_period_close',

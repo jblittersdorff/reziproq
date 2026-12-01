@@ -7,6 +7,7 @@ import {
   initiativeValidation,
   jbp,
   maturityStep,
+  orgSetting,
   relationshipEbitTarget,
   valuePeriodClose,
 } from './schema/index.js';
@@ -50,6 +51,10 @@ export interface ValueRefs {
   nid: (n: number) => string;
   orgId: string;
   janLuka: Named;
+  /** Lead Leiterplatten: verantwortlich für Preis Leiterplatten, Nachweis Rahmenvertrag (W-Pruefung) */
+  saraOst: Named;
+  /** E-K4-12: Empfänger Controlling (Einstellungen) */
+  controlling: { name: string; email: string };
   relationships: Record<Key, Relationship>;
   /** Gemeinsame Pläne 2026, die es schon gibt (Rheintal, Silesia) */
   plans: { rheintal: string; silesia: string };
@@ -97,6 +102,14 @@ interface Plan {
   /** Reifegrad: 4 umgesetzt, 5 realisiert */
   level: 4 | 5;
   startsOn: string;
+  /** Verantwortlich beim Käufer; ohne Angabe Jan-Luka */
+  owner?: 'saraOst';
+  /** Nachweis der Stufe R4 (Umgesetzt), mit Person und Tag */
+  evidence?: { text: string; on: string };
+  /** Tag, an dem die Baseline eingefroren wurde; ohne Angabe der Start */
+  frozenOn?: string;
+  /** Ist-Werte, die die Engine an einem Tag gerechnet hat (Monat → Tag) */
+  enteredOn?: Record<string, string>;
 }
 
 /** Ganze Tausend Euro eines Quartals auf drei Monate, der Rest im letzten */
@@ -146,25 +159,31 @@ const plans: Plan[] = [
     baseline: { price_old: '1234' },
     months: [
       ...monthly([0, 26, 30, 0], price(1234, 80)),
-      // Juli bis September in Prüfung (Mappe „Wirkung freigeben“, K4-c): Ersparnis je Stück sinkt
-      ['2026-07', { price_new: '1169', quantity: '12600' }],
-      ['2026-08', { price_new: '1178', quantity: '14375' }],
-      ['2026-09', { price_new: '1184', quantity: '15500' }],
+      // Juli bis September in Prüfung (Mappe „Wirkung freigeben“, Vorlage W-Pruefung): 11,95 € ×
+      // 21.000, 11,99 € × 23.000, 12,03 € × 25.000 Stück; die Ersparnis je Stück sinkt von 0,39 auf 0,31 €
+      ['2026-07', { price_new: '1195', quantity: '21000' }],
+      ['2026-08', { price_new: '1199', quantity: '23000' }],
+      ['2026-09', { price_new: '1203', quantity: '25000' }],
       // Oktober und November offen: gebucht aus Bestellungen und Preisen
-      ['2026-10', { price_new: '1184', quantity: '15000' }],
-      ['2026-11', { price_new: '1184', quantity: '8000' }],
+      ['2026-10', { price_new: '1203', quantity: '25000' }],
+      ['2026-11', { price_new: '1203', quantity: '12000' }],
     ],
     planMonths: [
       ...['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'].map(
         (month): Month => [month, { price_new: '1154', quantity: '10800' }],
       ),
-      ...['2026-07', '2026-08', '2026-09'].map(
-        (month): Month => [month, { price_new: '1174', quantity: '12340' }],
-      ),
+      // Plan Juli bis September 7.000, 7.400 und 7.900 € (Vorlage W-Pruefung)
+      ['2026-07', { price_new: '1194', quantity: '17500' }],
+      ['2026-08', { price_new: '1194', quantity: '18500' }],
+      ['2026-09', { price_new: '1194', quantity: '19750' }],
     ],
     confirmed: [1, 2],
     level: 4,
     startsOn: '2026-01-01',
+    owner: 'saraOst',
+    evidence: { text: 'Neuer Rahmenvertrag seit Januar 2026', on: '2026-02-01' },
+    frozenOn: '2026-01-10',
+    enteredOn: { '2026-07': '2026-10-02', '2026-08': '2026-10-02', '2026-09': '2026-10-02' },
   },
   {
     n: 1912,
@@ -415,6 +434,14 @@ export async function seedValue(tx: TenantTransaction, refs: ValueRefs) {
     });
   }
 
+  // E-K4-12: Empfänger Controlling für den Bestätigungslink (Einstellungen)
+  await tx.insert(orgSetting).values({
+    orgId,
+    key: 'controlling_contact',
+    value: refs.controlling,
+    updatedBy: janLuka.id,
+  });
+
   // Abschlüsse Oktober 2025 bis September 2026 je Quartal (Import des Abschlusses, E-K4-7)
   for (const [index, months] of quarters.entries()) {
     for (const month of months) {
@@ -449,8 +476,8 @@ export async function seedValue(tx: TenantTransaction, refs: ValueRefs) {
       goal: plan.goal,
       benefitBuyer: 'Geringere Kosten',
       benefitSupplier: 'Planbare Mengen und weniger Abstimmung',
-      ownerBuyerUserId: janLuka.id,
-      ownerBuyerName: janLuka.name,
+      ownerBuyerUserId: plan.owner ? refs[plan.owner].id : janLuka.id,
+      ownerBuyerName: plan.owner ? refs[plan.owner].name : janLuka.name,
       ownerSupplierName:
         plan.relationship === 'rheintal' ? 'Tom Weber' : refs.relationships[plan.relationship].name,
       startsOn: plan.startsOn,
@@ -478,7 +505,7 @@ export async function seedValue(tx: TenantTransaction, refs: ValueRefs) {
       version: 1,
       leverTemplateVersion: 1,
       inputs: plan.baseline,
-      frozenAt: day(plan.startsOn, '10:00'),
+      frozenAt: day(plan.frozenOn ?? plan.startsOn, '10:00'),
       frozenBy: janLuka.id,
       frozenByName: janLuka.name,
     });
@@ -500,24 +527,35 @@ export async function seedValue(tx: TenantTransaction, refs: ValueRefs) {
         source: 'csv',
         enteredBy: 'system:erp',
         enteredByName: 'ERP-Import',
-        enteredAt: kind === 'plan' ? day(plan.startsOn, '10:00') : day(lastOf(month), '20:00'),
+        enteredAt:
+          kind === 'plan'
+            ? day(plan.startsOn, '10:00')
+            : plan.enteredOn?.[month]
+              ? day(plan.enteredOn[month] ?? '', '08:00')
+              : day(lastOf(month), '20:00'),
       });
     }
     // Reifegrad bis „umgesetzt“ (R4); realisiert (R5) vergibt das Controlling
     for (let from = 1; from < plan.level; from += 1) {
       const controlling = from === 4;
+      const proof = from === 3 ? plan.evidence : undefined;
+      const owner = plan.owner ? refs[plan.owner] : janLuka;
       await tx.insert(maturityStep).values({
         relationshipId,
         ...shared,
         initiativeId: id,
         fromLevel: from,
         toLevel: from + 1,
-        evidence: controlling ? 'Freigabe durch das Controlling' : `Stufe ${from + 1} im Plan`,
-        decidedBy: janLuka.id,
-        decidedByName: controlling ? 'Controlling Hollmann' : janLuka.name,
+        evidence: controlling
+          ? 'Freigabe durch das Controlling'
+          : (proof?.text ?? `Stufe ${from + 1} im Plan`),
+        decidedBy: proof ? owner.id : janLuka.id,
+        decidedByName: controlling ? 'Controlling Hollmann' : proof ? owner.name : janLuka.name,
         // Je Stufe eine eigene Minute: der Reifegrad ist die zuletzt entschiedene Stufe
         decidedAt: day(
-          controlling ? (decidedOn[plan.confirmed.at(-1) ?? 0] ?? plan.startsOn) : plan.startsOn,
+          controlling
+            ? (decidedOn[plan.confirmed.at(-1) ?? 0] ?? plan.startsOn)
+            : (proof?.on ?? plan.startsOn),
           `16:0${from}`,
         ),
       });

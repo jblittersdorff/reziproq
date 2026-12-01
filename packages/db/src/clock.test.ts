@@ -31,6 +31,8 @@ const realTimeFunctions = [
   'app_system_now',
   'app_umfrage_absenden',
   'app_umfrage_lesen',
+  // WK-01 (K4-c.1): Link des Controllings wie BL-01
+  'app_wert_link_abschliessen',
 ];
 
 describe('Uhr je Mandant (DM-01)', () => {

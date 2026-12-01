@@ -392,6 +392,34 @@ export const valueBooking = pgTable(
   ],
 );
 
+/**
+ * WK-01, E-K4-13 (K4-c.1): Mappe „Wirkung freigeben“ zurückgestellt, mit Grund. Die Monate bleiben in
+ * Prüfung; die verantwortliche Person der Initiative bekommt den Grund als Fokus-Thema.
+ */
+export const valueDeferral = pgTable(
+  'value_deferral',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    relationshipId: uuid()
+      .notNull()
+      .references(() => relationship.id),
+    initiativeId: uuid()
+      .notNull()
+      .references(() => initiative.id, { onDelete: 'cascade' }),
+    periodFrom: date().notNull(),
+    periodTo: date().notNull(),
+    reason: text().notNull(),
+    deferredBy: text().notNull(),
+    deferredByName: text().notNull(),
+    deferredAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+  },
+  (table) => [
+    index('value_deferral_initiative').on(table.initiativeId),
+    check('value_deferral_grund', sql`length(trim(${table.reason})) between 1 and 1000`),
+    check('value_deferral_zeitraum', sql`${table.periodFrom} <= ${table.periodTo}`),
+  ],
+);
+
 /** E-K4-7: Monatsabschluss je Organisation (Käufer); danach stehen die Buchungen des Monats fest. */
 export const valuePeriodClose = pgTable(
   'value_period_close',

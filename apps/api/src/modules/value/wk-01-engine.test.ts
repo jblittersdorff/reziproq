@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { type Database, schema, sql } from '@reziproq/db';
+import { type Database, eq, schema, sql } from '@reziproq/db';
 import { type ValueAccount, valueAccountSchema, valueMonthClosedSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteRelationships, insertRelationships } from '../../testing/relationships.js';
@@ -244,6 +244,45 @@ describe('WK-01 Wert-Engine: Buchung, Regel, Baseline, Monatsabschluss (K4-a.1)'
       { version: 1, change_reason: null },
       { version: 2, change_reason: 'Neuer Rahmenvertrag' },
     ]);
+  });
+
+  it('K4-c.1: An das Controlling gegeben ist freigegeben; zurückgewiesen wieder in Prüfung (E-K4-13)', async () => {
+    const [request] = await db
+      .insert(schema.initiativeValidation)
+      .values({
+        relationshipId: rel,
+        initiativeId: price,
+        periodFrom: '2099-01-01',
+        periodTo: '2099-01-01',
+        requestedBy: users.sro,
+        requestedByName: 'Sara Ost',
+      })
+      .returning({ id: schema.initiativeValidation.id });
+    // Dieselben Werte noch einmal: rechnet neu, ohne eine Summe zu ändern
+    await actual(price, '2099-02', { price_new: '1200', quantity: '200' });
+    const released = await account();
+    expect(of(released, price, '2099-01-01')).toMatchObject({
+      state: 'freigegeben',
+      valueCents: 3400,
+    });
+    expect(of(released, price, '2099-01-01')?.releasedAt).not.toBeNull();
+    await db
+      .update(schema.initiativeValidation)
+      .set({
+        status: 'rejected',
+        decidedBy: users.controller,
+        decidedByName: 'Carla Controlling',
+        decidedAt: new Date('2099-04-03T10:00:00Z'),
+        comment: 'Menge Juli fehlt',
+      })
+      .where(eq(schema.initiativeValidation.id, request?.id ?? ''));
+    await actual(price, '2099-02', { price_new: '1200', quantity: '200' });
+    const back = await account();
+    expect(of(back, price, '2099-01-01')).toMatchObject({
+      state: 'in_pruefung',
+      valueCents: 3400,
+      releasedAt: null,
+    });
   });
 
   it('T4-13: Eine Freigabe des Controllings aus dem Bestand bestätigt; gesichert ist nur bestätigt', async () => {

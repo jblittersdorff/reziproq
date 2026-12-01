@@ -178,7 +178,7 @@ test('Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Werta
   await expect(rows.nth(1)).toHaveAttribute('href', /^\/beziehungen\/.+\/wert$/);
   // Rechts: gebucht in offenen Monaten, Initiativen nach Reife
   await expect(main).toContainText(
-    /Oktober bis heute\s*25\sT€ EBIT aus Bestellungen und Preisen gerechnet/,
+    /Oktober bis heute\s*24\sT€ EBIT aus Bestellungen und Preisen gerechnet/,
   );
   await expect(main).toContainText(
     /R4 Umgesetzt\s*17\s*R5 Realisiert\s*3\s*R5 vergibt das Controlling\./,

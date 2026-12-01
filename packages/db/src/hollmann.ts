@@ -61,6 +61,8 @@ interface Person {
   email: string;
   orgId: string;
   orgRole: Role;
+  /** PNL-06: Zusatzrolle Controlling */
+  isControlling?: boolean;
 }
 const person = (
   slug: string,
@@ -94,6 +96,11 @@ export const hollmannPeople = {
   tomBerg: person('tom-berg', 'Tom Berg', 'Tom', 'hollmann.example', hollmann.org.id),
   paulHahn: person('paul-hahn', 'Paul Hahn', 'Paul', 'hollmann.example', hollmann.org.id),
   maxKlein: person('max-klein', 'Max Klein', 'Max', 'hollmann.example', hollmann.org.id),
+  // E-K4-12 (K4-c.1): Controlling; bestätigt Wirkung per Link oder mit Konto (E-K4-15)
+  ninaGraf: {
+    ...person('nina-graf', 'Nina Graf', 'Nina', 'hollmann.example', hollmann.org.id),
+    isControlling: true,
+  },
 } as const;
 
 const groups = {
@@ -321,6 +328,7 @@ export async function seedHollmann(
           email: entry.email,
           organizationId: entry.orgId,
           orgRole: entry.orgRole,
+          isControlling: 'isControlling' in entry ? entry.isControlling : false,
           rolesImportedAt: hollmannStart,
         })),
       )
@@ -332,6 +340,7 @@ export async function seedHollmann(
           email: sql`excluded.email`,
           organizationId: sql`excluded.organization_id`,
           orgRole: sql`excluded.org_role`,
+          isControlling: sql`excluded.is_controlling`,
         },
       });
 
@@ -852,6 +861,8 @@ export async function seedHollmann(
       nid,
       orgId: hollmann.org.id,
       janLuka: named(janLuka),
+      saraOst: named(hollmannPeople.saraOst),
+      controlling: hollmannPeople.ninaGraf,
       relationships: Object.fromEntries(valueKeys.map((key) => [key, byKey(key)])) as Record<
         (typeof valueKeys)[number],
         Supplier
