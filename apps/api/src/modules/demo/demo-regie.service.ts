@@ -66,6 +66,13 @@ interface Session {
  * Zurücksetzen lädt den Stand „start“ aus dem Seed (T1-DM3). Jede Aktion steht im Protokoll
  * demo_event. Außerhalb des Demo-Mandanten gibt es die Regie nicht (404, T1-DM2).
  */
+/**
+ * Organisation der Person am Link: beim Lieferanten für Zusagen und Beiträge, die eigene für
+ * „Wirkung bestätigen“ (K4-c.5, E-K4-12)
+ */
+const personOrg = sql`(case when l.purpose = 'value_confirmation' then l.org_id
+  else r.supplier_org_id end)`;
+
 @Injectable()
 export class DemoRegieService {
   private readonly logger = new Logger(DemoRegieService.name);
@@ -113,7 +120,9 @@ export class DemoRegieService {
 
   /**
    * K3-f.2 (E-K3-37): offene Links von Personen des Gegenübers, je Person der neueste. Nur Personen,
-   * die es als Demo-Person gibt; die Regie öffnet sie mit `openLink`.
+   * die es als Demo-Person gibt; die Regie öffnet sie mit `openLink`. K4-c.5 (E-K4-12): Den Link
+   * „Wirkung bestätigen“ hat das Controlling der eigenen Seite; die Person gehört dann zur eigenen
+   * Organisation.
    */
   private async openLinks(session: Session, now: Date): Promise<DemoOpenLink[]> {
     const rows = await this.tenant.run(
@@ -122,17 +131,18 @@ export class DemoRegieService {
         (
           await tx.execute<{
             name: string;
-            supplier_org_id: string;
+            person_org_id: string;
             count: number;
             purpose: DemoOpenLink['purpose'];
           }>(sql`
-            select distinct on (lower(l.name), r.supplier_org_id)
-              l.name, r.supplier_org_id, cardinality(l.object_ids)::int as count, l.purpose
+            select distinct on (lower(l.name), person_org_id)
+              l.name, ${personOrg} as person_org_id, cardinality(l.object_ids)::int as count,
+              l.purpose
             from confirm_link l
             join relationship r on r.id = l.relationship_id
             where l.org_id = ${session.organizationId}
               and l.used_at is null and l.expires_at > ${now.toISOString()}::timestamptz
-            order by lower(l.name), r.supplier_org_id, l.created_at desc`)
+            order by lower(l.name), person_org_id, l.created_at desc`)
         ).rows,
       { readOnly: true },
     );
@@ -141,8 +151,7 @@ export class DemoRegieService {
     return rows.flatMap((row) => {
       const person = persons.find(
         (entry) =>
-          entry.orgId === row.supplier_org_id &&
-          entry.name.toLowerCase() === row.name.toLowerCase(),
+          entry.orgId === row.person_org_id && entry.name.toLowerCase() === row.name.toLowerCase(),
       );
       return person
         ? [{ person: person.id, name: row.name, count: row.count, purpose: row.purpose }]
@@ -324,7 +333,7 @@ export class DemoRegieService {
           select l.id, l.name, cardinality(l.object_ids)::int as count, l.purpose
           from confirm_link l
           join relationship r on r.id = l.relationship_id
-          where l.org_id = ${session.organizationId} and r.supplier_org_id = ${person.orgId}
+          where l.org_id = ${session.organizationId} and ${personOrg} = ${person.orgId}
             and lower(l.name) = lower(${person.name})
             and l.used_at is null and l.expires_at > ${now.toISOString()}::timestamptz
           order by l.created_at desc

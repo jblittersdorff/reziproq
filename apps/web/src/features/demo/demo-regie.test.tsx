@@ -210,7 +210,7 @@ describe('DM-01 Demo-Regie', () => {
     renderAt('/demo');
     expect(
       await screen.findByText(
-        'Gerade hat niemand bei Rheintal einen offenen Link. Links entstehen mit Zusagen aus einer Mail, Anfragen für Beiträge und dem geteilten Protokoll.',
+        'Gerade hat niemand einen offenen Link. Links entstehen mit Zusagen aus einer Mail, Anfragen für Beiträge, dem geteilten Protokoll und „An das Controlling geben“.',
       ),
     ).toBeTruthy();
   });

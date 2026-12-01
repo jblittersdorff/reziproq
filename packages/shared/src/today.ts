@@ -76,6 +76,11 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   invitation_send: 'freigabe',
   // K2-g.2 (E-K2-51): Mandat bestätigen
   mandate_confirm: 'freigabe',
+  // K4-c.5 (Vorlage Main): „Wirkung „<Initiative>“ freigeben“ trägt den Chip Freigabe; der Grund
+  // an die verantwortliche Person ist Wert
+  value_release: 'freigabe',
+  value_deferred: 'wert',
+  value_rejected: 'wert',
 };
 
 /** Art aus der Frist des Moduls; ohne Frist aus der Art des Fokus-Themas */

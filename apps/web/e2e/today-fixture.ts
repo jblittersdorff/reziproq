@@ -602,7 +602,7 @@ export async function mockDone(page: Page) {
   );
 }
 
-/** Fokus-Mappe und Warum zum ersten Fokus-Thema (Wirkung freigeben · Preis Leiterplatten) */
+/** Fokus-Mappe und Warum zum ersten Fokus-Thema (Wirkung „Preis Leiterplatten“ bestätigen) */
 export async function mockMapAndWhy(page: Page) {
   const first = topics[0] as (typeof topics)[number];
   const withFacts = {

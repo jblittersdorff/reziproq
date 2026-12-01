@@ -114,6 +114,8 @@ const approvalDue = new Set<DueItem['kind']>([
   'invitation_send',
   // K2-g.2 (E-K2-51): Mandat eines Fokuslieferanten bestätigen
   'mandate_confirm',
+  // K4-c.5 (E-K4-16): Monate einer Initiative an das Controlling geben
+  'value_release',
 ]);
 
 export function kindOfDue(kind: DueItem['kind']): FocusTopicKind {
@@ -155,6 +157,19 @@ export function dueSentence(
       ? '1 day overdue.'
       : `${days} days overdue.`;
   return { sentence, facts: [fact] };
+}
+
+/**
+ * WK-01 (K4-c.5, E-K4-13): der Grund aus „Zurückstellen“ oder „Etwas stimmt nicht“ mit der Person,
+ * die ihn gab. Zahlen darin hat kein Fakt belegt; dann gilt die Vorlage ohne Zahl (G-6).
+ */
+function reasonSentence(
+  locale: Locale,
+  item: DueItem,
+): { sentence: string; facts: SentenceFact[] } {
+  const by = item.person ?? item.supplier;
+  const note = (item.note ?? '').trim().replace(/[.!]$/, '');
+  return { sentence: locale === 'de' ? `${by}: „${note}“.` : `${by}: “${note}”.`, facts: [] };
 }
 
 /** E-K2-16 (K2-d.7): „Ruf Nils Ott an: 8D-Bericht Charge 4711“ */
@@ -205,7 +220,9 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
   const { sentence, facts } =
     item.kind === 'call'
       ? callSentence(locale, item, today, objectId)
-      : dueSentence(locale, item.dueDate, today, { objectType, objectId });
+      : (item.kind === 'value_deferred' || item.kind === 'value_rejected') && item.note
+        ? reasonSentence(locale, item)
+        : dueSentence(locale, item.dueDate, today, { objectType, objectId });
   return {
     sourceType: 'due',
     sourceId: sourceIdOf('due', `${item.kind}:${item.id}`),

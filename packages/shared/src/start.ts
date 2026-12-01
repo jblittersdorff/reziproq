@@ -59,6 +59,14 @@ export const dueKinds = [
   // MD-01 (K2-g.2, E-K2-51): Mandat eines Fokuslieferanten bestätigen; führt auf die Seite Mandat,
   // dort „Bestätigen“ mit Token. detail ist „Mandat für <Lieferant> bestätigen“
   'mandate_confirm',
+  // WK-01 (K4-c.5, E-K4-16): Monate einer Initiative in Prüfung freigeben, beim SRO der Beziehung
+  // (ohne SRO bei den Admins); führt in die Mappe „Wirkung freigeben“. detail ist die Initiative
+  'value_release',
+  // WK-01 (K4-c.5, E-K4-13, E-K4-17): Grund aus „Zurückstellen“ oder „Etwas stimmt nicht“ an die
+  // verantwortliche Person der Initiative, solange die Monate in Prüfung stehen. person nennt, wer
+  // ihn gab, note den Grund
+  'value_deferred',
+  'value_rejected',
 ] as const;
 
 export const dueItemSchema = z.object({
@@ -75,6 +83,8 @@ export const dueItemSchema = z.object({
   person: z.string().optional(),
   /** K2-d.7 (E-K2-16): Erinnerungen von Reziproq zur selben Frist, ohne neuen Termin */
   reminders: z.number().int().min(0).optional(),
+  /** WK-01 (K4-c.5): Grund aus „Zurückstellen“ oder „Etwas stimmt nicht“ */
+  note: z.string().max(1000).optional(),
 });
 
 export const dueListSchema = z.object({ items: z.array(dueItemSchema) });

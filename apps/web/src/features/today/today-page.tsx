@@ -229,15 +229,14 @@ function NextTopic({ data, topic }: { data: TodayPageData; topic: FocusTopic }) 
   });
   const shown = 1 + data.more.length;
   // HE-01 (K1-e.4): „Als Nächstes“ öffnet die Fokus-Mappe des Themas
-  // PO-01 (K2-d.3b): Zusagen aus einer Mail haben ihre eigene Seite zum Entwurf. WK-01 (K4-c.3): Wert
-  // hat die Mappe „Wirkung freigeben“ (/mappe/wert/<Buchung>); ohne sie die allgemeine Fokus-Mappe
+  // PO-01 (K2-d.3b): Zusagen aus einer Mail haben ihre eigene Seite zum Entwurf. WK-01 (K4-c.3,
+  // K4-c.5): Was in die Mappe „Wirkung freigeben“ zeigt (/mappe/wert/<Buchung oder Anfrage>), öffnet
+  // dort, gleich welcher Art; Wert ohne sie öffnet die allgemeine Fokus-Mappe
   const href =
-    topic.art === 'mail' && topic.href
+    (topic.art === 'mail' || topic.href?.startsWith('/mappe/wert/')) && topic.href
       ? topic.href
       : topic.art === 'wert'
-        ? topic.href?.startsWith('/mappe/wert/')
-          ? topic.href
-          : `/mappe/freigabe/${topic.id}`
+        ? `/mappe/freigabe/${topic.id}`
         : `/mappe/${topic.art}/${topic.id}`;
   return (
     <div className="flex flex-col gap-2">

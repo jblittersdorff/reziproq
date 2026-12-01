@@ -17,20 +17,20 @@ import {
   reminderSent,
   scorecard,
   scorecardKpi,
-  task,
 } from './schema/index.js';
 import type { TenantTransaction } from './tenant.js';
 
 // DM-01, Drehbuch K1 „Morgen mit Reziproq“ (K1-g.3): der Stand am Mo 23.11., 07:30 für Jan-Luka.
-// - Fokus (3): Erwähnung von Nils Ott am JBP, Scorecard Nordwerk unterschreiben (morgen fällig),
-//   Maßnahme „Kapazitätsplan 2028 mit Rheintal abstimmen“ (heute fällig).
+// - Fokus (3): Erwähnung von Nils Ott am JBP, Scorecard Nordwerk unterschreiben (morgen fällig) und
+//   seit K4-c.5 „Wirkung „Preis Leiterplatten“ freigeben“ aus der Wert-Engine (heute fällig, Vorlage
+//   Main; hollmann-wert.ts). Bis K4-c stand an der Stelle eine eigene Aufgabe.
 // - Erledigt seit gestern 18:00 (14): zwölf Mails, die das Postfach selbst abgelegt hat (mit
 //   Zurücknehmen), der QBR Nordwerk aus einer Einladung und das vorbereitete Briefing zum JBP.
 // - Kurz prüfen (4): die Ziele des Briefings, zwei Punkte aus dem Rheintal-Termin vom 20.11. und die
 //   Zusage von Alpen Kunststoff aus dem Termin vom 19.11. Nimmt Jan-Luka die Mail von Nils Ott
 //   zurück (Schritt 3), steht sie als fünfter Eintrag dabei; so ergibt Schritt 4 „4 von 5“ (DM-01).
-// Die Texte stehen hier, wie sie die Bildvorlagen zeigen (keine Modellantwort). Wertpotenzial,
-// Wirkung freigeben und Zusagen kommen mit K2 und K4 (Entscheidung des Gründers, 26.11.2026).
+// Die Texte stehen hier, wie sie die Bildvorlagen zeigen (keine Modellantwort). Wertpotenzial und
+// Zusagen kommen mit K2 und K4 (Entscheidung des Gründers, 26.11.2026).
 
 export interface MorningRefs {
   nid: (n: number) => string;
@@ -213,20 +213,8 @@ export async function seedMorning(tx: TenantTransaction, refs: MorningRefs) {
     benefitFor: 'both',
   });
 
-  // ——— Fokus 3: eigene Aufgabe (früher interne Maßnahme, ZQ-01), heute fällig
-  await tx.insert(task).values({
-    id: nid(625),
-    relationshipId: rheintal.relationshipId,
-    orgId,
-    title: 'Kapazitätsplan 2028 mit Rheintal abstimmen',
-    ownerUserId: janLuka.id,
-    ownerName: janLuka.name,
-    dueDate: '2026-11-23',
-    sourceType: 'manual',
-    createdBy: janLuka.id,
-    createdByName: janLuka.name,
-    createdAt: berlin('2026-11-17', '11:00'),
-  });
+  // ——— Fokus 3 kommt seit K4-c.5 aus der Wert-Engine: „Wirkung „Preis Leiterplatten“ freigeben“
+  // (Monate Juli bis September seit Fr 20.11. in Prüfung, hollmann-wert.ts). nid(625) bleibt frei.
 
   // ——— Aufgaben von Reziproq als Systemagenten (wie workerVersion in der API)
   const versions = { inbox: nid(631), meeting_brief: nid(633) } as const;

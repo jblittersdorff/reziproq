@@ -2,6 +2,7 @@ import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { asc, eq, schema, sql, type TenantTransaction } from '@reziproq/db';
 import {
   type CloseValueMonth,
+  type DueItem,
   type ValueAccount,
   type ValueAccountLine,
   type ValueMonthClosed,
@@ -26,6 +27,7 @@ import {
   relationshipsOf,
   valuesOf,
 } from './value-data.js';
+import { valueDueItems } from './value-due.js';
 import {
   accountInitiatives,
   fiscalPosition,
@@ -62,6 +64,25 @@ export class ValueService {
   ) {}
 
   /** Ergebnisse (`/wert`): alle Beziehungen, die die Person sehen darf (RLS) */
+  /**
+   * WK-01 (K4-c.5, E-K4-16, E-K4-17): Fristen für Heute. „Wirkung freigeben“ beim SRO, Gründe aus
+   * „Zurückstellen“ und „Etwas stimmt nicht“ bei der verantwortlichen Person der Initiative.
+   */
+  async dueItems(auth: AuthContext): Promise<DueItem[]> {
+    const organization = auth.organization;
+    if (!organization?.buyer || !can(auth, 'wirkung.sehen')) return [];
+    return this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      (tx) =>
+        valueDueItems(tx, {
+          orgId: organization.id,
+          userId: auth.userId,
+          admin: auth.orgRole === 'admin',
+        }),
+      { readOnly: true },
+    );
+  }
+
   results(auth: AuthContext, period: ValuePeriod): Promise<ValueResults> {
     const organization = auth.organization;
     if (!organization?.buyer || !can(auth, 'wirkung.sehen')) throw forbidden();

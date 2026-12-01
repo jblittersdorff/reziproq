@@ -345,7 +345,7 @@ describe('HE-01 Heute, Ansicht Fokus (Vorlage Main)', () => {
     const card = kicker.closest('[data-slot="next-card"]') as HTMLElement;
     expect(document.querySelectorAll('[data-slot="next-card"]')).toHaveLength(1);
     expect(
-      within(card).getByRole('heading', { name: 'Wirkung freigeben · Preis Leiterplatten' }),
+      within(card).getByRole('heading', { name: 'Wirkung „Preis Leiterplatten“ bestätigen' }),
     ).toBeTruthy();
     const open = within(card).getByRole('link', { name: /öffnen/ });
     // K1-e.4: „Mappe öffnen“ führt in die Fokus-Mappe des Themas

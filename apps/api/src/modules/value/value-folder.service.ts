@@ -75,21 +75,36 @@ export class ValueFolderService {
     @Inject(EmailService) private readonly email: EmailService,
   ) {}
 
-  /** Die Beziehung der Buchung, nur für die eigene Organisation (RLS) */
-  private async relationshipOf(auth: AuthContext, id: string): Promise<string> {
+  /**
+   * Buchung und Beziehung, nur für die eigene Organisation (RLS). K4-c.5 (E-K4-15): Die Adresse darf
+   * auch die Anfrage nach PNL-06 nennen (Mails, Heute, /wirkung/freigaben/<id>); dann gilt die erste
+   * Buchung ihres Zeitraums.
+   */
+  private async resolve(
+    auth: AuthContext,
+    requested: string,
+  ): Promise<{ id: string; relationshipId: string }> {
     const organization = auth.organization;
     if (!organization?.buyer) throw forbidden();
     if (!can(auth, 'wirkung.sehen') && !can(auth, 'wirkung.freigeben')) throw forbidden();
-    const relationshipId = await this.tenant.run(
+    const [row] = await this.tenant.run(
       { userId: auth.userId, organizationId: organization.id },
       async (tx) =>
         (
-          await tx.execute<{ relationship_id: string }>(sql`select relationship_id
-            from value_booking where id = ${id}`)
-        ).rows[0]?.relationship_id,
+          await tx.execute<{ id: string; relationship_id: string }>(sql`
+            select id, relationship_id from value_booking where id = ${requested}
+            union all
+            (select b.id, b.relationship_id from initiative_validation v
+              join value_booking b on b.initiative_id = v.initiative_id
+                and b.month between v.period_from and v.period_to
+              where v.id = ${requested}
+              order by b.month limit 1)
+            limit 1`)
+        ).rows,
+      { readOnly: true },
     );
-    if (!relationshipId) throw notFound();
-    return relationshipId;
+    if (!row) throw notFound();
+    return { id: row.id, relationshipId: row.relationship_id };
   }
 
   private async load(scope: ImpactScope, id: string): Promise<ValueFolder> {
@@ -104,14 +119,14 @@ export class ValueFolderService {
     return valueFolderSchema.parse(folder) satisfies ValueFolder;
   }
 
-  async folder(auth: AuthContext, id: string): Promise<ValueFolder> {
-    const relationshipId = await this.relationshipOf(auth, id);
+  async folder(auth: AuthContext, requested: string): Promise<ValueFolder> {
+    const { id, relationshipId } = await this.resolve(auth, requested);
     return this.impact.run(auth, relationshipId, (scope) => this.load(scope, id));
   }
 
   /** A · An das Controlling geben: Anfrage, Link an den Empfänger Controlling, Mail an die Rolle */
-  async release(auth: AuthContext, id: string, input: ReleaseValue): Promise<ValueFolder> {
-    const relationshipId = await this.relationshipOf(auth, id);
+  async release(auth: AuthContext, requested: string, input: ReleaseValue): Promise<ValueFolder> {
+    const { id, relationshipId } = await this.resolve(auth, requested);
     return this.impact.run(auth, relationshipId, async (scope) => {
       const folder = await this.load(scope, id);
       if (!folder.can.release) throw forbidden();
@@ -226,8 +241,8 @@ export class ValueFolderService {
   }
 
   /** B · Zurückstellen mit Grund: die Monate bleiben in Prüfung (E-K4-13) */
-  async defer(auth: AuthContext, id: string, input: DeferValue): Promise<ValueFolder> {
-    const relationshipId = await this.relationshipOf(auth, id);
+  async defer(auth: AuthContext, requested: string, input: DeferValue): Promise<ValueFolder> {
+    const { id, relationshipId } = await this.resolve(auth, requested);
     return this.impact.run(auth, relationshipId, async (scope) => {
       const folder = await this.load(scope, id);
       if (!folder.can.defer) throw forbidden();
@@ -246,9 +261,9 @@ export class ValueFolderService {
   }
 
   /** Bestätigen mit Konto (E-K4-15): Freigabe nach PNL-06, R5 nur auf Angabe (E-K4-14) */
-  async confirm(auth: AuthContext, id: string, input: ConfirmValue): Promise<ValueFolder> {
+  async confirm(auth: AuthContext, requested: string, input: ConfirmValue): Promise<ValueFolder> {
     if (!can(auth, 'wirkung.freigeben')) throw forbidden();
-    const relationshipId = await this.relationshipOf(auth, id);
+    const { id, relationshipId } = await this.resolve(auth, requested);
     const validationId = await this.impact.run(auth, relationshipId, async (scope) => {
       const folder = await this.load(scope, id);
       if (!folder.can.confirm) throw conflict('nicht_freigegeben');

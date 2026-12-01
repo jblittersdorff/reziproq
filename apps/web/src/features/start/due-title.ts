@@ -42,6 +42,10 @@ export function dueTitle(t: ReturnType<typeof useT>, item: DueItem) {
   if (item.kind === 'review') return t.start.dueReview(item.supplier);
   if (item.kind === 'signature') return t.start.dueSignature(item.supplier);
   if (item.kind === 'validation') return t.start.dueValidation(item.detail);
+  // WK-01 (K4-c.5)
+  if (item.kind === 'value_release') return t.start.dueValueRelease(item.detail);
+  if (item.kind === 'value_deferred') return t.start.dueValueDeferred(item.detail);
+  if (item.kind === 'value_rejected') return t.start.dueValueRejected(item.detail);
   if (item.kind === 'mention') return t.start.dueMention(item.detail);
   if (item.kind === 'feedback') return t.start.dueFeedback(item.supplier);
   if (item.kind === 'confirm_declined') return t.start.dueConfirmDeclined(item.detail ?? '');

@@ -236,7 +236,8 @@ export class ValidationService {
             locale: requester.locale ?? 'de',
             firstName: requester.name.split(' ')[0] ?? requester.name,
             title: `Wirkung zurückgewiesen: ${validation.initiative}`,
-            link: `/lieferanten/${validation.relationshipId}/wirkung/initiativen/${validation.initiativeId}`,
+            // WK-01 (K4-c.5): zurück in die Mappe, dort steht der Grund
+            link: `/mappe/wert/${id}`,
           }),
         }));
       }
@@ -256,7 +257,8 @@ export class ValidationService {
         dueDate: new Date(Date.parse(entry.requestedAt) + reviewDays * 86_400_000)
           .toISOString()
           .slice(0, 10),
-        href: `/wirkung/freigaben/${entry.id}`,
+        // WK-01 (K4-c.5, E-K4-15): in die Mappe; sie findet die Monate über die Anfrage
+        href: `/mappe/wert/${entry.id}`,
       }));
     });
   }

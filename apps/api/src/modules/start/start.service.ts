@@ -49,6 +49,7 @@ import { RatingsService } from '../ratings/ratings.service.js';
 import { PlanApprovalsService } from '../supplier-plans/plan-approvals.service.js';
 import { PlanContributionsService } from '../supplier-plans/plan-contributions.service.js';
 import { berlinDate } from '../today/berlin.js';
+import { ValueService } from '../value/value.service.js';
 import {
   doneToday,
   hintCounts,
@@ -109,6 +110,7 @@ export class StartService {
     @Inject(JbpApprovalService) private readonly jbpApproval: JbpApprovalService,
     @Inject(JbpScorecardService) private readonly scorecards: JbpScorecardService,
     @Inject(ValidationService) private readonly validations: ValidationService,
+    @Inject(ValueService) private readonly values: ValueService,
     @Inject(CommentsService) private readonly comments: CommentsService,
     @Inject(MyFeedbackService) private readonly feedback: MyFeedbackService,
     @Inject(FeedbackReleaseService) private readonly feedbackRelease: FeedbackReleaseService,
@@ -154,6 +156,8 @@ export class StartService {
     const signatures = await this.scorecards.dueItems(auth);
     // PNL-06: offene Freigaben der Wirkung für Controlling.
     const validations = await this.validations.dueItems(auth);
+    // WK-01 (K4-c.5): Wirkung freigeben beim SRO, Gründe an die verantwortliche Person
+    const values = await this.values.dueItems(auth);
     // QS-02: Erwähnungen, bis sie geöffnet wurden.
     const mentions = await this.comments.dueItems(auth);
     // BL-01 Regel 6 (K2-d.5c): „Etwas stimmt nicht“ über den Bestätigungslink, bis es geklärt ist
@@ -235,6 +239,7 @@ export class StartService {
       ...reviews,
       ...signatures,
       ...validations,
+      ...values,
       ...mentions,
       ...declined,
       ...calls,

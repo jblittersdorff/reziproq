@@ -111,7 +111,8 @@ export const demoOpenLinkSchema = z.object({
   name: z.string(),
   /** Zusagen oder Anfragen auf dem Link */
   count: z.number().int().min(1),
-  purpose: z.enum(['commitment', 'contribution']),
+  /** K4-c.5: value_confirmation für das Controlling der eigenen Seite (E-K4-12) */
+  purpose: z.enum(['commitment', 'contribution', 'value_confirmation']),
 });
 export type DemoOpenLink = z.infer<typeof demoOpenLinkSchema>;
 
@@ -164,6 +165,8 @@ export const demoRoles = [
   { id: 'rheintal-kim-kaiser', key: 'kimKaiser' },
   { id: 'rheintal-tom-weber', key: 'tomWeber' },
   { id: 'rheintal-mia-kuhn', key: 'miaKuhn' },
+  // E-K4-12 (K4-c.5): Nina Graf, Controlling bei Hollmann; mit Konto oder über ihren Link
+  { id: 'hollmann-nina-graf', key: 'ninaGraf' },
 ] as const;
 export type DemoRoleKey = (typeof demoRoles)[number]['key'];
 
@@ -181,6 +184,6 @@ export const demoLinkSchema = z.object({
   name: z.string(),
   /** Zusagen oder Anfragen auf dem Link */
   count: z.number().int().min(1),
-  purpose: z.enum(['commitment', 'contribution']).default('commitment'),
+  purpose: z.enum(['commitment', 'contribution', 'value_confirmation']).default('commitment'),
 });
 export type DemoLink = z.infer<typeof demoLinkSchema>;

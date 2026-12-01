@@ -160,7 +160,7 @@ for (const width of [390, 1440]) {
     // WK-01 (K4-c.3): ohne Mappe „Wirkung freigeben“ die allgemeine Fokus-Mappe
     await expect(page).toHaveURL(/\/mappe\/freigabe\//);
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Wirkung freigeben · Preis Leiterplatten' }),
+      page.getByRole('heading', { level: 1, name: 'Wirkung „Preis Leiterplatten“ bestätigen' }),
     ).toBeVisible();
     await expect(page.locator('[data-slot="next-card"]')).toHaveCount(1);
     await page.waitForLoadState('networkidle');

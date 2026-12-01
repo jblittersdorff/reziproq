@@ -197,7 +197,7 @@ describe('HE-01 Fokus-Mappe', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Wirkung freigeben · Preis Leiterplatten',
+        name: 'Wirkung „Preis Leiterplatten“ bestätigen',
       }),
     ).toBeTruthy();
     // Dein Schritt: genau eine Karte „Als Nächstes“, der Hauptknopf führt zum Ort

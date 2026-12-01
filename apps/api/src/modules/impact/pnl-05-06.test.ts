@@ -318,10 +318,11 @@ describe('PNL-05 und PNL-06 Monatswerte und Freigabe', () => {
         periodFrom: '2099-01-01',
       });
       expect(requested.maturity.level).toBe(4);
-      // Controlling bekommt Mail und Aufgabe auf Start.
+      // Controlling bekommt Mail und Aufgabe auf Start; seit K4-c.5 (E-K4-15) führt sie in die Mappe
+      // „Wirkung freigeben“, die über die Anfrage öffnet
       const due = dueListSchema.parse((await call(users.controller, 'GET', '/start/due')).body);
       expect(due.items.find((item) => item.kind === 'validation')?.href).toBe(
-        `/wirkung/freigaben/${validationId}`,
+        `/mappe/wert/${validationId}`,
       );
       const mails = await db.execute<{ count: number }>(
         sql`select count(*)::int as count from outbox_event where email_recipient = ${`${users.controller}@example.com`}`,

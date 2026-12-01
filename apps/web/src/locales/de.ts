@@ -106,8 +106,16 @@ export const de = {
     dueContribution: (detail: string | null) =>
       detail ? `Beitrag zum Lieferantenplan · ${detail}` : 'Beitrag zum Lieferantenplan',
     dueCommitment: (detail: string | null) => (detail ? `Zusage · ${detail}` : 'Zusage'),
+    // WK-01 (K4-c.5, E-K4-15): beim Controlling „bestätigen“; „freigeben“ ist der Schritt des SRO
     dueValidation: (detail: string | null) =>
-      detail ? `Wirkung freigeben · ${detail}` : 'Wirkung freigeben',
+      detail ? `Wirkung „${detail}“ bestätigen` : 'Wirkung bestätigen',
+    // K4-c.5 (Vorlage Main): „Wirkung „Preis Leiterplatten“ freigeben“
+    dueValueRelease: (detail: string | null) =>
+      detail ? `Wirkung „${detail}“ freigeben` : 'Wirkung freigeben',
+    dueValueDeferred: (detail: string | null) =>
+      detail ? `Wirkung „${detail}“ zurückgestellt` : 'Wirkung zurückgestellt',
+    dueValueRejected: (detail: string | null) =>
+      detail ? `Wirkung „${detail}“: Etwas stimmt nicht` : 'Wirkung: Etwas stimmt nicht',
     dueMention: (name: string | null) => (name ? `Erwähnung von ${name}` : 'Erwähnung'),
     dueFeedback: (counterpart: string) => `Feedback zu ${counterpart} geben`,
     dueConfirmDeclined: (name: string) => `${name}: Etwas stimmt nicht`,
@@ -186,7 +194,10 @@ export const de = {
       milestone: 'Meilenstein erreichen',
       review: 'Gemeinsamen Plan prüfen',
       signature: 'Scorecard unterschreiben',
-      validation: 'Wirkung freigeben',
+      validation: 'Wirkung bestätigen',
+      value_release: 'Wirkung freigeben',
+      value_deferred: 'Wirkung zurückgestellt',
+      value_rejected: 'Wirkung zurückgegeben',
       mention: 'Erwähnung',
       feedback: 'Feedback geben',
       strategy: 'Warengruppenstrategie',

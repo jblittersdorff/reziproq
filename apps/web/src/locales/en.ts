@@ -99,7 +99,13 @@ export const en: Messages = {
       detail ? `Supplier plan contribution · ${detail}` : 'Supplier plan contribution',
     dueCommitment: (detail: string | null) => (detail ? `Commitment · ${detail}` : 'Commitment'),
     dueValidation: (detail: string | null) =>
-      detail ? `Approve impact · ${detail}` : 'Approve impact',
+      detail ? `Confirm the impact of “${detail}”` : 'Confirm impact',
+    dueValueRelease: (detail: string | null) =>
+      detail ? `Release the impact of “${detail}”` : 'Release impact',
+    dueValueDeferred: (detail: string | null) =>
+      detail ? `Impact of “${detail}” deferred` : 'Impact deferred',
+    dueValueRejected: (detail: string | null) =>
+      detail ? `Impact of “${detail}”: something is wrong` : 'Impact: something is wrong',
     dueMention: (name: string | null) => (name ? `Mentioned by ${name}` : 'Mention'),
     dueFeedback: (counterpart: string) => `Give feedback on ${counterpart}`,
     dueConfirmDeclined: (name: string) => `${name}: Something is not right`,
@@ -176,7 +182,10 @@ export const en: Messages = {
       milestone: 'Reach milestone',
       review: 'Review joint plan',
       signature: 'Sign scorecard',
-      validation: 'Approve impact',
+      validation: 'Confirm impact',
+      value_release: 'Release impact',
+      value_deferred: 'Impact deferred',
+      value_rejected: 'Impact returned',
       mention: 'Mention',
       feedback: 'Give feedback',
       strategy: 'Material group strategy',

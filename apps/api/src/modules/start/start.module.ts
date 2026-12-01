@@ -8,9 +8,9 @@ import { FeedbackModule } from '../feedback/feedback.module.js';
 import { ImpactModule } from '../impact/impact.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
 import { InvitationsModule } from '../invitations/invitations.module.js';
-import { MandatesModule } from '../mandates/mandates.module.js';
 import { JbpModule } from '../jbp/jbp.module.js';
 import { MailsModule } from '../mails/mails.module.js';
+import { MandatesModule } from '../mandates/mandates.module.js';
 import { MaterialGroupsModule } from '../material-groups/material-groups.module.js';
 import { OrganizationsModule } from '../organizations/organizations.module.js';
 import { OverviewModule } from '../overview/overview.module.js';
@@ -18,6 +18,7 @@ import { PlaybookModule } from '../playbook/playbook.module.js';
 import { PortfolioModule } from '../portfolio/portfolio.module.js';
 import { RatingsModule } from '../ratings/ratings.module.js';
 import { SupplierPlansModule } from '../supplier-plans/supplier-plans.module.js';
+import { ValueModule } from '../value/value.module.js';
 import { StartController } from './start.controller.js';
 import { StartService } from './start.service.js';
 
@@ -45,6 +46,8 @@ import { StartService } from './start.service.js';
     OrganizationsModule,
     // BL-01 Regel 6 (K2-d.5c): abgelehnte Bestätigungen beim Absender
     MailsModule,
+    // WK-01 (K4-c.5): „Wirkung freigeben“ und Gründe an die verantwortliche Person
+    ValueModule,
   ],
   controllers: [StartController],
   providers: [StartService],

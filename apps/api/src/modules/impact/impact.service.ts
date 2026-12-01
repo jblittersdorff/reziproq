@@ -690,7 +690,8 @@ export class ImpactService {
           locale: person.locale ?? 'de',
           firstName: person.name.split(' ')[0] ?? person.name,
           title: `Wirkung ${row.title}`,
-          link: `/wirkung/freigaben/${created?.id}`,
+          // WK-01 (K4-c.5, E-K4-15): in die Mappe „Wirkung freigeben“
+          link: `/mappe/wert/${created?.id}`,
         }),
       }));
     }
