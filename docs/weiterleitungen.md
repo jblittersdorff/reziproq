@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (31): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (135): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (117): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (118): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -88,6 +88,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/einstellungen/warengruppen/leitfragen` | – | NAV-10 | bleibt |
 | `/einstellungen/warengruppen/neu` | – | NAV-10 | bleibt |
 | `/einstellungen/warengruppen/vergabe` | – | NAV-10 | bleibt |
+| `/einstellungen/wert` | – | NAV-10 | bleibt |
 | `/einstellungen/zielkategorien` | – | NAV-10 | bleibt |
 | `/einstellungen/zielkategorien/$key/bearbeiten` | – | NAV-10 | bleibt |
 | `/einstellungen/zielkategorien/neu` | – | NAV-10 | bleibt |
@@ -153,7 +154,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/kunden/$id/wirkung/initiativen/$initiativeId/nutzen` | offen (gespiegelte Akte) | K5-b | geplant |
 | `/kurz-pruefen` | – (Kurz prüfen) | K1-e.2 | bleibt |
 | `/lieferanten` | `/beziehungen` | K1-d | aktiv |
-| `/lieferanten/$id` | `/beziehungen/$id` (Überblick; nur die Zielkarte (AW-01) fehlt der Akte noch) | K4-c | geplant |
+| `/lieferanten/$id` | `/beziehungen/$id` (Überblick; Zielkarte seit K4-c.6 im Wertkonto) | K4-e | geplant |
 | `/lieferanten/$id/aktivitaeten` | `/beziehungen/$id?sicht=privat#verlauf` (Verlauf in Nur für dich) | K2-c.7 | aktiv |
 | `/lieferanten/$id/beziehung` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/feedback/*` | `/beziehungen/$id/feedback` (Feedback als Objekt) | K2-f.1 | aktiv |

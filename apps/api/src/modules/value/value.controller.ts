@@ -7,17 +7,21 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
   type CloseValueMonth,
   type ConfirmValue,
+  type ControllingSetting,
   closeValueMonthSchema,
   confirmValueSchema,
   type DeferValue,
   deferValueSchema,
   type ReleaseValue,
   releaseValueSchema,
+  type SetControlling,
+  setControllingSchema,
   type ValueAccount,
   type ValueFolder,
   type ValueMonthClosed,
@@ -32,6 +36,7 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { ValueService } from './value.service.js';
 import { ValueFolderService } from './value-folder.service.js';
+import { ValueSettingsService } from './value-settings.service.js';
 
 /** WK-01 (K4-a.1): Konto der Wert-Engine je Beziehung, nur Käufer */
 @Controller('suppliers/:id/wert')
@@ -125,5 +130,26 @@ export class ValueFolderController {
     @Body(new ZodValidationPipe(confirmValueSchema)) body: ConfirmValue,
   ): Promise<ValueFolder> {
     return this.folders.confirm(auth, id, body);
+  }
+}
+
+/** WK-01 (K4-c.6, E-K4-12, E-K4-19): Empfänger Controlling in den Einstellungen „Wert“ */
+@Controller('einstellungen/wert/controlling')
+export class ValueSettingsController {
+  constructor(@Inject(ValueSettingsService) private readonly settings: ValueSettingsService) {}
+
+  @Get()
+  @Requires('wirkung.sehen')
+  get(@CurrentUser() auth: AuthContext): Promise<ControllingSetting> {
+    return this.settings.controlling(auth);
+  }
+
+  @Put()
+  @Requires('einstellungen.verwalten')
+  set(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(setControllingSchema)) body: SetControlling,
+  ): Promise<ControllingSetting> {
+    return this.settings.setControlling(auth, body.contact);
   }
 }

@@ -55,6 +55,7 @@ import {
   type ComposeDraftRequest,
   type ConsolidateRequest,
   type ContributionObjectiveRequest,
+  type ControllingContact,
   type CreateAction,
   type CreateApiKey,
   type CreateJbp,
@@ -83,6 +84,7 @@ import {
   consentViewSchema,
   contributionDetailSchema,
   contributionSuggestionsResponseSchema,
+  controllingSettingSchema,
   createdApiKeySchema,
   createSupplierResponseSchema,
   customerImpactSchema,
@@ -2183,6 +2185,24 @@ export const todayAllQueryOptions = (accessToken: string) =>
 /** „Morgen erinnern“: Fokus-Thema bis zum nächsten Tag 07:00 zurückstellen (HE-01 Dienst 4) */
 export const snoozeTopic = (accessToken: string, id: string) =>
   sendJson('POST', `/heute/${id}/morgen`, {}, snoozeResultSchema, accessToken);
+
+/** WK-01 (K4-c.6, E-K4-12): Empfänger Controlling in den Einstellungen „Wert“ */
+export const controllingSettingQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['einstellungen', 'wert', 'controlling'],
+    queryFn: () =>
+      getJson('/einstellungen/wert/controlling', controllingSettingSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const saveControlling = (accessToken: string, contact: ControllingContact | null) =>
+  sendJson(
+    'PUT',
+    '/einstellungen/wert/controlling',
+    { contact },
+    controllingSettingSchema,
+    accessToken,
+  );
 
 /** WK-01 (K4-c.5): „Morgen erinnern“ an einer Frist außerhalb von Heute (Ergebnisse, Wertkonto) */
 export const snoozeDueTopic = (accessToken: string, kind: DueItem['kind'], id: string) =>

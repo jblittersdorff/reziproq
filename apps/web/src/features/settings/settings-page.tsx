@@ -9,6 +9,7 @@ import {
   LightbulbIcon,
   PlugIcon,
   ReceiptEuroIcon,
+  TargetIcon,
   UploadIcon,
   UserCogIcon,
 } from 'lucide-react';
@@ -19,7 +20,8 @@ import { MasterDataLinks } from '@/features/master-data/links';
 import { routerLink } from '@/features/shell/navigation';
 import { PageHeader } from '@/features/shell/page-header';
 import { PagePath } from '@/features/shell/page-path';
-import { useT } from '@/lib/i18n';
+import { useMessages, useT } from '@/lib/i18n';
+import { valueSettingsMessages } from './value-settings-messages';
 
 /**
  * Alle Einstellungen (PLT-11): Organisation, Business Units und Warengruppen (PLT-06). Den Weg
@@ -27,6 +29,7 @@ import { useT } from '@/lib/i18n';
  */
 export function SettingsPage() {
   const t = useT();
+  const valueText = useMessages(valueSettingsMessages);
   const me = useMe();
   const permissions = me.data?.permissions;
   const manageSettings = useCan('einstellungen.verwalten');
@@ -98,6 +101,16 @@ export function SettingsPage() {
               label={t.integrations.navTitle}
               description={t.integrations.navHint}
               icon={<PlugIcon aria-hidden />}
+              renderLink={routerLink}
+            />
+          )}
+          {/* WK-01 (K4-c.6): Jahresziel und Empfänger Controlling */}
+          {permissions.viewBuyerAreas && (
+            <SettingsLinkRow
+              href="/einstellungen/wert"
+              label={valueText.title}
+              description={valueText.navHint}
+              icon={<TargetIcon aria-hidden />}
               renderLink={routerLink}
             />
           )}

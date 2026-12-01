@@ -1,0 +1,72 @@
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { currentTime, schema, sql } from '@reziproq/db';
+import {
+  type ControllingContact,
+  type ControllingSetting,
+  controllingContactSchema,
+  controllingSettingSchema,
+} from '@reziproq/shared';
+import { TenantDatabase } from '../../common/database.module.js';
+import type { AuthContext } from '../auth/auth.guard.js';
+import { can } from '../auth/can.js';
+
+// WK-01 (K4-c.6, E-K4-12, E-K4-19): Empfänger Controlling in den Einstellungen. Er bekommt den Link
+// „Wirkung bestätigen“, wenn eine Wirkung an das Controlling geht (Name und Mail, ohne Konto möglich).
+// Ändern dürfen nur Admins; sehen darf, wer Wirkung sieht.
+
+const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
+
+@Injectable()
+export class ValueSettingsService {
+  constructor(@Inject(TenantDatabase) private readonly tenant: TenantDatabase) {}
+
+  private orgOf(auth: AuthContext): string {
+    const organization = auth.organization;
+    if (!organization?.buyer || !can(auth, 'wirkung.sehen')) throw forbidden();
+    return organization.id;
+  }
+
+  controlling(auth: AuthContext): Promise<ControllingSetting> {
+    const orgId = this.orgOf(auth);
+    return this.tenant.run(
+      { userId: auth.userId, organizationId: orgId },
+      async (tx) => {
+        const [row] = (
+          await tx.execute<{ value: unknown }>(sql`select value from org_setting
+            where org_id = ${orgId} and key = 'controlling_contact'`)
+        ).rows;
+        // Nur Name und Mail zählen; ältere Stände tragen mehr Angaben
+        const value = (row?.value ?? {}) as { name?: unknown; email?: unknown };
+        const parsed = controllingContactSchema.safeParse({ name: value.name, email: value.email });
+        return controllingSettingSchema.parse({
+          contact: parsed.success ? parsed.data : null,
+          canEdit: can(auth, 'einstellungen.verwalten'),
+        });
+      },
+      { readOnly: true },
+    );
+  }
+
+  async setControlling(
+    auth: AuthContext,
+    contact: ControllingContact | null,
+  ): Promise<ControllingSetting> {
+    const orgId = this.orgOf(auth);
+    if (!can(auth, 'einstellungen.verwalten')) throw forbidden();
+    await this.tenant.run({ userId: auth.userId, organizationId: orgId }, async (tx) => {
+      if (contact === null) {
+        await tx.execute(sql`delete from org_setting
+          where org_id = ${orgId} and key = 'controlling_contact'`);
+        return;
+      }
+      await tx
+        .insert(schema.orgSetting)
+        .values({ orgId, key: 'controlling_contact', value: contact, updatedBy: auth.userId })
+        .onConflictDoUpdate({
+          target: [schema.orgSetting.orgId, schema.orgSetting.key],
+          set: { value: contact, updatedBy: auth.userId, updatedAt: currentTime() },
+        });
+    });
+    return this.controlling(auth);
+  }
+}

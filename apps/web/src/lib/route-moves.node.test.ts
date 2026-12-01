@@ -102,7 +102,9 @@ describe('Weiterleitungen alt → neu (TN-07)', () => {
     ]) {
       expect(movedTo(`/lieferanten/${rel}${path}`), path).toBeNull();
     }
-    expect(routeMoveFor(`/lieferanten/${rel}`)?.move.package).toBe('K4-c');
+    // K4-c.6: Die Zielkarte steht im Wertkonto; der Überblick leitet mit K4-e weiter (Gerüst der
+    // Seiten darunter)
+    expect(routeMoveFor(`/lieferanten/${rel}`)?.move.package).toBe('K4-e');
     expect(routeMoveFor(`/lieferanten/${rel}/beziehung/spielregeln`)?.move.package).toBe('K2-f.3');
     expect(routeMoveFor(`/lieferanten/${rel}/beziehung/team/einladen`)?.move.package).toBe(
       'K2-f.4',

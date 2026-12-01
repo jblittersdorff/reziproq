@@ -1,8 +1,10 @@
 import type { ValueAccount, ValueInitiative, ValueType } from '@reziproq/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LockIcon } from 'lucide-react';
+import { useState } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -11,10 +13,18 @@ import { PageTitle } from '@/components/ui/page-title';
 import { PrivateNote } from '@/components/ui/private-note';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SoWhat, type SoWhatPoint } from '@/components/ui/so-what';
+import { StatusLine } from '@/components/ui/status-line';
+import { AmountForm } from '@/features/insights/insight-pages';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
-import { ApiError, valueAccountQueryOptions } from '@/lib/api';
+import {
+  ApiError,
+  approveSupplierTarget,
+  proposeSupplierTarget,
+  supplierRingsQueryOptions,
+  valueAccountQueryOptions,
+} from '@/lib/api';
 import { useMessages, useT } from '@/lib/i18n';
 import { Next, releaseHref, useKilo } from './results-page';
 import { valueMessages } from './value-messages';
@@ -151,11 +161,15 @@ function Account({
     <div className="flex flex-col gap-5.5">
       <PageTitle title={title} back={back} where={text.accountWhere(data.fiscalYear, data.name)} />
       {data.initiatives.length === 0 && data.potentials.length === 0 ? (
-        <EmptyState
-          size="lg"
-          title={text.accountEmptyTitle}
-          description={text.accountEmpty(data.name)}
-        />
+        <>
+          <EmptyState
+            size="lg"
+            title={text.accountEmptyTitle}
+            description={text.accountEmpty(data.name)}
+          />
+          {/* K4-c.6: Ein Ziel lässt sich vorschlagen, bevor es Initiativen gibt */}
+          <Target relationshipId={data.relationshipId} text={text} />
+        </>
       ) : (
         <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="flex min-w-0 flex-col gap-5.5">
@@ -264,11 +278,93 @@ function Account({
             <p className="px-1 text-muted-foreground text-sm">{text.accountFootnote}</p>
           </div>
           <aside className="flex min-w-0 flex-col gap-5.5">
+            <Target relationshipId={data.relationshipId} text={text} />
             <PrivateNote title={text.seesTitle(data.name)} chip={text.seesChip}>
               <p className="text-base">{text.sees(data.name)}</p>
             </PrivateNote>
           </aside>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * K4-c.6 (AW-01, E-K4-19): Ziel des Geschäftsjahrs für diese Beziehung, aus dem bisherigen Überblick
+ * hierher. Der SRO (oder ein Admin) schlägt vor, der Lead oder ein Admin gibt frei; erst das
+ * freigegebene Ziel zählt in Ergebnisse und Wertkonto.
+ */
+function Target({ relationshipId, text }: { relationshipId: string; text: Text }) {
+  const accessToken = useToken();
+  const client = useQueryClient();
+  const kilo = useKilo();
+  const [editing, setEditing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const query = useQuery({
+    ...supplierRingsQueryOptions(accessToken, relationshipId),
+    enabled: accessToken !== '',
+  });
+  const data = query.data;
+  if (!data) return null;
+  const refresh = async () => {
+    await client.invalidateQueries({ queryKey: ['suppliers', relationshipId, 'ringe'] });
+    await client.invalidateQueries({ queryKey: ['wert'] });
+  };
+  const target = data.target;
+  const approve = async () => {
+    setFailed(false);
+    try {
+      await approveSupplierTarget(accessToken, relationshipId, data.fiscalYear);
+      await refresh();
+    } catch {
+      setFailed(true);
+    }
+  };
+  const control =
+    target && !target.approved && data.canApprove ? (
+      <Button variant="outline" onClick={() => void approve()}>
+        {text.targetApprove}
+      </Button>
+    ) : !target?.approved && data.canPropose && !editing ? (
+      <Button variant="outline" onClick={() => setEditing(true)}>
+        {target ? text.targetChange : text.targetPropose}
+      </Button>
+    ) : undefined;
+  return (
+    <div className="flex flex-col gap-3">
+      {failed && <StatusLine tone="warning" message={text.targetFailed} />}
+      <RowGroup label={text.targetLabel(data.fiscalYear)}>
+        <Row
+          title={
+            target ? `${kilo(target.ebitTargetCents, data.currency)} EBIT` : text.targetMissing
+          }
+          detail={
+            target
+              ? target.approved
+                ? text.targetApproved
+                : text.targetProposed
+              : data.canPropose
+                ? text.targetMissingDetail
+                : text.targetMissingReadOnly
+          }
+          wrap
+          {...(control ? { control } : {})}
+        />
+      </RowGroup>
+      {editing && (
+        <AmountForm
+          label={text.targetField(data.fiscalYear)}
+          submitLabel={text.targetSave}
+          onCancel={() => setEditing(false)}
+          onSubmit={async (amountCents) => {
+            await proposeSupplierTarget(accessToken, relationshipId, {
+              year: data.fiscalYear,
+              amountCents,
+            });
+            await refresh();
+            setEditing(false);
+          }}
+        />
       )}
     </div>
   );

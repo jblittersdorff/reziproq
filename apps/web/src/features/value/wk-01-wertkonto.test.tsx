@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { ValueAccount } from '@reziproq/shared';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   actionsFor,
@@ -169,6 +169,43 @@ describe('WK-01 Wertkonto', () => {
     // Keine Summe über Wertarten: 96 + 50 steht nirgends
     expect(document.body.textContent).not.toMatch(/146/);
     expect(screen.getByText('Was Nordwerk Guss sieht')).toBeDefined();
+  });
+
+  it('K4-c.6 (E-K4-19): Ziel vorgeschlagen, der Lead gibt im Wertkonto frei', async () => {
+    const posted: { url: string; body: unknown }[] = [];
+    let approved = false;
+    const own = api.handle;
+    api.handle = (request) => {
+      if (request.url === `/api/suppliers/${rel}/ergebnisse/ringe`) {
+        return Response.json({
+          fiscalYear: 2026,
+          currency: 'EUR',
+          securedEbitCents: 96_000_00,
+          target: { ebitTargetCents: 120_000_00, approved, proposedBy: 'Jan-Luka' },
+          commitments: { due: 0, keptOnTime: 0 },
+          canPropose: true,
+          canApprove: true,
+          chance: null,
+        });
+      }
+      if (request.url === `/api/suppliers/${rel}/ergebnisse/ziel/freigeben`) {
+        posted.push({ url: request.url, body: request.body });
+        approved = true;
+        return new Response(null, { status: 204 });
+      }
+      return own?.(request);
+    };
+    renderAt(`/beziehungen/${rel}/wert`);
+    const target = await screen.findByRole('region', { name: 'Ziel 2026' });
+    expect(target.textContent).toMatch(/120\sT€ EBIT/);
+    expect(target.textContent).toContain('wartet auf die Freigabe');
+    fireEvent.click(within(target).getByRole('button', { name: 'Freigeben' }));
+    await waitFor(() =>
+      expect(posted).toEqual([expect.objectContaining({ body: { year: 2026 } })]),
+    );
+    expect(
+      await within(target).findByText('freigegeben, zählt in Ergebnisse und Wertkonto'),
+    ).toBeDefined();
   });
 
   it('ohne Recht ein Hinweis statt des Kontos', async () => {

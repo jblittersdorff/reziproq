@@ -40,6 +40,7 @@ import { Route as AppEinstellungenGeschaeftsjahrRouteImport } from './routes/_ap
 import { Route as AppEinstellungenHinweiseRouteImport } from './routes/_app/einstellungen/hinweise'
 import { Route as AppEinstellungenKiRouteImport } from './routes/_app/einstellungen/ki'
 import { Route as AppEinstellungenRollenRouteImport } from './routes/_app/einstellungen/rollen'
+import { Route as AppEinstellungenWertRouteImport } from './routes/_app/einstellungen/wert'
 import { Route as AppEinstellungenZyklusRouteImport } from './routes/_app/einstellungen/zyklus'
 import { Route as AppFeedbackIndexRouteImport } from './routes/_app/feedback/index'
 import { Route as AppFeedbackIdRouteImport } from './routes/_app/feedback/$id'
@@ -423,6 +424,11 @@ const AppEinstellungenKiRoute = AppEinstellungenKiRouteImport.update({
 const AppEinstellungenRollenRoute = AppEinstellungenRollenRouteImport.update({
   id: '/einstellungen/rollen',
   path: '/einstellungen/rollen',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEinstellungenWertRoute = AppEinstellungenWertRouteImport.update({
+  id: '/einstellungen/wert',
+  path: '/einstellungen/wert',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEinstellungenZyklusRoute = AppEinstellungenZyklusRouteImport.update({
@@ -1784,6 +1790,7 @@ export interface FileRoutesByFullPath {
   '/einstellungen/hinweise': typeof AppEinstellungenHinweiseRoute
   '/einstellungen/ki': typeof AppEinstellungenKiRoute
   '/einstellungen/rollen': typeof AppEinstellungenRollenRoute
+  '/einstellungen/wert': typeof AppEinstellungenWertRoute
   '/einstellungen/zyklus': typeof AppEinstellungenZyklusRoute
   '/feedback/$id': typeof AppFeedbackIdRoute
   '/lieferanten/importieren': typeof AppLieferantenImportierenRoute
@@ -2039,6 +2046,7 @@ export interface FileRoutesByTo {
   '/einstellungen/hinweise': typeof AppEinstellungenHinweiseRoute
   '/einstellungen/ki': typeof AppEinstellungenKiRoute
   '/einstellungen/rollen': typeof AppEinstellungenRollenRoute
+  '/einstellungen/wert': typeof AppEinstellungenWertRoute
   '/einstellungen/zyklus': typeof AppEinstellungenZyklusRoute
   '/feedback/$id': typeof AppFeedbackIdRoute
   '/lieferanten/importieren': typeof AppLieferantenImportierenRoute
@@ -2298,6 +2306,7 @@ export interface FileRoutesById {
   '/_app/einstellungen/hinweise': typeof AppEinstellungenHinweiseRoute
   '/_app/einstellungen/ki': typeof AppEinstellungenKiRoute
   '/_app/einstellungen/rollen': typeof AppEinstellungenRollenRoute
+  '/_app/einstellungen/wert': typeof AppEinstellungenWertRoute
   '/_app/einstellungen/zyklus': typeof AppEinstellungenZyklusRoute
   '/_app/feedback/$id': typeof AppFeedbackIdRoute
   '/_app/lieferanten/importieren': typeof AppLieferantenImportierenRoute
@@ -2558,6 +2567,7 @@ export interface FileRouteTypes {
     | '/einstellungen/hinweise'
     | '/einstellungen/ki'
     | '/einstellungen/rollen'
+    | '/einstellungen/wert'
     | '/einstellungen/zyklus'
     | '/feedback/$id'
     | '/lieferanten/importieren'
@@ -2813,6 +2823,7 @@ export interface FileRouteTypes {
     | '/einstellungen/hinweise'
     | '/einstellungen/ki'
     | '/einstellungen/rollen'
+    | '/einstellungen/wert'
     | '/einstellungen/zyklus'
     | '/feedback/$id'
     | '/lieferanten/importieren'
@@ -3071,6 +3082,7 @@ export interface FileRouteTypes {
     | '/_app/einstellungen/hinweise'
     | '/_app/einstellungen/ki'
     | '/_app/einstellungen/rollen'
+    | '/_app/einstellungen/wert'
     | '/_app/einstellungen/zyklus'
     | '/_app/feedback/$id'
     | '/_app/lieferanten/importieren'
@@ -3533,6 +3545,13 @@ declare module '@tanstack/react-router' {
       path: '/einstellungen/rollen'
       fullPath: '/einstellungen/rollen'
       preLoaderRoute: typeof AppEinstellungenRollenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/einstellungen/wert': {
+      id: '/_app/einstellungen/wert'
+      path: '/einstellungen/wert'
+      fullPath: '/einstellungen/wert'
+      preLoaderRoute: typeof AppEinstellungenWertRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/einstellungen/zyklus': {
@@ -5543,6 +5562,7 @@ interface AppRouteChildren {
   AppEinstellungenHinweiseRoute: typeof AppEinstellungenHinweiseRoute
   AppEinstellungenKiRoute: typeof AppEinstellungenKiRoute
   AppEinstellungenRollenRoute: typeof AppEinstellungenRollenRoute
+  AppEinstellungenWertRoute: typeof AppEinstellungenWertRoute
   AppEinstellungenZyklusRoute: typeof AppEinstellungenZyklusRoute
   AppFeedbackIdRoute: typeof AppFeedbackIdRoute
   AppLieferantenImportierenRoute: typeof AppLieferantenImportierenRoute
@@ -5651,6 +5671,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenHinweiseRoute: AppEinstellungenHinweiseRoute,
   AppEinstellungenKiRoute: AppEinstellungenKiRoute,
   AppEinstellungenRollenRoute: AppEinstellungenRollenRoute,
+  AppEinstellungenWertRoute: AppEinstellungenWertRoute,
   AppEinstellungenZyklusRoute: AppEinstellungenZyklusRoute,
   AppFeedbackIdRoute: AppFeedbackIdRoute,
   AppLieferantenImportierenRoute: AppLieferantenImportierenRoute,

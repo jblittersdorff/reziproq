@@ -367,7 +367,7 @@ describe('AK-01 Nur für dich: Beziehungsnetz und rechte Spalte', () => {
   });
 });
 
-describe('AK-01 Nur für dich: Ziel bis K4-c auf dem bisherigen Überblick (K2-c.7)', () => {
+describe('AK-01 Nur für dich: Ziel im Wertkonto (K2-c.7, seit K4-c.6)', () => {
   it('ein vorgeschlagenes Ziel führt zur Freigabe; ohne Ziel zum Vorschlagen', async () => {
     sample.secured = {
       ...sample.secured,
@@ -377,7 +377,7 @@ describe('AK-01 Nur für dich: Ziel bis K4-c auf dem bisherigen Überblick (K2-c
     const value = await region('Wert');
     const target = await within(value).findByRole('link', { name: /Ziel 2026/ });
     expect(plain(target.textContent)).toContain('100.000 € vorgeschlagen, Freigabe offen');
-    expect(target.getAttribute('href')).toBe(`/lieferanten/${id}`);
+    expect(target.getAttribute('href')).toBe(`/beziehungen/${id}/wert`);
     tearDownApp();
     setUpApp();
     sample = aktePrivateSample();

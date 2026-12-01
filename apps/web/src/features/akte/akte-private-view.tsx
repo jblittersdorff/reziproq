@@ -500,11 +500,11 @@ function Value({ relationshipId }: { relationshipId: string }) {
             wrap
             renderLink={routerLink}
           />
-          {/* K2-c.7 (E-K2-12): Ziel vorschlagen und freigeben hat bis K4-c nur der bisherige
-              Überblick (Zielkarte, AW-01); ein freigegebenes Ziel steht schon in der Zeile oben */}
+          {/* K4-c.6 (E-K4-19): Ziel vorschlagen und freigeben im Wertkonto (Zielkarte, AW-01); ein
+              freigegebenes Ziel steht schon in der Zeile oben */}
           {!data.target?.approved && (
             <Row
-              href={oldPage(relationshipId, '')}
+              href={`/beziehungen/${relationshipId}/wert`}
               title={text.target(data.fiscalYear)}
               detail={
                 data.target

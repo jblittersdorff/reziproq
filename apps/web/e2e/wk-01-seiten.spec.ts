@@ -275,6 +275,8 @@ test('Wertkonto Rheintal (1440): aus Ergebnisse, 74 von 100 T€, gebucht je Ini
   await expect(potentials).toContainText(
     /Preisgleitklausel Kupfer\s*Sicherheit mittel\s*60\sT€ bis 90\sT€ EBIT/,
   );
+  // K4-c.6 (E-K4-19): Zielkarte im Wertkonto
+  await expect(main.getByRole('region', { name: 'Ziel 2026' })).toContainText(/100\sT€ EBIT/);
   await expect(main).toContainText(/Was Rheintal Elektronik sieht\s*nie Zahlen/);
   await expect(main).toContainText(
     'Nie eure Werte, Rechenwege, Spannen oder die Schätzung für Rheintal Elektronik.',
@@ -301,6 +303,28 @@ test('Wertkonto Rheintal (390): ohne seitliches Scrollen', async ({ page }) => {
 });
 
 // K4-c.3 (Vorlage W-Pruefung): die Mappe „Wirkung freigeben“; ändert den Stand, deshalb zuletzt
+// K4-c.6 (E-K4-19, nach Regeln): Einstellungen „Wert“ mit Jahresziel und Empfänger Controlling
+for (const width of [1440, 390]) {
+  test(`Einstellungen Wert (${width}): ohne Jahresziel die Summe der Ziele, Empfänger Nina Graf, ohne seitliches Scrollen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signIn(page);
+    await page.goto('/einstellungen/wert');
+    const main = page.locator('#inhalt');
+    await expect(main.getByRole('heading', { level: 1, name: 'Wert' })).toBeVisible();
+    await expect(main.getByRole('region', { name: 'Jahresziel EBIT 2026' })).toContainText(
+      'Ohne Jahresziel zählt Ergebnisse die Ziele je Beziehung zusammen.',
+    );
+    await expect(main.getByRole('region', { name: 'Empfänger Controlling' })).toContainText(
+      'Nina Graf',
+    );
+    await page.waitForLoadState('networkidle');
+    expect(await sideScroll(page)).toBe(0);
+    await shot(page, `einstellungen-${width}`);
+  });
+}
+
 async function openFolder(page: Page) {
   await signIn(page);
   await page.goto('/wert');

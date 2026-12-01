@@ -438,7 +438,8 @@ export async function seedValue(tx: TenantTransaction, refs: ValueRefs) {
   await tx.insert(orgSetting).values({
     orgId,
     key: 'controlling_contact',
-    value: refs.controlling,
+    // Nur Name und Mail, wie die Einstellung „Wert“ sie speichert (K4-c.6)
+    value: { name: refs.controlling.name, email: refs.controlling.email },
     updatedBy: janLuka.id,
   });
 

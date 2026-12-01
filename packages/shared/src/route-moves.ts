@@ -152,12 +152,14 @@ export const routeMoves: readonly RouteMove[] = [
     'Verlauf in Nur für dich',
   ),
   // Die übrigen bleiben aus der Akte erreichbar, bis ihr Paket sie ersetzt (E-K2-12).
+  // K4-c.6: Die Zielkarte (AW-01) steht im Wertkonto; die Adresse ist auch das Gerüst der Seiten
+  // darunter (route.tsx), deshalb leitet sie erst mit K4-e weiter
   move(
     '/lieferanten/$id',
     '/beziehungen/$id',
-    'K4-c',
+    'K4-e',
     'geplant',
-    'Überblick; nur die Zielkarte (AW-01) fehlt der Akte noch',
+    'Überblick; Zielkarte seit K4-c.6 im Wertkonto',
   ),
   // TE-01, E-K3-10 (K3-a.2): Der Termin ist ein Objekt unter /termine/<id>; die Liste steht in der
   // Akte („Nächste Wochen“). Neu und Bearbeiten bleiben bis zu ihren Paketen. K3-e.4b: Agenda (in

@@ -316,3 +316,28 @@ export const confirmValueSchema = z.discriminatedUnion('result', [
   z.object({ result: z.literal('declined'), reason: z.string().trim().min(1).max(1000) }).strict(),
 ]);
 export type ConfirmValue = z.infer<typeof confirmValueSchema>;
+
+/**
+ * WK-01 (K4-c.6, E-K4-12, E-K4-19): Empfänger Controlling aus den Einstellungen. Er bekommt den Link
+ * „Wirkung bestätigen“; ein Konto braucht er nicht.
+ */
+export const controllingContactSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    email: z.string().trim().max(254).pipe(z.email()),
+  })
+  .strict();
+export type ControllingContact = z.infer<typeof controllingContactSchema>;
+
+export const controllingSettingSchema = z.object({
+  contact: controllingContactSchema.nullable(),
+  /** Ändern dürfen Admins (einstellungen.verwalten) */
+  canEdit: z.boolean(),
+});
+export type ControllingSetting = z.infer<typeof controllingSettingSchema>;
+
+/** PUT /api/einstellungen/wert/controlling: null entfernt den Empfänger */
+export const setControllingSchema = z
+  .object({ contact: controllingContactSchema.nullable() })
+  .strict();
+export type SetControlling = z.infer<typeof setControllingSchema>;
