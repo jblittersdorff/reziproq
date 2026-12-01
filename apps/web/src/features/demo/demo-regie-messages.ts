@@ -23,8 +23,9 @@ export type DemoScenarioKey = (typeof demoScenarioKeys)[number];
 export const demoScenarioPackage: Record<DemoScenarioKey, string | null> = {
   morgen: null,
   warum: 'K4',
-  mail: 'K2',
-  jbp: 'K3',
+  mail: null,
+  // K3-f.1: JBP-Woche mit Sprungmarken
+  jbp: null,
   monat: 'K4',
   deal: 'K5',
   privat: 'K5',
@@ -112,6 +113,17 @@ export const demoRegieMessages = defineMessages({
       station: 'Station',
       go: 'Springen',
       later: 'Monat vorspulen und Stand laden folgen mit K4.',
+      // K3-f.1: Sprungmarken der JBP-Woche (DM-01, Drehbuch K3)
+      marks: 'Sprungmarken JBP-Woche',
+      markNames: {
+        beitraege: 'Beiträge und Erinnerungen',
+        frist: 'Frist erreicht',
+        teilen: 'Deck teilen',
+        termin: 'Im Termin',
+      },
+      mark: (when: string, name: string) => `${when} · ${name}`,
+      marksNote:
+        'Springt auf Tag und Uhrzeit des Schritts; unterwegs laufen die fälligen Läufe. Was schon vorbei ist, ist ausgegraut.',
       endMeeting: 'Termin beenden (Transkript)',
       ended: (clock: string, blocked: string | null) =>
         blocked
@@ -240,6 +252,16 @@ export const demoRegieMessages = defineMessages({
       station: 'Station',
       go: 'Jump',
       later: 'Fast-forward a month and load state come with K4.',
+      marks: 'Jump marks JBP week',
+      markNames: {
+        beitraege: 'Contributions and reminders',
+        frist: 'Deadline reached',
+        teilen: 'Share the deck',
+        termin: 'In the meeting',
+      },
+      mark: (when: string, name: string) => `${when} · ${name}`,
+      marksNote:
+        'Jumps to the day and time of the step; due runs happen on the way. What has passed is greyed out.',
       endMeeting: 'End meeting (transcript)',
       ended: (clock: string, blocked: string | null) =>
         blocked

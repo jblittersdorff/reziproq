@@ -72,7 +72,7 @@ beforeEach(() => {
     if (request.url === '/api/demo/regie/modus') {
       return Response.json({ ...start, mode: (request.body as { mode: DemoRegie['mode'] }).mode });
     }
-    return Response.json(start);
+    return Response.json(state);
   };
 });
 
@@ -88,7 +88,8 @@ describe('DM-01 Demo-Regie', () => {
     expect(await screen.findByText('Mo 23.11., 07:30')).toBeTruthy();
     const scenario = screen.getByRole('region', { name: 'Szenario' });
     expect(within(scenario).getByText('Morgen mit Reziproq')).toBeTruthy();
-    expect(within(scenario).getByText('bereit')).toBeTruthy();
+    // Morgen, Mail rein und seit K3-f die JBP-Woche
+    expect(within(scenario).getAllByText('bereit')).toHaveLength(3);
     expect(within(scenario).getAllByText('folgt mit K4')).toHaveLength(2);
     const role = screen.getByRole('region', { name: 'Rolle' });
     expect(
@@ -121,6 +122,28 @@ describe('DM-01 Demo-Regie', () => {
       url: '/api/demo/regie/zeit',
       body: { aktion: 'neuer_tag' },
     });
+  });
+
+  it('K3-f.1: Sprungmarken der JBP-Woche; was vorbei ist, ist ausgegraut', async () => {
+    state = { ...start, demoNow: '2026-11-27T11:05:00.000Z' };
+    renderAt('/demo');
+    const marks = (await screen.findByText('Sprungmarken JBP-Woche')).closest(
+      'fieldset',
+    ) as HTMLElement;
+    const mark = (name: string) => within(marks).getByRole('button', { name });
+    expect(mark('Mi 25.11., 08:00 · Beiträge und Erinnerungen').hasAttribute('disabled')).toBe(
+      true,
+    );
+    expect(mark('Fr 27.11., 12:05 · Frist erreicht').hasAttribute('disabled')).toBe(true);
+    expect(mark('Mo 30.11., 07:30 · Deck teilen').hasAttribute('disabled')).toBe(false);
+    fireEvent.click(mark('Fr 04.12., 10:30 · Im Termin'));
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        method: 'POST',
+        url: '/api/demo/regie/zeit',
+        body: { aktion: 'marke', marke: 'termin' },
+      }),
+    );
   });
 
   it('E-K2-18: „Link von Kim Kaiser öffnen“ holt ein neues Token und öffnet ihre Link-Seite im zweiten Fenster', async () => {

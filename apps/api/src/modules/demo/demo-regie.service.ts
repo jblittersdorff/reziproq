@@ -26,6 +26,7 @@ import {
   type DemoSignalResult,
   type DemoTimeRequest,
   demoLinkSchema,
+  demoMarks,
   demoRegieSchema,
   demoSignalResultSchema,
 } from '@reziproq/shared';
@@ -108,16 +109,25 @@ export class DemoRegieService {
     });
   }
 
-  /** Neuer Tag (06:00-Lauf), eine Stunde weiter oder auf ein Datum springen (07:30 in Berlin) */
+  /**
+   * Neuer Tag (06:00-Lauf), eine Stunde weiter, auf ein Datum springen (07:30 in Berlin) oder auf eine
+   * Sprungmarke des Drehbuchs (K3-f.1)
+   */
   async advance(auth: AuthContext, request: DemoTimeRequest): Promise<DemoRegie> {
     const session = await this.session(auth);
     const from = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    const mark =
+      request.aktion === 'marke' ? demoMarks.find((entry) => entry.key === request.marke) : null;
     const to =
       request.aktion === 'stunde'
         ? new Date(from.getTime() + 3_600_000)
         : request.aktion === 'neuer_tag'
           ? nextMorningRun(from)
-          : berlinTime(request.datum, 7, 30);
+          : request.aktion === 'datum'
+            ? berlinTime(request.datum, 7, 30)
+            : mark
+              ? new Date(mark.at)
+              : from;
     if (to <= from) throw new BadRequestException({ statusCode: 400, code: 'nur_vorwaerts' });
     const done = await this.advanceTo(session, from, to);
     await this.log(

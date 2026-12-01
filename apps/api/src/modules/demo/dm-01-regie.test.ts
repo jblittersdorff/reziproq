@@ -162,6 +162,21 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
     expect(
       await call(users.demo, 'POST', '/demo/regie/zeit', { aktion: 'datum', datum: '2026-11-30' }),
     ).toMatchObject({ status: 400, body: { code: 'nur_vorwaerts' } });
+    // K3-f.1: Sprungmarken der JBP-Woche, auch sie nur vorwärts
+    expect(
+      await call(users.demo, 'POST', '/demo/regie/zeit', { aktion: 'marke', marke: 'frist' }),
+    ).toMatchObject({ status: 400, body: { code: 'nur_vorwaerts' } });
+    const mark = demoRegieSchema.parse(
+      (await call(users.demo, 'POST', '/demo/regie/zeit', { aktion: 'marke', marke: 'termin' }))
+        .body,
+    );
+    expect(mark.demoNow).toBe('2026-12-04T09:30:00.000Z');
+    expect(mark.runs.filter((entry) => entry.key === 'triage')).toEqual([
+      { key: 'triage', at: '2026-12-04T05:00:00.000Z' },
+    ]);
+    expect(
+      await call(users.demo, 'POST', '/demo/regie/zeit', { aktion: 'marke', marke: 'unbekannt' }),
+    ).toMatchObject({ status: 400 });
   });
 
   it('B-39, E-K2-11: Läufe nach Zeitplan gehen nicht über Demo-Mandanten; die startet die Regie', async () => {
@@ -184,10 +199,12 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
       )
     ).rows;
     expect(events).toEqual(
-      ['zeit.neuer_tag', 'zeit.stunde', 'zeit.datum', 'zuruecksetzen'].map((kind) => ({
-        kind,
-        actor_user_id: users.demo,
-      })),
+      ['zeit.neuer_tag', 'zeit.stunde', 'zeit.datum', 'zeit.marke', 'zuruecksetzen'].map(
+        (kind) => ({
+          kind,
+          actor_user_id: users.demo,
+        }),
+      ),
     );
   });
 });

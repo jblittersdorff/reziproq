@@ -10,7 +10,8 @@ import { lockHollmann } from './hollmann-lock.js';
 // seinen Beitrag per Link mit Vorschau und sendet nicht (K3-c.3). Schritt 4: Mi 25.11. erinnert
 // Reziproq Tom Weber, Lea Brandt und Jonas Feld (Erledigt, zurücknehmbar); Lea Brandt liefert über
 // ihren Link (K3-c.4). Schritte 5 bis 9: Deck, Teilen, Präsentation, Danach und Protokoll teilen
-// (K3-d, K3-e). Schritt 10 folgt mit K3-f.
+// (K3-d, K3-e). Seit K3-f.1 springt die Regie über die Sprungmarken der JBP-Woche; Schritt 10
+// folgt mit K3-f.2.
 
 test.use({
   locale: 'de-DE',
@@ -290,17 +291,17 @@ test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag 
   });
 
   await test.step('Schritt 4: Mi 25.11., Reziproq erinnert Tom Weber, Lea Brandt und Jonas Feld (Erledigt)', async () => {
-    // Regie: zweimal „Neuer Tag“ bis Mi 25.11., 06:00; dort läuft „Beiträge nachhalten“ (K3-c.4)
+    // K3-f.1: Sprungmarke Mi 25.11., 08:00; unterwegs läuft um 06:00 „Beiträge nachhalten“ (K3-c.4)
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/demo');
     await expect(page.getByRole('heading', { level: 1, name: 'Demo-Regie' })).toBeVisible();
-    // Jeder neue Tag führt alle Läufe der Demo wirklich aus (Triage, Briefing, …); neben den
-    // anderen E2E-Tests dauert das länger als die üblichen 5 Sekunden
-    const ran = { timeout: 120_000 };
-    await page.getByRole('button', { name: 'Neuer Tag (06:00-Lauf)' }).click();
-    await expect(page.getByText(/^Uhr auf Di 24\.11\., 06:00/)).toBeVisible(ran);
-    await page.getByRole('button', { name: 'Neuer Tag (06:00-Lauf)' }).click();
-    await expect(page.getByText(/^Uhr auf Mi 25\.11\., 06:00/)).toBeVisible(ran);
+    // Unterwegs laufen alle Läufe der Demo wirklich (Triage, Briefing, …); neben den anderen
+    // E2E-Tests dauert das länger als die üblichen 5 Sekunden
+    const ran = { timeout: 180_000 };
+    await page
+      .getByRole('button', { name: 'Mi 25.11., 08:00 · Beiträge und Erinnerungen' })
+      .click();
+    await expect(page.getByText(/^Uhr auf Mi 25\.11\., 08:00/)).toBeVisible(ran);
 
     await page.goto('/erledigt');
     const main = page.locator('#inhalt');
@@ -427,30 +428,21 @@ test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag 
     await shot(page, '4-unterlagen-1440', false);
   });
 
-  await test.step('Schritt 5: Fr 27.11., 12:00, Frist erreicht: Deck mit 11 Folien, 2 Lücken', async () => {
-    // Die Sprungmarke „Frist erreicht“ (12:05) kommt mit K3-f; bis dahin zwei neue Tage und sechs
-    // Stunden. „Deck bauen“ läuft an jedem Haltepunkt der Uhr (K3-d.3)
-    const ran = { timeout: 120_000 };
+  await test.step('Schritt 5: Fr 27.11., 12:05, Frist erreicht: Deck mit 11 Folien, 2 Lücken', async () => {
+    // K3-f.1: Sprungmarke „Frist erreicht“ (Fr 27.11., 12:05); „Deck bauen“ läuft an jedem
+    // Haltepunkt der Uhr (K3-d.3), nach der Frist entsteht das Deck
+    const ran = { timeout: 180_000 };
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/demo');
-    const newDay = page.getByRole('button', { name: 'Neuer Tag (06:00-Lauf)' });
-    await newDay.click();
-    await expect(page.getByText(/^Uhr auf Do 26\.11\., 06:00/)).toBeVisible(ran);
-    await newDay.click();
-    await expect(page.getByText(/^Uhr auf Fr 27\.11\., 06:00/)).toBeVisible(ran);
-    for (const hour of ['07', '08', '09', '10', '11', '12']) {
-      await page.getByRole('button', { name: 'Eine Stunde weiter' }).click();
-      await expect(page.getByText(new RegExp(`^Uhr auf Fr 27\\.11\\., ${hour}:00`))).toBeVisible(
-        ran,
-      );
-    }
+    await page.getByRole('button', { name: 'Fr 27.11., 12:05 · Frist erreicht' }).click();
+    await expect(page.getByText(/^Uhr auf Fr 27\.11\., 12:05/)).toBeVisible(ran);
 
     await page.goto(`/termine/${jbp}/deck`);
     const main = page.locator('#inhalt');
     await expect(main.getByRole('heading', { level: 1, name: 'Deck fürs JBP' })).toBeVisible();
     await expect(
       main.getByText(
-        'Deck fürs JBP · 11 Folien und 9 Seiten aus Uploads · Version 1, Entwurf · erstellt am Fr 27.11., 12:00 aus 7 Beiträgen',
+        'Deck fürs JBP · 11 Folien und 9 Seiten aus Uploads · Version 1, Entwurf · erstellt am Fr 27.11., 12:05 aus 7 Beiträgen',
       ),
     ).toBeVisible();
     // K3-d.4: Als Nächstes ist das Prüfen und Teilen; die Prüfung findet den Spend auf Folie 3
@@ -496,8 +488,11 @@ test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag 
   });
 
   await test.step('Schritt 6: Folie 3 anpassen und teilen; Rheintal sieht Version 1 ohne Spend', async () => {
-    // Das Drehbuch teilt am Mo 30.11.; die Uhr spielt für das Teilen keine Rolle
+    // K3-f.1: Sprungmarke Mo 30.11., 07:30, wie im Drehbuch
     await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('/demo');
+    await page.getByRole('button', { name: 'Mo 30.11., 07:30 · Deck teilen' }).click();
+    await expect(page.getByText(/^Uhr auf Mo 30\.11\., 07:30/)).toBeVisible({ timeout: 180_000 });
     await page.goto(`/termine/${jbp}/deck`);
     const main = page.locator('#inhalt');
     await expect(main.getByRole('region', { name: 'Geprüft vor dem Teilen' })).toContainText(
@@ -556,17 +551,10 @@ test('Drehbuch K3 Schritte 1 bis 9: Termin aus Heute, Agenda freigeben, Beitrag 
       .getByRole('button', { name: 'Ziele übernehmen' })
       .click();
     await expect(main.getByRole('button', { name: 'Ziele übernehmen' })).toHaveCount(0);
-    // Regie: auf Fr 04.12. springen (07:30), dann drei Stunden; die Sprungmarke 10:30 kommt mit K3-f
+    // K3-f.1: Sprungmarke Fr 04.12., 10:30 (Im Termin)
     await page.goto('/demo');
-    await page.getByLabel('Station').selectOption('2026-12-04');
-    await page.getByRole('button', { name: 'Auf Datum springen' }).click();
-    await expect(page.getByText(/^Uhr auf Fr 04\.12\., 07:30/)).toBeVisible({ timeout: 300_000 });
-    for (const hour of ['08', '09', '10']) {
-      await page.getByRole('button', { name: 'Eine Stunde weiter' }).click();
-      await expect(page.getByText(new RegExp(`^Uhr auf Fr 04\\.12\\., ${hour}:30`))).toBeVisible({
-        timeout: 120_000,
-      });
-    }
+    await page.getByRole('button', { name: 'Fr 04.12., 10:30 · Im Termin' }).click();
+    await expect(page.getByText(/^Uhr auf Fr 04\.12\., 10:30/)).toBeVisible({ timeout: 300_000 });
 
     await page.goto(`/termine/${jbp}`);
     const phases = main.getByRole('navigation', { name: 'Phase des Termins' });

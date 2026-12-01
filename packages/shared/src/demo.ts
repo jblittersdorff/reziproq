@@ -72,10 +72,26 @@ export const demoRunKeys = [
 ] as const;
 export type DemoRunKey = (typeof demoRunKeys)[number];
 
+/**
+ * DM-01 Drehbuch K3 (K3-f.1): Sprungmarken der JBP-Woche (Berlin, Winterzeit: Mi 25.11. 08:00, Fr
+ * 27.11. 12:05, Mo 30.11. 07:30, Fr 04.12. 10:30). Unterwegs laufen die fälligen Läufe wie bei „Auf
+ * Datum springen“. Die Marke Fr 04.12., 12:05 ist „Termin beenden (Transkript)“, weil sie mehr tut,
+ * als die Uhr zu stellen.
+ */
+export const demoMarks = [
+  { key: 'beitraege', at: '2026-11-25T07:00:00.000Z' },
+  { key: 'frist', at: '2026-11-27T11:05:00.000Z' },
+  { key: 'teilen', at: '2026-11-30T06:30:00.000Z' },
+  { key: 'termin', at: '2026-12-04T09:30:00.000Z' },
+] as const;
+export const demoMarkKeys = ['beitraege', 'frist', 'teilen', 'termin'] as const;
+export type DemoMarkKey = (typeof demoMarkKeys)[number];
+
 export const demoTimeRequestSchema = z.discriminatedUnion('aktion', [
   z.object({ aktion: z.literal('neuer_tag') }).strict(),
   z.object({ aktion: z.literal('stunde') }).strict(),
   z.object({ aktion: z.literal('datum'), datum: z.iso.date() }).strict(),
+  z.object({ aktion: z.literal('marke'), marke: z.enum(demoMarkKeys) }).strict(),
 ]);
 export type DemoTimeRequest = z.infer<typeof demoTimeRequestSchema>;
 

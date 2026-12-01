@@ -3,6 +3,7 @@ import {
   type DemoRegie,
   type DemoSignalKey,
   type DemoTimeRequest,
+  demoMarks,
   demoRoles,
   demoStations,
 } from '@reziproq/shared';
@@ -310,6 +311,26 @@ export function DemoRegiePage() {
                 {text.time.jump}
               </Button>
             </div>
+            {/* K3-f.1 (DM-01, Drehbuch K3): Sprungmarken der JBP-Woche, Vergangenes ausgegraut.
+                Bewusst abweichend von der Vorlage Demo-Regie, die keine Sprungmarken zeigt (nach Regeln) */}
+            <fieldset className="flex flex-col gap-2">
+              <legend className="pb-2 font-semibold text-muted-foreground text-sm uppercase tracking-label">
+                {text.time.marks}
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {demoMarks.map((mark) => (
+                  <Button
+                    key={mark.key}
+                    variant="secondary"
+                    disabled={busy || new Date(mark.at) <= new Date(data.demoNow)}
+                    onClick={() => time.mutate({ aktion: 'marke', marke: mark.key })}
+                  >
+                    {text.time.mark(clockText(locale, mark.at), text.time.markNames[mark.key])}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-detail text-muted-foreground">{text.time.marksNote}</p>
+            </fieldset>
             <p className="text-detail text-muted-foreground">{text.time.later}</p>
           </SectionCard>
         </div>
