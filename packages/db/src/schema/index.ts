@@ -3,6 +3,7 @@ export * from './ai-draft.js';
 export * from './app-user.js';
 export * from './audit.js';
 export * from './calendar.js';
+export * from './capture.js';
 export * from './columns.js';
 export * from './comment.js';
 export * from './confirm-link.js';

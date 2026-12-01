@@ -23,6 +23,7 @@ export const blocksMessages = defineMessages({
       profile: 'Profil',
     },
     sections: {
+      captured: 'CapturedPoint · Festgehalten',
       next: 'NextCard · Als Nächstes',
       soWhat: 'SoWhat · Das Wichtigste',
       chart: 'ChartCard · Diagrammkarte',
@@ -355,6 +356,17 @@ export const blocksMessages = defineMessages({
         'Freigabe',
       ],
     },
+    captured: {
+      decisionKind: 'Entscheidung',
+      decision: 'Hollmann teilt ab Januar eine rollierende Prognose für 12 Monate.',
+      decisionDetail: 'Sara Ost · 10:36 · beide Seiten',
+      note: 'Sara will die Abweichung auf 15 % begrenzen.',
+      noteLabel: 'Notiz, nur für euch',
+      questionKind: 'Offene Frage',
+      question: 'Gilt die kürzere Lieferzeit auch für Starrflex?',
+      questionDetail: 'an Tom Weber · 10:39',
+      undo: 'Zurücknehmen',
+    },
     category: {
       back: 'Warengruppen',
       name: 'Leiterplatten',
@@ -392,6 +404,7 @@ export const blocksMessages = defineMessages({
       profile: 'Profile',
     },
     sections: {
+      captured: 'CapturedPoint · captured',
       next: 'NextCard · Up next',
       soWhat: 'SoWhat · What matters',
       chart: 'ChartCard · chart card',
@@ -721,6 +734,17 @@ export const blocksMessages = defineMessages({
         'Scorecard',
         'Approval',
       ],
+    },
+    captured: {
+      decisionKind: 'Decision',
+      decision: 'Hollmann shares a rolling 12-month forecast from January.',
+      decisionDetail: 'Sara Ost · 10:36 · both sides',
+      note: 'Sara wants to cap the deviation at 15 %.',
+      noteLabel: 'Note, only for you',
+      questionKind: 'Open question',
+      question: 'Does the shorter lead time also apply to Starrflex?',
+      questionDetail: 'to Tom Weber · 10:39',
+      undo: 'Withdraw',
     },
     category: {
       back: 'Material groups',

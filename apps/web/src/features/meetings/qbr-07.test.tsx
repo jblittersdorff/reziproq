@@ -90,7 +90,7 @@ beforeEach(() => {
   api.meetingObjects[mid] = meetingObject(mid, rel, {
     title: 'Quartalsreview Q1',
     type: 'quarterly_review',
-    phase: 'im_termin',
+    phase: 'danach',
   });
   current = open();
   sent = [];

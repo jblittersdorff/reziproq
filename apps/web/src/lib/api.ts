@@ -116,6 +116,7 @@ import {
   type EditBriefAgenda,
   type EditCaptureItem,
   type EditComment,
+  type EditMeetingPoint,
   type ExtendRound,
   type FeedbackObjectQuery,
   type FileMailRequest,
@@ -174,6 +175,7 @@ import {
   kpiImportPreviewSchema,
   kpiListSchema,
   type LeverChoiceRequest,
+  liveCaptureSchema,
   type MailCommitmentsUpdate,
   type MailDetectRequest,
   type MailReplyVariant,
@@ -205,6 +207,7 @@ import {
   myConnectionsSchema,
   myDaySchema,
   myFeedbackSchema,
+  type NewMeetingPoint,
   type NotePatch,
   type NoteRequest,
   needsYouSchema,
@@ -4602,6 +4605,57 @@ export const briefQueryOptions = (accessToken: string, relationshipId: string, m
 /** BE-01 (K3-c.2): Dialog „Agenda freigeben“ mit Agenda, Anfragen und Token */
 export const agendaRelease = (accessToken: string, relationshipId: string, meetingId: string) =>
   getJson(`${briefPath(relationshipId, meetingId)}/freigabe`, agendaReleaseSchema, accessToken);
+
+/** K3-e.1 (PR-01): Im Termin festhalten; mehrere Personen halten zugleich fest */
+const pointsPath = (relationshipId: string, meetingId: string) =>
+  `/suppliers/${relationshipId}/termine/${meetingId}/punkte`;
+
+export const liveCaptureQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  queryOptions({
+    queryKey: ['termine', meetingId, 'punkte'],
+    queryFn: () => getJson(pointsPath(relationshipId, meetingId), liveCaptureSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const capturePoint = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  point: NewMeetingPoint,
+) => sendJson('POST', pointsPath(relationshipId, meetingId), point, liveCaptureSchema, accessToken);
+
+export const editPoint = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  pointId: string,
+  patch: EditMeetingPoint,
+) =>
+  sendJson(
+    'PATCH',
+    `${pointsPath(relationshipId, meetingId)}/${pointId}`,
+    patch,
+    liveCaptureSchema,
+    accessToken,
+  );
+
+export const removePoint = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  pointId: string,
+) =>
+  sendJson(
+    'DELETE',
+    `${pointsPath(relationshipId, meetingId)}/${pointId}`,
+    {},
+    liveCaptureSchema,
+    accessToken,
+  );
 
 /** K3-d.3 (DK-01): Deck zum Termin, gebaut nach der Frist der Beiträge */
 const deckPath = (relationshipId: string, meetingId: string) =>

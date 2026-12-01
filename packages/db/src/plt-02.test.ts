@@ -101,6 +101,7 @@ describe('PLT-02 in der Datenbank', () => {
       'app_user',
       'audit_event',
       'business_unit',
+      'capture_item',
       'catalog_setup',
       'category_rule',
       'comment',

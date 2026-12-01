@@ -341,6 +341,37 @@ async function mock(page: Page) {
   await page.route(`**/api/suppliers/${id}/termine/${mid}`, (route) =>
     route.fulfill({ json: meeting }),
   );
+  // PR-01 (K3-e.1): Im Termin festhalten; der Termin liegt in der Zukunft
+  await page.route(`**/api/suppliers/${id}/termine/${mid}/punkte`, (route) =>
+    route.fulfill({
+      json: {
+        meetingId: mid,
+        title: 'JBP mit Rheintal',
+        startsAt: '2099-12-04T09:00:00.000Z',
+        durationMinutes: 120,
+        now: '2099-11-23T06:45:00.000Z',
+        agenda: [
+          {
+            id: uuid(40),
+            position: 1,
+            title: 'Rückblick 2026 in Zahlen',
+            start: '10:00',
+            minutes: 10,
+            leads: [],
+            points: 0,
+          },
+        ],
+        currentAgendaItemId: null,
+        people: [],
+        openCommitments: [],
+        points: [],
+        counts: { zusage: 0, entscheidung: 0, frage: 0, aenderung: 0 },
+        transcript: true,
+        canCapture: false,
+        started: false,
+      },
+    }),
+  );
   await page.route(`**/api/suppliers/${id}/termine/${mid}/zusammenfassung`, (route) =>
     route.fulfill({ json: { canDraft: true, draft: null, accepted: null } }),
   );

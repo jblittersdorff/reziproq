@@ -48,6 +48,7 @@ import { flash, useFlash } from '@/lib/flash';
 import { useFormat } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { SupplierDeck } from './deck-page';
+import { LivePhase } from './live-phase';
 import { MeetingCapturePanel } from './meeting-capture';
 import { MeetingDocuments } from './meeting-documents';
 import { MeetingTranscriptPanel } from './meeting-transcript';
@@ -736,6 +737,20 @@ function MeetingContent({
       </>
     );
   }
+  if (phase === 'im_termin' && place.side === 'buyer') {
+    // PR-01 (K3-e.1): Im Termin festhalten; ersetzt Agenda, Live-Abschnitte, Protokoll und den
+    // Knopf „Maßnahme“ dieser Phase (T3-10)
+    return (
+      <>
+        {message && <StatusLine message={message} onHidden={hideMessage} />}
+        <LivePhase
+          relationshipId={place.relationshipId}
+          meetingId={meetingId}
+          supplier={supplierName}
+        />
+      </>
+    );
+  }
   return (
     <>
       {!headless && (
@@ -775,9 +790,10 @@ function MeetingContent({
       )}
       {tools}
       {preRead}
-      {shownTab === 'results' && !started ? (
+      {shownTab === 'results' && !started && (
         <EmptyState title={text.capture.tab} description={resultsLater ?? ''} />
-      ) : shownTab === 'results' ? (
+      )}
+      {shownTab === 'results' && started && (
         <div className="flex flex-col gap-5">
           {/* IN-05: Transkript vor den Entwürfen; ohne Transkript Upload oder Notizen */}
           <MeetingTranscriptPanel
@@ -795,7 +811,10 @@ function MeetingContent({
             supplier={supplierName}
           />
         </div>
-      ) : (
+      )}
+      {/* K3-e.1: Agenda, Stand, Protokoll, Notiz und Abschließen stehen beim Käufer bis zum Umbau von
+          Danach (K3-e.3, K3-e.4) unter Danach; Im Termin ist jetzt das Festhalten (PR-01) */}
+      {(shownTab === 'agenda' || place.side === 'buyer') && (
         <>
           <Section
             id="termin-agenda"
@@ -871,7 +890,9 @@ function MeetingContent({
               ))}
             </Section>
           )}
+          {/* T3-10: Beim Käufer gibt es keinen Knopf „Maßnahme“ mehr; der Lieferant behält ihn bis K5 */}
           {canContribute &&
+            place.side === 'supplier' &&
             routerLink({
               href: `${actionsPath(place)}/neu?termin=${meetingId}`,
               className: `${buttonVariants({ variant: 'outline' })} self-start`,

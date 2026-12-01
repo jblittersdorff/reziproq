@@ -176,6 +176,7 @@ Weitere Punkte:
 - **B-21 Ergebnisse (PR-01).** `meeting_capture` deckt Festhalten und Ergänzungen ab.
   - Abweichungen: Zitate mit Uhrzeit aus dem Transkript statt Fundstellen aus Notizen; ein Ziel-Abgleich je Ziel fehlt.
   - Bestätigung durch den Lieferanten per Link fehlt (B-16).
+  - Stand K3-e.1 (01.12.2026): Festhalten im Termin mit `capture_item` (Raum buyer_private): Zusage, Entscheidung, Offene Frage und Änderung an einer bestehenden Zusage, je Punkt Zeit nach der Uhr des Mandanten, Person, Agendapunkt und Seite (vom Code aus den Personen gerechnet), private Notiz, „intern“. Personen kommen aus dem Termin, den Ansprechpartnern und dem Team der Beziehung, damit eine Zusage beider Seiten auch Nils Ott tragen kann (E-K3-30). Die Vorlage J-Moderation zeigt drei Knöpfe; PR-01 nennt vier, gebaut sind vier (Spec vor Vorlage). Die Agenda im Termin lässt die Pause weg und zählt 1 bis 6 wie die Vorlage. Agenda, Stand der Live-Abschnitte (QBR-01b), altes Protokoll, Notiz zum Termin, „Termin abschließen“ und Pre-Read stehen beim Käufer bis zum Umbau von Danach (K3-e.3, K3-e.4) unter Danach; der Knopf „Zusage oder Aufgabe aus dem Termin“ entfällt beim Käufer (T3-10), der Lieferant behält ihn bis K5.
 
 ### Wert (Kapitel 4)
 

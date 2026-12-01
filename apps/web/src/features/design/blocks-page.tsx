@@ -16,6 +16,7 @@ import { AskRow } from '@/components/ui/ask-row';
 import { Badge } from '@/components/ui/badge';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { Button } from '@/components/ui/button';
+import { CapturedPoint } from '@/components/ui/captured-point';
 import { ChartBars, ChartCard, ChartColumns, ChartFigures } from '@/components/ui/chart-card';
 import { Collapsible } from '@/components/ui/collapsible';
 import { DateList } from '@/components/ui/date-list';
@@ -683,6 +684,28 @@ export function BlocksPage() {
         >
           <p className="text-base">{t.ask.body}</p>
         </AskOverlay>
+
+        {section('captured', t.sections.captured)}
+        <div className="flex flex-col gap-2">
+          <CapturedPoint
+            kind={t.captured.decisionKind}
+            title={t.captured.decision}
+            detail={t.captured.decisionDetail}
+            note={t.captured.note}
+            noteLabel={t.captured.noteLabel}
+            action={
+              <Button variant="secondary" size="sm">
+                {t.captured.undo}
+              </Button>
+            }
+          />
+          <CapturedPoint
+            kind={t.captured.questionKind}
+            tone="question"
+            title={t.captured.question}
+            detail={t.captured.questionDetail}
+          />
+        </div>
 
         {section('category', t.sections.category)}
         <CategoryHeader

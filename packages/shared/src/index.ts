@@ -57,6 +57,7 @@ export * from './material-groups.js';
 export * from './me.js';
 export * from './meeting-brief.js';
 export * from './meeting-capture.js';
+export * from './meeting-live.js';
 export * from './meetings.js';
 export * from './modules.js';
 export * from './money.js';

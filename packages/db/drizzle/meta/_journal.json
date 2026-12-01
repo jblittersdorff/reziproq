@@ -1226,6 +1226,13 @@
       "when": 1796083487264,
       "tag": "0174_k3d_deck_pruefung",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1796115883081,
+      "tag": "0175_k3e_festhalten",
+      "breakpoints": true
     }
   ]
 }

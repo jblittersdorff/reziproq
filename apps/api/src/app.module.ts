@@ -45,6 +45,7 @@ import { PdfExportsModule } from './modules/pdf-exports/pdf-exports.module.js';
 import { PlaybookModule } from './modules/playbook/playbook.module.js';
 import { PortfolioModule } from './modules/portfolio/portfolio.module.js';
 import { PromptModule } from './modules/prompt/prompt.module.js';
+import { ProtocolModule } from './modules/protocol/protocol.module.js';
 import { RatingsModule } from './modules/ratings/ratings.module.js';
 import { RelationshipsModule } from './modules/relationships/relationships.module.js';
 import { ReviewModule } from './modules/review/review.module.js';
@@ -107,6 +108,7 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     DocumentsModule,
     // K3-d.3 (DK-01): Deck je Termin
     DecksModule,
+    ProtocolModule,
     ActionsModule,
     TouchpointsModule,
     CommentsModule,

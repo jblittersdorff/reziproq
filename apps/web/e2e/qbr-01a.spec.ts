@@ -85,7 +85,8 @@ async function mockBuyer(page: Page) {
   await routeMeetingObject(page, mid, rel, {
     title: 'Quartalsreview Q1 2027',
     type: 'quarterly_review',
-    phase: 'im_termin',
+    // K3-e.1: Agenda, Protokoll und Pre-Read stehen beim Käufer bis K3-e.3 unter Danach
+    phase: 'danach',
   });
   await page.route('**/api/me', (route) =>
     route.fulfill({

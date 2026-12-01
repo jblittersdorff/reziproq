@@ -297,6 +297,25 @@ beforeEach(() => {
     if (request.url.startsWith(`/api/suppliers/${rel}/termine/${mid}/zusammenfassung`)) {
       return Response.json({ canDraft: true, draft: null, accepted: null });
     }
+    // PR-01 (K3-e.1): Im Termin festhalten; der Termin hat noch nicht begonnen
+    if (request.url === `/api/suppliers/${rel}/termine/${mid}/punkte`) {
+      return Response.json({
+        meetingId: mid,
+        title: 'JBP mit Rheintal',
+        startsAt: '2099-12-04T09:00:00.000Z',
+        durationMinutes: 120,
+        now: '2099-11-23T06:45:00.000Z',
+        agenda: [],
+        currentAgendaItemId: null,
+        people: [],
+        openCommitments: [],
+        points: [],
+        counts: { zusage: 0, entscheidung: 0, frage: 0, aenderung: 0 },
+        transcript: false,
+        canCapture: false,
+        started: false,
+      });
+    }
     const briefPath = `/api/suppliers/${rel}/termine/${mid}/briefing`;
     // BE-01 (K3-c.2): Dialog „Agenda freigeben“ und die Freigabe mit Token
     if (request.url === `${briefPath}/freigabe`) {

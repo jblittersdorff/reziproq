@@ -252,6 +252,19 @@ export const layerRegister: Record<string, LayerEntry> = {
       goal_id: buyer && probe('meeting_goal', buyer),
     }),
   },
+  // PR-01 (K3-e.1): Festgehaltenes im Termin und Ergänzungen danach, nur Käufer
+  capture_item: {
+    kind: 'buyer_private',
+    testValues: ({ buyer, probe }) => ({
+      meeting_id: buyer && probe('meeting', buyer),
+      kind: 'entscheidung',
+      text: 'Probe',
+      accepted: true,
+      captured_at: new Date('2026-12-04T09:36:00Z'),
+      captured_by: 'probe',
+      captured_by_name: 'Probe',
+    }),
+  },
   // BE-01 (K3-c.1): Beitrag je Agendapunkt und Seite
   contribution: {
     kind: 'shared',
