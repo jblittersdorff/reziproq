@@ -33,6 +33,25 @@ export function formatMoney(
   }).format(money.amountCents / 100);
 }
 
+/**
+ * Ganze Tausend in der Währung, für Ergebnisse und Wertkonto (Vorlage Uebersicht): Deutsch „412 T€“,
+ * Englisch „€412k“. Gerundet auf ganze Tausend; kleine Beträge bleiben „0 T€“.
+ */
+export function formatKilo(money: Money, locale: Locale): string {
+  if (!Number.isInteger(money.amountCents)) {
+    throw new Error('Geldbeträge müssen ganze Cent sein');
+  }
+  const tag = localeTags[locale];
+  const symbol =
+    new Intl.NumberFormat(tag, { style: 'currency', currency: money.currency })
+      .formatToParts(0)
+      .find((part) => part.type === 'currency')?.value ?? money.currency;
+  const thousands = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(
+    Math.round(money.amountCents / 100_000),
+  );
+  return locale === 'de' ? `${thousands}\u00a0T${symbol}` : `${symbol}${thousands}k`;
+}
+
 export function formatNumber(value: number, locale: Locale, fractionDigits = 1): string {
   return new Intl.NumberFormat(localeTags[locale], {
     minimumFractionDigits: fractionDigits,

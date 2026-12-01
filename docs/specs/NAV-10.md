@@ -131,7 +131,7 @@ Phase „Im Termin“ im Vollbild (TE-01); Seiten ohne Anmeldung (Anmeldung, Ein
 - **Neue Adressen** `/heute`, `/beziehungen`, `/wert`, `/mein-agent`. Bis zu ihren Paketen zeigen sie die bisherigen Seiten:
   - Heute: Mein Tag, beim Lieferanten den Start (bis K1-e);
   - Lieferanten: die Lieferantenliste (bis K2-b);
-  - Ergebnisse: die Übersicht (bis K4-b);
+  - Ergebnisse: die Übersicht (bis K4-b; seit K4-b.3 die Seite nach WK-01);
   - Mein Agent: die Agenten (bis K1-f).
   - Titel, Zurück-Links und Pfade nennen schon die neuen Namen.
 - **Startseite** (TN-06): Lead und Admin landen in Ergebnisse, alle anderen in Heute; die eigene Wahl geht vor. Die Werte bleiben im Code `overview` und `my_day`.

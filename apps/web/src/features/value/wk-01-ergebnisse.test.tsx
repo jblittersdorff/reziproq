@@ -1,0 +1,180 @@
+// @vitest-environment jsdom
+
+import type { ValueResults } from '@reziproq/shared';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  actionsFor,
+  anna,
+  api,
+  renderAt,
+  setUpApp,
+  signedIn,
+  tearDownApp,
+} from '@/testing/app-harness';
+
+// WK-01 (K4-b.3) in der Oberfläche: Ergebnisse nach Vorlage Uebersicht. Zeitraum in der Adresse,
+// Wertarten nebeneinander ohne Summe, Spiegel ohne Schätzung bis K4-d (E-K4-10), kein Zugriff und
+// leerer Zustand.
+
+const auth = vi.hoisted(() => globalThis.reziproqTestAuth);
+vi.mock('react-oidc-context', () => ({
+  useAuth: () => auth.state,
+  AuthProvider: ({ children }: { children: unknown }) => children,
+}));
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  zitadelSettings: { issuer: 'https://zitadel.test', clientId: 'web-client' },
+}));
+
+const rel = '0190a0a0-0000-7000-8000-000000000001';
+const results = (period: ValueResults['period']): ValueResults => ({
+  period,
+  fiscalYear: 2026,
+  quarter: 4,
+  today: '2026-11-23',
+  currency: 'EUR',
+  organizationName: 'Hollmann Antriebe',
+  next: {
+    relationshipId: rel,
+    relationshipName: 'Rheintal Elektronik',
+    initiativeId: '0190a0a0-0000-7000-8000-000000000002',
+    initiativeTitle: 'Preis Leiterplatten',
+    valueType: 'ebit',
+    from: '2026-07-01',
+    to: '2026-09-01',
+    cents: 23_990_00,
+    planDeviationPct: 8,
+    waitingSince: '2026-11-20T08:00:00.000Z',
+  },
+  totals: [
+    {
+      valueType: 'ebit',
+      securedCents: period === 'quartal' ? 109_000_00 : 412_000_00,
+      inReviewCents: 23_990_00,
+      initiatives: 17,
+      targetCents: period === 'jahr' ? 600_000_00 : null,
+    },
+    {
+      valueType: 'cost_avoidance',
+      securedCents: 85_000_00,
+      inReviewCents: 0,
+      initiatives: 2,
+      targetCents: null,
+    },
+    {
+      valueType: 'cash',
+      securedCents: 120_000_00,
+      inReviewCents: 0,
+      initiatives: 1,
+      targetCents: null,
+    },
+  ],
+  groups: [{ name: 'Guss', securedCents: 180_000_00, targetCents: 220_000_00 }],
+  reviews: [],
+  potentials: { count: 0, lowCents: 0, highCents: 0 },
+  quarters: [
+    { quarter: 1, securedCents: 64_000_00, current: false },
+    { quarter: 2, securedCents: 98_000_00, current: false },
+    { quarter: 3, securedCents: 141_000_00, current: false },
+    { quarter: 4, securedCents: 109_000_00, current: true },
+  ],
+  relationships: [
+    {
+      relationshipId: rel,
+      name: 'Rheintal Elektronik',
+      materialGroup: 'Leiterplatten',
+      initiatives: 3,
+      targetCents: 100_000_00,
+      securedCents: 74_000_00,
+      potential: { lowCents: 123_000_00, highCents: 153_000_00 },
+      planApproved: true,
+      supplierEstimate: null,
+    },
+  ],
+  others: { count: 0, securedCents: 0 },
+  booked: null,
+  maturity: [1, 2, 3, 4, 5].map((level) => ({ level, count: level === 4 ? 17 : 0 })),
+});
+
+let requested: string[];
+
+beforeEach(() => {
+  auth.state = signedIn;
+  setUpApp();
+  requested = [];
+  api.me = { ...anna, orgRole: 'admin' };
+  api.permissions = actionsFor.admin;
+  api.handle = (request) => {
+    requested.push(request.url);
+    const match = request.url.match(/^\/api\/wert\?zeitraum=(quartal|jahr|seit-start)$/);
+    if (match) return Response.json(results(match[1] as ValueResults['period']));
+    return undefined;
+  };
+});
+
+afterEach(tearDownApp);
+
+describe('WK-01 Ergebnisse', () => {
+  it('Jahr: Satz mit Anteil am Jahresziel, drei Wertarten nebeneinander, Spiegel ohne Schätzung', async () => {
+    renderAt('/wert');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ergebnisse' })).toBeDefined();
+    expect(
+      await screen.findByText(/412\sT€ EBIT sind gesichert, 69 % des Jahresziels\./),
+    ).toBeDefined();
+    const tiles = document.querySelectorAll('[data-slot="tile"]');
+    expect([...tiles].map((tile) => tile.textContent)).toEqual([
+      expect.stringMatching(/^EBIT gesichert412\sT€von 600\sT€ Ziel · 24\sT€ in Prüfung$/),
+      expect.stringMatching(/^Kostenvermeidung85\sT€2 Initiativen$/),
+      expect.stringMatching(/^Cash, einmalig120\sT€1 Initiative · Working Capital$/),
+    ]);
+    expect(screen.getByText('Die drei Wertarten stehen nebeneinander und werden nie addiert.'));
+    expect(screen.getByRole('img', { name: /Wert für Lieferanten: noch keine Schätzung/ }));
+    const accounts = screen.getByRole('region', { name: 'Wertkonto je Beziehung' });
+    expect(within(accounts).getByRole('link', { name: /Rheintal Elektronik/ })).toHaveProperty(
+      'pathname',
+      `/beziehungen/${rel}/wert`,
+    );
+    // Keine Summe über Wertarten (T4-12): 412 + 85 + 120 steht nirgends
+    expect(document.body.textContent).not.toMatch(/617/);
+  });
+
+  it('der Zeitraum steht in der Adresse und lädt neu', async () => {
+    renderAt('/wert');
+    await screen.findByText(/412\sT€ EBIT sind gesichert/);
+    fireEvent.click(screen.getByRole('radio', { name: 'Quartal' }));
+    expect(
+      await screen.findByText(/109\sT€ EBIT sind in diesem Quartal gesichert\./),
+    ).toBeDefined();
+    // Der Zeitraum kommt nur aus der Adresse (?zeitraum=); die echte Adresse prüft wk-01-seiten.spec.ts
+    expect(requested).toContain('/api/wert?zeitraum=quartal');
+  });
+
+  it('ohne Recht ein Hinweis statt der Seite', async () => {
+    api.handle = (request) =>
+      request.url.startsWith('/api/wert')
+        ? Response.json({ statusCode: 403, code: 'keine_berechtigung' }, { status: 403 })
+        : undefined;
+    renderAt('/wert');
+    expect(await screen.findByText('Kein Zugriff auf Ergebnisse')).toBeDefined();
+  });
+
+  it('ohne Werte der leere Zustand', async () => {
+    api.handle = (request) =>
+      request.url.startsWith('/api/wert')
+        ? Response.json({
+            ...results('jahr'),
+            next: null,
+            totals: results('jahr').totals.map((line) => ({
+              ...line,
+              securedCents: 0,
+              inReviewCents: 0,
+              initiatives: 0,
+            })),
+            relationships: [],
+          })
+        : undefined;
+    renderAt('/wert');
+    await waitFor(() => expect(screen.getByText('Noch nichts gesichert')).toBeDefined());
+  });
+});

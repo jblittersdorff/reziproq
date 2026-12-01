@@ -393,10 +393,13 @@ import {
   type UpdateTeamRequest,
   type UserLocale,
   undoResultSchema,
+  type ValuePeriod,
   validationDetailSchema,
   validationListSchema,
+  valueAccountSchema,
   valueOpportunitiesSchema,
   valueOverviewSchema,
+  valueResultsSchema,
   type WorkerLevel,
   type WorkItemStatus,
   whyViewSchema,
@@ -4561,6 +4564,22 @@ export const adoptOpportunity = (
   );
 
 /** KI-11: Wertpotenziale über alle Lieferanten */
+/** WK-01 (K4-b.3): Seite Ergebnisse je Zeitraum; gesichert nach Bestätigung (E-K4-9) */
+export const valueResultsQueryOptions = (accessToken: string, period: ValuePeriod) =>
+  queryOptions({
+    queryKey: ['wert', period],
+    queryFn: () => getJson(`/wert?zeitraum=${period}`, valueResultsSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** WK-01 (K4-b.4): Wertkonto einer Beziehung, nur Käufer */
+export const valueAccountQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['wert', 'konto', relationshipId],
+    queryFn: () => getJson(`/suppliers/${relationshipId}/wert`, valueAccountSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
 export const valueOverviewQueryOptions = (accessToken: string) =>
   queryOptions({
     queryKey: ['uebersicht', 'wertpotenziale'],

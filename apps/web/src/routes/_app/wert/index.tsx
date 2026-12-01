@@ -1,8 +1,15 @@
+import { valuePeriods } from '@reziproq/shared';
 import { createFileRoute } from '@tanstack/react-router';
-import { OverviewPage } from '@/features/insights/overview-page';
+import { z } from 'zod';
+import { ResultsPage } from '@/features/value/results-page';
 
-// NAV-10 2.0: Wert (bisher Übersicht, AW-01) mit Ringpaar, Zeilenliste und Fragevorschlägen; die
-// Seite nach WK-01 kommt mit K4-b.
+// WK-01 (K4-b.3): Ergebnisse nach Vorlage Uebersicht; der Zeitraum steht in der Adresse
+// (?zeitraum=quartal|jahr|seit-start, Standard Jahr).
 export const Route = createFileRoute('/_app/wert/')({
-  component: OverviewPage,
+  validateSearch: z.object({
+    zeitraum: z.enum(valuePeriods).optional().catch(undefined),
+  }),
+  component: function Results() {
+    return <ResultsPage period={Route.useSearch().zeitraum ?? 'jahr'} />;
+  },
 });

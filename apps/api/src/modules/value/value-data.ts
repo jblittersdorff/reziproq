@@ -30,6 +30,22 @@ export async function calendarOf(tx: TenantTransaction, orgId: string): Promise<
   };
 }
 
+/** Jahresziel EBIT der Organisation (AW-01, Admin oder Lead), sonst null */
+export async function annualGoalOf(
+  tx: TenantTransaction,
+  orgId: string,
+  fiscalYear: number,
+): Promise<number | null> {
+  const [row] = (
+    await tx.execute<{ value: unknown }>(sql`select value from org_setting
+      where org_id = ${orgId} and key = 'goal_ebit_year'`)
+  ).rows;
+  const goals = row?.value;
+  if (!goals || typeof goals !== 'object') return null;
+  const goal = (goals as Record<string, unknown>)[String(fiscalYear)];
+  return typeof goal === 'number' ? goal : null;
+}
+
 export async function relationshipsOf(
   tx: TenantTransaction,
   orgId: string,

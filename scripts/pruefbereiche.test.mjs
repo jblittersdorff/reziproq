@@ -63,6 +63,7 @@ describe('E2E-Auswahl für pnpm check:commit', () => {
       'apps/web/src/features/postfach/x.tsx',
       'apps/web/src/features/ratings/x.tsx',
       'apps/web/src/features/supplier-plan/x.tsx',
+      'apps/web/src/features/value/x.tsx',
       'apps/web/src/features/material-groups/x.tsx',
       'apps/web/src/features/demo/x.tsx',
       'apps/web/src/features/prompt/x.tsx',

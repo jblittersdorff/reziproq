@@ -2,8 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 import { signIn } from './route-walk.js';
 import { mockToday } from './today-fixture.js';
 
-// UX-20 Phase 2, seit K1-d nach NAV-10 2.0: Heute (seit K1-e nach HE-01), Wert (bisher Übersicht)
-// und Alle Aufgaben im Rahmen. Ab 761 px
+// UX-20 Phase 2, seit K1-d nach NAV-10 2.0: Heute (seit K1-e nach HE-01), Ergebnisse (seit K4-b.3
+// nach WK-01, ohne Terminschiene) und Alle Aufgaben im Rahmen. Ab 761 px
 // Seitenleiste mit vier Hauptpunkten und Einstellungen, bis 760 px Tab-Leiste mit fünf Zielen, die
 // nichts verdeckt; bei 390 px kein seitliches Scrollen der Seite. Die Zahlen sind Testdaten.
 
@@ -188,34 +188,63 @@ async function mock(page: Page) {
       },
     }),
   );
-  await json('**/api/uebersicht', {
+  // WK-01 (K4-b.3): Ergebnisse statt der Übersicht
+  await json('**/api/wert?zeitraum=jahr', {
+    period: 'jahr',
     fiscalYear: 2026,
+    quarter: 4,
+    today: day(0),
     currency: 'EUR',
-    securedEbitCents: 41_200_000,
-    goalEbitCents: 60_000_000,
-    canSetGoal: true,
-    focusTotal: 12,
-    focusWithApprovedJbp: 9,
-    inProgress: { lowCents: 12_000_000, highCents: 31_000_000 },
-    cashCents: 8_000_000,
+    organizationName: 'OEM 1',
+    next: null,
+    totals: [
+      {
+        valueType: 'ebit',
+        securedCents: 41_200_000,
+        inReviewCents: 2_399_000,
+        initiatives: 17,
+        targetCents: 60_000_000,
+      },
+      {
+        valueType: 'cost_avoidance',
+        securedCents: 8_500_000,
+        inReviewCents: 0,
+        initiatives: 2,
+        targetCents: null,
+      },
+      {
+        valueType: 'cash',
+        securedCents: 12_000_000,
+        inReviewCents: 0,
+        initiatives: 1,
+        targetCents: null,
+      },
+    ],
+    groups: [{ name: 'Guss', securedCents: 18_000_000, targetCents: 22_000_000 }],
+    reviews: [],
+    potentials: { count: 0, lowCents: 0, highCents: 0 },
     quarters: [
-      { quarter: 1, securedCents: 6_400_000, state: 'past' },
-      { quarter: 2, securedCents: 9_800_000, state: 'past' },
-      { quarter: 3, securedCents: 14_100_000, state: 'past' },
-      { quarter: 4, securedCents: 10_900_000, state: 'current' },
+      { quarter: 1, securedCents: 6_400_000, current: false },
+      { quarter: 2, securedCents: 9_800_000, current: false },
+      { quarter: 3, securedCents: 14_100_000, current: false },
+      { quarter: 4, securedCents: 10_900_000, current: true },
     ],
-    sinceStartSecuredCents: 52_000_000,
-    statement: {
-      id: '0190a0a0-0000-7000-8000-0000000000ff',
-      headline: '69 % des Jahresziels sind gesichert.',
-      body: 'Bis zum Ende des Geschäftsjahrs fehlen 188.000 €.',
-      sources: [{ key: 'ledger', label: 'Ergebnisse' }],
-    },
-    sentences: [
-      { kind: 'good', text: 'Rheintal trägt 180.000 € bei, 30 % des Ziels.', href: '/heute' },
-      { kind: 'stuck', text: 'Bei Silesia Guss: Liefertreue unter Ziel.', href: '/hinweise' },
-      { kind: 'todo', text: 'Zusage Musterteile ist seit 3 Tagen offen.', href: '/heute' },
+    relationships: [
+      {
+        relationshipId: rel,
+        name: 'Rheintal Elektronik',
+        materialGroup: 'Leiterplatten',
+        initiatives: 3,
+        targetCents: 10_000_000,
+        securedCents: 7_400_000,
+        potential: null,
+        planApproved: true,
+        supplierEstimate: null,
+      },
     ],
+    others: { count: 9, securedCents: 14_000_000 },
+    booked: null,
+    maturity: [1, 2, 3, 4, 5].map((level) => ({ level, count: level === 4 ? 17 : 0 })),
   });
 }
 
@@ -273,23 +302,6 @@ for (const target of pages) {
     });
   }
 }
-
-test('Wert: Terminschiene scrollt auf dem Telefon in ihrem Rahmen, nicht die Seite', async ({
-  page,
-}) => {
-  await mock(page);
-  await page.setViewportSize({ width: 390, height: 900 });
-  await page.goto('/wert');
-  const rail = page.getByRole('list', { name: 'Termine und Fristen der nächsten vier Wochen' });
-  await expect(rail.getByRole('listitem')).toHaveCount(1 + timeline.length);
-  expect(await rail.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-  expect(await sideScroll(page)).toBe(0);
-  // ein Eintrag öffnet sein Objekt
-  await expect(rail.getByRole('link', { name: /JBP Rheintal Elektronik/ })).toHaveAttribute(
-    'href',
-    timeline[0]?.href ?? '',
-  );
-});
 
 test('Heute: ⌘K öffnet „Frag Reziproq“, auf dem Telefon die Person die Einstellungen', async ({
   page,

@@ -80,6 +80,12 @@ const areas = [
     specs: /^(spl-.*|plb-.*|lif-.*|aw-01|zyk-.*|pul-08|qs-05)$/,
   },
   {
+    // WK-01 (K4-b): Wert-Engine, Ergebnisse und Wertkonto
+    name: 'Ergebnisse und Wertkonto',
+    path: /(features|modules)\/value\/|shared\/src\/value/,
+    specs: /^wk-.*$/,
+  },
+  {
     name: 'Warengruppen',
     path: /(features|modules)\/material-groups\/|shared\/src\/material-group/,
     specs: /^wg-.*$/,

@@ -1,7 +1,7 @@
 import { countryCodes, type Money } from '@reziproq/shared';
 import { useMemo } from 'react';
 import { type Locale, useLocale } from './i18n';
-import { formatMoney, localeTags } from './money';
+import { formatKilo, formatMoney, localeTags } from './money';
 
 /**
  * Zahlen, Daten, Beträge und Ländernamen im Format der gewählten Sprache (PLT-09), über Intl.
@@ -36,6 +36,8 @@ export function createFormat(locale: Locale) {
     number: (value: number) => plain.format(value),
     money: (money: Money, options?: Parameters<typeof formatMoney>[2]) =>
       formatMoney(money, locale, options),
+    /** Ganze Tausend, z. B. „412 T€“ (Ergebnisse, Wertkonto) */
+    kilo: (money: Money) => formatKilo(money, locale),
   };
 }
 

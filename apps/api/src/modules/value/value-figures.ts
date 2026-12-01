@@ -219,6 +219,8 @@ export function resultsOf(input: {
   calendar: Calendar;
   currency: string;
   organizationName: string;
+  /** Jahresziel der Organisation (AW-01); ohne Ziel zählen die Ziele je Beziehung */
+  annualGoalCents: number | null;
   relationships: RelationshipFact[];
   initiatives: InitiativeFact[];
   bookings: BookingFact[];
@@ -230,9 +232,10 @@ export function resultsOf(input: {
   const { fiscalYear, quarter } = fiscalPosition(calendar.today, calendar.startMonth);
   const targeted = relationships.filter((entry) => entry.targetCents !== null);
   const targetCents =
-    period === 'jahr' && targeted.length > 0
-      ? sum(targeted.map((entry) => entry.targetCents ?? 0))
-      : null;
+    period !== 'jahr'
+      ? null
+      : (input.annualGoalCents ??
+        (targeted.length > 0 ? sum(targeted.map((entry) => entry.targetCents ?? 0)) : null));
   const reviews = reviewsOf(bookings, initiatives, relationships, input.values);
   const of = (relationshipId: string) =>
     bookings.filter((row) => row.relationshipId === relationshipId);

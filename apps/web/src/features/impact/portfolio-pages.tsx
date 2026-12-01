@@ -115,7 +115,8 @@ function ViewControls({
 }
 
 /** PNL-11: Excel-Export der aktuellen Auswahl. */
-function ExportButton({
+/** PNL-11: Excel-Export, auch im Kopf von Ergebnisse (K4-b.3) */
+export function ExportButton({
   view,
   fiscalYear,
   relationshipId,

@@ -18,6 +18,7 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { ImpactService } from '../impact/impact.service.js';
 import {
+  annualGoalOf,
   bookingsOf,
   calendarOf,
   initiativesOf,
@@ -77,6 +78,7 @@ export class ValueService {
           calendar,
           currency,
           organizationName: organization.name,
+          annualGoalCents: await annualGoalOf(tx, organization.id, fiscalYear),
           relationships,
           initiatives,
           bookings: await bookingsOf(tx, ids, currency),

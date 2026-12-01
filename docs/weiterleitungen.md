@@ -288,7 +288,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/warengruppen/$id/strategie` | `/warengruppen/$id/strategie` | K6-a | geplant |
 | `/warengruppen/$id/strategie/$step` | `/warengruppen/$id/strategie` | K6-a | geplant |
 | `/warum/$id` | – (Warum) | K1-e.4 | bleibt |
-| `/wert` | – (zeigt bis K4-b die Übersicht) | K1-d | bleibt |
+| `/wert` | – (seit K4-b.3 Ergebnisse nach WK-01) | K1-d | bleibt |
 | `/wirkung` | `/wert` | K1-d | aktiv |
 | `/wirkung/freigaben` | offen (Mappe Wirkung freigeben) | K4-c | geplant |
 | `/wirkung/freigaben/$validationId` | offen (Mappe Wirkung freigeben) | K4-c | geplant |

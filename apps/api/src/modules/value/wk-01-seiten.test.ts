@@ -1,4 +1,11 @@
-import { type Database, hollmannPeople, hollmannSuppliers, supplierPeople } from '@reziproq/db';
+import {
+  type Database,
+  hollmann,
+  hollmannPeople,
+  hollmannSuppliers,
+  sql,
+  supplierPeople,
+} from '@reziproq/db';
 import { valueAccountSchema, valueResultsSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
@@ -165,6 +172,18 @@ describe('WK-01 Ergebnisse und Wertkonto (Hollmann)', () => {
       'Preisgleitklausel Kupfer',
       'Prognose gegen Preis und Lieferzeit',
     ]);
+  });
+
+  it('Jahresziel der Organisation (AW-01) geht vor die Summe der Ziele je Beziehung', async () => {
+    await db.execute(sql`insert into org_setting (org_id, key, value, updated_by)
+      values (${hollmann.org.id}, 'goal_ebit_year', '{"2026": 50000000}'::jsonb, ${janLuka})`);
+    try {
+      expect((await results()).totals[0]?.targetCents).toBe(500_000_00);
+    } finally {
+      await db.execute(sql`delete from org_setting
+        where org_id = ${hollmann.org.id} and key = 'goal_ebit_year'`);
+    }
+    expect((await results()).totals[0]?.targetCents).toBe(600_000_00);
   });
 
   it('Rechte: der Lieferant sieht weder Ergebnisse noch Wertkonto', async () => {
