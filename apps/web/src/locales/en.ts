@@ -421,7 +421,7 @@ export const en: Messages = {
         `Sharing ${buyer} : ${supplier} proposed, waiting for the supplier`,
       shareAgreed: (buyer: number, supplier: number) => `Sharing ${buyer} : ${supplier} agreed`,
       sharePurpose:
-        'How the agreed impact is shared between you. The supplier confirms; only then does it see the impact. Every change needs a new confirmation.',
+        'How the benefit is shared between you, as a share and a rule in words. The supplier confirms; it never sees amounts. Every change needs a new confirmation.',
       shareEdit: 'Edit sharing',
       sharePropose: 'Propose sharing',
       buyerShare: 'Buyer share in %',
@@ -445,11 +445,12 @@ export const en: Messages = {
       onlyLead: 'The SRO or an admin sets sharing and references.',
       customerTitle: 'Results',
       customerPurpose:
-        'Agreed impact of the joint initiatives and how it is shared. Below, your own benefit, only for you.',
+        'Joint initiatives and how you share the benefit. Below, your own benefit, only for you.',
       customerLoading: 'Loading results …',
       customerFailed: 'The results could not be loaded.',
       customerEmpty: 'No joint initiatives yet.',
-      notAgreed: 'The impact appears once the sharing is agreed.',
+      valueStaysWithCustomer:
+        'The impact in euros stays with the customer; here you see what you agreed.',
       confirm: 'Confirm sharing',
       confirmed: 'Confirmed.',
       benefit: 'Own benefit',

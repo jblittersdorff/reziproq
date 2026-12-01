@@ -95,7 +95,6 @@ beforeEach(() => {
         id: uuid(10),
         title: 'Preis',
         share: share(false),
-        value: null,
         benefits: [
           {
             id: uuid(40),
@@ -107,7 +106,6 @@ beforeEach(() => {
         ],
       },
     ],
-    totals: [],
     benefitTotals: [{ currency: 'EUR', amountCents: 7_77 }],
     canConfirm: true,
     canEditBenefit: true,
@@ -137,10 +135,8 @@ beforeEach(() => {
             {
               ...customer.initiatives[0],
               share: share(true),
-              value: { effectType: 'ebit', plan: 0, actual: 34_00 },
             },
           ],
-          totals: [{ effectType: 'ebit', plan: 0, actual: 34_00 }],
         });
       }
       return Response.json(customer);
@@ -187,7 +183,7 @@ describe('PNL-07 in der Oberfläche', () => {
     });
   });
 
-  it('beim Lieferanten erscheint die Wirkung erst nach der Bestätigung; der eigene Nutzen ist nur für ihn', async () => {
+  it('E-K4-8: beim Lieferanten Teilung bestätigen, aber nie Beträge des Kunden; der eigene Nutzen ist nur für ihn', async () => {
     api.me = {
       ...anna,
       organization: { id: 'org-lieferant', name: 'Rheintal Elektronik (Demo)' },
@@ -208,15 +204,16 @@ describe('PNL-07 in der Oberfläche', () => {
     ];
     renderAt(`/kunden/${rel}/wirkung`);
     expect(
-      await screen.findByText('Die Wirkung erscheint, sobald die Teilung vereinbart ist.'),
+      await screen.findByText(
+        'Die Wirkung in Euro bleibt beim Kunden; hier steht, was ihr vereinbart habt.',
+      ),
     ).toBeDefined();
     const benefit = screen.getByRole('region', { name: 'Eigener Nutzen: Preis' });
     expect(within(benefit).getByText('Nur für Sie sichtbar')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Teilung bestätigen' }));
     expect(await screen.findByText('Teilung 60 : 40 vereinbart')).toBeDefined();
-    expect(screen.getByRole('list', { name: 'Wirkung je Wirkungsart' }).textContent).toContain(
-      'EBIT',
-    );
+    expect(screen.queryByRole('list', { name: 'Wirkung je Wirkungsart' })).toBeNull();
+    expect(document.body.textContent).not.toContain('34,00');
     expect(sent[0]).toMatchObject({
       method: 'POST',
       url: `/api/kunden/${rel}/wirkung/initiativen/${uuid(10)}/teilung/bestaetigen`,

@@ -33,7 +33,7 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { CustomersService } from '../customers/customers.service.js';
 import { type ImpactScope, ImpactService } from './impact.service.js';
-import { sharesOf, totalsOf, valuesOf } from './sharing.js';
+import { sharesOf } from './sharing.js';
 import { recompute } from './values.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
@@ -326,8 +326,7 @@ export class SharingService {
       .orderBy(asc(schema.initiative.startsOn), asc(schema.initiative.createdAt));
     const ids = initiatives.map((entry) => entry.id);
     const shares = await sharesOf(tx, ids);
-    // Nur vereinbarte Wirkung ist für den Lieferanten sichtbar (RLS); interne Zeilen fehlen.
-    const values = await valuesOf(tx, ids);
+    // E-K4-8: keine Beträge des Käufers, nur Teilung und eigener Nutzen
     const benefits = ids.length
       ? await tx
           .select()
@@ -344,7 +343,6 @@ export class SharingService {
         id: entry.id,
         title: entry.title,
         share: shares.get(entry.id) ?? null,
-        value: values.get(entry.id) ?? null,
         benefits: benefits
           .filter((row) => row.initiativeId === entry.id)
           .map((row) => ({
@@ -355,7 +353,6 @@ export class SharingService {
             note: row.note,
           })),
       })),
-      totals: totalsOf([...values.values()]),
       benefitTotals: [...benefitTotals.entries()].map(([currency, amountCents]) => ({
         currency,
         amountCents,

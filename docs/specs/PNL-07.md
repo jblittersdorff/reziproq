@@ -2,6 +2,8 @@
 
 > **Status 24.11.2026 (Umbau KI-nativ): Oberfläche abgelöst, Regeln und Daten gelten weiter.** Maßgeblich: WK-01. Die Rechengrundlage (Hebel, GuV-Zeile, Wirkungsart, eingefrorene Baseline, Reifegrad, Monatswerte) gilt weiter und wird die Wert-Engine; Seiten nach WK-01 (Wert, Wertkonto, Mappe „Wirkung freigeben“). Beträge in Cent (E-K0-10), Wertart „strategisch“ ohne Euro (E-K0-11), Bestätigung durch das Controlling per Link oder mit Konto (E-K0-12). Bei Widerspruch gelten `docs/entscheidungen.md` und die genannten Specs; Begriffe nach NAV-10 (Heute, Beziehungen, Wert, Mein Agent, Verlauf, Zusage).
 
+> **Seit K4-a.2 (01.12.2026, E-K4-8):** Die vereinbarte Teilung gibt dem Lieferanten keine Beträge mehr frei. Er sieht Initiative, Anteil und Regel in Worten und seinen eigenen Nutzen, nie die Wirkung des Käufers (WK-01, T4-17).
+
 Release 0.3 · baut auf PNL-06, LIF-03 · deckt ab PNL-07, PNL-08, PNL-09
 
 ## Ziel

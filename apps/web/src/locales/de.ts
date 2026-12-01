@@ -435,7 +435,7 @@ export const de = {
         `Teilung ${buyer} : ${supplier} vorgeschlagen, wartet auf den Lieferanten`,
       shareAgreed: (buyer: number, supplier: number) => `Teilung ${buyer} : ${supplier} vereinbart`,
       sharePurpose:
-        'Wie die vereinbarte Wirkung zwischen euch geteilt wird. Der Lieferant bestätigt; erst dann sieht er die Wirkung. Jede Änderung braucht eine neue Bestätigung.',
+        'Wie der Nutzen zwischen euch geteilt wird, als Anteil und Regel in Worten. Der Lieferant bestätigt; Beträge sieht er nie. Jede Änderung braucht eine neue Bestätigung.',
       shareEdit: 'Teilung bearbeiten',
       sharePropose: 'Teilung vorschlagen',
       buyerShare: 'Anteil Käufer in %',
@@ -460,11 +460,13 @@ export const de = {
       // Lieferantenseite
       customerTitle: 'Ergebnisse',
       customerPurpose:
-        'Vereinbarte Wirkung der gemeinsamen Initiativen und wie sie geteilt wird. Darunter euer eigener Nutzen, nur für euch.',
+        'Gemeinsame Initiativen und wie ihr den Nutzen teilt. Darunter euer eigener Nutzen, nur für euch.',
       customerLoading: 'Ergebnisse werden geladen …',
       customerFailed: 'Die Ergebnisse konnten nicht geladen werden.',
       customerEmpty: 'Noch keine gemeinsamen Initiativen.',
-      notAgreed: 'Die Wirkung erscheint, sobald die Teilung vereinbart ist.',
+      // E-K4-8: Beträge des Kunden stehen nie auf der Lieferantenseite
+      valueStaysWithCustomer:
+        'Die Wirkung in Euro bleibt beim Kunden; hier steht, was ihr vereinbart habt.',
       confirm: 'Teilung bestätigen',
       confirmed: 'Bestätigt.',
       benefit: 'Eigener Nutzen',

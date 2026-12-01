@@ -7,7 +7,7 @@ import { startTestApp } from '../../testing/test-app.js';
 
 // Tests zu docs/specs/PNL-10.md: Wirkung aller Fokuslieferanten auf einer Seite, Brücke und Summen
 // wie initiative_value ohne Savings-Verweis, keine Summe über Wirkungsarten, Jahreswirkung und
-// Geschäftsjahr ab April, der Lieferant sieht in seiner Brücke nur geteilte Werte.
+// Geschäftsjahr ab April; der Lieferant sieht in seiner Brücke keine Beträge (E-K4-8).
 describe('PNL-10 P&L-Brücke und Wirkung im Portfolio', () => {
   let testApp: Awaited<ReturnType<typeof startTestApp>>;
   let db: Database;
@@ -252,7 +252,7 @@ describe('PNL-10 P&L-Brücke und Wirkung im Portfolio', () => {
     ]);
   });
 
-  it('der Lieferant sieht in seiner Brücke nur geteilte Werte', async () => {
+  it('E-K4-8 (WK-01, T4-17): Die Brücke des Lieferanten bleibt leer, auch nach vereinbarter Teilung', async () => {
     const supplierBridge = async () =>
       bridgeSchema.parse((await call(users.kam, 'GET', `/kunden/${rel.a}/wirkung/bruecke`)).body);
     expect((await supplierBridge()).steps).toEqual([]);
@@ -266,8 +266,9 @@ describe('PNL-10 P&L-Brücke und Wirkung im Portfolio', () => {
       'POST',
       `/kunden/${rel.a}/wirkung/initiativen/${ids.price}/teilung/bestaetigen`,
     );
+    // Der Lieferant sieht nie Beträge des Käufers
     const shared = await supplierBridge();
-    expect(shared.steps.map((step) => step.title)).toEqual(['Preis']);
+    expect(shared.steps).toEqual([]);
     expect(shared.others).toEqual([]);
     expect(shared.excluded).toEqual([]);
   });

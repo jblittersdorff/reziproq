@@ -329,20 +329,19 @@ export const supplierBenefitSchema = z.object({
 });
 export type SupplierBenefit = z.infer<typeof supplierBenefitSchema>;
 
+// E-K4-8 (K4-a.2): Der Lieferant sieht nie Beträge des Käufers (WK-01, T4-17), auch nicht nach
+// vereinbarter Teilung; er sieht Initiative, Teilung als Anteil und Text und seinen eigenen Nutzen.
 export const customerImpactSchema = z.object({
   initiatives: z.array(
     z.object({
       id: z.uuid(),
       title: z.string(),
       share: initiativeShareSchema.nullable(),
-      /** Vereinbarte Wirkung, erst sichtbar nach der Vereinbarung */
-      value: effectTotalSchema.nullable(),
       /** Nur für den Lieferanten sichtbar */
       benefits: z.array(supplierBenefitSchema),
     }),
   ),
-  totals: z.array(effectTotalSchema),
-  /** Eigener Nutzen je Währung, nie mit der vereinbarten Wirkung addiert */
+  /** Eigener Nutzen je Währung */
   benefitTotals: z.array(z.object({ currency: z.string(), amountCents: z.number().int() })),
   canConfirm: z.boolean(),
   canEditBenefit: z.boolean(),

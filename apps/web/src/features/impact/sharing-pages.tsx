@@ -563,7 +563,6 @@ function CustomerImpactContent({
   const t = useT();
   const text = t.impact.sharing;
   const format = useFormat();
-  const money = useMoney();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -591,7 +590,7 @@ function CustomerImpactContent({
     <>
       {status && <StatusLine message={status} onHidden={() => setStatus(null)} />}
       {failed && <StatusLine message={t.suppliers.saveFailed} tone="warning" />}
-      <EffectTotals totals={data.totals} side="supplier" />
+      {/* E-K4-8 (WK-01, T4-17): keine Beträge des Kunden, auch nicht nach vereinbarter Teilung */}
       <ul aria-label={text.customerTitle} className="flex flex-col gap-4">
         {data.initiatives.map((entry) => (
           <li key={entry.id} className="flex flex-col gap-4 rounded-lg bg-card p-4">
@@ -629,16 +628,7 @@ function CustomerImpactContent({
                 <span className="text-muted-foreground">{text.shareNone}</span>
               )}
             </div>
-            <div className="flex flex-col gap-1">
-              {entry.value ? (
-                <span className="tabular-nums">
-                  {t.impact.effects[entry.value.effectType]}: {text.actual}{' '}
-                  {money(entry.value.actual)} · {text.plan} {money(entry.value.plan)}
-                </span>
-              ) : (
-                <span className="text-muted-foreground">{text.notAgreed}</span>
-              )}
-            </div>
+            <p className="text-muted-foreground">{text.valueStaysWithCustomer}</p>
             <section
               aria-label={`${text.benefit}: ${entry.title}`}
               className="flex flex-col gap-2 rounded-lg border border-border border-dashed p-3"

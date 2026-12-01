@@ -204,14 +204,13 @@ describe('PNL-07 Teilungsregel, Wirkungsarten und Doppelzählung', () => {
     ).rejects.toThrow();
   });
 
-  it('die Wirkung sieht der Lieferant erst nach seiner Bestätigung; ändert der Käufer, wieder nicht', async () => {
+  it('E-K4-8 (WK-01, T4-17): Der Lieferant bestätigt die Teilung, sieht aber nie Beträge; ändert der Käufer, bestätigt er neu', async () => {
     const before = (await supplierView()).initiatives.find((entry) => entry.id === ids.price);
     expect(before?.share).toMatchObject({
       buyerSharePct: 60,
       supplierSharePct: 40,
       agreedAt: null,
     });
-    expect(before?.value).toBeNull();
     expect(
       (
         await call(
@@ -227,9 +226,24 @@ describe('PNL-07 Teilungsregel, Wirkungsarten und Doppelzählung', () => {
     );
     const agreed = confirmed.initiatives.find((entry) => entry.id === ids.price);
     expect(agreed?.share?.supplierConfirmedByName).toBe('Kim Kaiser');
-    expect(agreed?.value).toEqual({ effectType: 'ebit', plan: 0, actual: 34_00 });
-    // Nicht vereinbarte Initiativen bleiben unsichtbar, auch in den Summen.
-    expect(confirmed.totals).toEqual([{ effectType: 'ebit', plan: 0, actual: 34_00 }]);
+    expect(agreed?.share?.agreedAt).not.toBeNull();
+    // Auch nach der Vereinbarung: kein Betrag, keine Summe (34,00 € Ist beim Käufer)
+    const raw = await call(users.kam, 'GET', customer);
+    expect(Object.keys(raw.body as object)).not.toContain('totals');
+    expect(JSON.stringify(raw.body)).not.toContain('3400');
+    // … und die Datenbank gibt dem Lieferanten keine Zeile der berechneten Wirkung; die geteilte
+    // Initiative selbst sieht er
+    const counts = await withTenant(
+      db,
+      { userId: users.kam, organizationId: orgs.supplier, customerOrganizationId: orgs.oem },
+      async (tx) =>
+        (
+          await tx.execute<{ values: number; initiatives: number }>(sql`select
+            (select count(*)::int from initiative_value where relationship_id = ${rel}) as values,
+            (select count(*)::int from initiative where id = ${ids.price}) as initiatives`)
+        ).rows,
+    );
+    expect(counts).toEqual([{ values: 0, initiatives: 1 }]);
     await call(users.sro, 'PUT', `${impact}/initiativen/${ids.price}/teilung`, {
       buyerSharePct: 50,
       supplierSharePct: 50,
@@ -237,7 +251,6 @@ describe('PNL-07 Teilungsregel, Wirkungsarten und Doppelzählung', () => {
     });
     const reset = (await supplierView()).initiatives.find((entry) => entry.id === ids.price);
     expect(reset?.share?.agreedAt).toBeNull();
-    expect(reset?.value).toBeNull();
   });
 
   it('eine Initiative mit Savings-Verweis zählt in keiner Summe und ist markiert', async () => {
