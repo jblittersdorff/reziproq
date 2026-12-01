@@ -29,6 +29,8 @@ export const emailTemplates = [
   // BE-01 (K3-c.4): Erinnerung an den Beitrag zwei Tage vor der Frist, mit neuem Link, als
   // Nachricht von Reziproq im Auftrag des Kunden (sender)
   'contribution_reminder',
+  // WK-01, E-K4-12 (K4-c.2): Link an das Controlling, Wirkung zu bestätigen, ohne Konto
+  'value_confirmation',
 ] as const;
 export const emailTemplateSchema = z.enum(emailTemplates);
 export const emailLocaleSchema = z.enum(['de', 'en']);

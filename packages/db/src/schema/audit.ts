@@ -73,6 +73,8 @@ export const outboxEvent = pgTable(
         'contribution_link',
         // BE-01 (K3-c.4): Erinnerung an den Beitrag mit neuem Link, als Nachricht von Reziproq
         'contribution_reminder',
+        // WK-01 (K4-c.2): Link an das Controlling, Wirkung zu bestätigen
+        'value_confirmation',
       ],
     }),
     emailLocale: text({ enum: ['de', 'en'] }),
@@ -107,7 +109,7 @@ export const outboxEvent = pgTable(
             'invitation', 'reminder', 'approval', 'escalation', 'supplier_invitation', 'survey',
             'mention', 'export_ready', 'notification', 'digest', 'commitment_followup',
             'mail_reply', 'confirm_link', 'confirm_code', 'contribution_link',
-            'contribution_reminder'
+            'contribution_reminder', 'value_confirmation'
           )
           AND ${table.emailLocale} IS NOT NULL
           AND ${table.emailLocale} IN ('de', 'en')
@@ -156,6 +158,8 @@ export const emailLog = pgTable(
         // BE-01 (K3-c.2): Link für einen Beitrag zum Termin
         'contribution_link',
         'contribution_reminder',
+        // WK-01 (K4-c.2): Link an das Controlling
+        'value_confirmation',
       ],
     }).notNull(),
     status: text({ enum: ['sending', 'sent', 'failed'] }).notNull(),

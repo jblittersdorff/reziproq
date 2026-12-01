@@ -310,6 +310,8 @@ export const decideValidationSchema = z
   .object({
     decision: z.enum(['approved', 'rejected']),
     comment: z.string().trim().max(2000).nullable(),
+    // E-K4-14 (K4-c.2): R5 nur, wenn das Controlling die Initiative als realisiert angibt
+    realized: z.boolean().optional(),
   })
   .strict()
   .refine((value) => value.decision === 'approved' || (value.comment ?? '').length > 0, {

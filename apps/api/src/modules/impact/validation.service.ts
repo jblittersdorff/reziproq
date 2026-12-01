@@ -151,7 +151,8 @@ export class ValidationService {
           result: undefined,
         };
       });
-      if (input.decision === 'approved') {
+      // E-K4-14: R5 nur, wenn das Controlling die Initiative als realisiert angibt
+      if (input.decision === 'approved' && input.realized) {
         await auditedChange(tx, actor, maturityAudit, async () => {
           await tx.insert(schema.maturityStep).values({
             relationshipId: validation.relationshipId,
@@ -174,6 +175,8 @@ export class ValidationService {
             result: undefined,
           };
         });
+      }
+      if (input.decision === 'approved') {
         await recompute(tx, validation.initiativeId);
       } else {
         // Zurückgewiesen: Der SRO, der angefordert hat, bekommt eine Mail.

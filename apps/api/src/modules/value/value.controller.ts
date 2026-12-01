@@ -11,8 +11,15 @@ import {
 } from '@nestjs/common';
 import {
   type CloseValueMonth,
+  type ConfirmValue,
   closeValueMonthSchema,
+  confirmValueSchema,
+  type DeferValue,
+  deferValueSchema,
+  type ReleaseValue,
+  releaseValueSchema,
   type ValueAccount,
+  type ValueFolder,
   type ValueMonthClosed,
   type ValuePeriod,
   type ValueResults,
@@ -24,6 +31,7 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { ValueService } from './value.service.js';
+import { ValueFolderService } from './value-folder.service.js';
 
 /** WK-01 (K4-a.1): Konto der Wert-Engine je Beziehung, nur Käufer */
 @Controller('suppliers/:id/wert')
@@ -69,5 +77,53 @@ export class ValueMonthController {
     @Body(new ZodValidationPipe(closeValueMonthSchema)) body: CloseValueMonth,
   ): Promise<ValueMonthClosed> {
     return this.value.closeMonth(auth, body);
+  }
+}
+
+/** WK-01 (K4-c.2): Mappe „Wirkung freigeben“ je Buchung des ersten Monats */
+@Controller('mappe/wert/:id')
+export class ValueFolderController {
+  constructor(@Inject(ValueFolderService) private readonly folders: ValueFolderService) {}
+
+  @Get()
+  @Requires('wirkung.sehen')
+  folder(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ValueFolder> {
+    return this.folders.folder(auth, id);
+  }
+
+  @Post('freigeben')
+  @HttpCode(200)
+  @Requires('wirkung.bearbeiten')
+  release(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(releaseValueSchema)) body: ReleaseValue,
+  ): Promise<ValueFolder> {
+    return this.folders.release(auth, id, body);
+  }
+
+  @Post('zurueckstellen')
+  @HttpCode(200)
+  @Requires('wirkung.bearbeiten')
+  defer(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(deferValueSchema)) body: DeferValue,
+  ): Promise<ValueFolder> {
+    return this.folders.defer(auth, id, body);
+  }
+
+  @Post('bestaetigen')
+  @HttpCode(200)
+  @Requires('wirkung.freigeben')
+  confirm(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(confirmValueSchema)) body: ConfirmValue,
+  ): Promise<ValueFolder> {
+    return this.folders.confirm(auth, id, body);
   }
 }

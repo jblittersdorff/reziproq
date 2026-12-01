@@ -86,6 +86,13 @@ const copy = {
     },
     // BE-01 (K3-c.4, E-K3-20): Erinnerung zwei Tage vor der Frist, gekennzeichnet als Nachricht von
     // Reziproq im Auftrag des Kunden; der Link ist neu, der aus der ersten Mail gilt weiter
+    // WK-01 (K4-c.2, E-K4-12): Wirkung bestätigen per Link, ohne Konto, mit Rechenweg und Nachweis
+    value_confirmation: {
+      subject: 'Wirkung bestätigen',
+      body: 'Bitte prüfen Sie den Rechenweg und den Nachweis und bestätigen Sie die Wirkung. Sie brauchen dafür kein Konto; erst mit Ihrer Bestätigung zählt der Wert als gesichert.',
+      deadline: 'Der Link gilt bis',
+      link: 'Rechenweg ansehen und bestätigen',
+    },
     contribution_reminder: {
       subject: 'Erinnerung an Ihren Beitrag',
       body: 'Ihr Beitrag zum Termin fehlt noch. Sie brauchen dafür kein Konto; ohne Beitrag wird der Punkt im Termin geklärt.',
@@ -185,6 +192,12 @@ const copy = {
       body: 'Please enter your contribution. You do not need an account; without a contribution the item is clarified in the meeting.',
       deadline: 'The link is valid until',
       link: 'Enter contribution',
+    },
+    value_confirmation: {
+      subject: 'Please confirm the impact',
+      body: 'Please check the calculation and the evidence and confirm the impact. You do not need an account; the value only counts as secured once you confirm it.',
+      deadline: 'The link is valid until',
+      link: 'View calculation and confirm',
     },
     contribution_reminder: {
       subject: 'Reminder of your contribution',

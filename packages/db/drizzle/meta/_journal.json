@@ -1268,6 +1268,13 @@
       "when": 1796153662771,
       "tag": "0180_k4c_wert_freigabe",
       "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1796154581592,
+      "tag": "0181_k4c_mail_wert_bestaetigen",
+      "breakpoints": true
     }
   ]
 }

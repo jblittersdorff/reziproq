@@ -370,12 +370,13 @@ describe('PNL-05 und PNL-06 Monatswerte und Freigabe', () => {
       }
     });
 
-    it('die Freigabe sperrt die Monatswerte des Zeitraums und gibt R5', async () => {
+    it('die Freigabe sperrt die Monatswerte des Zeitraums und gibt R5, wenn das Controlling „realisiert“ angibt (E-K4-14)', async () => {
       const approved = validationDetailSchema.parse(
         (
           await call(users.controller, 'POST', `/wirkung/freigaben/${validationId}/entscheiden`, {
             decision: 'approved',
             comment: null,
+            realized: true,
           })
         ).body,
       );

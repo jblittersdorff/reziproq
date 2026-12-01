@@ -209,3 +209,103 @@ export const valueMonthClosedSchema = z.object({
   moved: z.number().int(),
 });
 export type ValueMonthClosed = z.infer<typeof valueMonthClosedSchema>;
+
+// WK-01 (K4-c.2, Vorlage W-Pruefung): Mappe „Wirkung freigeben“ je Initiative und Monaten in
+// Prüfung. Jede Zahl kommt aus der Engine; Reziproq formuliert nur die Sätze (G-6). An das
+// Controlling geben mit Token, Zurückstellen mit Grund (E-K4-13), Bestätigen mit Konto oder Link,
+// R5 nur auf Angabe (E-K4-14, E-K4-15).
+
+export const valueFolderStates = ['in_pruefung', 'freigegeben', 'bestaetigt'] as const;
+export type ValueFolderState = (typeof valueFolderStates)[number];
+
+export const valueFolderMonthSchema = z.object({
+  month: z.iso.date(),
+  cents: z.number().int(),
+  /** Plan desselben Monats, null ohne Plan */
+  planCents: z.number().int().nullable(),
+  /** Eingaben der Rechenregel, z. B. price_new und quantity */
+  inputs: z.record(z.string(), z.string()),
+});
+export type ValueFolderMonth = z.infer<typeof valueFolderMonthSchema>;
+
+/** Achtung-Hinweise aus den Zahlen der Engine */
+export const valueFolderAttentionSchema = z.discriminatedUnion('kind', [
+  // Ersparnis je Stück sinkt (Preis): erster und letzter Monat in Cent je Stück
+  z.object({
+    kind: z.literal('saving_drops'),
+    fromCents: z.number().int(),
+    toCents: z.number().int(),
+    since: z.iso.date(),
+  }),
+  // Ein Monat liegt unter Plan
+  z.object({ kind: z.literal('below_plan'), month: z.iso.date() }),
+]);
+export type ValueFolderAttention = z.infer<typeof valueFolderAttentionSchema>;
+
+export const valueFolderSchema = z.object({
+  /** Buchung des ersten Monats; Adresse /mappe/wert/<id> */
+  id: z.uuid(),
+  relationshipId: z.uuid(),
+  relationshipName: z.string(),
+  initiativeId: z.uuid(),
+  initiativeTitle: z.string(),
+  valueType: z.enum(valueTypes),
+  lever: z.enum(levers),
+  pnlLine: z.string().nullable(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  state: z.enum(valueFolderStates),
+  months: z.array(valueFolderMonthSchema),
+  cents: z.number().int(),
+  planCents: z.number().int().nullable(),
+  planDeviationPct: z.number().int().nullable(),
+  rule: z.object({
+    templateVersion: z.number().int(),
+    baselineVersion: z.number().int(),
+    baseline: z.record(z.string(), z.string()),
+    frozenAt: z.iso.datetime({ offset: true }).nullable(),
+  }),
+  /** Nachweis der Stufe Umgesetzt (R4) */
+  evidence: z
+    .object({ text: z.string(), byName: z.string(), at: z.iso.datetime({ offset: true }) })
+    .nullable(),
+  attention: z.array(valueFolderAttentionSchema),
+  /** Wann die Engine die Monate gerechnet hat (letzte Ist-Eingabe) */
+  computedAt: z.iso.datetime({ offset: true }).nullable(),
+  release: z.object({ byName: z.string(), at: z.iso.datetime({ offset: true }) }).nullable(),
+  confirmation: z
+    .object({ byName: z.string(), at: z.iso.datetime({ offset: true }), realized: z.boolean() })
+    .nullable(),
+  deferrals: z.array(
+    z.object({ reason: z.string(), byName: z.string(), at: z.iso.datetime({ offset: true }) }),
+  ),
+  /** Zurückgewiesen vom Controlling (Etwas stimmt nicht), mit Grund */
+  rejection: z
+    .object({ reason: z.string(), byName: z.string(), at: z.iso.datetime({ offset: true }) })
+    .nullable(),
+  /** EBIT gesichert im Geschäftsjahr heute und nach der Bestätigung (Ergebnisse) */
+  securedNowCents: z.number().int(),
+  securedAfterCents: z.number().int(),
+  owner: z.string(),
+  controlling: z.string().nullable(),
+  /** Token für „An das Controlling geben“: gilt nur für genau diesen Stand */
+  token: z.string(),
+  can: z.object({
+    release: z.boolean(),
+    defer: z.boolean(),
+    confirm: z.boolean(),
+  }),
+});
+export type ValueFolder = z.infer<typeof valueFolderSchema>;
+
+export const releaseValueSchema = z.object({ token: z.string().min(1).max(200) }).strict();
+export type ReleaseValue = z.infer<typeof releaseValueSchema>;
+
+export const deferValueSchema = z.object({ reason: z.string().trim().min(1).max(1000) }).strict();
+export type DeferValue = z.infer<typeof deferValueSchema>;
+
+/** Controlling: bestätigen (R5 nur auf Angabe, E-K4-14) oder „Etwas stimmt nicht“ mit Grund */
+export const confirmValueSchema = z.discriminatedUnion('result', [
+  z.object({ result: z.literal('confirmed'), realized: z.boolean() }).strict(),
+  z.object({ result: z.literal('declined'), reason: z.string().trim().min(1).max(1000) }).strict(),
+]);
+export type ConfirmValue = z.infer<typeof confirmValueSchema>;
