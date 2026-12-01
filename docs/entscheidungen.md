@@ -216,12 +216,13 @@ Aus der Prüfung der Specs gegen den Code (`docs/k0-abweichungen.md`, Fragen F-0
 | E-K0-34 | Monat des Wertberichts (C-07) | Regel aus WB-01: am ersten Montag für den Vormonat, nach dem Monatsabschluss. Im Demo ist am Mo 23.11. der Bericht Oktober noch Entwurf (Frist Mo 30.11.), nach „Monat vorspulen“ der Bericht November | Bericht für den laufenden Monat | WB-01, DM-01 |
 | E-K0-35 | Designsprache oder Spec (C-18) | Im Aussehen gilt die Designsprache vor der Spec (CLAUDE.md, Oberfläche, Regel 7); für Inhalt und Verhalten gilt die Rangfolge aus LIESMICH | – | CLAUDE.md |
 | E-K0-36 | Push trotz G-1 | Jan-Luka erlaubt am 24.11. wieder den Push des Arbeitsbranchs zu `origin` nach jedem grünen Commit (Sicherung); nie `main`, nie `--force`, weiter kein `gh` und keine GitHub Actions. G-1 ist angepasst | nur lokal | CLAUDE.md |
+| E-K0-37 | Prüfen in Stufen | Jan-Luka am 01.12.: drei Stufen statt jedes Mal alles. `pnpm check:schnell` während der Arbeit; `pnpm check:commit` vor jedem Commit (alle Unit- und Datenbanktests, E2E nur der betroffenen Bereiche mit Rauchprobe, bei Übergreifendem alle); voller `pnpm check` am Ende jedes Pakets und vor dem Bericht. API und Web für E2E nur bauen, wenn sich die Eingaben geändert haben | jeder Commit wartet auf alle E2E-Tests (rund 15 Minuten), auch bei kleinen Änderungen | CLAUDE.md, `scripts/pruefen.mjs`, `scripts/pruefbereiche.mjs`, `scripts/nur-wenn-geaendert.mjs` |
 
 ## Festgelegte Grundregeln (ohne offene Frage, gelten überall)
 
 | Kennung | Regel |
 |---|---|
-| G-1 | Lokal entwickeln: kein `gh`, keine GitHub Actions; `git push` nur des Arbeitsbranchs zu `origin` nach grünem `pnpm check`, nie `main`, nie `--force` (geändert am 24.11., E-K0-36). Keine Zugangsdaten im Repo; der Modell-Schlüssel steht nur in der lokalen Konfiguration. |
+| G-1 | Lokal entwickeln: kein `gh`, keine GitHub Actions; `git push` nur des Arbeitsbranchs zu `origin` nach grünem Commit (`pnpm check:commit`, E-K0-37), nie `main`, nie `--force` (geändert am 24.11., E-K0-36). Keine Zugangsdaten im Repo; der Modell-Schlüssel steht nur in der lokalen Konfiguration. |
 | G-2 | Lieferanten sehen nie private Daten der Käuferseite, und die Käuferseite sieht nie die private Seite des Lieferanten. Durchgesetzt in der Datenbank (Row Level Security), nicht nur in der Oberfläche. |
 | G-3 | Wertarten (EBIT, Kostenvermeidung, Cash) werden nie addiert, in keiner Sicht, keinem Export, keinem Satz. |
 | G-4 | Claims, Risiko und Vertrag bleiben ausgeschaltet und werden nicht umgesetzt (KN-39 Vertragsleck ebenfalls nicht). |

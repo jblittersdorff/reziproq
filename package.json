@@ -17,6 +17,8 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "check": "pnpm typecheck && pnpm lint && pnpm db:migrate && pnpm db:roles && pnpm test && pnpm test:perf && pnpm test:e2e",
+    "check:schnell": "node scripts/pruefen.mjs schnell",
+    "check:commit": "node scripts/pruefen.mjs commit",
     "check:biome": "biome check .",
     "typecheck": "pnpm --recursive typecheck",
     "test": "vitest run",

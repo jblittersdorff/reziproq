@@ -18,9 +18,10 @@ export default defineConfig({
   // Gesetzte Umgebungsvariablen haben Vorrang vor der .env.
   // Gebaut und mit vite preview ausgeliefert: Der Entwicklungsserver übersetzt jede Route beim
   // ersten Aufruf und lief beim Rundgang über alle Routen auf dem CI-Rechner aus dem Speicher.
+  // Gebaut wird nur, wenn sich die Eingaben seit dem letzten Bau geändert haben (E-K0-37).
   webServer: {
     command:
-      'pnpm exec vite build --outDir dist/e2e --emptyOutDir --logLevel warn && pnpm exec vite preview --outDir dist/e2e --port 5174 --strictPort',
+      'node ../../scripts/nur-wenn-geaendert.mjs web-e2e && pnpm exec vite preview --outDir dist/e2e --port 5174 --strictPort',
     timeout: 300_000,
     url: 'http://localhost:5174',
     reuseExistingServer: false,

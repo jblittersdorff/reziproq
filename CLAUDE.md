@@ -12,9 +12,20 @@ arbeiten in derselben App; Daten sind strikt nach Organisation und Beziehung get
   Demo-Setup und Hollmann, gebaut statt im Watch-Modus; Demo-Sitzungen überstehen Neustarts. Der
   Gründer schaut nur dort; nach jedem grünen Commit neu starten. Sie belegt die Ports von pnpm dev.
   pnpm vorschau:stop beendet sie, pnpm vorschau:status zeigt den Stand
-- pnpm check: vor jedem Commit alles, was die CI prüft (Typprüfung, Lint, Migration, Rollen, Unit-, Zeitmessung LS-01,
-  RLS- und Cross-Tenant-Tests, E2E); alles muss grün sein. Einzeln: pnpm typecheck, pnpm lint,
-  pnpm test, pnpm test:e2e
+- Prüfen in drei Stufen (E-K0-37, `scripts/pruefen.mjs`); „geändert“ heißt gegenüber dem letzten
+  Commit, mit neuen Dateien:
+  - pnpm check:schnell: während der Arbeit (Sekunden bis 2 Minuten): Typen, Format und Lint der
+    geänderten Dateien, Unit-Tests zu geänderten Dateien
+  - pnpm check:commit: vor jedem Commit: Typen, Lint, Migration, Rollen, alle Unit-, RLS- und
+    Cross-Tenant-Tests, E2E nur der betroffenen Bereiche (`scripts/pruefbereiche.mjs`) mit
+    Rauchprobe; bei Übergreifendem (Migration, Schema, Seed, Rahmen, Bausteine, Routen, Texte,
+    Unbekanntes) alle E2E. `--ohne-website` lässt die Website aus, `--dateien <liste>` prüft nur
+    die eigenen Dateien, wenn jemand parallel arbeitet
+  - pnpm check: alles, was die CI prüfte (dazu Zeitmessung LS-01 und alle E2E von Web und Website);
+    am Ende jedes Pakets, vor dem Bericht an den Gründer und bei Änderungen an Prüfung oder Aufbau.
+    Einzeln: pnpm typecheck, pnpm lint, pnpm test, pnpm test:e2e
+  - API und Web für die E2E-Tests werden nur gebaut, wenn sich ihre Eingaben geändert haben
+    (`scripts/nur-wenn-geaendert.mjs`; REZIPROQ_IMMER_BAUEN=1 baut immer)
 - pnpm --filter @reziproq/db db:generate / db:migrate: Migrationen
 - pnpm weiterleitungen: docs/weiterleitungen.md aus der Tabelle alt → neu (`packages/shared/src/route-moves.ts`) neu schreiben;
   ein Test prüft, dass jede Route der App einer Regel folgt
@@ -45,9 +56,9 @@ Sicherung (E-K0-36). Die Workflows bleiben abgeschaltet.
 - Kein `git pull` und kein `git fetch`, außer der Gründer bittet darum.
 - Remotes nicht ändern und nicht entfernen.
 - Commits nur lokal, klein und mit klarer Nachricht, auf dem aktuellen Branch.
-- Alles, was bisher die CI geprüft hat, läuft lokal vor jedem Commit: `pnpm check` (Typprüfung,
-  Lint, Unit-Tests, RLS- und Cross-Tenant-Tests, E2E-Tests). Ein Commit entsteht nur, wenn alles
-  grün ist.
+- Vor jedem Commit läuft lokal `pnpm check:commit` (Typprüfung, Lint, alle Unit-, RLS- und
+  Cross-Tenant-Tests, E2E der betroffenen Bereiche); ein Commit entsteht nur, wenn alles grün ist.
+  Am Ende jedes Pakets und vor dem Bericht an den Gründer läuft der volle `pnpm check` (E-K0-37).
 - Wenn ein Schritt GitHub darüber hinaus bräuchte: anhalten und den Gründer fragen.
 
 ## Aufbau
