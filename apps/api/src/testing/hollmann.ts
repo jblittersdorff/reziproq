@@ -18,6 +18,17 @@ const lockKey = hollmannLockKey;
 /** Zeitgrenze für beforeAll: Wer wartet, wartet, bis die andere Datei fertig ist. */
 export const hollmannTimeout = 180_000;
 
+/**
+ * K3-f.3b: Antworten des Codes statt der Aufzeichnungen der KI (Modus fake) für alle Organisationen
+ * der Demo. Für Tests der Regeln eines Workers; das Drehbuch prüft die Aufzeichnungen (E-K3-38).
+ */
+export async function useCodeAnswers(db: Database) {
+  await db.execute(
+    sql`update organization set ai_mode = 'fake'
+      where id in (select app_demo_orgs_von(${hollmann.org.id}::uuid))`,
+  );
+}
+
 /** Spielt Hollmann exklusiv ein; die zurückgegebene Funktion räumt auf und gibt die Sperre frei. */
 export async function seedHollmannExclusive(db: Database): Promise<() => Promise<void>> {
   const lock = createDatabase(databaseUrl());

@@ -75,7 +75,8 @@ function CapturedPoint({
             </p>
           )}
         </div>
-        {action && <div className="flex-none">{action}</div>}
+        {/* K3-f.3b: höchstens so breit wie die Karte, damit Feld und Knöpfe innen umbrechen */}
+        {action && <div className="max-w-full flex-none">{action}</div>}
       </div>
       {note && (
         <div

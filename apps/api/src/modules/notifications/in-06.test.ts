@@ -56,6 +56,7 @@ describe('IN-06 Benachrichtigungen in Teams und per Mail', () => {
   });
   const cards = () =>
     teams.cardsFor(`fake:${users.anna}`).filter((entry) => !entry.card.title.startsWith('Hallo'));
+  // Gleiche Zeit (feste Uhr im Test): die ID (UUIDv7) entscheidet die Folge, sonst wechselt sie
   const rows = async (userId: string) =>
     (
       await db.execute<{
@@ -65,7 +66,7 @@ describe('IN-06 Benachrichtigungen in Teams und per Mail', () => {
         status: string;
         reason: string | null;
       }>(
-        sql`select channel, kind, delivery, status, reason from notification where user_id = ${userId} order by created_at`,
+        sql`select channel, kind, delivery, status, reason from notification where user_id = ${userId} order by created_at, id`,
       )
     ).rows;
   const mails = async (recipient: string) =>

@@ -19,7 +19,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccountStore } from '../../common/database.module.js';
 import { inOrgClock } from '../../common/org-clock.js';
-import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
+import { hollmannTimeout, seedHollmannExclusive, useCodeAnswers } from '../../testing/hollmann.js';
 import { SoftPasskey } from '../../testing/soft-passkey.js';
 import { startTestApp } from '../../testing/test-app.js';
 import { relyingParty } from '../confirm-links/passkeys.js';
@@ -82,6 +82,8 @@ describe('PR-01 Protokoll teilen und bestätigen (Hollmann, JBP Rheintal)', () =
     app = await startTestApp();
     db = app.adminDb;
     release = await seedHollmannExclusive(db);
+    // Regeln des Protokoll-Workers mit den Antworten des Codes, nicht mit der Aufzeichnung
+    await useCodeAnswers(db);
     // Drehbuch K3 Schritte 2 und 7 bis 8 (verkürzt)
     const agenda = agendaReleaseSchema.parse(
       (await call(janLuka, 'GET', `${base}/briefing/freigabe`)).body,

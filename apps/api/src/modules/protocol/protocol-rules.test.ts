@@ -202,6 +202,34 @@ describe('PR-01 Protokoll-Worker, Regeln (K3-e.3)', () => {
     expect(result[1]?.internal).toBe(true);
   });
 
+  it('K3-f.3b: ein neues Datum aus einem Satz, der schon als Zusage festgehalten ist, entfällt; „erledigt“ bleibt', () => {
+    const at = (fragment: string) => lines.find((line) => line.text.includes(fragment))?.text ?? '';
+    const result = validateSupplements(
+      {
+        supplements: [
+          {
+            kind: 'aenderung',
+            text: 'Der Beitrag zur Machbarkeit der Lieferzeit kommt erst bis zum 12. Dezember.',
+            quote: at('melden uns bis zum 12. Dezember'),
+            commitmentId: 'c-muster',
+            newDueOn: '2026-12-12',
+          },
+          {
+            kind: 'aenderung',
+            text: '8D-Bericht Charge 4711 ist erledigt.',
+            quote: at('Den 8D-Bericht habt ihr seit Freitag im Portal.'),
+            commitmentId: 'c-8d',
+          },
+        ],
+        goalChecks: [],
+      },
+      lines,
+      ctx,
+    );
+    expect(result.map((entry) => entry.change)).toEqual([{ status: 'kept' }]);
+    expect(result[0]?.targetCommitmentId).toBe('c-8d');
+  });
+
   it('Fristen nur nach dem Termin und höchstens 365 Tage danach', () => {
     const notes: SourceLine[] = [
       { at: null, speaker: null, text: 'Tom Weber schickt das Muster bis 01.12.2026.' },

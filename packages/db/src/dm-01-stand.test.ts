@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmann, hollmannPeople, hollmannStart, seedHollmann } from './hollmann.js';
+import { demoRecordings } from './hollmann-aufzeichnungen.js';
 import { withTenant } from './tenant.js';
 import { createTempDatabase } from './testing/temp-database.js';
 
@@ -109,7 +110,8 @@ describe('Demo-Regie: Stand „start“ und Zurücksetzen', () => {
     const kept = await query<{ recordings: number; events: number }>(sql`select
       (select count(*)::int from model_call_recording where org_id = ${hollmann.org.id}) as recordings,
       (select count(*)::int from demo_event where org_id = ${hollmann.org.id}) as events`);
-    expect(kept).toEqual([{ recordings: 1, events: 1 }]);
+    // Die eigene Aufzeichnung des Tests und die aus dem Repo (E-K3-38) bleiben
+    expect(kept).toEqual([{ recordings: 1 + demoRecordings.length, events: 1 }]);
     // Der echte Kunde ist unberührt
     const untouched = await query<{ users: number; relationships: number }>(sql`select
       (select count(*)::int from app_user where organization_id = ${real.org}) as users,

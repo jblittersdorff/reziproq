@@ -14,7 +14,7 @@ import {
   meetingBriefSchema,
 } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
+import { hollmannTimeout, seedHollmannExclusive, useCodeAnswers } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
 
 // PR-01 Danach (K3-e.3a) gegen den JBP Rheintal im Demo-Mandanten Hollmann, in der Folge des
@@ -57,6 +57,8 @@ describe('PR-01 Danach: Protokoll-Worker und Termin beenden (Hollmann, JBP Rhein
     app = await startTestApp();
     db = app.adminDb;
     release = await seedHollmannExclusive(db);
+    // Regeln des Protokoll-Workers mit den Antworten des Codes, nicht mit der Aufzeichnung
+    await useCodeAnswers(db);
     // Schritt 2: Agenda freigeben; vor dem Termin die Ziele übernehmen
     const agenda = agendaReleaseSchema.parse(
       (await call(janLuka, 'GET', `${base}/briefing/freigabe`)).body,
@@ -248,5 +250,32 @@ describe('PR-01 Danach: Protokoll-Worker und Termin beenden (Hollmann, JBP Rhein
     expect(view.notes).toContain('Kalkulation');
     // Ergänzungen aus dem Transkript bleiben
     expect(view.points.filter((point) => point.origin === 'transcript')).toHaveLength(3);
+  });
+
+  it('K3-f.3b (E-K3-34): eine ergänzte Zusage ohne Frist bekommt sie beim Übernehmen', async () => {
+    const view = danachViewSchema.parse(
+      (
+        await call(janLuka, 'POST', `${base}/danach/notizen`, {
+          // „bis“ ohne Datum: die Regeln des Codes erkennen die Zusage, finden aber keine Frist
+          text: 'Lea Brandt schickt die Prüfberichte bis nach dem Audit.',
+        })
+      ).body,
+    );
+    const point = view.points.find((entry) => entry.origin === 'notes' && entry.accepted === null);
+    expect(point).toMatchObject({ kind: 'zusage', dueOn: null });
+    const url = `${base}/punkte/${point?.id}/uebernehmen`;
+    expect(await call(janLuka, 'POST', url)).toMatchObject({
+      status: 422,
+      body: { code: 'frist_fehlt' },
+    });
+    // Nur nach dem Termin
+    expect((await call(janLuka, 'POST', url, { dueOn: '2026-12-04' })).status).toBe(422);
+    const taken = danachViewSchema.parse(
+      (await call(janLuka, 'POST', url, { dueOn: '2026-12-18' })).body,
+    );
+    expect(taken.points.find((entry) => entry.id === point?.id)).toMatchObject({
+      accepted: true,
+      dueOn: '2026-12-18',
+    });
   });
 });

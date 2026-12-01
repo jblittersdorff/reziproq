@@ -144,6 +144,30 @@ describe('KI-01 Modell-Gateway und Kontingent', () => {
     });
   });
 
+  it('E-K3-39: ein Demo-Mandant darf lokal über die Anthropic-API, mit Region im Protokoll', async () => {
+    const demo = randomUUID();
+    await db
+      .insert(schema.organization)
+      .values({ id: demo, name: `KI01-Demo ${run}`, isDemo: true, aiMode: 'live' });
+    const provider = env.AI_PROVIDER;
+    (env as { AI_PROVIDER: string }).AI_PROVIDER = 'anthropic';
+    try {
+      expect(
+        await gateway.call({ orgId: demo, userId: users.memberA, feature: 'prompt' }, async () => ({
+          value: 'synthetisch',
+          usage: { inputTokens: 1, outputTokens: 1 },
+        })),
+      ).toBe('synthetisch');
+    } finally {
+      (env as { AI_PROVIDER: string }).AI_PROVIDER = provider;
+    }
+    expect((await rowsOf(demo)).at(-1)).toMatchObject({
+      provider: 'anthropic',
+      region: 'us',
+      outcome: 'ok',
+    });
+  });
+
   it('ist das Monatsbudget erreicht, wird ein neuer Aufruf abgelehnt', async () => {
     const settings = { ...defaultAiSettings, budgetMonthCents: 1 };
     expect((await call(users.adminA, 'PUT', '/einstellungen/ki', settings)).status).toBe(200);

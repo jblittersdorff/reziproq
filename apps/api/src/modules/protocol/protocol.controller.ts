@@ -10,6 +10,8 @@ import {
   Put,
 } from '@nestjs/common';
 import {
+  type AcceptPoint,
+  acceptPointSchema,
   type ConsentView,
   type DanachView,
   type EndMeetingResult,
@@ -104,8 +106,10 @@ export class ProtocolController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('meetingId', ParseUUIDPipe) meetingId: string,
     @Param('pointId', ParseUUIDPipe) pointId: string,
+    // Ohne Rumpf wie bisher: nur eine Zusage ohne Frist braucht ihn (K3-f.3b)
+    @Body(new ZodValidationPipe(acceptPointSchema.optional())) body: AcceptPoint | undefined,
   ): Promise<DanachView> {
-    return this.protocol.decide(auth, id, meetingId, pointId, true);
+    return this.protocol.decide(auth, id, meetingId, pointId, true, body?.dueOn);
   }
 
   @Post('punkte/:pointId/verwerfen')

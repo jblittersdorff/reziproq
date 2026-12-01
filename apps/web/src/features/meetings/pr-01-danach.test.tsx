@@ -175,6 +175,7 @@ const view = (points: MeetingPoint[]): DanachView => ({
 
 let current: DanachView;
 let decided: string[];
+let bodies: unknown[];
 let open: MeetingPoint[];
 
 beforeEach(() => {
@@ -191,6 +192,7 @@ beforeEach(() => {
   open = [...supplements];
   current = view([...captured, ...open]);
   decided = [];
+  bodies = [];
   api.handle = (request) => {
     const base = `/api/suppliers/${rel}/termine/${mid}`;
     if (request.url === `/api/suppliers/${rel}`) {
@@ -238,6 +240,7 @@ beforeEach(() => {
     const decide = request.url.match(/\/punkte\/([0-9a-f-]+)\/(uebernehmen|verwerfen)$/);
     if (decide && request.method === 'POST') {
       decided.push(`${decide[1]}:${decide[2]}`);
+      bodies.push(request.body);
       open = open.flatMap((entry) =>
         entry.id === decide[1]
           ? decide[2] === 'uebernehmen'
@@ -343,6 +346,33 @@ describe('PR-01 Danach (K3-e.3b)', () => {
     expect(within(own).getByText('Transkript, Rohtext privat bis 04.03.2027')).toBeTruthy();
     // Kein Knopf aus den Entwürfen von KI-17 mehr (E-K3-29)
     expect(screen.queryByRole('button', { name: 'Auswerten' })).toBeNull();
+  });
+
+  it('K3-f.3b (E-K3-34): eine ergänzte Zusage ohne Frist bekommt beim Übernehmen ihre Frist', async () => {
+    open = [
+      point(7, {
+        text: 'Herkunft des Laminats aus zwei Werken klären',
+        people: [{ name: 'Lea Brandt', side: 'supplier' }],
+        origin: 'transcript',
+        accepted: null,
+        quote: 'Das Laminat kommt aus zwei Werken, das kläre ich.',
+        quoteAt: '11:09',
+        quoteBy: 'Lea Brandt',
+      }),
+    ];
+    current = view([...captured, ...open]);
+    renderAt(`/termine/${mid}`);
+    const accept = await screen.findByRole('button', {
+      name: '„Herkunft des Laminats aus zwei Werken klären“ übernehmen',
+    });
+    fireEvent.click(accept);
+    expect(
+      await screen.findByText('Bitte wähle eine Frist, sonst geht die Zusage nicht in die Mitte.'),
+    ).toBeTruthy();
+    expect(decided).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Bis'), { target: { value: '2026-12-18' } });
+    fireEvent.click(accept);
+    await waitFor(() => expect(bodies).toEqual([{ dueOn: '2026-12-18' }]));
   });
 
   it('vor dem Ende sagt Danach, wann es beginnt', async () => {
@@ -493,7 +523,7 @@ describe('PR-01 Protokoll teilen (K3-e.4b)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'So teilen' });
     expect(
       within(dialog).getByText(
-        'Diese Zusagen brauchen noch eine Frist: Starrflex-Muster freigeben. Trag sie unter Im Termin nach.',
+        'Diese Zusagen brauchen noch eine Frist: Starrflex-Muster freigeben. Ohne Frist geht keine Zusage in die Mitte.',
       ),
     ).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Teilen' }).hasAttribute('disabled')).toBe(

@@ -8,6 +8,7 @@ import { CapturedPoint } from '@/components/ui/captured-point';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FormField } from '@/components/ui/form-field';
+import { Input } from '@/components/ui/input';
 import { LinkList } from '@/components/ui/link-list';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Mirror } from '@/components/ui/mirror';
@@ -120,6 +121,13 @@ export function AfterPhase({
   );
 }
 
+/** Tag nach dem Termin (JJJJ-MM-TT): früheste Frist einer Zusage */
+const addDay = (day: string) => {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+};
+
 const scrollTo = (id: string) =>
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -146,6 +154,9 @@ function AfterView({
   const ownName = me.data?.organization?.name ?? text.sides.buyer;
   const [message, setMessage] = useState<{ text: string; tone?: 'warning' } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // K3-f.3b (E-K3-34): Fristen für ergänzte Zusagen ohne Frist, je Punkt
+  const [dues, setDues] = useState<Record<string, string>>({});
+  const [dueErrors, setDueErrors] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<ProtocolSharePreview | null>(null);
   const [shareFailed, setShareFailed] = useState(false);
   const deck = useQuery({
@@ -228,10 +239,26 @@ function AfterView({
   const pointLabel = (point: MeetingPoint) =>
     point.agendaPosition ? text.point(point.agendaPosition) : null;
 
+  const needsDue = (point: MeetingPoint) => point.kind === 'zusage' && !point.dueOn;
   const decide = async (point: MeetingPoint, decision: 'uebernehmen' | 'verwerfen') => {
+    const due = dues[point.id];
+    if (decision === 'uebernehmen' && needsDue(point) && !due) {
+      setDueErrors((current) => ({ ...current, [point.id]: text.dueMissing }));
+      return;
+    }
+    setDueErrors((current) => ({ ...current, [point.id]: '' }));
     setBusy(point.id);
     try {
-      store(await decidePoint(token, relationshipId, meetingId, point.id, decision));
+      store(
+        await decidePoint(
+          token,
+          relationshipId,
+          meetingId,
+          point.id,
+          decision,
+          decision === 'uebernehmen' && needsDue(point) ? due : undefined,
+        ),
+      );
       setMessage({ text: decision === 'uebernehmen' ? text.accepted : text.discarded });
     } catch {
       setMessage({ text: text.decideFailed, tone: 'warning' });
@@ -465,25 +492,51 @@ function AfterView({
                           </>
                         }
                         action={
-                          <div className="flex flex-wrap gap-2">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              aria-label={text.discardLabel(point.text)}
-                              disabled={busy !== null}
-                              onClick={() => void decide(point, 'verwerfen')}
-                            >
-                              {text.discard}
-                            </Button>
-                            <Button
-                              size="sm"
-                              aria-label={text.acceptLabel(point.text)}
-                              loading={busy === point.id}
-                              disabled={busy !== null && busy !== point.id}
-                              onClick={() => void decide(point, 'uebernehmen')}
-                            >
-                              {text.accept}
-                            </Button>
+                          <div className="flex flex-col gap-2">
+                            {/* K3-f.3b (E-K3-34): Frist einer ergänzten Zusage über den Knöpfen */}
+                            {needsDue(point) && (
+                              <div className="w-44">
+                                <FormField
+                                  label={text.dueLabel}
+                                  error={dueErrors[point.id] || undefined}
+                                >
+                                  {(field) => (
+                                    <Input
+                                      {...field}
+                                      type="date"
+                                      min={addDay(view.startsAt.slice(0, 10))}
+                                      value={dues[point.id] ?? ''}
+                                      onChange={(event) =>
+                                        setDues((current) => ({
+                                          ...current,
+                                          [point.id]: event.target.value,
+                                        }))
+                                      }
+                                    />
+                                  )}
+                                </FormField>
+                              </div>
+                            )}
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                aria-label={text.discardLabel(point.text)}
+                                disabled={busy !== null}
+                                onClick={() => void decide(point, 'verwerfen')}
+                              >
+                                {text.discard}
+                              </Button>
+                              <Button
+                                size="sm"
+                                aria-label={text.acceptLabel(point.text)}
+                                loading={busy === point.id}
+                                disabled={busy !== null && busy !== point.id}
+                                onClick={() => void decide(point, 'uebernehmen')}
+                              >
+                                {text.accept}
+                              </Button>
+                            </div>
                           </div>
                         }
                       />

@@ -174,6 +174,13 @@ export const protocolSharePreviewSchema = z.object({
 });
 export type ProtocolSharePreview = z.infer<typeof protocolSharePreviewSchema>;
 
+/**
+ * K3-f.3b (E-K3-34): Übernehmen einer Ergänzung; eine Zusage ohne Frist braucht hier ihre Frist,
+ * sonst sperrt sie das Teilen
+ */
+export const acceptPointSchema = z.object({ dueOn: z.iso.date().optional() }).strict();
+export type AcceptPoint = z.infer<typeof acceptPointSchema>;
+
 export const shareProtocolSchema = z.object({ token: z.uuid() }).strict();
 export type ShareProtocol = z.infer<typeof shareProtocolSchema>;
 

@@ -138,7 +138,9 @@ export class ModelGateway {
     const region = regionFor(provider, modelId, env.AWS_REGION);
     const base = { modelClass, provider, modelId, region };
 
-    if (!isEuRegion(region)) {
+    // E-K3-39: Außerhalb der EU nur Demo-Mandanten (synthetische Daten, G-10) und nie im Betrieb;
+    // PLT-12 erlaubt die Anthropic-API nur mit Beispieldaten. Die Region steht im Protokoll.
+    if (!isEuRegion(region) && !(await this.demoOutsideEu(context))) {
       this.logger.warn(
         JSON.stringify({ abgelehnt: 'region', region, funktion: context.feature, modelId }),
       );
@@ -233,6 +235,22 @@ export class ModelGateway {
 
   /** Nur für Tests: Modell statt des Anbieters aus der Umgebung (z. B. MockLanguageModelV4) */
   testModel: LanguageModel | null = null;
+
+  /** E-K3-39: Demo-Mandant außerhalb des Betriebs, nur über die Anthropic-API */
+  private async demoOutsideEu(context: Pick<GatewayContext, 'orgId' | 'userId'>) {
+    if (env.NODE_ENV === 'production' || gatewayProvider() !== 'anthropic') return false;
+    return this.tenant.run(
+      { userId: context.userId, organizationId: context.orgId },
+      async (tx) => {
+        const [row] = await tx
+          .select({ demo: schema.organization.isDemo })
+          .from(schema.organization)
+          .where(eq(schema.organization.id, context.orgId));
+        return row?.demo === true;
+      },
+      { readOnly: true },
+    );
+  }
 
   /** Modus der Organisation (DM-01): fake, record, replay oder live */
   private async modeOf(context: Pick<GatewayContext, 'orgId' | 'userId'>): Promise<AiMode> {

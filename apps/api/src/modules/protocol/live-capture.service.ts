@@ -208,7 +208,8 @@ export class LiveCaptureService {
               eq(schema.commitment.kind, 'commitment'),
             ),
           )
-          .orderBy(asc(schema.commitment.dueOn))
+          // K3-f.3b: gleiche Fristen in fester Folge (Eingabe des Protokoll-Workers)
+          .orderBy(asc(schema.commitment.dueOn), asc(schema.commitment.id))
       ).slice(0, 50),
       points,
       counts,

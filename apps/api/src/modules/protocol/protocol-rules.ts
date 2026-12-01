@@ -124,7 +124,7 @@ export function overlap(left: string, right: string): number {
   return count;
 }
 
-const addDays = (iso: string, days: number) => {
+export const addDays = (iso: string, days: number) => {
   const date = new Date(`${iso}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
@@ -289,6 +289,14 @@ export function validateSupplements(
         entry.newDueOn && entry.newDueOn > ctx.meetingDay && entry.newDueOn <= latest
           ? entry.newDueOn
           : null;
+      // K3-f.3b: Ein neues Datum aus einem Satz, der schon als Zusage festgehalten ist, ist doppelt
+      // (die Zusage im Termin löst die alte nicht ab, sie steht daneben)
+      if (
+        newDue &&
+        known.some((point) => point.kind === 'zusage' && overlap(point.text, quote) >= 2)
+      ) {
+        continue;
+      }
       result.push({
         kind: 'aenderung',
         text: entry.text,

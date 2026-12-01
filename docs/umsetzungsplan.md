@@ -115,6 +115,11 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K3-c.2 Dialog „Agenda freigeben“ mit Token: Agenda geteilt, Anfragen abwählbar, Links an den Lieferanten, interne Aufgabe (T3-04).
   - K3-c.3 Beitrag per Link nach Vorlage K3-Beitrag-Mobil (T3-05).
   - K3-c.4 Erinnern 2 Tage vor der Frist (T3-06), Drehbuch K3 Schritte 2 bis 4 als E2E.
+- K3-f fertig am 01.12.2026 (vier Commits: K3-f.1, K3-f.2, K3-f.3a, K3-f.3b); damit ist Kapitel 3 fertig:
+  - Sprungmarken der JBP-Woche in der Regie; Drehbuch K3 springt darüber, Schritt 6 am Mo 30.11.
+  - Regie öffnet offene Links der Personen von Rheintal, Rollen Tom Weber und Mia Kuhn; Schritt 10: Tom Weber bestätigt sechs Zusagen per Link (E-K3-37).
+  - Aufzeichnungen der KI im Repo, mit dem Modell aufgezeichnet (E-K3-38, E-K3-39); Drehbuch K3 läuft zweimal hintereinander gleich (T1-DM3).
+  - Mit dem Modell drei statt vier Ergänzungen (DM-01, Stand K3-f.3b); Zusagen ohne Frist bekommen sie beim Übernehmen.
 - K3-f: Umfang am 01.12.2026 (Go des Gründers, E-K3-37, E-K3-38). Schritte:
   - K3-f.1 Zeitsprünge: Sprungmarken der JBP-Woche in der Regie (Mi 25.11., Fr 27.11. 12:05 „Frist erreicht“, Mo 30.11., Fr 04.12. 10:30, Fr 04.12. 12:05 mit „Termin beenden“), Szenario „JBP-Woche“ bereit.
   - K3-f.2 Rollen und Links: Tom Weber und Mia Kuhn als Rollen; die Regie öffnet offene Links von Personen des Lieferanten (Beitrag in Schritt 3, Bestätigen in Schritt 10, E-K3-37); Drehbuch Schritt 10.

@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import {
   and,
@@ -29,10 +30,10 @@ import {
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { type MeetingScope, MeetingsService } from '../meetings/meetings.service.js';
-import { berlinTime } from '../today/berlin.js';
+import { berlinDate, berlinTime } from '../today/berlin.js';
 import { TranscriptsService } from '../transcripts/transcripts.service.js';
 import { LiveCaptureService } from './live-capture.service.js';
-import { overlap } from './protocol-rules.js';
+import { addDays, overlap } from './protocol-rules.js';
 import { ProtocolShareService } from './protocol-share.service.js';
 import { ProtocolWorkerService } from './protocol-worker.service.js';
 
@@ -329,13 +330,33 @@ export class ProtocolService {
     meetingId: string,
     pointId: string,
     accepted: boolean,
+    dueOn?: string,
   ): Promise<DanachView> {
     await this.meetings.buyer(auth, relationshipId, async (scope) => {
       if (!this.canDecide(scope)) throw forbidden();
-      this.locked(await this.meetingRow(scope, meetingId));
+      const meeting = await this.meetingRow(scope, meetingId);
+      this.locked(meeting);
+      // K3-f.3b (E-K3-34): Eine Zusage ohne Frist bekommt sie beim Übernehmen, im Fenster vom Tag
+      // nach dem Termin bis 365 Tage danach; ohne Frist ginge sie nie in die Mitte
+      const [point] = await scope.tx
+        .select({ kind: schema.captureItem.kind, dueOn: schema.captureItem.dueOn })
+        .from(schema.captureItem)
+        .where(
+          and(eq(schema.captureItem.id, pointId), eq(schema.captureItem.meetingId, meetingId)),
+        );
+      const needsDue = accepted && point?.kind === 'zusage' && !point.dueOn;
+      const day = berlinDate(meeting.startsAt);
+      if (needsDue && (!dueOn || dueOn <= day || dueOn > addDays(day, 365))) {
+        throw new UnprocessableEntityException({ statusCode: 422, code: 'frist_fehlt' });
+      }
       const [row] = await scope.tx
         .update(schema.captureItem)
-        .set({ accepted, decidedBy: auth.userId, decidedAt: currentTime() })
+        .set({
+          accepted,
+          decidedBy: auth.userId,
+          decidedAt: currentTime(),
+          ...(needsDue && dueOn ? { dueOn, dueFrom: false } : {}),
+        })
         .where(
           and(
             eq(schema.captureItem.id, pointId),

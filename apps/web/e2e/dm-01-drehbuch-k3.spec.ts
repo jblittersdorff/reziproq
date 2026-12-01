@@ -63,6 +63,10 @@ test.beforeAll(async () => {
   // E-K3-38 (K3-f.3): `pnpm demo:aufzeichnen` spielt das Drehbuch einmal im Modus Aufzeichnen mit dem
   // Modell (AI_PROVIDER=anthropic); afterAll schreibt die Antworten ins Repo
   if (recording) {
+    // Nur die Antworten dieses Laufs kommen in die Datei; die bisherigen des Kapitels gehen raus
+    await testApp.adminDb.execute(
+      db.sql`delete from model_call_recording where feature in ${k3Features}`,
+    );
     await testApp.adminDb.execute(
       db.sql`update organization set ai_mode = 'record'
         where id in (select app_demo_orgs_von(${db.hollmann.org.id}::uuid))`,
@@ -691,7 +695,7 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
       await slides.close();
     });
 
-    await test.step('Schritt 8: Regie „Termin beenden (Transkript)“: Danach mit 9 festgehaltenen und 4 ergänzten Punkten', async () => {
+    await test.step('Schritt 8: Regie „Termin beenden (Transkript)“: Danach mit 9 festgehaltenen und 3 ergänzten Punkten', async () => {
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.goto('/demo');
       await page.getByRole('button', { name: 'Termin beenden (Transkript)' }).click();
@@ -709,38 +713,41 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
         'step',
       );
       await expect(main.getByText(/10:02 bis 11:51/)).toBeVisible();
-      // Als Nächstes (Termin-Ergebnisse): 4 Ergänzungen prüfen, 9 Punkte festgehalten
+      // Als Nächstes (Termin-Ergebnisse): Ergänzungen prüfen, 9 Punkte festgehalten. Seit K3-f.3b
+      // kommen die Ergänzungen aus der Aufzeichnung mit dem Modell (E-K3-38): drei statt der vier der
+      // Vorlage; die Frage zur Freigabe der Muster sieht das Modell nicht als offen
       await expect(
         main.getByRole('heading', {
-          name: '4 Ergänzungen aus dem Transkript prüfen, dann das Protokoll teilen',
+          name: '3 Ergänzungen aus dem Transkript prüfen, dann das Protokoll teilen',
         }),
       ).toBeVisible();
       await expect(
         main.getByText(
-          /^9 Punkte habt ihr im Termin festgehalten\. Reziproq hat im Transkript vier weitere gefunden/,
+          /^9 Punkte habt ihr im Termin festgehalten\. Reziproq hat im Transkript drei weitere gefunden/,
         ),
       ).toBeVisible();
-      // T3-11: 9 festgehaltene und 4 ergänzte Punkte, jede Ergänzung mit Zitat und Uhrzeit
+      // T3-11: 9 festgehaltene und 3 ergänzte Punkte, jede Ergänzung mit Zitat und Uhrzeit
       await expect(
         main.getByText(
-          '13 Punkte: 2 Entscheidungen, 7 Zusagen, 3 offene Fragen, 1 Änderung an einer Zusage. Rheintal Elektronik trägt 4 Zusagen, ihr 2, eine tragen beide Seiten gemeinsam.',
+          '12 Punkte: 2 Entscheidungen, 8 Zusagen, 1 offene Frage, 1 Änderung an einer Zusage. Rheintal Elektronik trägt 5 Zusagen, ihr 2, eine tragen beide Seiten gemeinsam.',
         ),
       ).toBeVisible();
       const additions = main.locator('#ergaenzungen');
       await expect(
-        additions.getByText('Aus dem Transkript ergänzt · 4 · Entwurf von Reziproq'),
+        additions.getByText('Aus dem Transkript ergänzt · 3 · Entwurf von Reziproq'),
       ).toBeVisible();
       for (const line of [
         '„Den 8D-Bericht habt ihr seit Freitag im Portal.“ · Tom Weber, 10:14',
         '„Das Laminat kommt aus zwei Werken, das kläre ich.“ · Lea Brandt, 11:09',
         '„Das Lager probieren wir ab dem zweiten Quartal, einverstanden.“ · Mia Kuhn, 11:38',
-        '„Wer gibt die Muster bei euch frei?“ · Tom Weber, 11:46',
       ]) {
         await expect(additions.getByText(line)).toBeVisible();
       }
       // T3-14: Ziel-Abgleich nur für euch
       await expect(main.getByText(/^teilweise: /).first()).toBeVisible();
-      await expect(main.getByText(/^erreicht: Angebot Preisgleitklausel Kupfer/)).toBeVisible();
+      // Die Begründung formuliert das Modell (Aufzeichnung, E-K3-38)
+      // Die Begründung formuliert das Modell (Aufzeichnung, E-K3-38)
+      await expect(main.getByText(/^erreicht: Lea Brandt sagt ein Angebot/)).toBeVisible();
       await expect(
         main.getByText(
           'Der Abgleich mit euren Zielen ist nur für euch und geht nicht ins Protokoll.',
@@ -787,13 +794,17 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
       await miaContext.close();
     });
 
-    await test.step('Schritt 9: vier Ergänzungen übernehmen, So teilen; Links an Tom Weber, Lea Brandt, Mia Kuhn, Rheintal sieht das Protokoll', async () => {
+    await test.step('Schritt 9: drei Ergänzungen übernehmen, So teilen; Links an Tom Weber, Lea Brandt, Mia Kuhn, Rheintal sieht das Protokoll', async () => {
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.goto(`/termine/${jbp}`);
       const main = page.locator('#inhalt');
       const accept = main.locator('#ergaenzungen').getByRole('button', { name: /übernehmen$/ });
-      await expect(accept).toHaveCount(4);
-      for (const left of [3, 2, 1, 0]) {
+      await expect(accept).toHaveCount(3);
+      // K3-f.3b (E-K3-34): Lea Brandts Zusage zum Laminat nennt keine Frist; Jan-Luka trägt sie ein
+      const due = main.locator('#ergaenzungen').getByLabel('Bis');
+      await expect(due).toHaveCount(1);
+      await due.fill('2026-12-18');
+      for (const left of [2, 1, 0]) {
         await accept.first().click();
         await expect(accept).toHaveCount(left);
       }
@@ -803,13 +814,13 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
       ).toBeVisible();
       await expect(
         main.getByText(
-          '13 Punkte gehen ins Protokoll; Tom Weber, Lea Brandt und Mia Kuhn bestätigen die Zusagen per Link.',
+          '12 Punkte gehen ins Protokoll; Tom Weber, Lea Brandt und Mia Kuhn bestätigen die Zusagen per Link.',
         ),
       ).toBeVisible();
       await main.getByRole('button', { name: 'So teilen' }).click();
       const dialog = page.getByRole('dialog', { name: 'So teilen' });
       await expect(dialog).toContainText('Geht an Rheintal Elektronik · Protokoll');
-      await expect(dialog).toContainText('13 Punkte');
+      await expect(dialog).toContainText('12 Punkte');
       await expect(dialog).toContainText('ohne interne Punkte und Notizen');
       const who = dialog.getByRole('region', { name: 'Wer bestätigt' });
       await expect(who.locator('[data-slot="row"]')).toHaveCount(3);
@@ -880,7 +891,7 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
       const protocol = mia
         .locator('#inhalt')
         .getByRole('region', { name: /^Protokoll · geteilt am 04\.12\./ });
-      await expect(protocol.locator('[data-slot="row"]')).toHaveCount(13);
+      await expect(protocol.locator('[data-slot="row"]')).toHaveCount(12);
       await expect(protocol).toContainText('8D-Bericht Charge 4711: erledigt');
       await expect(protocol).not.toContainText('Den 8D-Bericht habt ihr');
       await expect(mia.locator('#inhalt')).not.toContainText('Preisgrenze');
@@ -983,6 +994,12 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
  * E-K3-38: die Aufzeichnungen des Laufs als Datei im Repo (packages/db), sortiert und formatiert; der
  * Seed lädt sie, Abspielen findet sie in Vorschau und E2E
  */
+/**
+ * Was Kapitel 3 das Modell fragt (E-K3-38). Hinweise und Zusammenfassungen aus den Läufen der Regie
+ * gehören zu anderen Kapiteln; aufgezeichnet würden sie dort die Texte von Drehbuch K1 und K2 ändern.
+ */
+const k3Features = ['contribution_request', 'pre_read', 'meeting_capture'];
+
 async function writeRecordings(adminDb: Database, orgs: string[]) {
   const { recordingsSource, sql } = await import('../../../packages/db/src/index.js');
   const rows = (
@@ -993,7 +1010,7 @@ async function writeRecordings(adminDb: Database, orgs: string[]) {
       response: unknown;
       model_id: string;
     }>(sql`select org_id, feature, input_hash, response, model_id from model_call_recording
-      where org_id in ${orgs}`)
+      where org_id in ${orgs} and feature in ${k3Features}`)
   ).rows;
   const file = fileURLToPath(
     new URL('../../../packages/db/src/hollmann-aufzeichnungen-k3.ts', import.meta.url),
@@ -1013,7 +1030,23 @@ async function writeRecordings(adminDb: Database, orgs: string[]) {
     ),
   );
   execFileSync('npx', ['biome', 'format', '--write', file], { stdio: 'inherit' });
+  // Bericht des Laufs: Modus der Organisationen und die Aufrufe je Funktion und Ergebnis
+  const modes = (
+    await adminDb.execute<{ ai_mode: string; count: number }>(
+      sql`select ai_mode, count(*)::int as count from organization where id in ${orgs} group by 1`,
+    )
+  ).rows;
+  const calls = (
+    await adminDb.execute<{ feature: string; outcome: string; model_id: string; count: number }>(
+      sql`select feature, outcome, model_id, count(*)::int as count from model_call
+        where org_id in ${orgs} group by 1, 2, 3 order by 1, 2`,
+    )
+  ).rows;
   console.log(`Aufzeichnungen: ${rows.length} in ${file}`);
+  console.log(`Modus: ${modes.map((row) => `${row.ai_mode} ${row.count}`).join(', ')}`);
+  for (const row of calls) {
+    console.log(`Aufruf: ${row.feature} · ${row.outcome} · ${row.model_id} · ${row.count}`);
+  }
 }
 
 /** Link und Code stehen nur in den Mails an die Person (Ausgangspost) */

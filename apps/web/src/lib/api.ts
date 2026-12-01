@@ -4744,11 +4744,13 @@ export const decidePoint = (
   meetingId: string,
   pointId: string,
   decision: 'uebernehmen' | 'verwerfen',
+  /** K3-f.3b: Frist einer Zusage, die ohne Frist ergänzt wurde */
+  dueOn?: string,
 ) =>
   sendJson(
     'POST',
     `${meetingPath(relationshipId, meetingId)}/punkte/${pointId}/${decision}`,
-    {},
+    dueOn ? { dueOn } : {},
     danachViewSchema,
     accessToken,
   );

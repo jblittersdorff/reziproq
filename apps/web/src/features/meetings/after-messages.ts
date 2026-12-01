@@ -200,7 +200,10 @@ const de = {
   dialogChanges: 'Mit dem Teilen gebucht',
   dialogBlockedOpen: 'Erst jede Ergänzung übernehmen oder verwerfen, dann teilen.',
   dialogBlockedDue: (titles: string[]) =>
-    `Diese Zusagen brauchen noch eine Frist: ${titles.join(', ')}. Trag sie unter Im Termin nach.`,
+    `Diese Zusagen brauchen noch eine Frist: ${titles.join(', ')}. Ohne Frist geht keine Zusage in die Mitte.`,
+  // K3-f.3b: Frist einer ergänzten Zusage beim Übernehmen
+  dueLabel: 'Bis',
+  dueMissing: 'Bitte wähle eine Frist, sonst geht die Zusage nicht in die Mitte.',
   dialogNote:
     'Danach ist der Termin abgeschlossen; Festhalten, Ergänzungen und Notizen sind gesperrt.',
   dialogShare: 'Teilen',
@@ -416,7 +419,9 @@ export const afterMessages = defineMessages({
     dialogChanges: 'Booked when sharing',
     dialogBlockedOpen: 'First accept or discard every addition, then share.',
     dialogBlockedDue: (titles: string[]) =>
-      `These commitments still need a due date: ${titles.join(', ')}. Add it under In the meeting.`,
+      `These commitments still need a due date: ${titles.join(', ')}. Without a due date no commitment goes to the middle.`,
+    dueLabel: 'Due',
+    dueMissing: 'Please choose a due date, otherwise the commitment cannot go to the middle.',
     dialogNote: 'Afterwards the meeting is closed; capturing, additions and notes are locked.',
     dialogShare: 'Share',
     dialogCancel: 'Cancel',
