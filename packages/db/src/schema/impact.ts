@@ -335,3 +335,80 @@ export const savingsReference = pgTable(
     ),
   ],
 );
+
+// WK-01, E-K4-6 (K4-a.1): Buchung der Wert-Engine je Initiative und Monat, käuferprivat. Nur
+// Funktionen schreiben sie (app_value_book, app_value_close_month): gebucht, solange der Monat offen
+// ist; in Prüfung ab dem Monatsabschluss (E-K4-7); freigegeben durch einen Menschen mit Token und
+// bestätigt durch das Controlling folgen mit K4-c. Gesichert ist nur bestätigt (T4-13).
+export const valueBookingStates = ['gebucht', 'in_pruefung', 'freigegeben', 'bestaetigt'] as const;
+
+export const valueBooking = pgTable(
+  'value_booking',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    relationshipId: uuid()
+      .notNull()
+      .references(() => relationship.id),
+    initiativeId: uuid()
+      .notNull()
+      .references(() => initiative.id, { onDelete: 'cascade' }),
+    month: date().notNull(),
+    /** Wertart der Wirkung; strategisch wird nie gebucht (E-K0-11) */
+    valueType: text().notNull(),
+    valueCents: bigint({ mode: 'number' }).notNull(),
+    currency: text().notNull().default('EUR'),
+    state: text({ enum: valueBookingStates }).notNull().default('gebucht'),
+    // Fassung der Rechenregel (value_rule): Hebel mit Version der Vorlage und Version der Baseline
+    lever: text().notNull(),
+    leverTemplateVersion: integer().notNull(),
+    baselineVersion: integer().notNull(),
+    /** Eingaben des Monats, mit denen gerechnet wurde (Nachweis, T4-14) */
+    inputs: jsonb().notNull(),
+    bookedAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+    closedAt: timestamp({ withTimezone: true }),
+    releasedBy: text(),
+    releasedByName: text(),
+    releasedAt: timestamp({ withTimezone: true }),
+    confirmedBy: text(),
+    confirmedByName: text(),
+    confirmedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    unique('value_booking_monat').on(table.initiativeId, table.month),
+    check('value_booking_erster', sql`extract(day from ${table.month}) = 1`),
+    check(
+      'value_booking_state',
+      sql`${table.state} in ('gebucht', 'in_pruefung', 'freigegeben', 'bestaetigt')`,
+    ),
+    check('value_booking_art', sql`${table.valueType} in ('ebit', 'cost_avoidance', 'cash')`),
+    check('value_booking_waehrung', sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check(
+      'value_booking_folge',
+      sql`(${table.state} = 'gebucht') = (${table.closedAt} is null)
+        and (${table.state} in ('freigegeben', 'bestaetigt')) = (${table.releasedAt} is not null)
+        and (${table.state} = 'bestaetigt') = (${table.confirmedAt} is not null)`,
+    ),
+    index('value_booking_beziehung').on(table.relationshipId, table.month),
+  ],
+);
+
+/** E-K4-7: Monatsabschluss je Organisation (Käufer); danach stehen die Buchungen des Monats fest. */
+export const valuePeriodClose = pgTable(
+  'value_period_close',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    orgId: uuid()
+      .notNull()
+      .references(() => organization.id),
+    month: date().notNull(),
+    source: text({ enum: ['erp_import', 'hand'] }).notNull(),
+    closedAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+    closedBy: text().notNull(),
+    closedByName: text().notNull(),
+  },
+  (table) => [
+    unique('value_period_close_monat').on(table.orgId, table.month),
+    check('value_period_close_erster', sql`extract(day from ${table.month}) = 1`),
+    check('value_period_close_quelle', sql`${table.source} in ('erp_import', 'hand')`),
+  ],
+);

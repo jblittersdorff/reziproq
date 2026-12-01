@@ -1268,6 +1268,32 @@ export const layerRegister: Record<string, LayerEntry> = {
       status: 'suppressed',
     },
   },
+  // WK-01, E-K4-6, E-K4-7 (K4-a.1): Buchungen der Wert-Engine und Monatsabschluss; nur Funktionen
+  // schreiben (app_value_book, app_value_close_month)
+  value_booking: {
+    kind: 'buyer_private',
+    computed: true,
+    testValues: ({ buyer, probe }) => ({
+      initiative_id: buyer && probe('initiative', buyer),
+      month: '2027-01-01',
+      value_type: 'ebit',
+      value_cents: 1000,
+      lever: 'price',
+      lever_template_version: 1,
+      baseline_version: 1,
+      inputs: '{}',
+    }),
+  },
+  value_period_close: {
+    kind: 'org_private',
+    computed: true,
+    testValues: () => ({
+      month: `${2100 + randomInt(1, 899)}-01-01`,
+      source: 'hand',
+      closed_by: 'probe',
+      closed_by_name: 'Probe',
+    }),
+  },
   // KI-11: Wertpotenziale, Marktsignale und Datenlücken je Beziehung, nur die eigene Organisation
   value_opportunity: {
     kind: 'org_private',

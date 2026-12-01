@@ -1,0 +1,52 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
+import {
+  type CloseValueMonth,
+  closeValueMonthSchema,
+  type ValueAccount,
+  type ValueMonthClosed,
+} from '@reziproq/shared';
+import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
+import type { AuthContext } from '../auth/auth.guard.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { Requires } from '../auth/requires.decorator.js';
+import { ValueService } from './value.service.js';
+
+/** WK-01 (K4-a.1): Konto der Wert-Engine je Beziehung, nur Käufer */
+@Controller('suppliers/:id/wert')
+export class ValueController {
+  constructor(@Inject(ValueService) private readonly value: ValueService) {}
+
+  @Get()
+  @Requires('wirkung.sehen')
+  account(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ValueAccount> {
+    return this.value.account(auth, id);
+  }
+}
+
+/** E-K4-7: Monatsabschluss von Hand (Controlling); der Import des Abschlusses folgt mit K4-f */
+@Controller('wert/monatsabschluss')
+export class ValueMonthController {
+  constructor(@Inject(ValueService) private readonly value: ValueService) {}
+
+  @Post()
+  @HttpCode(200)
+  @Requires('wirkung.freigeben')
+  close(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(closeValueMonthSchema)) body: CloseValueMonth,
+  ): Promise<ValueMonthClosed> {
+    return this.value.closeMonth(auth, body);
+  }
+}

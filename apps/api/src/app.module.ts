@@ -60,6 +60,7 @@ import { SupportModule } from './modules/support/support.module.js';
 import { TodayModule } from './modules/today/today.module.js';
 import { TouchpointsModule } from './modules/touchpoints/touchpoints.module.js';
 import { TranscriptsModule } from './modules/transcripts/transcripts.module.js';
+import { ValueModule } from './modules/value/value.module.js';
 
 // Im Betrieb liefert die API auch die fertig gebaute Web-App aus.
 // Im Entwicklungsmodus übernimmt das der Vite-Server.
@@ -127,6 +128,7 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     ActivitiesModule,
     JbpModule,
     ImpactModule,
+    ValueModule,
     FeedbackModule,
     ...(env.NODE_ENV === 'production'
       ? [ServeStaticModule.forRoot({ rootPath: webDist, exclude: ['/api/{*path}'] })]

@@ -269,9 +269,11 @@ describe('PLT-02 in der Datenbank', () => {
       'transcript_consent',
       'user_identity',
       'user_setting',
+      'value_booking',
       'value_data_gap',
       'value_market_signal',
       'value_opportunity',
+      'value_period_close',
       'worker_setting',
     ]);
     expect(tables.rows.filter((row) => !row.rls || !row.force)).toEqual([]);
