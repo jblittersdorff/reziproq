@@ -252,6 +252,18 @@ export const layerRegister: Record<string, LayerEntry> = {
       goal_id: buyer && probe('meeting_goal', buyer),
     }),
   },
+  // PR-01 (K3-e.4): das geteilte Protokoll eines Termins
+  meeting_protocol: {
+    kind: 'shared',
+    testValues: ({ buyer, probe }) => ({
+      meeting_id: buyer && probe('meeting', buyer),
+      // Je Zeile eine eigene Fassung (Einmal-Regel je Termin und Fassung)
+      version: randomInt(1, 1_000_000_000),
+      shared_at: new Date('2026-12-04T11:30:00Z'),
+      shared_by: 'probe',
+      shared_by_name: 'Probe',
+    }),
+  },
   // PR-01 (K3-e.3, E-K3-31): Zustimmung je Person zum Transkript, nur Käufer
   transcript_consent: {
     kind: 'buyer_private',

@@ -213,7 +213,7 @@ export class LiveCaptureService {
       points,
       counts,
       transcript: meeting.transcriptOptIn,
-      canCapture: this.canCapture(scope) && started,
+      canCapture: this.canCapture(scope) && started && meeting.status !== 'closed',
       started,
     });
   }
@@ -397,6 +397,8 @@ export class LiveCaptureService {
     if (!this.canCapture(scope)) throw forbidden();
     const meeting = await this.meetingRow(scope, meetingId);
     if (meeting.status === 'cancelled') throw conflict('termin_abgesagt');
+    // E-K3-36: Nach dem Teilen des Protokolls ist der Termin abgeschlossen
+    if (meeting.status === 'closed') throw conflict('termin_abgeschlossen');
     if (meetingPhase(meeting, currentTime()) === 'vorbereiten') throw conflict('termin_noch_nicht');
     return meeting;
   }

@@ -156,6 +156,8 @@ export class ConfirmLinksService {
         : null,
       purpose: row.purpose,
       contributions: row.contributions,
+      meetingTitle: row.meeting_title ?? null,
+      meetingStartsAt: row.meeting_starts_at ? new Date(row.meeting_starts_at).toISOString() : null,
     });
   }
 

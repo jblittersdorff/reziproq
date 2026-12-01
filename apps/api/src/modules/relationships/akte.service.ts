@@ -158,11 +158,15 @@ export class AkteService {
             measure: string | null;
             source_type: string | null;
             plan_created: Date | string | null;
+            meeting_day: string | null;
             owner_org_id: string;
             confirm_state: ConfirmState;
           }>(sql`
             select c.id, c.title, c.side, c.owner_name, c.due_on::text as due_on, c.measure,
-              c.source_type, j.created_at as plan_created, c.owner_org_id, c.confirm_state
+              c.source_type, j.created_at as plan_created, c.owner_org_id, c.confirm_state,
+              case when c.source_type = 'meeting' then
+                (select to_char(m.starts_at at time zone 'Europe/Berlin', 'YYYY-MM-DD')
+                  from meeting m where m.id = c.source_ref) end as meeting_day
             from commitment c left join jbp j on j.id = c.jbp_id
             where c.relationship_id = ${relationshipId} and c.status = 'open'
               and c.confirm_state <> 'draft'
@@ -178,6 +182,7 @@ export class AkteService {
           origin: (row.source_type ??
             (row.plan_created ? 'plan' : null)) as AkteCommitment['origin'],
           planYear: row.plan_created ? planYearOf(new Date(row.plan_created).toISOString()) : null,
+          originDate: row.meeting_day,
           enteredBy: row.owner_org_id === orgId ? 'buyer' : 'supplier',
           state: commitmentState(row.confirm_state, row.due_on, today),
         }));

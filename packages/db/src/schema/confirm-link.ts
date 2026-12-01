@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { appUser } from './app-user.js';
 import { filedMail } from './mail.js';
+import { meeting } from './meeting.js';
 import { organization } from './organization.js';
 import { relationship } from './relationship.js';
 import { supplierContact } from './supplier-contact.js';
@@ -44,6 +45,8 @@ export const confirmLink = pgTable(
     objectIds: uuid().array().notNull(),
     // Die Mail, aus der die Zusagen stammen („Aus Ihrer Mail vom …“)
     sourceMailId: uuid().references(() => filedMail.id, { onDelete: 'set null' }),
+    // PR-01 (K3-e.4): der Termin, aus dessen Protokoll die Zusagen stammen („aus dem JBP am …“)
+    sourceMeetingId: uuid().references(() => meeting.id, { onDelete: 'set null' }),
     tokenHash: text().notNull().unique('confirm_link_token_hash'),
     createdBy: text()
       .notNull()
@@ -87,10 +90,7 @@ export const confirmLink = pgTable(
     check('confirm_link_objects', sql`cardinality(${table.objectIds}) between 1 and 20`),
     check('confirm_link_used', sql`(${table.usedAt} is null) = (${table.result} is null)`),
     check('confirm_link_reason', sql`${table.reason} is null or length(${table.reason}) <= 1000`),
-    check(
-      'confirm_link_handled',
-      sql`${table.handledAt} is null or ${table.result} = 'declined'`,
-    ),
+    check('confirm_link_handled', sql`${table.handledAt} is null or ${table.result} = 'declined'`),
     index('confirm_link_relationship').on(table.relationshipId),
   ],
 );

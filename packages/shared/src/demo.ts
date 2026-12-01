@@ -65,6 +65,8 @@ export const demoRunKeys = [
   'mandat',
   // K3-c.4 (BE-01): an offene Beiträge zwei Tage vor der Frist erinnern, 06:00
   'beitraege',
+  // K3-e.4 (PR-01, T3-PR2): Rohtext von Transkripten nach der Aufbewahrung löschen, 06:00
+  'transkripte',
   'triage',
   'hinweise',
 ] as const;

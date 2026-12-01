@@ -30,7 +30,9 @@ describe('Zeitplan der Demo-Uhr', () => {
     expect(times(runs, 'mandat')).toEqual(times(runs, 'triage'));
     // K3-c.4: an offene Beiträge erinnern um 06:00 nach dem Mandat, vor der Triage
     expect(times(runs, 'beitraege')).toEqual(times(runs, 'triage'));
-    expect(runs.slice(0, 8).map((run) => run.key)).toEqual([
+    // K3-e.4 (T3-PR2): Rohtext von Transkripten nach der Aufbewahrung löschen, vor der Triage
+    expect(times(runs, 'transkripte')).toEqual(times(runs, 'triage'));
+    expect(runs.slice(0, 9).map((run) => run.key)).toEqual([
       'briefing',
       'nachhalten',
       'bewertung',
@@ -38,6 +40,7 @@ describe('Zeitplan der Demo-Uhr', () => {
       'einladung',
       'mandat',
       'beitraege',
+      'transkripte',
       'triage',
     ]);
     const ordered = runs.map((run) => run.at.getTime());

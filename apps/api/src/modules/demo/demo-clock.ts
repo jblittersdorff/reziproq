@@ -28,6 +28,8 @@ const dailyRuns: DailyRun[] = [
   { key: 'mandat', hour: 6, minute: 0 },
   // K3-c.4 (BE-01): an offene Beiträge zwei Tage vor der Frist erinnern, 06:00 vor der Triage
   { key: 'beitraege', hour: 6, minute: 0 },
+  // K3-e.4 (PR-01, T3-PR2): Rohtext nach der Aufbewahrung löschen, 06:00 wie im Betrieb
+  { key: 'transkripte', hour: 6, minute: 0 },
   { key: 'triage', hour: 6, minute: 0 },
   { key: 'hinweise', hour: 7, minute: 30 },
 ];

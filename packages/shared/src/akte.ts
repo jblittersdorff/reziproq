@@ -85,6 +85,8 @@ export const akteCommitmentSchema = z.object({
   origin: z.enum(akteCommitmentOrigins).nullable(),
   /** Jahr des Gemeinsamen Plans bei Herkunft plan, nach seiner Anlage */
   planYear: z.number().int().nullable(),
+  /** PR-01 (K3-e.4, T3-13): Tag des Termins bei Herkunft meeting („Termin 04.12.“) */
+  originDate: z.iso.date().nullable().default(null),
   /** Wer die Zusage eingetragen hat; trägt der Käufer eine des Lieferanten ein: „von euch eingetragen“ */
   enteredBy: side,
   state: z.enum(akteCommitmentStates),

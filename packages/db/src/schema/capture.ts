@@ -5,15 +5,18 @@ import {
   check,
   date,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
   time,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { commitment } from './initiative.js';
 import { meeting, meetingAgendaItem } from './meeting.js';
+import { organization } from './organization.js';
 import { relationship } from './relationship.js';
 
 // PR-01 (K3-e.1, E-K3-27): Festgehaltenes im Termin und Ergänzungen danach, nur beim Käufer. Jeder
@@ -109,5 +112,64 @@ export const captureItem = pgTable(
     check('capture_item_human', sql`${table.origin} <> 'human' or ${table.accepted} is true`),
     check('capture_item_space', sql`${table.space} = 'buyer_private'`),
     index('capture_item_meeting').on(table.meetingId, table.capturedAt),
+  ],
+);
+
+/** Ein Punkt im geteilten Protokoll: ohne Zitat, Uhrzeit des Zitats, Fundstelle und Notiz */
+export interface ProtocolItem {
+  kind: CapturePointKind;
+  text: string;
+  people: CapturePerson[];
+  side: 'buyer' | 'supplier' | 'both' | null;
+  dueOn: string | null;
+  dueFrom: boolean;
+  agendaPosition: number | null;
+  agendaTitle: string | null;
+  /** Änderung an einer bestehenden Zusage */
+  change: { title: string; status: 'kept' } | { title: string; dueOn: string } | null;
+  /** Frage zu einer Zusage („zur Zusage Starrflex-Muster“) */
+  related: string | null;
+  origin: 'festgehalten' | 'ergaenzt';
+}
+
+/**
+ * PR-01 (K3-e.4, E-K3-36): das geteilte Protokoll eines Termins, eine Fassung, fest nach dem
+ * Teilen. Es enthält nur übernommene, nicht interne Punkte; Zitate, Uhrzeiten der Zitate,
+ * Fundstellen aus Notizen und private Notizen werden nie hierher kopiert (T3-12).
+ */
+export const meetingProtocol = pgTable(
+  'meeting_protocol',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    relationshipId: uuid()
+      .notNull()
+      .references(() => relationship.id),
+    ownerOrgId: uuid()
+      .notNull()
+      .references(() => organization.id),
+    visibility: text({ enum: ['internal', 'shared'] })
+      .notNull()
+      .default('shared'),
+    meetingId: uuid()
+      .notNull()
+      .references(() => meeting.id, { onDelete: 'cascade' }),
+    version: integer().notNull().default(1),
+    items: jsonb().$type<ProtocolItem[]>().notNull().default(sql`'[]'::jsonb`),
+    participants: jsonb().$type<CapturePerson[]>().notNull().default(sql`'[]'::jsonb`),
+    heldFrom: timestamp({ withTimezone: true }),
+    heldUntil: timestamp({ withTimezone: true }),
+    sharedAt: timestamp({ withTimezone: true }).notNull(),
+    sharedBy: text().notNull(),
+    sharedByName: text().notNull(),
+    space: text()
+      .notNull()
+      .generatedAlwaysAs(
+        sql`case when visibility = 'shared' then 'shared' else 'buyer_private' end`,
+      ),
+  },
+  (table) => [
+    unique('meeting_protocol_version').on(table.meetingId, table.version),
+    check('meeting_protocol_items', sql`jsonb_typeof(${table.items}) = 'array'`),
+    check('meeting_protocol_version_positive', sql`${table.version} >= 1`),
   ],
 );

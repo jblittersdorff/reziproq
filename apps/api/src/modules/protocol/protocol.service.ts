@@ -33,6 +33,7 @@ import { berlinTime } from '../today/berlin.js';
 import { TranscriptsService } from '../transcripts/transcripts.service.js';
 import { LiveCaptureService } from './live-capture.service.js';
 import { overlap } from './protocol-rules.js';
+import { ProtocolShareService } from './protocol-share.service.js';
 import { ProtocolWorkerService } from './protocol-worker.service.js';
 
 // PR-01 (K3-e.3, E-K3-29, E-K3-31, E-K3-32): Danach. „Termin beendet“ setzt das tatsächliche Ende,
@@ -53,7 +54,13 @@ export class ProtocolService {
     @Inject(LiveCaptureService) private readonly live: LiveCaptureService,
     @Inject(ProtocolWorkerService) private readonly worker: ProtocolWorkerService,
     @Inject(TranscriptsService) private readonly transcripts: TranscriptsService,
+    @Inject(ProtocolShareService) private readonly sharing: ProtocolShareService,
   ) {}
+
+  /** E-K3-36: Nach dem Teilen ist der Termin abgeschlossen */
+  private locked(meeting: MeetingRow) {
+    if (meeting.status === 'closed') throw conflict('termin_abgeschlossen');
+  }
 
   private canDecide(scope: MeetingScope) {
     return scope.side === 'buyer' && scope.canEdit && can(scope.auth, 'termine.bearbeiten');
@@ -185,7 +192,9 @@ export class ProtocolService {
       })),
       draftAt: drafted.length > 0 ? new Date(Math.max(...drafted)).toISOString() : null,
       notes: notes?.text ?? null,
-      canDecide: this.canDecide(scope),
+      canDecide: this.canDecide(scope) && meeting.status !== 'closed',
+      protocol: await this.sharing.sharedIn(tx, meeting.id),
+      links: await this.sharing.linksIn(tx, meeting.id),
     });
   }
 
@@ -205,6 +214,7 @@ export class ProtocolService {
     const { meeting, orgId } = await this.meetings.buyer(auth, relationshipId, async (scope) => {
       if (!this.canDecide(scope)) throw forbidden();
       const row = await this.meetingRow(scope, meetingId);
+      this.locked(row);
       if (row.status === 'cancelled') throw conflict('termin_abgesagt');
       const now = at?.until ?? currentTime();
       if (now.getTime() < row.startsAt.getTime()) throw conflict('termin_noch_nicht');
@@ -291,6 +301,7 @@ export class ProtocolService {
     await this.meetings.buyer(auth, relationshipId, async (scope) => {
       if (!this.canDecide(scope)) throw forbidden();
       const meeting = await this.meetingRow(scope, meetingId);
+      this.locked(meeting);
       if (meetingPhase(meeting, currentTime()) === 'vorbereiten')
         throw conflict('termin_noch_nicht');
       const [me] = await scope.tx
@@ -321,6 +332,7 @@ export class ProtocolService {
   ): Promise<DanachView> {
     await this.meetings.buyer(auth, relationshipId, async (scope) => {
       if (!this.canDecide(scope)) throw forbidden();
+      this.locked(await this.meetingRow(scope, meetingId));
       const [row] = await scope.tx
         .update(schema.captureItem)
         .set({ accepted, decidedBy: auth.userId, decidedAt: currentTime() })

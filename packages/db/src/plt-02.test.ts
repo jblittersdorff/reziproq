@@ -194,6 +194,7 @@ describe('PLT-02 in der Datenbank', () => {
       'meeting_goal',
       'meeting_note',
       'meeting_participant',
+      'meeting_protocol',
       'meeting_snapshot',
       'meeting_transcript',
       'model_call',

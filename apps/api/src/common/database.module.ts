@@ -460,6 +460,9 @@ export interface LinkRow {
   /** BE-01 (K3-c.3): Zweck des Links und bei Beiträgen die Anfragen der Person */
   purpose: 'commitment' | 'contribution';
   contributions: Record<string, unknown>[] | null;
+  /** PR-01 (K3-e.4): Termin, aus dessen Protokoll die Zusagen stammen */
+  meeting_title: string | null;
+  meeting_starts_at: Date | null;
 }
 
 export interface CodeTarget {

@@ -91,6 +91,12 @@ export const danachViewSchema = z.object({
   /** Zuletzt ausgewertete Notizen (E-K3-29) */
   notes: z.string().nullable(),
   canDecide: z.boolean(),
+  /** K3-e.4: das geteilte Protokoll und die Links (nach dem Teilen) */
+  protocol: z
+    .lazy(() => sharedProtocolSchema)
+    .nullable()
+    .default(null),
+  links: z.array(z.lazy(() => protocolRecipientSchema)).default([]),
 });
 export type DanachView = z.infer<typeof danachViewSchema>;
 
@@ -100,3 +106,79 @@ export const endMeetingResultSchema = z.object({
   transcriptBlocked: z.string().nullable(),
 });
 export type EndMeetingResult = z.infer<typeof endMeetingResultSchema>;
+
+// PR-01 (K3-e.4, T3-12, T3-13, E-K3-34 bis E-K3-36): Protokoll teilen. Geteilt werden nur
+// übernommene, nicht interne Punkte, ohne Zitate, Uhrzeiten der Zitate, Fundstellen und Notizen.
+// Mit dem Teilen entstehen die Zusagen in der Mitte, Änderungen werden gebucht, und jede Person des
+// Lieferanten im Termin mit Zusagen bekommt einen Link; der Termin ist danach abgeschlossen.
+
+const protocolPersonSchema = z.object({
+  name: z.string(),
+  side: z.enum(['buyer', 'supplier']),
+});
+
+export const protocolItemSchema = z.object({
+  kind: z.enum(['zusage', 'entscheidung', 'frage', 'aenderung']),
+  text: z.string(),
+  people: z.array(protocolPersonSchema),
+  side: z.enum(['buyer', 'supplier', 'both']).nullable(),
+  dueOn: z.iso.date().nullable(),
+  dueFrom: z.boolean(),
+  agendaPosition: z.number().int().nullable(),
+  agendaTitle: z.string().nullable(),
+  change: z
+    .union([
+      z.object({ title: z.string(), status: z.literal('kept') }),
+      z.object({ title: z.string(), dueOn: z.iso.date() }),
+    ])
+    .nullable(),
+  related: z.string().nullable(),
+  origin: z.enum(['festgehalten', 'ergaenzt']),
+});
+export type ProtocolItemView = z.infer<typeof protocolItemSchema>;
+
+export const sharedProtocolSchema = z.object({
+  version: z.number().int(),
+  sharedAt: z.iso.datetime({ offset: true }),
+  sharedByName: z.string(),
+  heldFrom: z.iso.datetime({ offset: true }).nullable(),
+  heldUntil: z.iso.datetime({ offset: true }).nullable(),
+  items: z.array(protocolItemSchema),
+  participants: z.array(protocolPersonSchema),
+});
+export type SharedProtocol = z.infer<typeof sharedProtocolSchema>;
+
+export const protocolRecipientSchema = z.object({
+  name: z.string(),
+  /** Zusagen in seinem Link */
+  count: z.number().int(),
+  /** Nach dem Teilen: bestätigt, abgelehnt oder offen */
+  result: z.enum(['confirmed', 'declined']).nullable().default(null),
+});
+export type ProtocolRecipient = z.infer<typeof protocolRecipientSchema>;
+
+/** „So teilen“: Inhalt, Empfänger und Token; blockiert, solange Ergänzungen offen sind */
+export const protocolSharePreviewSchema = z.object({
+  token: z.uuid().nullable(),
+  supplier: z.string(),
+  items: z.array(protocolItemSchema),
+  recipients: z.array(protocolRecipientSchema),
+  /** Personen mit Zusagen ohne Adresse (kein Link) */
+  withoutAddress: z.array(z.string()),
+  /** Was das Teilen sperrt (E-K3-34): offene Ergänzungen, Zusagen ohne Frist */
+  blocked: z.enum(['ergaenzungen_offen', 'frist_fehlt']).nullable(),
+  missingDue: z.array(z.string()),
+  /** Gebucht wird mit dem Teilen (E-K3-35) */
+  changes: z.array(z.object({ title: z.string(), change: z.string() })),
+  internal: z.number().int(),
+});
+export type ProtocolSharePreview = z.infer<typeof protocolSharePreviewSchema>;
+
+export const shareProtocolSchema = z.object({ token: z.uuid() }).strict();
+export type ShareProtocol = z.infer<typeof shareProtocolSchema>;
+
+/** Beim Lieferanten auf seiner Terminseite, nur lesen (wie das Deck, E-K3-25) */
+export const supplierProtocolViewSchema = z.object({
+  protocol: sharedProtocolSchema.nullable(),
+});
+export type SupplierProtocolView = z.infer<typeof supplierProtocolViewSchema>;

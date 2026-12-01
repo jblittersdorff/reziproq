@@ -169,6 +169,8 @@ const view = (points: MeetingPoint[]): DanachView => ({
   draftAt: '2026-12-04T11:05:00.000Z',
   notes: null,
   canDecide: true,
+  protocol: null,
+  links: [],
 });
 
 let current: DanachView;

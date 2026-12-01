@@ -320,6 +320,12 @@ export class DemoRegieService {
       if (key === 'mandat') await this.mandateDerive.runDaily(orgs);
       // K3-c.4 (BE-01): an offene Beiträge zwei Tage vor der Frist erinnern
       if (key === 'beitraege') await this.contributionReminders.runDaily(orgs);
+      // K3-e.4 (T3-PR2): Rohtext nach der Aufbewahrung löschen, je Organisation auf ihrer Uhr
+      if (key === 'transkripte') {
+        for (const org of orgs) {
+          await inOrgClock(this.accounts, org, () => this.transcripts.expire(org));
+        }
+      }
       if (key === 'hinweise') await this.hints.runDaily(orgs);
     } catch (error) {
       this.logger.warn(

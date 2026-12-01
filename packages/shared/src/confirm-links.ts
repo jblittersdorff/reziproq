@@ -81,6 +81,9 @@ export const confirmLinkViewSchema = z.object({
   /** BE-01 (K3-c.3): wofür der Link gilt; bei Beiträgen die Anfragen der Person */
   purpose: z.enum(['commitment', 'contribution']).default('commitment'),
   contributions: z.array(confirmLinkContributionSchema).nullable().default(null),
+  /** PR-01 (K3-e.4): Zusagen aus dem Protokoll eines Termins („aus dem JBP am 04.12.“) */
+  meetingTitle: z.string().nullable().default(null),
+  meetingStartsAt: z.string().nullable().default(null),
 });
 export type ConfirmLinkView = z.infer<typeof confirmLinkViewSchema>;
 

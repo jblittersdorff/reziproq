@@ -1240,6 +1240,13 @@
       "when": 1796120384006,
       "tag": "0176_k3e_protokoll",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1796123486047,
+      "tag": "0177_k3e_protokoll_teilen",
+      "breakpoints": true
     }
   ]
 }

@@ -46,6 +46,8 @@ const base: ConfirmLinkView = {
   commitments: null,
   purpose: 'commitment',
   contributions: null,
+  meetingTitle: null,
+  meetingStartsAt: null,
 };
 
 /** BE-01 (K3-c.3): Anfrage für einen Beitrag, wie Tom Weber sie sieht (K3-Beitrag-Mobil) */
