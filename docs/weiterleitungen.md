@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (27): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (141): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (116): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (117): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -29,6 +29,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/beziehungen/$id/profil` | – (Blatt Profil) | K2-c | bleibt |
 | `/beziehungen/$id/schreiben` | – (Blatt Schreiben) | K2-d | bleibt |
 | `/beziehungen/$id/spielregeln` | – (Blatt Spielregeln) | K2-c | bleibt |
+| `/beziehungen/$id/wert` | – (Wertkonto (WK-01)) | K4-b.4 | bleibt |
 | `/demo` | – (Demo-Regie) | K1-g.4 | bleibt |
 | `/demo/als/$person` | – (Demo-Sitzung) | K1-b.2 | bleibt |
 | `/design` | `/bausteine` | K1-d.3 | geplant |

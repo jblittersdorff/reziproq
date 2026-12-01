@@ -178,7 +178,16 @@ function Results({
   );
 }
 
-function Next({ review, currency, text }: { review: ValueReview; currency: string; text: Text }) {
+/** Als Nächstes: Mappe „Wirkung freigeben“ in Prüfung (auch im Wertkonto) */
+export function Next({
+  review,
+  currency,
+  text,
+}: {
+  review: ValueReview;
+  currency: string;
+  text: Text;
+}) {
   const kilo = useKilo();
   const amount = kilo(review.cents, currency);
   const type = review.valueType === 'ebit' ? 'EBIT' : '';

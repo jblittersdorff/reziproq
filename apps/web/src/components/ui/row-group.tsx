@@ -107,7 +107,7 @@ function Row({
   title: React.ReactNode;
   detail?: React.ReactNode;
   value?: React.ReactNode;
-  valueTone?: 'muted' | 'accent';
+  valueTone?: 'muted' | 'accent' | 'strong';
   /** Titel und Unterzeile umbrechen statt kürzen, für erklärende Sätze (Vorlage K1-Kurz-Pruefen) */
   wrap?: boolean;
   /** Schalter in der Zeile, z. B. die Stufe einer Aufgabe; bricht auf Telefonbreite unter den Text */
@@ -183,7 +183,7 @@ function RowBody({
   title: React.ReactNode;
   detail?: React.ReactNode;
   value?: React.ReactNode;
-  valueTone?: 'muted' | 'accent';
+  valueTone?: 'muted' | 'accent' | 'strong';
   wrap?: boolean;
 }) {
   return (
@@ -205,7 +205,11 @@ function RowBody({
         <span
           className={cn(
             'shrink-0 whitespace-nowrap text-base',
-            valueTone === 'accent' ? 'font-semibold text-petrol' : 'text-muted-foreground',
+            valueTone === 'accent'
+              ? 'font-semibold text-petrol'
+              : valueTone === 'strong'
+                ? 'font-display font-semibold text-ink tabular-nums'
+                : 'text-muted-foreground',
           )}
         >
           {value}

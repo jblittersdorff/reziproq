@@ -312,6 +312,13 @@ export const blocksMessages = defineMessages({
         ['RE', 'Briefing JBP Rheintal prüfen', 'Agenda bis Fr 27.11. an Rheintal'],
       ] as [string, string, string][],
       waitingLabel: 'Wartet auf andere',
+      // K4-b.4: Betrag in Tinte (valueTone strong), Vorlage W-Initiative
+      amountLabel: 'Gebucht 2026 · EBIT',
+      amount: [
+        'Preis Leiterplatten',
+        'R4 Umgesetzt · (Preis alt − Preis neu) × Menge',
+        '56 T€',
+      ] as [string, string, string],
       waiting: ['NG', 'Scorecard 2027 unterschreiben', 'Nordwerk Guss', 'Di 24.11.'] as [
         string,
         string,
@@ -698,6 +705,12 @@ export const blocksMessages = defineMessages({
         ['RE', 'Review JBP briefing Rheintal', 'Agenda to Rheintal by Fri 27.11.'],
       ] as [string, string, string][],
       waitingLabel: 'Waiting for others',
+      amountLabel: 'Booked 2026 · EBIT',
+      amount: [
+        'Price printed circuit boards',
+        'R4 implemented · (old price − new price) × quantity',
+        '€56k',
+      ] as [string, string, string],
       waiting: ['NG', 'Sign scorecard 2027', 'Nordwerk Guss', 'Tue 24.11.'] as [
         string,
         string,

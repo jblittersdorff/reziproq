@@ -225,3 +225,76 @@ test('Ergebnisse (390): nach Vorlage A-Uebersicht, ohne seitliches Scrollen', as
   expect(await sideScroll(page)).toBe(0);
   await shot(page, 'ergebnisse-390');
 });
+
+test('Wertkonto Rheintal (1440): aus Ergebnisse, 74 von 100 T€, gebucht je Initiative, in Prüfung, Potenziale, „Was Rheintal sieht“', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await signIn(page);
+  await page.goto('/wert');
+  const main = page.locator('#inhalt');
+  await main
+    .getByRole('region', { name: 'Wertkonto je Beziehung' })
+    .getByRole('link', { name: /Rheintal Elektronik/ })
+    .click();
+  await expect(page).toHaveURL(/\/beziehungen\/[0-9a-f-]+\/wert$/);
+  await expect(
+    main.getByRole('heading', { level: 1, name: 'Wertkonto Rheintal Elektronik' }),
+  ).toBeVisible();
+  await expect(main.getByRole('link', { name: /Ergebnisse/ }).first()).toHaveAttribute(
+    'href',
+    '/wert',
+  );
+  await expect(main.locator('header')).toContainText(
+    '2026 · nur für euch · Rheintal Elektronik sieht übernommene Themen und Initiativen, nie eure Zahlen',
+  );
+  await expect(main.locator('[data-slot="next-step"]')).toContainText(
+    /Wirkung „Preis Leiterplatten“ für Juli bis September freigeben: 24\sT€ EBIT/,
+  );
+  const summary = main.locator('[data-slot="so-what"]');
+  await expect(summary).toContainText(/74\sT€ von 100\sT€ sind gesichert\./);
+  await expect(summary).toContainText(
+    /Gesichert\s*Preis Leiterplatten 56\sT€, Logistik bündeln 12\sT€, Fehlerkosten senken 6\sT€/,
+  );
+  await expect(summary).toContainText(/Prüfen\s*Preis Leiterplatten Juli bis September: 24\sT€/);
+  await expect(summary).toContainText('noch keine Schätzung');
+  const booked = main.getByRole('region', { name: 'Gebucht 2026 · EBIT' });
+  await expect(booked.getByRole('link')).toHaveCount(4);
+  await expect(booked.getByRole('link').nth(0)).toContainText(
+    /Preis Leiterplatten\s*R4 Umgesetzt · \(Preis alt − Preis neu\) × Menge · Jan\. bis Juni bestätigt, 8 % über Plan\s*56\sT€/,
+  );
+  await expect(booked.getByRole('link').nth(1)).toContainText(
+    /Logistik bündeln\s*R5 Realisiert · Zwei Lieferungen je Woche statt fünf\s*12\sT€/,
+  );
+  await expect(booked.getByRole('link').nth(3)).toContainText(
+    /In Prüfung\s*Preis Leiterplatten Juli bis September\s*24\sT€/,
+  );
+  const potentials = main.getByRole('region', { name: /^Potenziale · Wertfinder vom/ });
+  await expect(potentials.getByRole('link')).toHaveCount(2);
+  await expect(potentials).toContainText(
+    /Preisgleitklausel Kupfer\s*Sicherheit mittel\s*60\sT€ bis 90\sT€ EBIT/,
+  );
+  await expect(main).toContainText(/Was Rheintal Elektronik sieht\s*nie Zahlen/);
+  await expect(main).toContainText(
+    'Nie eure Werte, Rechenwege, Spannen oder die Schätzung für Rheintal Elektronik.',
+  );
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'wertkonto-1440');
+});
+
+test('Wertkonto Rheintal (390): ohne seitliches Scrollen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await signIn(page);
+  await page.goto('/wert');
+  await page
+    .locator('#inhalt')
+    .getByRole('region', { name: 'Wertkonto je Beziehung' })
+    .getByRole('link', { name: /Rheintal Elektronik/ })
+    .click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Wertkonto Rheintal Elektronik' }),
+  ).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'wertkonto-390');
+});

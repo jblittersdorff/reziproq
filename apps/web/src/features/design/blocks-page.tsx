@@ -328,6 +328,14 @@ export function BlocksPage() {
             value={t.rows.waiting[3]}
           />
         </RowGroup>
+        <RowGroup label={t.rows.amountLabel}>
+          <Row
+            title={t.rows.amount[0]}
+            detail={t.rows.amount[1]}
+            value={t.rows.amount[2]}
+            valueTone="strong"
+          />
+        </RowGroup>
 
         {section('filter-chips', t.sections.filterChips)}
         {/* BZ-01 (K2-b.4): Filter-Chips der Seite Lieferanten, Vorlage Lieferanten */}

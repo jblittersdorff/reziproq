@@ -483,7 +483,8 @@ function Value({ relationshipId }: { relationshipId: string }) {
       ) : (
         <>
           <Row
-            href={oldPage(relationshipId, '/wirkung/bruecke')}
+            // WK-01 (K4-b.4): Wertkonto statt der Brücke
+            href={`/beziehungen/${relationshipId}/wert`}
             title={text.results(data.fiscalYear)}
             detail={[
               data.securedEbitCents > 0 || data.target

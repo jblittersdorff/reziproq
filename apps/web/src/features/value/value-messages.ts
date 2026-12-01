@@ -116,6 +116,18 @@ const deviationDe = (pct: number | null) =>
 const deviationEn = (pct: number | null) =>
   pct === null || pct === 0 ? '' : `, ${Math.abs(pct)}% ${pct > 0 ? 'above' : 'below'} plan`;
 
+/** „01.10.“ in Berlin */
+const dayOnlyDe = (iso: string) =>
+  new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit' })
+    .format(new Date(iso))
+    .concat('');
+const dayOnlyEn = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Berlin',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(iso));
+
 const de = {
   title: 'Ergebnisse',
   where: (org: string, year: number, today: string) =>
@@ -211,6 +223,46 @@ const de = {
   emptyTitle: 'Noch nichts gesichert',
   empty:
     'Noch keine Werte. Sobald Initiativen Wirkung haben und das Controlling bestätigt, steht hier, was gesichert ist.',
+  // Wertkonto (K4-b.4, Vorlage W-Initiative)
+  accountTitle: (name: string) => `Wertkonto ${name}`,
+  accountTitleBare: 'Wertkonto',
+  accountWhere: (year: number, name: string) =>
+    `${year} · nur für euch · ${name} sieht übernommene Themen und Initiativen, nie eure Zahlen`,
+  accountLoading: 'Wertkonto wird geladen …',
+  accountFailed: 'Das Wertkonto konnte nicht geladen werden.',
+  accountDeniedTitle: 'Kein Zugriff auf das Wertkonto',
+  accountDenied: 'Das Wertkonto sehen Lead, Admin und wer Wirkung dieser Beziehung sehen darf.',
+  accountEmptyTitle: 'Noch keine Werte',
+  accountEmpty: (name: string) =>
+    `Mit ${name} gibt es noch keine Initiative mit Wirkung und kein Potenzial. Sobald eine Initiative Wirkung hat, bucht die Wert-Engine hier.`,
+  accountSources: ['Wert-Engine', 'Wertfinder'],
+  accountStatement: (secured: string, target: string | null) =>
+    target ? `${secured} von ${target} sind gesichert.` : `${secured} sind gesichert.`,
+  accountMirrorLabel: (secured: string, name: string) =>
+    `Für euch: ${secured} EBIT. Für ${name}: noch keine Schätzung.`,
+  accountMirrorOwn: 'für euch',
+  accountMirrorCounterpart: (name: string) => `für ${name}, geschätzt`,
+  statusSecured: 'Gesichert',
+  accountReviewPoint: (title: string, from: string, to: string, amount: string) =>
+    `${title} ${spanDe(from, to)}: ${amount}`,
+  confirmed: (from: string, to: string, pct: number | null) =>
+    `${shortSpanDe(from, to)} bestätigt${deviationDe(pct)}`,
+  bookedGroup: (year: number, type: string) => `Gebucht ${year} · ${type}`,
+  valueTypes: { ebit: 'EBIT', cost_avoidance: 'Kostenvermeidung', cash: 'Cash' },
+  valueTypeShort: { ebit: 'EBIT', cost_avoidance: 'Kostenvermeidung', cash: 'Cash einmalig' },
+  inReview: 'In Prüfung',
+  withoutImpact: 'Initiativen ohne Wirkung',
+  potentialsGroup: (foundAt: string) =>
+    foundAt ? `Potenziale · Wertfinder vom ${dayOnlyDe(foundAt)}` : 'Potenziale',
+  confidence: { high: 'Sicherheit hoch', medium: 'Sicherheit mittel', low: 'Sicherheit niedrig' },
+  lowConfidence: 'Sicherheit niedrig, nicht in Summen',
+  supplierEstimate: (name: string, range: string) => `für ${name} geschätzt ${range}`,
+  accountFootnote:
+    'EBIT, Kostenvermeidung und Cash werden nie addiert. Potenziale mit niedriger Sicherheit stehen grau und zählen in keiner Summe.',
+  seesTitle: (name: string) => `Was ${name} sieht`,
+  seesChip: 'nie Zahlen',
+  sees: (name: string) =>
+    `Übernommene Themen und Initiativen mit Nutzen für beide Seiten. Nie eure Werte, Rechenwege, Spannen oder die Schätzung für ${name}.`,
   span: spanDe,
   shortSpan: shortSpanDe,
   range: (low: string, high: string) => (low === high ? low : `${low} bis ${high}`),
@@ -308,6 +360,46 @@ export const valueMessages = defineMessages({
     emptyTitle: 'Nothing secured yet',
     empty:
       'No values yet. Once initiatives have impact and controlling confirms it, you see here what is secured.',
+    accountTitle: (name: string) => `Value account ${name}`,
+    accountTitleBare: 'Value account',
+    accountWhere: (year: number, name: string) =>
+      `${year} · for you only · ${name} sees adopted topics and initiatives, never your figures`,
+    accountLoading: 'Loading value account …',
+    accountFailed: 'The value account could not be loaded.',
+    accountDeniedTitle: 'No access to the value account',
+    accountDenied:
+      'The value account is for leads, admins and anyone who may see impact for this relationship.',
+    accountEmptyTitle: 'No values yet',
+    accountEmpty: (name: string) =>
+      `There is no initiative with impact and no potential with ${name} yet. As soon as an initiative has impact, the value engine books it here.`,
+    accountSources: ['Value engine', 'Value finder'],
+    accountStatement: (secured: string, target: string | null) =>
+      target ? `${secured} of ${target} secured.` : `${secured} secured.`,
+    accountMirrorLabel: (secured: string, name: string) =>
+      `For you: ${secured} EBIT. For ${name}: no estimate yet.`,
+    accountMirrorOwn: 'for you',
+    accountMirrorCounterpart: (name: string) => `for ${name}, estimated`,
+    statusSecured: 'Secured',
+    accountReviewPoint: (title: string, from: string, to: string, amount: string) =>
+      `${title} ${spanEn(from, to)}: ${amount}`,
+    confirmed: (from: string, to: string, pct: number | null) =>
+      `${shortSpanEn(from, to)} confirmed${deviationEn(pct)}`,
+    bookedGroup: (year: number, type: string) => `Booked ${year} · ${type}`,
+    valueTypes: { ebit: 'EBIT', cost_avoidance: 'cost avoidance', cash: 'cash' },
+    valueTypeShort: { ebit: 'EBIT', cost_avoidance: 'cost avoidance', cash: 'cash one-off' },
+    inReview: 'In review',
+    withoutImpact: 'Initiatives without impact',
+    potentialsGroup: (foundAt: string) =>
+      foundAt ? `Potentials · value finder of ${dayOnlyEn(foundAt)}` : 'Potentials',
+    confidence: { high: 'high certainty', medium: 'medium certainty', low: 'low certainty' },
+    lowConfidence: 'low certainty, not in any total',
+    supplierEstimate: (name: string, range: string) => `estimated ${range} for ${name}`,
+    accountFootnote:
+      'EBIT, cost avoidance and cash are never added up. Potentials with low certainty are grey and count in no total.',
+    seesTitle: (name: string) => `What ${name} sees`,
+    seesChip: 'never figures',
+    sees: (name: string) =>
+      `Adopted topics and initiatives with the benefit for both sides. Never your values, calculations, ranges or the estimate for ${name}.`,
     span: spanEn,
     shortSpan: shortSpanEn,
     range: (low: string, high: string) => (low === high ? low : `${low} to ${high}`),
