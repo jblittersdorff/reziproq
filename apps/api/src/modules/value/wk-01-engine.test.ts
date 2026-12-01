@@ -168,7 +168,23 @@ describe('WK-01 Wert-Engine: Buchung, Regel, Baseline, Monatsabschluss (K4-a.1)'
         gesichertCents: 0,
       },
     ]);
-    expect(Object.keys(again)).toEqual(['relationshipId', 'lines', 'bookings']);
+    // K4-b.2: Seitendaten des Wertkontos; „totals“ steht je Wertart, das Ziel gilt nur für EBIT
+    expect(Object.keys(again)).toEqual([
+      'relationshipId',
+      'name',
+      'fiscalYear',
+      'today',
+      'currency',
+      'targetCents',
+      'planApproved',
+      'totals',
+      'initiatives',
+      'reviews',
+      'potentials',
+      'lines',
+      'bookings',
+    ]);
+    expect(again.totals.map((line) => line.valueType)).toEqual(['ebit', 'cost_avoidance', 'cash']);
   });
 
   it('E-K4-7: Mit dem Monatsabschluss steht die Buchung fest (in Prüfung); abschließen darf nur das Controlling', async () => {

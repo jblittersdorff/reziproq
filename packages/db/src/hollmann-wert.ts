@@ -515,9 +515,10 @@ export async function seedValue(tx: TenantTransaction, refs: ValueRefs) {
         evidence: controlling ? 'Freigabe durch das Controlling' : `Stufe ${from + 1} im Plan`,
         decidedBy: janLuka.id,
         decidedByName: controlling ? 'Controlling Hollmann' : janLuka.name,
+        // Je Stufe eine eigene Minute: der Reifegrad ist die zuletzt entschiedene Stufe
         decidedAt: day(
           controlling ? (decidedOn[plan.confirmed.at(-1) ?? 0] ?? plan.startsOn) : plan.startsOn,
-          '16:00',
+          `16:0${from}`,
         ),
       });
     }

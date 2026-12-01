@@ -7,13 +7,18 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   type CloseValueMonth,
   closeValueMonthSchema,
   type ValueAccount,
   type ValueMonthClosed,
+  type ValuePeriod,
+  type ValueResults,
+  valuePeriods,
 } from '@reziproq/shared';
+import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -32,6 +37,22 @@ export class ValueController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ValueAccount> {
     return this.value.account(auth, id);
+  }
+}
+
+/** WK-01 (K4-b.2): Seite Ergebnisse, Zeitraum Quartal, Jahr oder seit Start (Standard Jahr) */
+@Controller('wert')
+export class ValueResultsController {
+  constructor(@Inject(ValueService) private readonly value: ValueService) {}
+
+  @Get()
+  @Requires('wirkung.sehen')
+  results(
+    @CurrentUser() auth: AuthContext,
+    @Query('zeitraum', new ZodValidationPipe(z.enum(valuePeriods).optional().default('jahr')))
+    period: ValuePeriod,
+  ): Promise<ValueResults> {
+    return this.value.results(auth, period);
   }
 }
 
