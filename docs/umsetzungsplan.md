@@ -120,6 +120,12 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K4-a.2 Brücke und Sichtbarkeit: Freigaben des Controllings aus dem Bestand als bestätigte Buchungen; der Lieferant sieht keine Beträge mehr (E-K4-8, T4-17).
   - K4-a.3 Seed Hollmann: Initiativen mit Regeln, Baselines und Monatswerten für die Zahlen des Drehbuchs K4 (412 von 600 T€ EBIT gesichert, Mappe Q3 „Preis Leiterplatten“ 23.990 € gegen 12,34 €).
   - K4-a.4 Nachtrag zu K4-a.2: keine Brücke beim Lieferanten, weder auf der Seite noch in der API (E-K4-8); `pnpm check:schnell` und `check:commit` übergeben Pfade mit `$` (Routen) richtig an Biome und Vitest.
+- K4-b: Umfang am 01.12.2026 (Go des Gründers, E-K4-9 bis E-K4-11). Schritte:
+  - K4-b.1 Seed nach den Vorlagen Uebersicht und W-Initiative: gesichert je Beziehung (Nordwerk 96, Rheintal 74, Silesia 58, Lombardia 26, Baltic 18, Kessler 0 ohne freigegebenen Plan, weitere zusammen 140 T€), je Quartal der Bestätigung 64/98/141/109 (E-K4-9), Rheintal mit Preis Leiterplatten, Logistik bündeln und Fehlerkosten senken.
+  - K4-b.2 API: Ergebnisse (`GET /api/wert?zeitraum=quartal|jahr|seit-start`) und Wertkonto je Beziehung, gesichert im Zeitraum der Bestätigung, je Wertart ohne Summe, Initiativen nach Reife, Was Reziproq gebucht hat; Potenziale aus dem Bestand.
+  - K4-b.3 Seite Ergebnisse (`/wert`) nach Vorlage Uebersicht, mobil nach A-Uebersicht; Spiegel mit „noch keine Schätzung“ bis K4-d (E-K4-10); Excel-Export (PNL-11) im Kopf.
+  - K4-b.4 Wertkonto (`/beziehungen/<id>/wert`) nach Vorlage W-Initiative, mit Zeile „Was <Lieferant> sieht“ (E-K0-31); Wege aus Akte und Ergebnisse.
+  - K4-b.5 Weiterleitungen nach E-K4-11 (Brücke, Ergebnisse je Initiative, Portfolio), alte Übersicht (AW-01) und PNL-10-Seiten entfernt; Deck rechnet „EBIT gesichert“ nach Bestätigung (E-K4-9); E2E Ergebnisse und Wertkonto.
 - K3-f fertig am 01.12.2026 (vier Commits: K3-f.1, K3-f.2, K3-f.3a, K3-f.3b); damit ist Kapitel 3 fertig:
   - Sprungmarken der JBP-Woche in der Regie; Drehbuch K3 springt darüber, Schritt 6 am Mo 30.11.
   - Regie öffnet offene Links der Personen von Rheintal, Rollen Tom Weber und Mia Kuhn; Schritt 10: Tom Weber bestätigt sechs Zusagen per Link (E-K3-37).
