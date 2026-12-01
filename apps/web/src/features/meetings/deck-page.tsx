@@ -254,6 +254,7 @@ function DeckContent({
                 deck.version,
                 dates.dayTime(deck.builtAt),
                 deck.contributions,
+                deck.status === 'shared',
               )
             : text.subEmpty
         }

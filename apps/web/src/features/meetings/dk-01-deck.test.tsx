@@ -306,6 +306,11 @@ describe('DK-01 Seite Deck (K3-d.3)', () => {
       await screen.findByRole('heading', { name: 'Version 1 ist mit Rheintal Elektronik geteilt' }),
     ).toBeTruthy();
     expect(screen.getByText('Geteilt. Rheintal Elektronik sieht Version 1.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Deck fürs JBP · 4 Folien und 2 Seiten aus Uploads · Version 1, geteilt · erstellt am Fr 27.11., 12:05 aus 3 Beiträgen',
+      ),
+    ).toBeTruthy();
     expect(calls).toEqual([
       { url: 'entfernen', body: { keys: [hitKey] } },
       { url: 'teilen', body: { token: uuid(90), released: [] } },

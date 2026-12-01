@@ -20,13 +20,14 @@ const de = {
     version: number,
     built: string,
     contributions: number,
+    shared = false,
   ) =>
     [
       type ? `Deck fürs ${type}` : 'Deck',
       `${slides} ${plural(slides, 'Folie', 'Folien')}${
         pages > 0 ? ` und ${pages} ${plural(pages, 'Seite', 'Seiten')} aus Uploads` : ''
       }`,
-      `Version ${version}, Entwurf`,
+      `Version ${version}, ${shared ? 'geteilt' : 'Entwurf'}`,
       `erstellt am ${built} aus ${contributions} ${plural(contributions, 'Beitrag', 'Beiträgen')}`,
     ].join(' · '),
   subEmpty: 'Noch kein Deck',
@@ -188,13 +189,14 @@ export const deckMessages = defineMessages({
       version: number,
       built: string,
       contributions: number,
+      shared = false,
     ) =>
       [
         type ? `Deck for the ${type}` : 'Deck',
         `${slides} ${plural(slides, 'slide', 'slides')}${
           pages > 0 ? ` and ${pages} ${plural(pages, 'page', 'pages')} from uploads` : ''
         }`,
-        `Version ${version}, draft`,
+        `Version ${version}, ${shared ? 'shared' : 'draft'}`,
         `built on ${built} from ${contributions} ${plural(contributions, 'contribution', 'contributions')}`,
       ].join(' · '),
     subEmpty: 'No deck yet',
