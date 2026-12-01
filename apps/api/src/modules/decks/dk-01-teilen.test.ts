@@ -93,9 +93,11 @@ describe('T3-09 Prüfung vor dem Teilen (Hollmann, JBP Rheintal)', () => {
 
   it('T3-09: die Prüfung findet die Euro-Werte auf Folie 3, nicht die von Rheintal', async () => {
     const check = (await view()).deck?.check;
-    expect(check?.hits).toHaveLength(1);
-    expect(check?.hits[0]).toMatchObject({ position: 3, kind: 'euro' });
-    expect(check?.hits[0]?.text).toMatch(/^Spend 20\d\d: .*€$/);
+    // Seit K4-a.3 (Wertzahlen im Seed) wie in der Vorlage J-Deck: auch „74 von 100 T€ gesichert“
+    expect(check?.hits.map((hit) => [hit.position, hit.kind, hit.text])).toEqual([
+      [3, 'euro', expect.stringMatching(/^Spend 20\d\d: .*€$/)],
+      [3, 'euro', 'EBIT gesichert 2026: 74 von 100 T€'],
+    ]);
     expect(check?.gaps).toEqual([
       { position: 6, title: 'Machbarkeit 6 Wochen Lieferzeit' },
       { position: 10, title: 'Bedarf 2028' },
@@ -120,9 +122,9 @@ describe('T3-09 Prüfung vor dem Teilen (Hollmann, JBP Rheintal)', () => {
   });
 
   it('Folie 3 anpassen und teilen: Rheintal sieht Version 1 ohne Spend und ohne Sprechernotizen', async () => {
-    const hit = (await view()).deck?.check?.hits[0];
+    const keys = (await view()).deck?.check?.hits.map((hit) => hit.key) ?? [];
     const removed = deckViewSchema.parse(
-      (await call(janLuka, 'POST', `${deckPath}/treffer/entfernen`, { keys: [hit?.key] })).body,
+      (await call(janLuka, 'POST', `${deckPath}/treffer/entfernen`, { keys })).body,
     );
     expect(removed.deck?.check?.hits).toEqual([]);
     expect(removed.deck?.slides[2]?.lines.some((line) => line.startsWith('Spend'))).toBe(false);
@@ -166,7 +168,7 @@ describe('T3-09 Prüfung vor dem Teilen (Hollmann, JBP Rheintal)', () => {
     const share = await preview();
     expect(share.version).toBe(2);
     const keys = share.check.hits.map((hit) => hit.key);
-    expect(keys).toHaveLength(1);
+    expect(keys).toHaveLength(2);
     const shared = await call(janLuka, 'POST', `${deckPath}/teilen`, {
       token: share.token,
       released: keys,

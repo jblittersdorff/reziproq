@@ -535,9 +535,10 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
       await expect(page.getByText(/^Uhr auf Mo 30\.11\., 07:30/)).toBeVisible({ timeout: 180_000 });
       await page.goto(`/termine/${jbp}/deck`);
       const main = page.locator('#inhalt');
-      await expect(main.getByRole('region', { name: 'Geprüft vor dem Teilen' })).toContainText(
-        'Folie 3: Spend',
-      );
+      const checked = main.getByRole('region', { name: 'Geprüft vor dem Teilen' });
+      await expect(checked).toContainText('Folie 3: Spend');
+      // K4-a.3: Wertzahlen im Seed, wie in der Vorlage J-Deck „74 von 100 T€ gesichert“
+      await expect(checked).toContainText('Folie 3: EBIT gesichert 2026: 74 von 100 T€');
       await main.getByRole('button', { name: 'Folie 3 anpassen und teilen' }).click();
       const dialog = page.getByRole('dialog', { name: 'So teilen' });
       await expect(dialog).toContainText('Geht an Rheintal Elektronik · Version 1');
@@ -570,6 +571,7 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
         .getByRole('region', { name: /^Deck · Version 1, geteilt am/ });
       await expect(deck.locator('[data-slot="row"]')).toHaveCount(11);
       await expect(deck).not.toContainText('Spend 20');
+      await expect(deck).not.toContainText('T€');
       await expect(deck).toContainText('Beitrag fehlt · Tom Weber');
       expect(
         await mia.evaluate(

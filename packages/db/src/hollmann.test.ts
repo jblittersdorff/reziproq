@@ -540,4 +540,55 @@ describe('demo:hollmann', () => {
     expect(themes?.status).toBe('accepted');
     expect(themes?.content.split('\n')).toHaveLength(4);
   });
+
+  it('WK-01 (K4-a.3): 412 von 600 T€ EBIT gesichert, je Quartal 64/98/141/109, daneben Kostenvermeidung und Cash; Preis Leiterplatten Q3 in Prüfung', async () => {
+    const sums = await query<{ value_type: string; state: string; cents: string }>(sql`
+      select b.value_type, b.state, sum(b.value_cents)::text as cents
+      from value_booking b join relationship r on r.id = b.relationship_id
+      where r.buyer_org_id = ${hollmann.org.id}
+      group by b.value_type, b.state order by b.value_type, b.state`);
+    expect(sums).toEqual([
+      { value_type: 'cash', state: 'bestaetigt', cents: String(120_000_00) },
+      { value_type: 'cost_avoidance', state: 'bestaetigt', cents: String(85_000_00) },
+      { value_type: 'ebit', state: 'bestaetigt', cents: String(412_000_00) },
+      { value_type: 'ebit', state: 'in_pruefung', cents: String(23_990_00) },
+    ]);
+    const [target] = await query<{ cents: string }>(sql`
+      select sum(ebit_target_cents)::text as cents from relationship_ebit_target
+      where org_id = ${hollmann.org.id} and year = 2026`);
+    expect(target?.cents).toBe(String(600_000_00));
+    const byQuarter = await query<{ quarter: string; cents: string }>(sql`
+      select to_char(month, 'YYYY-"Q"Q') as quarter, sum(value_cents)::text as cents
+      from value_booking b join relationship r on r.id = b.relationship_id
+      where r.buyer_org_id = ${hollmann.org.id} and value_type = 'ebit' and state = 'bestaetigt'
+      group by 1 order by 1`);
+    expect(byQuarter.map((row) => [row.quarter, Number(row.cents) / 100_000])).toEqual([
+      ['2025-Q4', 64],
+      ['2026-Q1', 98],
+      ['2026-Q2', 141],
+      ['2026-Q3', 109],
+    ]);
+    // Rechenweg der Mappe: (12,34 € − Preis neu) × Menge je Monat, Ersparnis je Stück sinkt
+    const circuits = await query<{
+      month: string;
+      cents: string;
+      inputs: Record<string, string>;
+    }>(sql`
+      select to_char(b.month, 'YYYY-MM') as month, b.value_cents::text as cents, b.inputs
+      from value_booking b join initiative i on i.id = b.initiative_id
+      where i.title = 'Preis Leiterplatten' order by b.month`);
+    expect(circuits.map((row) => [row.month, Number(row.cents) / 100])).toEqual([
+      ['2026-07', 8190],
+      ['2026-08', 8050],
+      ['2026-09', 7750],
+    ]);
+    expect(circuits.map((row) => 1234 - Number(row.inputs.price_new))).toEqual([65, 56, 50]);
+    // Wertkonto Rheintal: 74 T€ von 100, ganz in 2026 (Folie 3 des Decks: „74 von 100 T€ gesichert“)
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+    const [account] = await query<{ cents: string }>(sql`
+      select value_cents::text as cents from value_account
+      where relationship_id = ${rheintal?.relationshipId} and value_type = 'ebit'
+        and state = 'bestaetigt'`);
+    expect(Number(account?.cents) / 100_000).toBe(74);
+  });
 });

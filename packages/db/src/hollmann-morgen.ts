@@ -180,6 +180,8 @@ export async function seedMorning(tx: TenantTransaction, refs: MorningRefs) {
     relationshipId: nordwerk.relationshipId,
     ownerOrgId: orgId,
     visibility: 'shared',
+    // K4-a.3: Version 2; Version 1 ist der freigegebene Plan 2026 (hollmann-wert.ts)
+    version: 2,
     status: 'draft',
     createdBy: janLuka.id,
     createdByName: janLuka.name,

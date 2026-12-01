@@ -8,6 +8,7 @@ import { seedMandate } from './hollmann-mandat.js';
 import { seedMorning } from './hollmann-morgen.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
 import { seedJbp } from './hollmann-termin.js';
+import { seedValue } from './hollmann-wert.js';
 import { seedCommitments } from './hollmann-zusagen.js';
 import {
   appUser,
@@ -845,6 +846,20 @@ export async function seedHollmann(
         copperNote: nid(1731),
         capacityQ4: nid(828),
       },
+    });
+    // WK-01 (K4-a.3): Wertzahlen des Drehbuchs K4, gerechnet von der Engine
+    await seedValue(tx, {
+      nid,
+      orgId: hollmann.org.id,
+      janLuka: named(janLuka),
+      relationships: {
+        rheintal: byKey('rheintal'),
+        nordwerk: byKey('nordwerk'),
+        pearlRiver: byKey('pearlRiver'),
+        kessler: byKey('kessler'),
+        silesia: byKey('silesia'),
+      },
+      plans: { rheintal: nid(850), silesia: nid(1600) },
     });
     // E-K3-38 (K3-f.3): Aufzeichnungen der KI; sie bleiben beim Zurücksetzen (DM-01)
     await seedRecordings(tx);
