@@ -128,6 +128,9 @@ const account: ValueAccount = {
   ],
   lines: [],
   bookings: [],
+  supplierEstimate: null,
+  friction: null,
+  finder: null,
 };
 
 beforeEach(() => {

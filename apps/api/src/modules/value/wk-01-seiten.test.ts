@@ -116,8 +116,34 @@ describe('WK-01 Ergebnisse und Wertkonto (Hollmann)', () => {
     const row = data.relationships.find((entry) => entry.relationshipId === rheintal);
     // Potenzial aus dem Wertfinder: 63 + 60 bis 90 T€ (Vorlage: 123 bis 153 T€)
     expect(row?.potential).toEqual({ lowCents: 123_000_00, highCents: 153_000_00 });
-    // E-K4-10: die Schätzung für den Lieferanten folgt mit K4-d
-    expect(data.relationships.every((entry) => entry.supplierEstimate === null)).toBe(true);
+    // K4-d.3a (E-K4-10, Vorlage Uebersicht): Wert für die Lieferanten, geschätzt; Kessler ohne
+    expect(
+      data.relationships.map((entry) =>
+        entry.supplierEstimate
+          ? [
+              thousands(entry.supplierEstimate.lowCents),
+              thousands(entry.supplierEstimate.highCents),
+            ]
+          : null,
+      ),
+    ).toEqual([[30, 45], [20, 35], [15, 25], [5, 10], [5, 10], null]);
+    expect(data.supplierEstimate).toEqual({ lowCents: 120_000_00, highCents: 180_000_00 });
+    // Wertfinder: 11 Potenziale, EBIT mittel oder hoch 0,6 bis 0,9 Mio. €, 4 bei Kessler
+    expect(data.potentials).toEqual({
+      count: 9,
+      lowCents: 600_000_00,
+      highCents: 900_000_00,
+      found: 11,
+      withoutPlan: { name: 'Kessler Präzision', count: 4 },
+    });
+    // Reibung: 23 Eilabrufe bei Rheintal, ≈ 70 bis 100 T€ dort (E-K4-20)
+    expect(data.friction).toEqual({
+      relationshipId: rheintal,
+      name: 'Rheintal Elektronik',
+      rushOrders: 23,
+      lowCents: 70_012_00,
+      highCents: 100_004_00,
+    });
     expect(data.others).toEqual({ count: 9, securedCents: 140_000_00 });
     // Zeile „Läuft“: Guss 180 von 220 T€
     expect(data.groups[0]).toEqual({
@@ -175,6 +201,23 @@ describe('WK-01 Ergebnisse und Wertkonto (Hollmann)', () => {
       'Starrflex acht Lagen',
       'Konsignationslager',
     ]);
+    // K4-d.3a (Vorlage W-Initiative): für Rheintal geschätzt 20 bis 35 T€; Reibung und Wertfinder
+    expect(account.supplierEstimate).toEqual({ lowCents: 20_000_00, highCents: 35_000_00 });
+    expect(account.friction).toMatchObject({
+      rushOrders: 23,
+      lowCents: 70_012_00,
+      highCents: 100_004_00,
+      events: [
+        { kind: 'eilabruf', leadDays: 6, reference: 'Baureihe X', source: 'erp_import' },
+        { kind: 'abrufaenderung', reference: 'Baureihe X', source: 'feedback' },
+      ],
+    });
+    expect(account.finder).toEqual({
+      runAt: '2026-11-23T05:12:00.000Z',
+      levers: 9,
+      signals: 4,
+      gaps: ['Herkunft des Laminats', 'Lagerkosten bei Rheintal'],
+    });
   });
 
   it('Jahresziel der Organisation (AW-01) geht vor die Summe der Ziele je Beziehung', async () => {

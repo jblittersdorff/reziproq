@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { EmailModule } from '../email/email.module.js';
 import { ImpactModule } from '../impact/impact.module.js';
 import {
+  FrictionRatesController,
   ValueController,
   ValueFolderController,
   ValueMonthController,
@@ -24,6 +25,7 @@ import { ValueSettingsService } from './value-settings.service.js';
     ValueResultsController,
     ValueFolderController,
     ValueSettingsController,
+    FrictionRatesController,
   ],
   providers: [ValueService, ValueFolderService, ValueSettingsService],
   exports: [ValueService],

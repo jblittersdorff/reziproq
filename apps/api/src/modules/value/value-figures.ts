@@ -232,6 +232,10 @@ export function resultsOf(input: {
   bookings: BookingFact[];
   potentials: PotentialFact[];
   values: MonthValueFact[];
+  /** K4-d.3a (E-K4-10): Wert für Lieferanten im Geschäftsjahr, geschätzt, je Beziehung */
+  supplierEstimates?: Map<string, { lowCents: number; highCents: number }>;
+  /** K4-d.3a (KN-16): Eilabrufe je Beziehung in den 12 Monaten bis heute */
+  rushOrders?: Map<string, { rushOrders: number; lowCents: number; highCents: number }>;
 }): ValueResults {
   const { period, calendar, bookings, relationships, initiatives } = input;
   const range = periodRange(period, calendar);
@@ -268,7 +272,7 @@ export function resultsOf(input: {
       securedCents: securedEbit(of(entry.id), range),
       potential: potentialOf(input.potentials.filter((item) => item.relationshipId === entry.id)),
       planApproved: entry.planApproved,
-      supplierEstimate: null,
+      supplierEstimate: input.supplierEstimates?.get(entry.id) ?? null,
     }))
     .sort((a, b) => b.securedCents - a.securedCents || a.name.localeCompare(b.name));
   const others = relationships
@@ -279,6 +283,22 @@ export function resultsOf(input: {
   const counted = input.potentials.filter(
     (entry) => entry.valueType === 'ebit' && entry.confidence !== 'low',
   );
+  // Vorlage Uebersicht: „davon 4 bei Kessler ohne freigegebenen Plan“
+  const withoutPlan = relationships
+    .filter((entry) => !entry.planApproved)
+    .map((entry) => ({
+      name: entry.name,
+      count: input.potentials.filter((item) => item.relationshipId === entry.id).length,
+    }))
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0];
+  const estimates = [...(input.supplierEstimates?.values() ?? [])];
+  const friction = relationships
+    .flatMap((entry) => {
+      const found = input.rushOrders?.get(entry.id);
+      return found ? [{ relationshipId: entry.id, name: entry.name, ...found }] : [];
+    })
+    .sort((a, b) => b.rushOrders - a.rushOrders || a.name.localeCompare(b.name))[0];
   const booked = bookings
     .filter((row) => row.valueType === 'ebit' && row.state === 'gebucht')
     .sort((a, b) => a.month.localeCompare(b.month));
@@ -301,7 +321,17 @@ export function resultsOf(input: {
       count: counted.length,
       lowCents: sum(counted.map((entry) => entry.lowCents)),
       highCents: sum(counted.map((entry) => entry.highCents)),
+      found: input.potentials.length,
+      withoutPlan: withoutPlan ?? null,
     },
+    supplierEstimate:
+      estimates.length === 0
+        ? null
+        : {
+            lowCents: sum(estimates.map((entry) => entry.lowCents)),
+            highCents: sum(estimates.map((entry) => entry.highCents)),
+          },
+    friction: friction ?? null,
     quarters: [1, 2, 3, 4]
       .filter((number) => number <= quarter)
       .map((number) => ({

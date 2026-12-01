@@ -277,6 +277,7 @@ describe('PLT-02 in der Datenbank', () => {
       'value_market_signal',
       'value_opportunity',
       'value_period_close',
+      'value_supplier_estimate',
       'worker_setting',
     ]);
     expect(tables.rows.filter((row) => !row.rls || !row.force)).toEqual([]);

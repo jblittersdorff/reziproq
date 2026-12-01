@@ -1323,6 +1323,17 @@ export const layerRegister: Record<string, LayerEntry> = {
       deferred_by_name: 'Probe',
     }),
   },
+  // WK-01 (K4-d.3a, E-K4-10): Wert für Lieferanten, geschätzt, je Initiative und Jahr
+  value_supplier_estimate: {
+    kind: 'buyer_private',
+    testValues: ({ buyer, probe }) => ({
+      initiative_id: buyer && probe('initiative', buyer),
+      year: 2000 + randomInt(100, 999),
+      low_cents: 500_000,
+      high_cents: 1_000_000,
+      basis: 'Probe',
+    }),
+  },
   value_period_close: {
     kind: 'org_private',
     computed: true,

@@ -18,10 +18,13 @@ import {
   confirmValueSchema,
   type DeferValue,
   deferValueSchema,
+  type FrictionRates,
   type ReleaseValue,
   releaseValueSchema,
   type SetControlling,
+  type SetFrictionRate,
   setControllingSchema,
+  setFrictionRateSchema,
   type ValueAccount,
   type ValueFolder,
   type ValueMonthClosed,
@@ -151,5 +154,28 @@ export class ValueSettingsController {
     @Body(new ZodValidationPipe(setControllingSchema)) body: SetControlling,
   ): Promise<ControllingSetting> {
     return this.settings.setControlling(auth, body.contact);
+  }
+}
+
+/** WK-01 (K4-d.3a, E-K4-3): Kostensätze der Reibung in den Einstellungen „Wert“ */
+@Controller('einstellungen/wert/reibung')
+export class FrictionRatesController {
+  constructor(@Inject(ValueSettingsService) private readonly settings: ValueSettingsService) {}
+
+  @Get()
+  @Requires('wirkung.sehen')
+  get(@CurrentUser() auth: AuthContext): Promise<FrictionRates> {
+    return this.settings.frictionRates(auth);
+  }
+
+  /** Neue Version eines Satzes; ändern dürfen Lead und Admin (Prüfung im Dienst) */
+  @Post()
+  @HttpCode(200)
+  @Requires('wirkung.sehen')
+  set(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(setFrictionRateSchema)) body: SetFrictionRate,
+  ): Promise<FrictionRates> {
+    return this.settings.setFrictionRate(auth, body);
   }
 }

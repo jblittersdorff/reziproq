@@ -1,5 +1,5 @@
-import { type Database, hollmannPeople } from '@reziproq/db';
-import { controllingSettingSchema } from '@reziproq/shared';
+import { type Database, hollmann, hollmannPeople, sql } from '@reziproq/db';
+import { controllingSettingSchema, frictionRatesSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -84,5 +84,54 @@ describe('WK-01 Einstellungen Wert: Empfänger Controlling (Hollmann)', () => {
       contact: null,
       canEdit: true,
     });
+  });
+
+  it('K4-d.3a (E-K4-3): Kostensätze der Reibung; Jan-Luka sieht sie, Sara Ost (Lead, Admin) legt eine neue Version an', async () => {
+    const rates = async (user: string, method = 'GET', body?: unknown) => {
+      const response = await fetch(`${app.baseUrl}/api/einstellungen/wert/reibung`, {
+        method,
+        headers: {
+          authorization: `Bearer ${await app.signToken({ subject: user })}`,
+          ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+      return {
+        status: response.status,
+        body: (await response.json().catch(() => null)) as unknown,
+      };
+    };
+    const seen = frictionRatesSchema.parse((await rates(janLuka)).body);
+    expect(seen.canEdit).toBe(false);
+    expect(seen.rates.map((rate) => [rate.kind, rate.version])).toEqual([
+      ['eilabruf', 1],
+      ['abrufaenderung', 1],
+      ['reklamation', 1],
+      ['wartezeit', 1],
+    ]);
+    expect(seen.rates[0]).toMatchObject({
+      lowCents: 304_400,
+      highCents: 434_800,
+      source: 'Branchenwerte Eilfertigung Leiterplatten 2025',
+    });
+    const change = {
+      kind: 'eilabruf',
+      lowCents: 310_000,
+      highCents: 440_000,
+      source: 'Angabe von Rheintal',
+    };
+    expect((await rates(janLuka, 'POST', change)).status).toBe(403);
+    expect((await rates(sara, 'POST', { ...change, lowCents: 500_000 })).status).toBe(400);
+    const changed = frictionRatesSchema.parse((await rates(sara, 'POST', change)).body);
+    expect(changed.rates[0]).toMatchObject({ kind: 'eilabruf', version: 2, lowCents: 310_000 });
+    // Die Ereignisse behalten die Version, mit der sie gerechnet sind
+    const [versions] = (
+      await db.execute<{
+        versions: number[];
+      }>(sql`select array_agg(distinct e.rate_version) as versions
+        from friction_event e join relationship r on r.id = e.relationship_id
+        where r.buyer_org_id = ${hollmann.org.id}`)
+    ).rows;
+    expect(versions?.versions).toEqual([1]);
   });
 });

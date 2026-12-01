@@ -420,6 +420,39 @@ export const valueDeferral = pgTable(
   ],
 );
 
+/**
+ * WK-01 (K4-d.3a, E-K4-10, E-K4-22): Schätzung, was eine Initiative dem Lieferanten in einem Jahr
+ * bringt, als Spanne in Cent („Wert für Lieferanten, geschätzt“ im Spiegel). Aus Branchenwerten und
+ * Angaben des Lieferanten; nie Abrechnungsgrundlage. Käuferprivat: Der Lieferant sieht weder die
+ * Schätzung noch ihre Grundlage (E-K0-31).
+ */
+export const valueSupplierEstimate = pgTable(
+  'value_supplier_estimate',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    relationshipId: uuid()
+      .notNull()
+      .references(() => relationship.id),
+    initiativeId: uuid()
+      .notNull()
+      .references(() => initiative.id, { onDelete: 'cascade' }),
+    year: integer().notNull(),
+    lowCents: bigint({ mode: 'number' }).notNull(),
+    highCents: bigint({ mode: 'number' }).notNull(),
+    currency: text().notNull().default('EUR'),
+    /** Grundlage in Worten, z. B. „Frachtsätze aus Branchenwerten“ */
+    basis: text().notNull(),
+    estimatedAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+  },
+  (table) => [
+    unique('value_supplier_estimate_je_jahr').on(table.initiativeId, table.year),
+    check(
+      'value_supplier_estimate_spanne',
+      sql`0 <= ${table.lowCents} and ${table.lowCents} <= ${table.highCents}`,
+    ),
+  ],
+);
+
 /** E-K4-7: Monatsabschluss je Organisation (Käufer); danach stehen die Buchungen des Monats fest. */
 export const valuePeriodClose = pgTable(
   'value_period_close',

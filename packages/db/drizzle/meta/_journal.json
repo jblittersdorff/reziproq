@@ -1282,6 +1282,13 @@
       "when": 1796161958992,
       "tag": "0182_k4d_reibung",
       "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1796167469496,
+      "tag": "0183_k4d_wert_fuer_lieferanten",
+      "breakpoints": true
     }
   ]
 }

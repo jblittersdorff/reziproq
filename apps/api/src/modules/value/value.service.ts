@@ -3,6 +3,7 @@ import { asc, eq, schema, sql, type TenantTransaction } from '@reziproq/db';
 import {
   type CloseValueMonth,
   type DueItem,
+  opportunityTemplateKeys,
   type ValueAccount,
   type ValueAccountLine,
   type ValueMonthClosed,
@@ -23,9 +24,13 @@ import {
   annualGoalOf,
   bookingsOf,
   calendarOf,
+  finderOf,
+  frictionEventsOf,
   initiativesOf,
   potentialsOf,
   relationshipsOf,
+  rushOrdersOf,
+  supplierEstimatesOf,
   valuesOf,
 } from './value-data.js';
 import { releaserOf, valueDueItems } from './value-due.js';
@@ -113,6 +118,9 @@ export class ValueService {
           tx,
           initiatives.map((entry) => entry.id),
         ),
+        // K4-d.3a: Wert für Lieferanten, geschätzt (E-K4-10), und Reibung (KN-16)
+        supplierEstimates: await supplierEstimatesOf(tx, ids, fiscalYear),
+        rushOrders: await rushOrdersOf(tx, ids, calendar.today),
       });
       // K4-c.5: „Morgen erinnern“ nur für die Person, die freigibt (E-K4-16)
       const mark = (review: ValueReview): ValueReview => ({
@@ -229,6 +237,24 @@ export class ValueService {
           releasedAt: iso(booking.releasedAt),
           confirmedAt: iso(booking.confirmedAt),
         })),
+        // K4-d.3a (E-K4-10, KN-16, Vorlage W-Initiative): Schätzung für den Lieferanten, Reibung
+        // in 12 Monaten und was der Wertfinder geprüft hat
+        supplierEstimate:
+          (await supplierEstimatesOf(tx, [relationshipId], fiscalYear)).get(relationshipId) ?? null,
+        friction: await (async () => {
+          const rush = (await rushOrdersOf(tx, [relationshipId], calendar.today)).get(
+            relationshipId,
+          );
+          const events = await frictionEventsOf(tx, relationshipId, calendar.today);
+          if (!rush && events.length === 0) return null;
+          return {
+            rushOrders: rush?.rushOrders ?? 0,
+            lowCents: rush?.lowCents ?? 0,
+            highCents: rush?.highCents ?? 0,
+            events,
+          };
+        })(),
+        finder: await finderOf(tx, relationshipId, opportunityTemplateKeys.length),
       }) satisfies ValueAccount;
     });
   }

@@ -74,7 +74,9 @@ const results = (period: ValueResults['period']): ValueResults => ({
   ],
   groups: [{ name: 'Guss', securedCents: 180_000_00, targetCents: 220_000_00 }],
   reviews: [],
-  potentials: { count: 0, lowCents: 0, highCents: 0 },
+  potentials: { count: 0, lowCents: 0, highCents: 0, found: 0, withoutPlan: null },
+  supplierEstimate: null,
+  friction: null,
   quarters: [
     { quarter: 1, securedCents: 64_000_00, current: false },
     { quarter: 2, securedCents: 98_000_00, current: false },

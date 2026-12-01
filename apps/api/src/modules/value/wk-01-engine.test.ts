@@ -183,6 +183,10 @@ describe('WK-01 Wert-Engine: Buchung, Regel, Baseline, Monatsabschluss (K4-a.1)'
       'potentials',
       'lines',
       'bookings',
+      // K4-d.3a: Schätzung für den Lieferanten, Reibung und Wertfinder
+      'supplierEstimate',
+      'friction',
+      'finder',
     ]);
     expect(again.totals.map((line) => line.valueType)).toEqual(['ebit', 'cost_avoidance', 'cash']);
   });

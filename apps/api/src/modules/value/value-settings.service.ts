@@ -1,12 +1,16 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import { currentTime, schema, sql } from '@reziproq/db';
+import { currentTime, schema, sql, type TenantTransaction } from '@reziproq/db';
 import {
   type ControllingContact,
   type ControllingSetting,
   controllingContactSchema,
   controllingSettingSchema,
+  type FrictionRates,
+  frictionRatesSchema,
+  type SetFrictionRate,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
+import { actorOf } from '../audit/actor.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 
@@ -68,5 +72,70 @@ export class ValueSettingsService {
         });
     });
     return this.controlling(auth);
+  }
+
+  /** Lead einer aktiven Warengruppe oder Admin (E-K4-3, wie das Jahresziel nach AW-01) */
+  private async canEditRates(tx: TenantTransaction, auth: AuthContext) {
+    if (auth.orgRole === 'admin') return true;
+    const [row] = (
+      await tx.execute<{ lead: boolean }>(sql`select exists (select 1 from material_group
+        where lead_user_id = ${auth.userId} and active) as lead`)
+    ).rows;
+    return row?.lead === true;
+  }
+
+  /** K4-d.3a (E-K4-3): Kostensätze der Reibung, je Ereignisart die neueste Version */
+  frictionRates(auth: AuthContext): Promise<FrictionRates> {
+    const orgId = this.orgOf(auth);
+    return this.tenant.run(
+      { userId: auth.userId, organizationId: orgId },
+      async (tx) => {
+        const rows = (
+          await tx.execute<{
+            kind: FrictionRates['rates'][number]['kind'];
+            version: number;
+            low_cents: string | number;
+            high_cents: string | number;
+            source: string;
+            changed_by_name: string;
+            changed_at: Date | string;
+          }>(sql`select distinct on (kind) kind, version, low_cents, high_cents, source,
+              changed_by_name, changed_at
+            from friction_rate where org_id = ${orgId}
+            order by kind, version desc`)
+        ).rows;
+        const order = ['eilabruf', 'abrufaenderung', 'reklamation', 'wartezeit'];
+        return frictionRatesSchema.parse({
+          rates: rows
+            .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+            .map((row) => ({
+              kind: row.kind,
+              version: row.version,
+              lowCents: Number(row.low_cents),
+              highCents: Number(row.high_cents),
+              source: row.source,
+              changedByName: row.changed_by_name,
+              changedAt: new Date(row.changed_at).toISOString(),
+            })),
+          canEdit: await this.canEditRates(tx, auth),
+        });
+      },
+      { readOnly: true },
+    );
+  }
+
+  /** Neue Version eines Kostensatzes; Ereignisse behalten die Version, mit der sie gerechnet sind */
+  async setFrictionRate(auth: AuthContext, input: SetFrictionRate): Promise<FrictionRates> {
+    const orgId = this.orgOf(auth);
+    await this.tenant.run({ userId: auth.userId, organizationId: orgId }, async (tx) => {
+      if (!(await this.canEditRates(tx, auth))) throw forbidden();
+      const actor = await actorOf(tx, auth, orgId);
+      await tx.execute(sql`insert into friction_rate (org_id, kind, version, low_cents, high_cents,
+          source, changed_by, changed_by_name)
+        select ${orgId}, ${input.kind}, coalesce(max(version), 0) + 1, ${input.lowCents},
+          ${input.highCents}, ${input.source}, ${auth.userId}, ${actor.name}
+        from friction_rate where org_id = ${orgId} and kind = ${input.kind}`);
+    });
+    return this.frictionRates(auth);
   }
 }

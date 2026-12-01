@@ -9,6 +9,7 @@ import {
   valueDataGap,
   valueMarketSignal,
   valueOpportunity,
+  valueSupplierEstimate,
 } from './schema/index.js';
 import type { TenantTransaction } from './tenant.js';
 
@@ -390,5 +391,85 @@ export async function seedValueFinder(tx: TenantTransaction, refs: ValueFinderRe
       status: 'open',
       createdAt: runAt,
     },
+  ]);
+
+  // ——— K4-d.3a (E-K4-10, E-K4-22): Wert für Lieferanten 2026, geschätzt je Initiative (Vorlage
+  // Uebersicht): Nordwerk 30 bis 45, Rheintal 20 bis 35, Silesia 15 bis 25, Lombardia und Baltic
+  // je 5 bis 10, neun weitere zusammen 45 bis 55 T€; zusammen 120 bis 180 T€. Preisinitiativen ohne
+  // Gegenleistung bringen dem Lieferanten nichts; Kessler hat keine Initiative, Pearl River nur Cash.
+  const estimate = (
+    id: number,
+    plan: number,
+    key: string,
+    low: number,
+    high: number,
+    basis: string,
+  ) => ({
+    id: nid(id),
+    relationshipId: refs.supplier(key).relationshipId,
+    initiativeId: nid(plan),
+    year: 2026,
+    lowCents: t(low),
+    highCents: t(high),
+    basis,
+    estimatedAt: runAt,
+  });
+  await tx.insert(valueSupplierEstimate).values([
+    estimate(
+      2690,
+      1912,
+      'rheintal',
+      12,
+      20,
+      'Frachtsätze aus Branchenwerten: drei Lieferungen je Woche weniger',
+    ),
+    estimate(
+      2691,
+      1913,
+      'rheintal',
+      8,
+      15,
+      'Kosten je Reklamation und 8D-Bericht aus Branchenwerten',
+    ),
+    estimate(
+      2692,
+      1915,
+      'nordwerk',
+      30,
+      45,
+      'Ausschuss beim Lieferanten aus Branchenwerten Gießerei',
+    ),
+    estimate(
+      2693,
+      1917,
+      'silesia',
+      15,
+      25,
+      'Mengenzusage bis 2028: bessere Auslastung beim Lieferanten',
+    ),
+    estimate(
+      2694,
+      1919,
+      'lombardia',
+      5,
+      10,
+      'Mengenzusage 2026: bessere Auslastung beim Lieferanten',
+    ),
+    estimate(2695, 1920, 'baltic', 5, 10, 'Auslastung der Touren aus Branchenwerten Logistik'),
+    ...(
+      [
+        [2696, 1922, 'saar', 5, 6],
+        [2697, 1923, 'alpenSensorik', 5, 6],
+        [2698, 1924, 'alpenKunststoff', 5, 6],
+        [2699, 1925, 'moravia', 5, 6],
+        [2700, 1926, 'weser', 5, 6],
+        [2701, 1927, 'moldau', 5, 6],
+        [2702, 1928, 'hanse', 5, 6],
+        [2703, 1929, 'donau', 5, 6],
+        [2704, 1930, 'elbe', 5, 7],
+      ] as const
+    ).map(([id, plan, key, low, high]) =>
+      estimate(id, plan, key, low, high, 'Mengenzusage im Gegenzug zum Preis: Planungssicherheit'),
+    ),
   ]);
 }

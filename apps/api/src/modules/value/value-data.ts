@@ -1,5 +1,11 @@
 import { currentTime, sql, type TenantTransaction } from '@reziproq/db';
-import type { ValueBookingState, ValueInitiative, ValueType } from '@reziproq/shared';
+import type {
+  ValueBookingState,
+  ValueFinder,
+  ValueFrictionEvent,
+  ValueInitiative,
+  ValueType,
+} from '@reziproq/shared';
 import type {
   BookingFact,
   Calendar,
@@ -237,4 +243,134 @@ export async function potentialsOf(
     supplierLowCents: row.supplier_low_cents === null ? null : Number(row.supplier_low_cents),
     supplierHighCents: row.supplier_high_cents === null ? null : Number(row.supplier_high_cents),
   }));
+}
+
+/**
+ * K4-d.3a (E-K4-10, E-K4-22): Wert für Lieferanten im Jahr, geschätzt, je Beziehung. Initiativen mit
+ * Savings-Referenz zählen nirgends (PNL-10).
+ */
+export async function supplierEstimatesOf(
+  tx: TenantTransaction,
+  relationshipIds: string[],
+  year: number,
+): Promise<Map<string, { lowCents: number; highCents: number }>> {
+  if (relationshipIds.length === 0) return new Map();
+  const rows = (
+    await tx.execute<{
+      relationship_id: string;
+      low: string | number;
+      high: string | number;
+    }>(sql`select e.relationship_id, sum(e.low_cents) as low, sum(e.high_cents) as high
+      from value_supplier_estimate e
+      where e.relationship_id = any(${uuids(relationshipIds)}) and e.year = ${year}
+        and not exists (select 1 from savings_reference s where s.initiative_id = e.initiative_id)
+      group by e.relationship_id`)
+  ).rows;
+  return new Map(
+    rows.map((row) => [
+      row.relationship_id,
+      { lowCents: Number(row.low), highCents: Number(row.high) },
+    ]),
+  );
+}
+
+/** K4-d.3a (KN-16): Eilabrufe je Beziehung in den 12 Monaten bis heute und ihre Spanne dort */
+export async function rushOrdersOf(
+  tx: TenantTransaction,
+  relationshipIds: string[],
+  today: string,
+): Promise<Map<string, { rushOrders: number; lowCents: number; highCents: number }>> {
+  if (relationshipIds.length === 0) return new Map();
+  const rows = (
+    await tx.execute<{
+      relationship_id: string;
+      count: number;
+      low: string | number;
+      high: string | number;
+    }>(sql`select relationship_id, count(*)::int as count, sum(low_cents) as low,
+        sum(high_cents) as high
+      from friction_event
+      where relationship_id = any(${uuids(relationshipIds)}) and kind = 'eilabruf'
+        and occurred_at > (${today}::date + 1) - interval '12 months'
+        and occurred_at < ${today}::date + 1
+      group by relationship_id`)
+  ).rows;
+  return new Map(
+    rows.map((row) => [
+      row.relationship_id,
+      { rushOrders: row.count, lowCents: Number(row.low), highCents: Number(row.high) },
+    ]),
+  );
+}
+
+/** Die jüngsten Ereignisse der Reibung einer Beziehung bis heute, je Art das letzte */
+export async function frictionEventsOf(
+  tx: TenantTransaction,
+  relationshipId: string,
+  today: string,
+): Promise<ValueFrictionEvent[]> {
+  const rows = (
+    await tx.execute<{
+      id: string;
+      kind: ValueFrictionEvent['kind'];
+      occurred_at: Date | string;
+      source: ValueFrictionEvent['source'];
+      lead_days: number | null;
+      reference: string | null;
+      low_cents: string | number;
+      high_cents: string | number;
+    }>(sql`select distinct on (kind) id, kind, occurred_at, source, lead_days, reference,
+        low_cents, high_cents
+      from friction_event
+      where relationship_id = ${relationshipId} and occurred_at < ${today}::date + 1
+      order by kind, occurred_at desc, id desc`)
+  ).rows;
+  return rows
+    .map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      occurredAt: iso(row.occurred_at) ?? '',
+      source: row.source,
+      leadDays: row.lead_days,
+      reference: row.reference,
+      lowCents: Number(row.low_cents),
+      highCents: Number(row.high_cents),
+    }))
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+}
+
+/**
+ * Was der Wertfinder zuletzt für die Beziehung geprüft hat (Vorlage W-Initiative): alle Hebel, die
+ * Marktsignale und offenen Datenlücken seines letzten Laufs
+ */
+export async function finderOf(
+  tx: TenantTransaction,
+  relationshipId: string,
+  levers: number,
+): Promise<ValueFinder | null> {
+  const [run] = (
+    await tx.execute<{ id: string; at: Date | string }>(sql`select r.id,
+        coalesce(r.finished_at, r.created_at) as at
+      from agent_run r
+      join agent_version v on v.id = r.agent_version_id
+      join agent a on a.id = v.agent_id
+      where a.key = 'value_finder' and r.context_relationship_id = ${relationshipId}
+        and r.status = 'done'
+      order by coalesce(r.finished_at, r.created_at) desc limit 1`)
+  ).rows;
+  if (!run) return null;
+  const [signals] = (
+    await tx.execute<{ count: number }>(sql`select count(*)::int as count
+      from value_market_signal where run_id = ${run.id}`)
+  ).rows;
+  const gaps = (
+    await tx.execute<{ description: string }>(sql`select description from value_data_gap
+      where run_id = ${run.id} and status = 'open' order by created_at, description`)
+  ).rows;
+  return {
+    runAt: iso(run.at) ?? '',
+    levers,
+    signals: signals?.count ?? 0,
+    gaps: gaps.map((row) => row.description),
+  };
 }

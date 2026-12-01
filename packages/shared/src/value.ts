@@ -108,10 +108,43 @@ export const valueRelationshipRowSchema = z.object({
   /** Potenziale EBIT aus dem Wertfinder, ohne Sicherheit „niedrig“ */
   potential: valueRangeSchema.nullable(),
   planApproved: z.boolean(),
-  /** Wert für den Lieferanten, geschätzt: folgt mit K4-d (E-K4-10) */
+  /** Wert für den Lieferanten im Geschäftsjahr, geschätzt (K4-d.3a, E-K4-10); nur für euch */
   supplierEstimate: valueRangeSchema.nullable(),
 });
 export type ValueRelationshipRow = z.infer<typeof valueRelationshipRowSchema>;
+
+/** WK-01 (K4-d.3a, KN-16): ein Ereignis der Reibung mit der Spanne beim Lieferanten */
+export const valueFrictionEventSchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(['eilabruf', 'abrufaenderung', 'reklamation', 'wartezeit']),
+  occurredAt: z.iso.datetime({ offset: true }),
+  source: z.enum(['erp_import', 'verlauf', 'feedback', 'regie']),
+  leadDays: z.number().int().nullable(),
+  reference: z.string().nullable(),
+  lowCents: cents,
+  highCents: cents,
+});
+export type ValueFrictionEvent = z.infer<typeof valueFrictionEventSchema>;
+
+/** Reibung einer Beziehung in den 12 Monaten bis heute: Eilabrufe und was sie dort kosten */
+export const valueFrictionSchema = z.object({
+  rushOrders: z.number().int(),
+  lowCents: cents,
+  highCents: cents,
+  /** Die jüngsten Ereignisse jeder Art */
+  events: z.array(valueFrictionEventSchema),
+});
+export type ValueFriction = z.infer<typeof valueFrictionSchema>;
+
+/** Was der Wertfinder zuletzt geprüft hat (Vorlage W-Initiative) */
+export const valueFinderSchema = z.object({
+  runAt: z.iso.datetime({ offset: true }),
+  levers: z.number().int(),
+  signals: z.number().int(),
+  /** Offene Datenlücken in Worten, z. B. „Herkunft des Laminats“ */
+  gaps: z.array(z.string()),
+});
+export type ValueFinder = z.infer<typeof valueFinderSchema>;
 
 export const valueResultsSchema = z.object({
   period: z.enum(valuePeriods),
@@ -129,7 +162,30 @@ export const valueResultsSchema = z.object({
   /** Warengruppen mit EBIT-Ziel: gesichert gegen Ziel */
   groups: z.array(z.object({ name: z.string(), securedCents: cents, targetCents: cents })),
   reviews: z.array(valueReviewSchema),
-  potentials: z.object({ count: z.number().int(), lowCents: cents, highCents: cents }),
+  /**
+   * Potenziale des Wertfinders: count und Spanne nur EBIT mit Sicherheit hoch oder mittel; found
+   * alle offenen (K4-d.3a); withoutPlan die Beziehung ohne freigegebenen Plan mit den meisten
+   */
+  potentials: z.object({
+    count: z.number().int(),
+    lowCents: cents,
+    highCents: cents,
+    found: z.number().int().default(0),
+    withoutPlan: z.object({ name: z.string(), count: z.number().int() }).nullable().default(null),
+  }),
+  /** Wert für Lieferanten im Geschäftsjahr, geschätzt, über alle Beziehungen (E-K4-10) */
+  supplierEstimate: valueRangeSchema.nullable().default(null),
+  /** Reibung der Beziehung mit den meisten Eilabrufen in 12 Monaten (Vorlage Uebersicht) */
+  friction: z
+    .object({
+      relationshipId: z.uuid(),
+      name: z.string(),
+      rushOrders: z.number().int(),
+      lowCents: cents,
+      highCents: cents,
+    })
+    .nullable()
+    .default(null),
   /** EBIT gesichert je Quartal des Geschäftsjahrs, nach Bestätigung (E-K4-9) */
   quarters: z.array(
     z.object({
@@ -201,6 +257,10 @@ export const valueAccountSchema = z.object({
   potentials: z.array(valuePotentialSchema),
   lines: z.array(valueAccountLineSchema),
   bookings: z.array(valueBookingSchema),
+  /** K4-d.3a (E-K4-10): Wert für den Lieferanten im Geschäftsjahr, geschätzt */
+  supplierEstimate: valueRangeSchema.nullable().default(null),
+  friction: valueFrictionSchema.nullable().default(null),
+  finder: valueFinderSchema.nullable().default(null),
 });
 export type ValueAccount = z.infer<typeof valueAccountSchema>;
 
@@ -341,3 +401,33 @@ export const setControllingSchema = z
   .object({ contact: controllingContactSchema.nullable() })
   .strict();
 export type SetControlling = z.infer<typeof setControllingSchema>;
+
+/** WK-01 (K4-d.3a, E-K4-3): Kostensatz der Reibung je Ereignisart, neueste Version */
+export const frictionRateSchema = z.object({
+  kind: z.enum(['eilabruf', 'abrufaenderung', 'reklamation', 'wartezeit']),
+  version: z.number().int(),
+  lowCents: cents,
+  highCents: cents,
+  source: z.string(),
+  changedByName: z.string(),
+  changedAt: z.iso.datetime({ offset: true }),
+});
+export type FrictionRate = z.infer<typeof frictionRateSchema>;
+
+export const frictionRatesSchema = z.object({
+  rates: z.array(frictionRateSchema),
+  /** Ändern dürfen Lead und Admin; jede Änderung ist eine neue Version (E-K4-3) */
+  canEdit: z.boolean(),
+});
+export type FrictionRates = z.infer<typeof frictionRatesSchema>;
+
+export const setFrictionRateSchema = z
+  .object({
+    kind: z.enum(['eilabruf', 'abrufaenderung', 'reklamation', 'wartezeit']),
+    lowCents: z.number().int().min(0).max(100_000_000),
+    highCents: z.number().int().min(0).max(100_000_000),
+    source: z.string().trim().min(1).max(200),
+  })
+  .strict()
+  .refine((value) => value.lowCents <= value.highCents, { message: 'spanne' });
+export type SetFrictionRate = z.infer<typeof setFrictionRateSchema>;
