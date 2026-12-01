@@ -22,6 +22,12 @@ export {
   seedHollmann,
   supplierPeople,
 } from './hollmann.js';
+export {
+  type DemoRecording,
+  demoRecordings,
+  recordingsSource,
+  seedRecordings,
+} from './hollmann-aufzeichnungen.js';
 export { demoInvitationTokens } from './hollmann-einladung.js';
 export {
   type JbpCapturedPoint,

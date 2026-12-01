@@ -1,6 +1,7 @@
 import { inArray, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 import { seedAkte, seedAktePrivate, seedAkteRules } from './hollmann-akte.js';
+import { seedRecordings } from './hollmann-aufzeichnungen.js';
 import { seedInvitations } from './hollmann-einladung.js';
 import { seedFeedback } from './hollmann-feedback.js';
 import { seedMandate } from './hollmann-mandat.js';
@@ -845,6 +846,8 @@ export async function seedHollmann(
         capacityQ4: nid(828),
       },
     });
+    // E-K3-38 (K3-f.3): Aufzeichnungen der KI; sie bleiben beim Zurücksetzen (DM-01)
+    await seedRecordings(tx);
     await tx.execute(sql`select app_demo_schnappschuss(${hollmann.org.id}::uuid, 'start')`);
     return {
       organizations: orgs.length,

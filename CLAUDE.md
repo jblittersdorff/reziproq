@@ -36,6 +36,9 @@ arbeiten in derselben App; Daten sind strikt nach Organisation und Beziehung get
 - pnpm demo:hollmann: legt den Demo-Mandanten Hollmann an oder bringt ihn auf den Stand des Seeds
   (feste IDs, beliebig oft). Anmelden ohne Zitadel mit DEMO_SESSIONS=true in der .env unter
   /demo/als/<Person>, z. B. hollmann-jan-luka (E-K0-05, nur lokal, nie im Betrieb)
+- pnpm demo:aufzeichnen: Drehbuch K3 einmal mit dem Modell im Modus Aufzeichnen; schreibt die
+  Antworten nach packages/db/src/hollmann-aufzeichnungen-k3.ts, die pnpm demo:hollmann lädt
+  (E-K3-38). Braucht ANTHROPIC_API_KEY in der .env; AI_PROVIDER=anthropic setzt nur dieser Lauf
 - Automatische Tests schreiben nie in die Entwicklungsdatenbank, sondern in reziproq_test
 - Testlauf: Web- und API-Tests teilen sich je Worker die geladenen Module (isolate: false). Ein Test,
   der Module mit vi.mock ersetzt oder eigenen Zustand in einer Ersetzung hält, gehört in
