@@ -89,7 +89,6 @@ export class ExportService {
       const facts = await factsOf(
         tx,
         relationships.map((entry) => entry.id),
-        true,
       );
       const names = new Map(relationships.map((entry) => [entry.id, entry.name]));
       const workbook = await this.workbook(tx, organization.id, facts, names, {

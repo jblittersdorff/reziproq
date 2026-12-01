@@ -119,6 +119,7 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K4-a.1 Buchung und Engine: `value_booking` je Initiative, Monat und Wertart in Cent mit Zustand und Fassung der Regel, `value_rule` aus Vorlage und Baseline-Version, Monatsabschluss (gebucht → in Prüfung), Konto je Beziehung und Wertart ohne Summe, gesichert nur bestätigt (T4-12 bis T4-15).
   - K4-a.2 Brücke und Sichtbarkeit: Freigaben des Controllings aus dem Bestand als bestätigte Buchungen; der Lieferant sieht keine Beträge mehr (E-K4-8, T4-17).
   - K4-a.3 Seed Hollmann: Initiativen mit Regeln, Baselines und Monatswerten für die Zahlen des Drehbuchs K4 (412 von 600 T€ EBIT gesichert, Mappe Q3 „Preis Leiterplatten“ 23.990 € gegen 12,34 €).
+  - K4-a.4 Nachtrag zu K4-a.2: keine Brücke beim Lieferanten, weder auf der Seite noch in der API (E-K4-8); `pnpm check:schnell` und `check:commit` übergeben Pfade mit `$` (Routen) richtig an Biome und Vitest.
 - K3-f fertig am 01.12.2026 (vier Commits: K3-f.1, K3-f.2, K3-f.3a, K3-f.3b); damit ist Kapitel 3 fertig:
   - Sprungmarken der JBP-Woche in der Regie; Drehbuch K3 springt darüber, Schritt 6 am Mo 30.11.
   - Regie öffnet offene Links der Personen von Rheintal, Rollen Tom Weber und Mia Kuhn; Schritt 10: Tom Weber bestätigt sechs Zusagen per Link (E-K3-37).

@@ -515,7 +515,7 @@ async function reviewLines(
   const today = input.now.toISOString().slice(0, 10);
   const year = fiscalYearOf(today, startMonth);
   const [from, to] = fiscalYearRange(year, startMonth);
-  const facts = await factsOf(tx, [input.relationshipId], true);
+  const facts = await factsOf(tx, [input.relationshipId]);
   const secured = facts
     .filter((fact) => fact.effectType === 'ebit' && !fact.excluded)
     .flatMap((fact) => fact.realizedValues)

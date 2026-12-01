@@ -3313,19 +3313,18 @@ export const impactDetailQueryOptions = (
     retry: retryUnlessDenied,
   });
 
-/** PNL-10: Brücke je Beziehung, Wirkung im Portfolio, Geschäftsjahr. */
+/** PNL-10: Brücke je Beziehung, nur beim Käufer (E-K4-8), Wirkung im Portfolio, Geschäftsjahr. */
 export const bridgeQueryOptions = (
   accessToken: string,
   relationshipId: string,
-  side: TeamSide,
   view: ImpactView,
   fiscalYear: number | undefined,
 ) =>
   queryOptions({
-    queryKey: ['bruecke', side, relationshipId, view, fiscalYear ?? null],
+    queryKey: ['bruecke', relationshipId, view, fiscalYear ?? null],
     queryFn: () =>
       getJson(
-        `/${side === 'buyer' ? 'suppliers' : 'kunden'}/${relationshipId}/wirkung/bruecke?sicht=${view}${fiscalYear ? `&gj=${fiscalYear}` : ''}`,
+        `/suppliers/${relationshipId}/wirkung/bruecke?sicht=${view}${fiscalYear ? `&gj=${fiscalYear}` : ''}`,
         bridgeSchema,
         accessToken,
       ),

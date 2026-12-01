@@ -13,7 +13,7 @@ Als SRO sehe ich je Beziehung, wie die Initiativen zur GuV-Wirkung beitragen. Al
 | Rolle | Darf |
 |---|---|
 | Käufer: alle Rollen | Brücke und Portfolio sehen, nur für Lieferanten, die sie sehen dürfen. |
-| Lieferant | Die Brücke seiner Beziehung mit geteilten Werten sehen. |
+| Lieferant | Keine Brücke und keine Beträge des Kunden (E-K4-8, seit K4-a.4). |
 
 ## Daten
 
@@ -55,8 +55,9 @@ Als SRO sehe ich je Beziehung, wie die Initiativen zur GuV-Wirkung beitragen. Al
   Beschriftung), am Ende die Summe. Andere Wirkungsarten stehen als eigene Kacheln daneben. Die
   Werte stehen als Tabelle darunter, jede Zeile führt zur Initiative. Schmal liegt der Wasserfall
   waagerecht.
-- **Lieferant:** dieselbe Brücke oben auf `/kunden/<beziehung>/wirkung`, nur mit geteilten Werten
-  (RLS); das Geschäftsjahr des Kunden ist für ihn privat, er rechnet ab Januar.
+- **Lieferant:** keine Brücke. Bis K4-a.3 stand dieselbe Brücke oben auf `/kunden/<beziehung>/wirkung`
+  mit geteilten Werten; seit E-K4-8 sieht der Lieferant nie Beträge des Kunden, die Brücke blieb
+  leer und ist mit K4-a.4 entfernt, in der Oberfläche und in der API (WK-01, T4-17).
 - **Portfolio** (`/wirkung`): alle aktiven Fokuslieferanten. Pipeline je Wirkungsart nach R1 bis R5;
   EBIT je Business Unit über drei Geschäftsjahre (in der Jahreswirkung im Geschäftsjahr des
   Wirkungsbeginns; Lieferanten mit mehreren BUs zählen in jeder); Top 5 nach realisierter
@@ -71,7 +72,7 @@ Je Kriterium ein Test.
 - [x] Brücke und Summen stimmen mit `initiative_value` überein, ohne Initiativen mit Savings-Referenz.
 - [x] Keine Summe über Wirkungsarten, auch nicht in Diagrammen.
 - [x] Jahreswirkung und Wirkung im Geschäftsjahr stimmen mit Testdaten für ein Geschäftsjahr ab April.
-- [x] Der Lieferant sieht in seiner Brücke nur geteilte Werte.
+- [x] Der Lieferant sieht keine Brücke und keine Beträge des Kunden (E-K4-8; bis K4-a.3: nur geteilte Werte).
 
 ## Nicht Teil dieser Funktion
 

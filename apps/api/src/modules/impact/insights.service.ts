@@ -158,7 +158,7 @@ export class InsightsService {
       const [from, to] = fiscalYearRange(fiscalYear, startMonth);
       const focus = await focusRelationships(tx, organization.id);
       const ids = focus.map((entry) => entry.id);
-      const facts = await factsOf(tx, ids, true);
+      const facts = await factsOf(tx, ids);
       const counted = facts.filter((fact) => !fact.excluded && fact.effectType);
       const open = counted.filter((fact) => fact.effectType === 'ebit' && fact.maturity < 5);
       const plan = (list: InitiativeFacts[]) =>
@@ -433,7 +433,7 @@ export class InsightsService {
       const today = currentTime().toISOString().slice(0, 10);
       const fiscalYear = requestedYear ?? fiscalYearOf(today, startMonth);
       const [from, to] = fiscalYearRange(fiscalYear, startMonth);
-      const facts = await factsOf(tx, [relationshipId], true);
+      const facts = await factsOf(tx, [relationshipId]);
       const [target] = await tx
         .select()
         .from(schema.relationshipEbitTarget)
@@ -603,7 +603,7 @@ export class InsightsService {
       const today = currentTime().toISOString().slice(0, 10);
       const fiscalYear = requestedYear ?? fiscalYearOf(today, startMonth);
       const [from, to] = fiscalYearRange(fiscalYear, startMonth);
-      const facts = await factsOf(tx, [relationshipId], true);
+      const facts = await factsOf(tx, [relationshipId]);
       const counted = facts.filter((fact) => !fact.excluded && fact.effectType);
       const inYear = (month: string) => month >= from && month < to;
       const securedOf = (fact: InitiativeFacts) =>

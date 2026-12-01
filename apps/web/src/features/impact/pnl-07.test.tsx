@@ -83,12 +83,14 @@ const detail = {
   permissions: { edit: true, editTeam: true },
 };
 let sent: { method: string; url: string; body: unknown }[];
+let requested: string[];
 
 beforeEach(() => {
   auth.state = signedIn;
   setUpApp();
   api.permissions = actionsFor.admin;
   sent = [];
+  requested = [];
   customer = {
     initiatives: [
       {
@@ -111,6 +113,7 @@ beforeEach(() => {
     canEditBenefit: true,
   };
   api.handle = (request) => {
+    requested.push(request.url);
     if (request.method !== 'GET') sent.push(request);
     if (request.url === `/api/suppliers/${rel}`) return Response.json(detail);
     if (request.url.startsWith(`/api/suppliers/${rel}/wirkung`)) return Response.json(list);
@@ -214,6 +217,9 @@ describe('PNL-07 in der Oberfläche', () => {
     expect(await screen.findByText('Teilung 60 : 40 vereinbart')).toBeDefined();
     expect(screen.queryByRole('list', { name: 'Wirkung je Wirkungsart' })).toBeNull();
     expect(document.body.textContent).not.toContain('34,00');
+    // K4-a.4: keine Brücke beim Lieferanten, auch kein Abruf
+    expect(document.body.textContent).not.toContain('EBIT-Wirkung');
+    expect(requested.some((url) => url.includes('/bruecke'))).toBe(false);
     expect(sent[0]).toMatchObject({
       method: 'POST',
       url: `/api/kunden/${rel}/wirkung/initiativen/${uuid(10)}/teilung/bestaetigen`,

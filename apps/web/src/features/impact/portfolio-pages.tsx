@@ -34,7 +34,6 @@ import {
   fiscalYearQueryOptions,
   portfolioImpactQueryOptions,
   saveFiscalYear,
-  type TeamSide,
   validationsQueryOptions,
 } from '@/lib/api';
 import { useFormat } from '@/lib/format';
@@ -159,13 +158,11 @@ function ExportButton({
 /** Wasserfall der EBIT-Wirkung, daneben die anderen Arten; darunter die Werte als Tabelle. */
 export function BridgeSection({
   relationshipId,
-  side,
   path,
   search,
   initiativeHref,
 }: {
   relationshipId: string;
-  side: TeamSide;
   path: string;
   search: ImpactSearch;
   initiativeHref?: (initiativeId: string) => string;
@@ -175,7 +172,7 @@ export function BridgeSection({
   const accessToken = useToken();
   const view = search.sicht ?? 'jahreswirkung';
   const query = useQuery({
-    ...bridgeQueryOptions(accessToken, relationshipId, side, view, search.gj),
+    ...bridgeQueryOptions(accessToken, relationshipId, view, search.gj),
     enabled: accessToken !== '',
   });
   if (query.isError) return <ErrorState title={text.failed} />;
@@ -321,7 +318,6 @@ export function BridgePage({
           />
           <BridgeSection
             relationshipId={relationshipId}
-            side="buyer"
             path={`/lieferanten/${relationshipId}/wirkung/bruecke`}
             search={search}
             initiativeHref={(id) => `/lieferanten/${relationshipId}/wirkung/initiativen/${id}`}

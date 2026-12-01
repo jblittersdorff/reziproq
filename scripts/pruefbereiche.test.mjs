@@ -1,8 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { e2eSelection } from './pruefbereiche.mjs';
+import { e2eSelection, quoted } from './pruefbereiche.mjs';
 
 // E-K0-37: Stufe 2 wählt E2E-Specs nach den geänderten Dateien; Übergreifendes und Unbekanntes
 // lässt alles laufen.
@@ -72,5 +73,15 @@ describe('E2E-Auswahl für pnpm check:commit', () => {
     // Was kein Bereich trifft, läuft nur in den vollen Läufen (übergreifend oder pnpm check)
     const unreached = specs.filter((name) => !reachable.has(name));
     expect(unreached).toEqual([]);
+  });
+});
+
+describe('quoted', () => {
+  it('lässt $ in Routen stehen und schützt einfache Anführungszeichen', () => {
+    const file = 'apps/web/src/routes/_app/kunden/$id/wirkung/index.tsx';
+    const shell = spawnSync('sh', ['-c', `printf '%s' ${quoted(file)} ${quoted("it's.ts")}`], {
+      encoding: 'utf8',
+    });
+    expect(shell.stdout).toBe(`${file}it's.ts`);
   });
 });

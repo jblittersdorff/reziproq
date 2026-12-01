@@ -1,11 +1,10 @@
-import { AiGatewayModule } from '../ai-gateway/ai-gateway.module.js';
 import { Module } from '@nestjs/common';
+import { AiGatewayModule } from '../ai-gateway/ai-gateway.module.js';
 import { CustomersModule } from '../customers/customers.module.js';
 import { EmailModule } from '../email/email.module.js';
 import { ExportService } from './export.service.js';
 import {
   BridgeController,
-  CustomerBridgeController,
   CustomerImpactController,
   ImpactController,
   ImpactExportController,
@@ -29,7 +28,6 @@ import { ValidationService } from './validation.service.js';
     ImpactSharingController,
     CustomerImpactController,
     BridgeController,
-    CustomerBridgeController,
     PortfolioImpactController,
     ImpactExportController,
     PnlLinesController,

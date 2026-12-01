@@ -109,6 +109,14 @@ const smoke = ['plt-01', 'he-01', 'plt-09'];
  * @param {string[]} specs alle E2E-Specs (Dateiname ohne .spec.ts)
  * @returns {{ all: boolean, specs: string[], reasons: string[] }}
  */
+/**
+ * Pfad für die Shell in einfachen Anführungszeichen: Routen wie `kunden/$id/…` darf die Shell nicht
+ * ersetzen, sonst prüfen Biome und Vitest die Datei still nicht.
+ */
+export function quoted(file) {
+  return `'${file.replaceAll("'", "'\\''")}'`;
+}
+
 export function e2eSelection(changed, specs) {
   const reasons = [];
   const picked = new Set();

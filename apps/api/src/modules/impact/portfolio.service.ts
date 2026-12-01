@@ -29,7 +29,6 @@ import { actorOf } from '../audit/actor.js';
 import { orgSettingAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
-import { CustomersService } from '../customers/customers.service.js';
 import { ImpactService } from './impact.service.js';
 import { maturityOf } from './maturity.js';
 
@@ -52,11 +51,10 @@ export interface InitiativeFacts {
   realizedValues: { month: string; valueCents: number }[];
 }
 
-/** Was die Session sieht; RLS entscheidet, beim Lieferanten nur Geteiltes. */
+/** Was die Session des Käufers sieht; der Lieferant sieht keine Beträge (E-K4-8). */
 export async function factsOf(
   tx: TenantTransaction,
   relationshipIds: string[],
-  buyer: boolean,
 ): Promise<InitiativeFacts[]> {
   if (relationshipIds.length === 0) return [];
   const initiatives = await tx
@@ -81,39 +79,33 @@ export async function factsOf(
     })
     .from(schema.initiativeValue)
     .where(inArray(schema.initiativeValue.initiativeId, ids));
-  // Wirkungsbeginn steht in der käuferprivaten Einrichtung; der Lieferant nimmt den Start.
-  const impacts = buyer
-    ? await tx
-        .select({
-          initiativeId: schema.initiativeImpact.initiativeId,
-          effectiveFrom: schema.initiativeImpact.effectiveFrom,
-          effectType: schema.initiativeImpact.effectType,
-        })
-        .from(schema.initiativeImpact)
-        .where(inArray(schema.initiativeImpact.initiativeId, ids))
-        .orderBy(desc(schema.initiativeImpact.updatedAt))
-    : [];
-  const references = buyer
-    ? await tx
-        .select({ initiativeId: schema.savingsReference.initiativeId })
-        .from(schema.savingsReference)
-        .where(inArray(schema.savingsReference.initiativeId, ids))
-    : [];
-  const approved = buyer
-    ? await tx
-        .select({
-          initiativeId: schema.initiativeValidation.initiativeId,
-          from: schema.initiativeValidation.periodFrom,
-          to: schema.initiativeValidation.periodTo,
-        })
-        .from(schema.initiativeValidation)
-        .where(
-          and(
-            inArray(schema.initiativeValidation.initiativeId, ids),
-            eq(schema.initiativeValidation.status, 'approved'),
-          ),
-        )
-    : [];
+  // Wirkungsbeginn steht in der käuferprivaten Einrichtung.
+  const impacts = await tx
+    .select({
+      initiativeId: schema.initiativeImpact.initiativeId,
+      effectiveFrom: schema.initiativeImpact.effectiveFrom,
+      effectType: schema.initiativeImpact.effectType,
+    })
+    .from(schema.initiativeImpact)
+    .where(inArray(schema.initiativeImpact.initiativeId, ids))
+    .orderBy(desc(schema.initiativeImpact.updatedAt));
+  const references = await tx
+    .select({ initiativeId: schema.savingsReference.initiativeId })
+    .from(schema.savingsReference)
+    .where(inArray(schema.savingsReference.initiativeId, ids));
+  const approved = await tx
+    .select({
+      initiativeId: schema.initiativeValidation.initiativeId,
+      from: schema.initiativeValidation.periodFrom,
+      to: schema.initiativeValidation.periodTo,
+    })
+    .from(schema.initiativeValidation)
+    .where(
+      and(
+        inArray(schema.initiativeValidation.initiativeId, ids),
+        eq(schema.initiativeValidation.status, 'approved'),
+      ),
+    );
   const facts: InitiativeFacts[] = [];
   for (const entry of initiatives) {
     const own = values.filter((value) => value.initiativeId === entry.id);
@@ -216,7 +208,6 @@ export class PortfolioService {
   constructor(
     @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
     @Inject(ImpactService) private readonly impact: ImpactService,
-    @Inject(CustomersService) private readonly customers: CustomersService,
   ) {}
 
   async startMonth(tx: TenantTransaction, orgId: string) {
@@ -278,16 +269,8 @@ export class PortfolioService {
 
   bridge(auth: AuthContext, relationshipId: string, view: ImpactView, fiscalYear?: number) {
     return this.impact.run(auth, relationshipId, async (scope) => {
-      const facts = await factsOf(scope.tx, [relationshipId], true);
+      const facts = await factsOf(scope.tx, [relationshipId]);
       return this.bridgeOf(facts, view, fiscalYear, await this.startMonth(scope.tx, scope.orgId));
-    });
-  }
-
-  /** Lieferant: nur geteilte Werte (RLS); das Geschäftsjahr des Kunden ist privat, also Januar. */
-  customerBridge(auth: AuthContext, relationshipId: string, view: ImpactView, fiscalYear?: number) {
-    return this.customers.inCustomer(auth, relationshipId, async (tx) => {
-      const facts = await factsOf(tx, [relationshipId], false);
-      return this.bridgeOf(facts, view, fiscalYear, 1);
     });
   }
 
@@ -301,9 +284,7 @@ export class PortfolioService {
       // Fokuslieferanten des Käufers (SEG-02), aktive Beziehungen.
       const focus = await focusRelationships(tx, organization.id);
       const ids = focus.map((entry) => entry.id);
-      const facts = (await factsOf(tx, ids, true)).filter(
-        (fact) => !fact.excluded && fact.effectType,
-      );
+      const facts = (await factsOf(tx, ids)).filter((fact) => !fact.excluded && fact.effectType);
       const amount = (fact: InitiativeFacts, year = fiscalYear) =>
         amountInRange(fact.values, ...rangeOf(fact, view, year, startMonth));
 

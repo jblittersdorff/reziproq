@@ -21,7 +21,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { e2eSelection } from './pruefbereiche.mjs';
+import { e2eSelection, quoted } from './pruefbereiche.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -92,7 +92,7 @@ if (formattable.length > 0) {
   run(
     'Format und Lint der geänderten Dateien',
     `npx biome check --no-errors-on-unmatched --files-ignore-unknown=true ${formattable
-      .map((file) => `"${file}"`)
+      .map(quoted)
       .join(' ')}`,
   );
 }
@@ -105,7 +105,7 @@ if (stage === 'schnell') {
   if (sources.length > 0) {
     run(
       'Unit-Tests zu geänderten Dateien',
-      `npx vitest related --run --passWithNoTests${projects} ${sources.map((file) => `"${file}"`).join(' ')}`,
+      `npx vitest related --run --passWithNoTests${projects} ${sources.map(quoted).join(' ')}`,
     );
   }
   console.log('\nStufe 1 grün. Vor dem Commit: pnpm check:commit');

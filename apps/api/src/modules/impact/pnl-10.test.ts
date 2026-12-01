@@ -252,10 +252,9 @@ describe('PNL-10 P&L-Brücke und Wirkung im Portfolio', () => {
     ]);
   });
 
-  it('E-K4-8 (WK-01, T4-17): Die Brücke des Lieferanten bleibt leer, auch nach vereinbarter Teilung', async () => {
-    const supplierBridge = async () =>
-      bridgeSchema.parse((await call(users.kam, 'GET', `/kunden/${rel.a}/wirkung/bruecke`)).body);
-    expect((await supplierBridge()).steps).toEqual([]);
+  it('E-K4-8 (WK-01, T4-17, K4-a.4): Der Lieferant hat keine Brücke, auch nach vereinbarter Teilung', async () => {
+    const supplierBridge = () => call(users.kam, 'GET', `/kunden/${rel.a}/wirkung/bruecke`);
+    expect((await supplierBridge()).status).toBe(404);
     await call(users.admin, 'PUT', `/suppliers/${rel.a}/wirkung/initiativen/${ids.price}/teilung`, {
       buyerSharePct: 50,
       supplierSharePct: 50,
@@ -266,10 +265,7 @@ describe('PNL-10 P&L-Brücke und Wirkung im Portfolio', () => {
       'POST',
       `/kunden/${rel.a}/wirkung/initiativen/${ids.price}/teilung/bestaetigen`,
     );
-    // Der Lieferant sieht nie Beträge des Käufers
-    const shared = await supplierBridge();
-    expect(shared.steps).toEqual([]);
-    expect(shared.others).toEqual([]);
-    expect(shared.excluded).toEqual([]);
+    // Der Lieferant sieht nie Beträge des Käufers, auch nicht als Brücke
+    expect((await supplierBridge()).status).toBe(404);
   });
 });

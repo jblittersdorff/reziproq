@@ -371,23 +371,6 @@ export class BridgeController {
   }
 }
 
-/** PNL-10: P&L-Brücke beim Lieferanten, nur geteilte Werte. */
-@Controller('kunden/:id/wirkung/bruecke')
-export class CustomerBridgeController {
-  constructor(@Inject(PortfolioService) private readonly portfolio: PortfolioService) {}
-
-  @Get()
-  @Requires('kunden.sehen')
-  get(
-    @CurrentUser() auth: AuthContext,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Query('sicht', viewQuery) view: ImpactView,
-    @Query('gj', fiscalYearQuery) fiscalYear: number | undefined,
-  ): Promise<Bridge> {
-    return this.portfolio.customerBridge(auth, id, view, fiscalYear);
-  }
-}
-
 /** PNL-10: Wirkung im Portfolio der Fokuslieferanten und Geschäftsjahr je Kunde. */
 @Controller('wirkung')
 export class PortfolioImpactController {
