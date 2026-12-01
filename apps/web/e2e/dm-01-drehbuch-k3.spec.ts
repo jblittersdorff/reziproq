@@ -85,7 +85,10 @@ async function useRealApi(context: BrowserContext, page: Page) {
     const url = new URL(route.request().url());
     const postData = route.request().postDataBuffer();
     try {
+      // Die Regie führt je Tag alle Läufe der Demo aus; neben den anderen E2E-Tests dauert das
+      // länger als die 30 Sekunden, die route.fetch sonst wartet
       const response = await route.fetch({
+        timeout: 120_000,
         url: `${testApp.baseUrl}${url.pathname}${url.search}`,
         ...(postData ? { postData } : {}),
         headers: await route.request().allHeaders(),
@@ -103,13 +106,13 @@ const shot = async (page: Page, name: string, fullPage = true) => {
   }
 };
 
-test('Drehbuch K3 Schritte 1 bis 5: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck', async ({
+test('Drehbuch K3 Schritte 1 bis 6: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck, Teilen', async ({
   page,
   context,
   browser,
 }) => {
   // Schritt 4 und 5 führen die Regie über drei Tage; jeder Haltepunkt führt die Läufe der Demo aus
-  test.setTimeout(180_000);
+  test.setTimeout(420_000);
   await useRealApi(context, page);
   await page.goto('/demo/als/hollmann-jan-luka');
   await expect(page).not.toHaveURL(/\/demo\/als\//);
@@ -292,7 +295,7 @@ test('Drehbuch K3 Schritte 1 bis 5: Termin aus Heute, Agenda freigeben, Beitrag 
     await expect(page.getByRole('heading', { level: 1, name: 'Demo-Regie' })).toBeVisible();
     // Jeder neue Tag führt alle Läufe der Demo wirklich aus (Triage, Briefing, …); neben den
     // anderen E2E-Tests dauert das länger als die üblichen 5 Sekunden
-    const ran = { timeout: 60_000 };
+    const ran = { timeout: 120_000 };
     await page.getByRole('button', { name: 'Neuer Tag (06:00-Lauf)' }).click();
     await expect(page.getByText(/^Uhr auf Di 24\.11\., 06:00/)).toBeVisible(ran);
     await page.getByRole('button', { name: 'Neuer Tag (06:00-Lauf)' }).click();
@@ -426,7 +429,7 @@ test('Drehbuch K3 Schritte 1 bis 5: Termin aus Heute, Agenda freigeben, Beitrag 
   await test.step('Schritt 5: Fr 27.11., 12:00, Frist erreicht: Deck mit 11 Folien, 2 Lücken', async () => {
     // Die Sprungmarke „Frist erreicht“ (12:05) kommt mit K3-f; bis dahin zwei neue Tage und sechs
     // Stunden. „Deck bauen“ läuft an jedem Haltepunkt der Uhr (K3-d.3)
-    const ran = { timeout: 60_000 };
+    const ran = { timeout: 120_000 };
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/demo');
     const newDay = page.getByRole('button', { name: 'Neuer Tag (06:00-Lauf)' });
@@ -449,9 +452,15 @@ test('Drehbuch K3 Schritte 1 bis 5: Termin aus Heute, Agenda freigeben, Beitrag 
         'Deck fürs JBP · 11 Folien und 9 Seiten aus Uploads · Version 1, Entwurf · erstellt am Fr 27.11., 12:00 aus 7 Beiträgen',
       ),
     ).toBeVisible();
+    // K3-d.4: Als Nächstes ist das Prüfen und Teilen; die Prüfung findet den Spend auf Folie 3
     await expect(
-      main.getByRole('heading', { name: 'Lücken klären: Folien 6 und 10' }),
+      main.getByRole('heading', {
+        name: 'Deck prüfen und teilen: Reziproq hat nichts Privates gefunden, eine Folie solltest du ansehen',
+      }),
     ).toBeVisible();
+    await expect(main.getByRole('region', { name: 'Geprüft vor dem Teilen' })).toContainText(
+      'Folie 6 Machbarkeit 6 Wochen Lieferzeit, Folie 10 Bedarf 2028',
+    );
     const list = main.getByRole('region', { name: 'Folien' });
     await expect(list.getByRole('link')).toHaveCount(11);
     await expect(list.getByText('Lücke')).toHaveCount(2);
@@ -483,6 +492,57 @@ test('Drehbuch K3 Schritte 1 bis 5: Termin aus Heute, Agenda freigeben, Beitrag 
         .locator('#inhalt')
         .getByText('Deck zum JBP mit Rheintal Elektronik gebaut: 11 Folien, 2 Lücken, als Entwurf'),
     ).toBeVisible();
+  });
+
+  await test.step('Schritt 6: Folie 3 anpassen und teilen; Rheintal sieht Version 1 ohne Spend', async () => {
+    // Das Drehbuch teilt am Mo 30.11.; die Uhr spielt für das Teilen keine Rolle
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`/termine/${jbp}/deck`);
+    const main = page.locator('#inhalt');
+    await expect(main.getByRole('region', { name: 'Geprüft vor dem Teilen' })).toContainText(
+      'Folie 3: Spend',
+    );
+    await main.getByRole('button', { name: 'Folie 3 anpassen und teilen' }).click();
+    const dialog = page.getByRole('dialog', { name: 'So teilen' });
+    await expect(dialog).toContainText('Geht an Rheintal Elektronik · Version 1');
+    await expect(dialog).toContainText('ohne Sprechernotizen');
+    await shot(page, '6-teilen-1440', false);
+    await page.setViewportSize({ width: 390, height: 1000 });
+    await shot(page, '6-teilen-390', false);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await dialog.getByRole('button', { name: 'Teilen' }).click();
+    await expect(
+      main.getByRole('heading', { name: 'Version 1 ist mit Rheintal Elektronik geteilt' }),
+    ).toBeVisible();
+    await expect(main.getByText('Geteilt. Rheintal Elektronik sieht Version 1.')).toBeVisible();
+    await shot(page, '6-geteilt-1440');
+
+    // Rheintal: die geteilte Fassung auf der eigenen Terminseite, nur lesen (E-K3-25)
+    const { hollmannSuppliers } = await import('../../../packages/db/src/index.js');
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+    const miaContext = await browser.newContext({
+      locale: 'de-DE',
+      viewport: { width: 390, height: 900 },
+    });
+    const mia = await miaContext.newPage();
+    await useRealApi(miaContext, mia);
+    await mia.goto('/demo/als/rheintal-mia-kuhn');
+    await expect(mia).not.toHaveURL(/\/demo\/als\//);
+    await mia.goto(`/kunden/${rheintal?.relationshipId}/umsetzung/termine/${jbp}`);
+    const deck = mia
+      .locator('#inhalt')
+      .getByRole('region', { name: /^Deck · Version 1, geteilt am/ });
+    await expect(deck.locator('[data-slot="row"]')).toHaveCount(11);
+    await expect(deck).not.toContainText('Spend 20');
+    await expect(deck).toContainText('Beitrag fehlt · Tom Weber');
+    expect(
+      await mia.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    await deck.scrollIntoViewIfNeeded();
+    await shot(mia, '6-rheintal-390', false);
+    await miaContext.close();
   });
 });
 

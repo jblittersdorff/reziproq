@@ -64,6 +64,61 @@ export const slideViewSchema = z.object({
 });
 export type SlideView = z.infer<typeof slideViewSchema>;
 
+/** DK-01 Schritt 3 (K3-d.4): Treffer der Prüfung vor dem Teilen */
+export const deckHitKinds = ['euro', 'ziel', 'notiz', 'mandat'] as const;
+export const deckHitSchema = z.object({
+  key: z.string(),
+  position: z.number().int(),
+  slideTitle: z.string(),
+  kind: z.enum(deckHitKinds),
+  /** Fundstelle: die Zeile, der Titel oder die Quelle mit dem Treffer */
+  text: z.string(),
+});
+export type DeckHit = z.infer<typeof deckHitSchema>;
+
+export const deckCheckSchema = z.object({
+  hits: z.array(deckHitSchema),
+  /** beim Teilen bewusst freigegeben */
+  released: z.array(z.string()),
+  gaps: z.array(z.object({ position: z.number().int(), title: z.string() })),
+  /** Folien mit Quelle von allen mit Inhalt */
+  sourced: z.number().int(),
+  contentSlides: z.number().int(),
+});
+export type DeckCheck = z.infer<typeof deckCheckSchema>;
+
+export const deckSharePreviewSchema = z.object({
+  token: z.uuid(),
+  version: z.number().int(),
+  slides: z.number().int(),
+  check: deckCheckSchema,
+});
+export type DeckSharePreview = z.infer<typeof deckSharePreviewSchema>;
+
+/** Teilen mit dem Token eines Menschen; Treffer, die bleiben, gibt er bewusst frei (bindend) */
+export const shareDeckSchema = z
+  .object({ token: z.uuid(), released: z.array(z.string().max(200)).max(50) })
+  .strict();
+export type ShareDeck = z.infer<typeof shareDeckSchema>;
+
+/** Treffer entfernen: die Zeile oder Aussage verschwindet aus der Folie */
+export const removeDeckHitsSchema = z
+  .object({ keys: z.array(z.string().max(200)).min(1).max(50) })
+  .strict();
+export type RemoveDeckHits = z.infer<typeof removeDeckHitsSchema>;
+
+/** Was der Lieferant sieht (E-K3-25): die geteilte Fassung ohne Sprechernotizen */
+export const supplierDeckViewSchema = z.object({
+  deck: z
+    .object({
+      version: z.number().int(),
+      sharedAt: z.iso.datetime({ offset: true }),
+      slides: z.array(slideViewSchema),
+    })
+    .nullable(),
+});
+export type SupplierDeckView = z.infer<typeof supplierDeckViewSchema>;
+
 export const deckViewSchema = z.object({
   meeting: z.object({
     id: z.uuid(),
@@ -88,7 +143,12 @@ export const deckViewSchema = z.object({
       uploadPages: z.number().int(),
       gaps: z.number().int(),
       contributions: z.number().int(),
+      /** K3-d.4: geteilt am, von wem; danach ist jede Änderung eine neue Fassung */
+      sharedAt: z.iso.datetime({ offset: true }).nullable().default(null),
+      sharedBy: z.string().nullable().default(null),
       slides: z.array(slideViewSchema),
+      /** Prüfung vor dem Teilen: beim Entwurf jetzt, beim Geteilten der Stand beim Teilen */
+      check: deckCheckSchema.nullable().default(null),
     })
     .nullable(),
 });

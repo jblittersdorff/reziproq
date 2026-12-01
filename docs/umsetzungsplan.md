@@ -120,6 +120,13 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K3-d.2 Datei als Beitrag per Link und intern; Seed Qualitätsbericht Oktober (PDF, 4 Seiten) und Kapazitätsplan 2028 (PPTX, 6 Folien, Folie 3 mit ersetzter Schrift); Drehbuch K3 Schritt 4 mit dem Upload von Mia Kuhn.
   - K3-d.3 Deck bauen nach der Frist: `deck` und `slide`, 11 Folien, Lücken, Diagramme aus Standardtypen, Sprechernotizen privat; Seite Deck nach Vorlage J-Deck (T3-07, T3-08).
   - K3-d.4 Prüfung vor dem Teilen, Teilen mit Token als Fassung, Ansicht beim Lieferanten nur lesen; Drehbuch K3 Schritte 5 und 6 (T3-09).
+- K3-d fertig am 01.12.2026 (vier Commits: K3-d.1 bis K3-d.4):
+  - Dokumenten-Dienst schlank nach E-K3-23: Unterlagen (PDF, PPTX) mit Text je Seite oder Folie, Zuordnung zum Punkt im Code, Suche mit Fundstelle in Frag Reziproq (T3-07).
+  - Dateien als Beitrag per Link mit dem Senden, beim Lieferanten mit Konto auf seiner Terminseite (E-K3-26), intern für die eigene Anfrage; Seed Qualitätsbericht.
+  - Deck nach der Frist mit „Deck bauen“ auf Erledigen: 11 Folien, 2 Lücken, 9 Seiten aus Uploads, Sprechernotizen privat; Seite nach Vorlage J-Deck (T3-08).
+  - Prüfung vor dem Teilen, Teilen mit Token als Fassung ohne Sprechernotizen, Ansicht beim Lieferanten (T3-09, E-K3-25).
+  - Drehbuch K3 Schritte 1 bis 6 als E2E; Mia Kuhns Kapazitätsplan in Schritt 4, die Sprungmarken der Uhr kommen mit K3-f.
+  - Offen: `pdfjs-dist` gehört vor dem Betrieb von devDependencies nach dependencies (Lockfile liegt bei der Website-Arbeit).
 - K3-c fertig am 30.11.2026 (vier Commits: K3-c.1 bis K3-c.4):
   - Beiträge je Agendapunkt: 2 automatisch, 4 in vorhandenen Unterlagen gefunden (mit Fundstelle und Datum), 3 offen; Spiegel und Stand je Punkt in Vorbereiten (E-K3-16, E-K3-17).
   - „Agenda freigeben“ mit Token: Agenda geteilt, Anfragen abwählbar, Links an Tom Weber und Lea Brandt, Aufgabe an Jonas Feld (T3-04).

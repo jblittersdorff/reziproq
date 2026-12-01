@@ -68,6 +68,15 @@ const deck = (): DeckView => ({
     uploadPages: 2,
     gaps: 1,
     contributions: 3,
+    sharedAt: null,
+    sharedBy: null,
+    check: {
+      hits: [],
+      released: [],
+      gaps: [{ position: 3, title: 'Machbarkeit 6 Wochen Lieferzeit' }],
+      sourced: 2,
+      contentSlides: 2,
+    },
     slides: [
       slide(1, { kind: 'title', title: 'JBP mit Rheintal Elektronik', claim: 'Fr 04.12.2026' }),
       slide(2, {
@@ -162,10 +171,21 @@ describe('DK-01 Seite Deck (K3-d.3)', () => {
         'Deck fürs JBP · 4 Folien und 2 Seiten aus Uploads · Version 1, Entwurf · erstellt am Fr 27.11., 12:05 aus 3 Beiträgen',
       ),
     ).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Lücken klären: Folie 3' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Folie 3 ansehen' }).getAttribute('href')).toBe(
-      `/termine/${mid}/deck?folie=3`,
-    );
+    // K3-d.4: Als Nächstes ist das Prüfen und Teilen (Vorlage J-Deck)
+    expect(
+      screen.getByText('Als Nächstes · Mit Rheintal Elektronik teilen bis Di 01.12.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Deck prüfen und teilen: Reziproq hat nichts Privates gefunden',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'So teilen' })).toBeTruthy();
+    const checked = screen.getByRole('region', { name: 'Geprüft vor dem Teilen' });
+    expect(
+      within(checked).getByText('Nichts Privates: Ziele, Notizen und Mandat fehlen'),
+    ).toBeTruthy();
+    expect(within(checked).getByText('Folie 3 Machbarkeit 6 Wochen Lieferzeit')).toBeTruthy();
     const list = screen.getByRole('region', { name: 'Folien' });
     const rows = within(list).getAllByRole('link');
     expect(rows).toHaveLength(4);
@@ -206,6 +226,90 @@ describe('DK-01 Seite Deck (K3-d.3)', () => {
     expect(within(upload).getByText('Folie 2 · Zweite SMT-Linie ab Q3 2027')).toBeTruthy();
     expect(within(upload).getByText('Schrift ersetzt: Rheintal Sans. Bitte prüfen.')).toBeTruthy();
     expect(within(upload).getByText('Mia Kuhn · PowerPoint, 2 von 3 Folien')).toBeTruthy();
+  });
+
+  it('K3-d.4 (T3-09): Folie 2 anpassen und teilen; danach ist Version 1 geteilt', async () => {
+    const hitKey = `${uuid(12)}:line:0:euro`;
+    const base = deck();
+    current = {
+      ...base,
+      deck: base.deck && {
+        ...base.deck,
+        check: {
+          ...(base.deck.check as NonNullable<NonNullable<DeckView['deck']>['check']>),
+          hits: [
+            {
+              key: hitKey,
+              position: 2,
+              slideTitle: 'Liefertreue',
+              kind: 'euro',
+              text: 'Spend 2025: 4,8 Mio. €',
+            },
+          ],
+        },
+      },
+    };
+    const calls: { url: string; body: unknown }[] = [];
+    const handle = api.handle;
+    api.handle = (request) => {
+      const path = `/api/suppliers/${rel}/termine/${mid}/deck`;
+      if (request.url === `${path}/treffer/entfernen`) {
+        calls.push({ url: 'entfernen', body: request.body });
+        const before = current.deck;
+        current = {
+          ...current,
+          deck: before && { ...before, check: before.check && { ...before.check, hits: [] } },
+        };
+        return Response.json(current);
+      }
+      if (request.url === `${path}/teilen` && request.method === 'GET') {
+        return Response.json({
+          token: uuid(90),
+          version: 1,
+          slides: 4,
+          check: current.deck?.check,
+        });
+      }
+      if (request.url === `${path}/teilen` && request.method === 'POST') {
+        calls.push({ url: 'teilen', body: request.body });
+        const before = current.deck;
+        current = {
+          ...current,
+          deck: before && {
+            ...before,
+            status: 'shared',
+            sharedAt: '2026-11-30T08:12:00.000Z',
+            sharedBy: 'jan-luka',
+          },
+        };
+        return Response.json(current);
+      }
+      return handle?.(request);
+    };
+    renderAt(`/termine/${mid}/deck`);
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Deck prüfen und teilen: Reziproq hat nichts Privates gefunden, eine Folie solltest du ansehen',
+      }),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: 'Geprüft vor dem Teilen' })).getByText(
+        'Folie 2: Spend 2025: 4,8 Mio. €',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Folie 2 anpassen und teilen' }));
+    const dialog = await screen.findByRole('dialog', { name: 'So teilen' });
+    expect(within(dialog).getByText('Geht an Rheintal Elektronik · Version 1')).toBeTruthy();
+    expect(within(dialog).getByText('ohne Sprechernotizen')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Teilen' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Version 1 ist mit Rheintal Elektronik geteilt' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Geteilt. Rheintal Elektronik sieht Version 1.')).toBeTruthy();
+    expect(calls).toEqual([
+      { url: 'entfernen', body: { keys: [hitKey] } },
+      { url: 'teilen', body: { token: uuid(90), released: [] } },
+    ]);
   });
 
   it('vor der Frist: Reziproq baut nach der Frist, „Jetzt bauen“ baut von Hand', async () => {

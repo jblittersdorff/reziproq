@@ -31,12 +31,6 @@ const de = {
     ].join(' · '),
   subEmpty: 'Noch kein Deck',
   nextKicker: (date: string) => `Als Nächstes · Termin am ${date}`,
-  nextGaps: (positions: number[]) =>
-    `Lücken klären: ${plural(positions.length, 'Folie', 'Folien')} ${positions.join(' und ')}`,
-  nextGapsText:
-    'Ohne Beitrag bleiben sie im Deck sichtbar und werden im Termin geklärt. Die Personen haben eine Erinnerung bekommen.',
-  nextReview: 'Deck durchgehen',
-  nextReviewText: 'Alle Beiträge liegen vor. Sprechernotizen bleiben bei euch.',
   viewSlide: (position: number) => `Folie ${position} ansehen`,
   beforeKicker: (due: string) => `Als Nächstes · Beiträge bis ${due}`,
   beforeTitle: 'Reziproq baut das Deck nach der Frist',
@@ -93,6 +87,79 @@ const de = {
     ].join(' · '),
   fontsChip: 'prüfen',
   buildFailed: 'Das Deck ließ sich nicht bauen. Bitte noch einmal versuchen.',
+  // K3-d.4: Prüfung vor dem Teilen und Teilen (DK-01 Schritt 3 und 4)
+  shareKicker: (supplier: string, date: string) =>
+    `Als Nächstes · Mit ${supplier} teilen bis ${date}`,
+  checkTitle: (privateHits: number, slides: number) =>
+    privateHits > 0
+      ? `Deck prüfen und teilen: ${slides} ${plural(slides, 'Folie zeigt', 'Folien zeigen')} Privates`
+      : slides > 0
+        ? `Deck prüfen und teilen: Reziproq hat nichts Privates gefunden, ${
+            slides === 1 ? 'eine Folie solltest du' : `${slides} Folien solltest du`
+          } ansehen`
+        : 'Deck prüfen und teilen: Reziproq hat nichts Privates gefunden',
+  checkText: (positions: number[], gaps: number) =>
+    [
+      positions.length > 0
+        ? `${plural(positions.length, 'Folie', 'Folien')} ${positions.join(' und ')} ${plural(
+            positions.length,
+            'nennt',
+            'nennen',
+          )} eure Zahlen in Euro oder Privates. Reziproq schlägt vor, das dort zu entfernen.`
+        : null,
+      gaps > 0
+        ? `${gaps === 1 ? 'Eine Lücke bleibt' : `${gaps === 2 ? 'Zwei' : gaps} Lücken bleiben`} sichtbar und ${
+            gaps === 1 ? 'wird' : 'werden'
+          } im Termin geklärt.`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  adjustAndShare: (positions: number[]) =>
+    `${plural(positions.length, 'Folie', 'Folien')} ${positions.join(' und ')} anpassen und teilen`,
+  shareOpen: 'So teilen',
+  sharedKicker: (version: number, at: string) => `Geteilt · Version ${version} am ${at}`,
+  sharedTitle: (version: number, supplier: string) =>
+    `Version ${version} ist mit ${supplier} geteilt`,
+  sharedText:
+    'Das Deck ist ohne Sprechernotizen geteilt. Baut ihr es neu, wird es eine neue Fassung.',
+  sharedDone: (version: number, supplier: string) =>
+    `Geteilt. ${supplier} sieht Version ${version}.`,
+  dialogTitle: 'So teilen',
+  dialogSubtitle: (supplier: string, version: number) => `Geht an ${supplier} · Version ${version}`,
+  dialogClose: 'Schließen',
+  dialogShare: 'Teilen',
+  dialogCancel: 'Abbrechen',
+  dialogWhat: 'Was geteilt wird',
+  dialogSlides: (slides: number) =>
+    `${slides} ${plural(slides, 'Folie', 'Folien')} mit Quellen und Seiten aus Uploads`,
+  dialogNotes: 'ohne Sprechernotizen',
+  dialogGaps: (positions: number[]) =>
+    `${plural(positions.length, 'Lücke', 'Lücken')} auf ${plural(positions.length, 'Folie', 'Folien')} ${positions.join(', ')}`,
+  dialogGapsDetail: 'bleiben sichtbar und werden im Termin geklärt',
+  dialogHits: 'Treffer der Prüfung',
+  dialogHit: (position: number, text: string) => `Folie ${position}: ${text}`,
+  dialogRelease: 'bewusst mit teilen',
+  dialogNote: (supplier: string) =>
+    `${supplier} sieht die Folien mit Quellen, nie eure Sprechernotizen. Jeder Treffer bleibt nur, wenn du ihn bewusst mit teilst.`,
+  shareFailed: 'Das Teilen hat nicht geklappt. Bitte noch einmal versuchen.',
+  checked: 'Geprüft vor dem Teilen',
+  checkOk: 'Gut',
+  checkReview: 'Prüfen',
+  checkGap: 'Lücke',
+  checkReleased: 'mit geteilt',
+  checkNothingPrivate: 'Nichts Privates: Ziele, Notizen und Mandat fehlen',
+  checkSources: (sourced: number, all: number) =>
+    sourced === all
+      ? `Jede Zahl mit Quelle · ${all} ${plural(all, 'Folie', 'Folien')}`
+      : `${sourced} von ${all} Folien mit Zahlen haben eine Quelle`,
+  checkHit: (position: number, text: string) => `Folie ${position}: ${text}`,
+  checkGaps: (gaps: { position: number; title: string }[]) =>
+    gaps.map((gap) => `Folie ${gap.position} ${gap.title}`).join(', '),
+  visibleShared: (supplier: string) => `geteilt mit ${supplier}`,
+  visibleSharedChip: 'beide Seiten',
+  // Lieferant (E-K3-25)
+  supplierLabel: (version: number, at: string) => `Deck · Version ${version}, geteilt am ${at}`,
   // Zeile in Vorbereiten
   rowLabel: 'Deck',
   rowTitle: 'Deck zum Termin',
@@ -132,12 +199,6 @@ export const deckMessages = defineMessages({
       ].join(' · '),
     subEmpty: 'No deck yet',
     nextKicker: (date: string) => `Next · meeting on ${date}`,
-    nextGaps: (positions: number[]) =>
-      `Clarify gaps: ${plural(positions.length, 'slide', 'slides')} ${positions.join(' and ')}`,
-    nextGapsText:
-      'Without a contribution they stay visible in the deck and are clarified in the meeting. The people got a reminder.',
-    nextReview: 'Go through the deck',
-    nextReviewText: 'All contributions are in. Speaker notes stay with you.',
     viewSlide: (position: number) => `View slide ${position}`,
     beforeKicker: (due: string) => `Next · contributions by ${due}`,
     beforeTitle: 'Reziproq builds the deck after the deadline',
@@ -196,6 +257,75 @@ export const deckMessages = defineMessages({
       ].join(' · '),
     fontsChip: 'check',
     buildFailed: 'The deck could not be built. Please try again.',
+    shareKicker: (supplier: string, date: string) => `Next · share with ${supplier} by ${date}`,
+    checkTitle: (privateHits: number, slides: number) =>
+      privateHits > 0
+        ? `Check and share the deck: ${slides} ${plural(slides, 'slide shows', 'slides show')} private content`
+        : slides > 0
+          ? `Check and share the deck: Reziproq found nothing private, look at ${
+              slides === 1 ? 'one slide' : `${slides} slides`
+            }`
+          : 'Check and share the deck: Reziproq found nothing private',
+    checkText: (positions: number[], gaps: number) =>
+      [
+        positions.length > 0
+          ? `${plural(positions.length, 'Slide', 'Slides')} ${positions.join(' and ')} ${plural(
+              positions.length,
+              'shows',
+              'show',
+            )} your figures in euro or private content. Reziproq suggests removing it there.`
+          : null,
+        gaps > 0
+          ? `${gaps === 1 ? 'One gap stays' : `${gaps} gaps stay`} visible and ${gaps === 1 ? 'is' : 'are'} clarified in the meeting.`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    adjustAndShare: (positions: number[]) =>
+      `Adjust ${plural(positions.length, 'slide', 'slides')} ${positions.join(' and ')} and share`,
+    shareOpen: 'How to share',
+    sharedKicker: (version: number, at: string) => `Shared · version ${version} on ${at}`,
+    sharedTitle: (version: number, supplier: string) =>
+      `Version ${version} is shared with ${supplier}`,
+    sharedText:
+      'The deck is shared without speaker notes. If you rebuild it, it becomes a new version.',
+    sharedDone: (version: number, supplier: string) =>
+      `Shared. ${supplier} sees version ${version}.`,
+    dialogTitle: 'How to share',
+    dialogSubtitle: (supplier: string, version: number) =>
+      `Goes to ${supplier} · version ${version}`,
+    dialogClose: 'Close',
+    dialogShare: 'Share',
+    dialogCancel: 'Cancel',
+    dialogWhat: 'What is shared',
+    dialogSlides: (slides: number) =>
+      `${slides} ${plural(slides, 'slide', 'slides')} with sources and pages from uploads`,
+    dialogNotes: 'without speaker notes',
+    dialogGaps: (positions: number[]) =>
+      `${plural(positions.length, 'Gap', 'Gaps')} on ${plural(positions.length, 'slide', 'slides')} ${positions.join(', ')}`,
+    dialogGapsDetail: 'stay visible and are clarified in the meeting',
+    dialogHits: 'Findings of the check',
+    dialogHit: (position: number, text: string) => `Slide ${position}: ${text}`,
+    dialogRelease: 'share deliberately',
+    dialogNote: (supplier: string) =>
+      `${supplier} sees the slides with sources, never your speaker notes. A finding only stays if you share it deliberately.`,
+    shareFailed: 'Sharing did not work. Please try again.',
+    checked: 'Checked before sharing',
+    checkOk: 'Good',
+    checkReview: 'Check',
+    checkGap: 'Gap',
+    checkReleased: 'shared too',
+    checkNothingPrivate: 'Nothing private: goals, notes and mandate are absent',
+    checkSources: (sourced: number, all: number) =>
+      sourced === all
+        ? `Every figure with a source · ${all} ${plural(all, 'slide', 'slides')}`
+        : `${sourced} of ${all} slides with figures have a source`,
+    checkHit: (position: number, text: string) => `Slide ${position}: ${text}`,
+    checkGaps: (gaps: { position: number; title: string }[]) =>
+      gaps.map((gap) => `Slide ${gap.position} ${gap.title}`).join(', '),
+    visibleShared: (supplier: string) => `shared with ${supplier}`,
+    visibleSharedChip: 'both sides',
+    supplierLabel: (version: number, at: string) => `Deck · version ${version}, shared on ${at}`,
     rowLabel: 'Deck',
     rowTitle: 'Deck for the meeting',
     rowBuilt: (slides: number, gaps: number, built: string) =>

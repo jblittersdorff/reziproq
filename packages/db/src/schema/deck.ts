@@ -51,6 +51,12 @@ export interface SlideChart {
   points: { label: string; value: number }[];
 }
 
+export interface DeckCheckResult {
+  checkedAt: string;
+  hits: { key: string; position: number; kind: string; text: string }[];
+  released: string[];
+}
+
 export interface SlideUploadPage {
   page: number;
   title: string | null;
@@ -90,6 +96,8 @@ export const deck = pgTable(
     contributionCount: integer().notNull(),
     sharedAt: timestamp({ withTimezone: true }),
     sharedBy: text(),
+    /** K3-d.4: Prüfung vor dem Teilen (Treffer, bewusst freigegeben) beim Teilen */
+    checkResult: jsonb().$type<DeckCheckResult>(),
     space: text()
       .notNull()
       .generatedAlwaysAs(

@@ -64,6 +64,13 @@ const number = (value: number) =>
   new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(value);
 const thousands = (cents: number) =>
   new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(Math.round(cents / 100_000));
+/** 4,8 Mio. € oder 740 T€ */
+const money = (cents: number, currency: string) => {
+  const sign = currency === 'EUR' ? '€' : currency;
+  return cents >= 100_000_000
+    ? `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(cents / 100_000_000)} Mio. ${sign}`
+    : `${thousands(cents)} T${sign}`;
+};
 const berlin = (at: Date, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('de-DE', { ...options, timeZone: 'Europe/Berlin' }).format(at);
 
@@ -475,6 +482,17 @@ async function reviewLines(
   kpis: Kpi[],
 ): Promise<string[]> {
   const lines: string[] = [];
+  // Spend mit dem Lieferanten im laufenden Jahr, sonst im letzten mit Daten (privat, die Prüfung
+  // vor dem Teilen findet ihn)
+  const spend = await tx.execute<{ year: number; cents: string | number; currency: string }>(sql`
+    select year, sum(amount_cents) as cents, min(currency) as currency
+    from relationship_spend where relationship_id = ${input.relationshipId}
+      and year <= ${input.now.getUTCFullYear()}
+    group by year order by year desc limit 1`);
+  const latest = spend.rows[0];
+  if (latest && Number(latest.cents) > 0) {
+    lines.push(`Spend ${latest.year}: ${money(Number(latest.cents), latest.currency)}`);
+  }
   for (const kpi of kpis) {
     const last = kpi.values[kpi.values.length - 1];
     if (!last) continue;

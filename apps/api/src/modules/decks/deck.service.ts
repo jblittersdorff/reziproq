@@ -6,17 +6,41 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, currentTime, desc, eq, schema, sql, type TenantTransaction } from '@reziproq/db';
-import { type DeckView, deckViewSchema, type UndoPayload } from '@reziproq/shared';
+import {
+  and,
+  asc,
+  auditedChange,
+  auditedObject,
+  currentTime,
+  desc,
+  eq,
+  schema,
+  sql,
+  type TenantTransaction,
+} from '@reziproq/db';
+import {
+  type DeckSharePreview,
+  type DeckView,
+  deckSharePreviewSchema,
+  deckViewSchema,
+  type ShareDeck,
+  type SupplierDeckView,
+  supplierDeckViewSchema,
+  type UndoPayload,
+} from '@reziproq/shared';
 import { AccountStore, ActionDueStore, TenantDatabase } from '../../common/database.module.js';
 import { inOrgClock } from '../../common/org-clock.js';
+import { consumeConfirmToken } from '../agents/binding-guard.js';
 import { workerEnabled } from '../agents/worker-levels.js';
+import { actorOf } from '../audit/actor.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { workerLevelForRelationship } from '../mandates/mandates.service.js';
 import { type MeetingScope, MeetingsService } from '../meetings/meetings.service.js';
+import { issueConfirmToken } from '../spaces/share-guard.js';
 import { recordDone } from '../today/erledigt.js';
 import { draftDeck } from './deck-builder.js';
+import { checkSlides, withoutHit } from './deck-check.js';
 
 // DK-01 (K3-d.3, E-K3-3): Deck je Termin. Nach der Frist der Beiträge baut die Aufgabe „Deck bauen“
 // auf Stufe Erledigen für die Person, die die Agenda freigegeben hat, einen Entwurf und hält ihn in
@@ -24,6 +48,14 @@ import { draftDeck } from './deck-builder.js';
 // Entwurf wird dabei ersetzt, eine geteilte Fassung bleibt und es entsteht die nächste.
 
 const systemUser = 'system:deck-build';
+/** Werkzeug der Aufgabe „Deck bauen“, das gegenüber bindet (MA-01): Teilen nur mit Token */
+export const deckShareTool = 'deck.share';
+/** Verlauf: welche Fassung geteilt wurde, ohne Inhalt */
+const deckAudit = auditedObject({
+  type: 'deck',
+  visibility: 'shared',
+  fields: ['version', 'slide_count'],
+});
 const workerKey = 'deck_build';
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -126,38 +158,27 @@ export class DeckService {
             uploadPages: deck.uploadPages,
             gaps: deck.gaps,
             contributions: deck.contributionCount,
-            slides: slides.map((slide, index) => {
-              const document = slide.documentId ? documents.get(slide.documentId) : undefined;
-              return {
-                id: slide.id,
-                position: index + 1,
-                kind: slide.kind,
-                side: slide.side,
-                agendaPosition: slide.agendaPosition,
-                agendaTitle: slide.agendaItemId ? (agenda.get(slide.agendaItemId) ?? null) : null,
-                title: slide.title,
-                claim: slide.claim,
-                lines: slide.lines,
-                sources: slide.sources.map((source) => ({
-                  title: source.title,
-                  date: source.date,
-                })),
-                chart: slide.chart,
-                gap: slide.gap,
-                gapPerson: slide.gapPerson,
-                upload:
-                  slide.kind === 'upload'
-                    ? {
-                        fileName: document?.fileName ?? slide.sources[0]?.title ?? slide.title,
-                        kind: document?.kind ?? 'pdf',
-                        by: document?.by ?? '',
-                        pages: slide.uploadPages,
-                        totalPages: document?.pages ?? slide.uploadPages.length,
-                      }
-                    : null,
-                speakerNote: slide.speakerNote,
-              };
-            }),
+            sharedAt: deck.sharedAt?.toISOString() ?? null,
+            sharedBy: deck.sharedBy,
+            slides: slideViews(slides, agenda, documents, true),
+            // K3-d.4: beim Entwurf die Prüfung jetzt, beim Geteilten der Stand beim Teilen
+            check:
+              deck.status === 'draft'
+                ? await checkSlides(scope.tx, {
+                    meetingId,
+                    relationshipId: scope.relationshipId,
+                    slides,
+                  })
+                : deck.checkResult
+                  ? {
+                      ...(await checkSlides(scope.tx, {
+                        meetingId,
+                        relationshipId: scope.relationshipId,
+                        slides,
+                      })),
+                      released: deck.checkResult.released,
+                    }
+                  : null,
           }
         : null,
     });
@@ -316,6 +337,241 @@ export class DeckService {
     return built;
   }
 
+  /** K3-d.4: Treffer entfernen, im Entwurf; die Folie verliert die Zeile, Aussage oder Quelle */
+  removeHits(
+    auth: AuthContext,
+    relationshipId: string,
+    meetingId: string,
+    keys: string[],
+  ): Promise<DeckView> {
+    return this.meetings.buyer(auth, relationshipId, async (scope) => {
+      if (!scope.canEdit || !can(auth, 'termine.bearbeiten')) throw forbidden();
+      const deck = await this.draftIn(scope.tx, meetingId);
+      const slides = await this.slidesOf(scope.tx, deck.id);
+      // Von hinten nach vorne, damit die Stellen der übrigen Treffer gleich bleiben
+      const parsed = keys
+        .map((key) => key.split(':'))
+        .filter((parts) => parts.length === 4)
+        .sort((a, b) => Number(b[2]) - Number(a[2]));
+      for (const [slideId, field, index] of parsed) {
+        const slide = slides.find((entry) => entry.id === slideId);
+        if (!slide) throw notFound();
+        const change = withoutHit(slide, field ?? '', Number(index));
+        Object.assign(slide, change);
+        await scope.tx.update(schema.slide).set(change).where(eq(schema.slide.id, slide.id));
+      }
+      return this.viewIn(scope, meetingId);
+    });
+  }
+
+  /** „So teilen“: Token, Fassung und Prüfung (DK-01 Schritt 3 und 4) */
+  sharePreview(
+    auth: AuthContext,
+    relationshipId: string,
+    meetingId: string,
+  ): Promise<DeckSharePreview> {
+    return this.meetings.buyer(auth, relationshipId, async (scope) => {
+      if (!scope.canEdit || !can(auth, 'termine.bearbeiten')) throw forbidden();
+      const deck = await this.draftIn(scope.tx, meetingId);
+      const slides = await this.slidesOf(scope.tx, deck.id);
+      const token = await issueConfirmToken(scope.tx, {
+        orgId: scope.orgId,
+        userId: auth.userId,
+        purpose: deckShareTool,
+        objectType: 'deck',
+        objectId: deck.id,
+      });
+      return deckSharePreviewSchema.parse({
+        token,
+        version: deck.version,
+        slides: slides.length,
+        check: await checkSlides(scope.tx, {
+          meetingId,
+          relationshipId: scope.relationshipId,
+          slides,
+        }),
+      });
+    });
+  }
+
+  /**
+   * Teilen (DK-01 Schritt 4, T3-09): nur mit dem Token eines Menschen und wenn jeder Treffer entfernt
+   * oder bewusst freigegeben ist. Geteilt wird eine Kopie der Fassung ohne Sprechernotizen; der
+   * Entwurf wird zur geteilten Fassung, spätere Änderungen sind eine neue.
+   */
+  share(
+    auth: AuthContext,
+    relationshipId: string,
+    meetingId: string,
+    input: ShareDeck,
+  ): Promise<DeckView> {
+    return this.meetings.buyer(auth, relationshipId, async (scope) => {
+      if (!scope.canEdit || !can(auth, 'termine.bearbeiten')) throw forbidden();
+      const deck = await this.draftIn(scope.tx, meetingId);
+      const used = await consumeConfirmToken(scope.tx, input.token, deckShareTool, 'deck', deck.id);
+      if (!used) throw new ForbiddenException({ statusCode: 403, code: 'token_fehlt' });
+      const slides = await this.slidesOf(scope.tx, deck.id);
+      const check = await checkSlides(scope.tx, {
+        meetingId,
+        relationshipId: scope.relationshipId,
+        slides,
+      });
+      const open = check.hits.filter((hit) => !input.released.includes(hit.key));
+      if (open.length > 0) {
+        throw new ConflictException({
+          statusCode: 409,
+          code: 'treffer_offen',
+          hits: open.map((hit) => hit.key),
+        });
+      }
+      const now = currentTime();
+      const checkResult = {
+        checkedAt: now.toISOString(),
+        hits: check.hits.map((hit) => ({
+          key: hit.key,
+          position: hit.position,
+          kind: hit.kind,
+          text: hit.text,
+        })),
+        released: check.hits.map((hit) => hit.key),
+      };
+      const actor = await actorOf(scope.tx, auth, scope.orgId);
+      await auditedChange(scope.tx, actor, deckAudit, async () => {
+        const [copy] = await scope.tx
+          .insert(schema.deck)
+          .values({
+            relationshipId: scope.relationshipId,
+            ownerOrgId: scope.orgId,
+            visibility: 'shared',
+            meetingId,
+            version: deck.version,
+            status: 'shared',
+            builtAt: deck.builtAt,
+            builtBy: deck.builtBy,
+            slideCount: deck.slideCount,
+            uploadPages: deck.uploadPages,
+            gaps: deck.gaps,
+            contributionCount: deck.contributionCount,
+            sharedAt: now,
+            sharedBy: auth.userId,
+          })
+          .returning({ id: schema.deck.id });
+        if (!copy) throw new Error('Geteilte Fassung nicht angelegt');
+        await scope.tx.insert(schema.slide).values(
+          slides.map((slide) => ({
+            relationshipId: slide.relationshipId,
+            ownerOrgId: slide.ownerOrgId,
+            visibility: 'shared' as const,
+            deckId: copy.id,
+            position: slide.position,
+            agendaItemId: slide.agendaItemId,
+            agendaPosition: slide.agendaPosition,
+            kind: slide.kind,
+            side: slide.side,
+            title: slide.title,
+            claim: slide.claim,
+            lines: slide.lines,
+            sources: slide.sources,
+            chart: slide.chart,
+            gap: slide.gap,
+            gapPerson: slide.gapPerson,
+            documentId: slide.documentId,
+            uploadPages: slide.uploadPages,
+            // DK-01: Die geteilte Fassung hat keine Sprechernotizen
+            speakerNote: null,
+          })),
+        );
+        await scope.tx
+          .update(schema.deck)
+          .set({ status: 'shared', sharedAt: now, sharedBy: auth.userId, checkResult })
+          .where(eq(schema.deck.id, deck.id));
+        return {
+          objectId: copy.id,
+          relationshipId: scope.relationshipId,
+          action: 'shared' as const,
+          before: null,
+          after: { version: deck.version, slide_count: deck.slideCount },
+          result: undefined,
+        };
+      });
+      return this.viewIn(scope, meetingId);
+    });
+  }
+
+  /** E-K3-25: der Lieferant sieht die zuletzt geteilte Fassung, ohne Sprechernotizen */
+  supplierView(
+    auth: AuthContext,
+    relationshipId: string,
+    meetingId: string,
+  ): Promise<SupplierDeckView> {
+    return this.meetings.supplier(auth, relationshipId, async (scope) => {
+      await this.meetingIn(scope.tx, scope.relationshipId, meetingId);
+      const [deck] = await scope.tx
+        .select()
+        .from(schema.deck)
+        .where(and(eq(schema.deck.meetingId, meetingId), eq(schema.deck.visibility, 'shared')))
+        .orderBy(desc(schema.deck.version))
+        .limit(1);
+      if (!deck) return supplierDeckViewSchema.parse({ deck: null });
+      const slides = await this.slidesOf(scope.tx, deck.id);
+      const agenda = new Map(
+        (
+          await scope.tx
+            .select({ id: schema.meetingAgendaItem.id, title: schema.meetingAgendaItem.title })
+            .from(schema.meetingAgendaItem)
+            .where(eq(schema.meetingAgendaItem.meetingId, meetingId))
+        ).map((row) => [row.id, row.title]),
+      );
+      const documents = new Map(
+        (
+          await scope.tx
+            .select({
+              id: schema.document.id,
+              fileName: schema.document.fileName,
+              kind: schema.document.kind,
+              pages: schema.document.pages,
+              by: schema.document.uploadedByName,
+            })
+            .from(schema.document)
+            .where(eq(schema.document.meetingId, meetingId))
+        ).map((row) => [row.id, row]),
+      );
+      return supplierDeckViewSchema.parse({
+        deck: {
+          version: deck.version,
+          sharedAt: (deck.sharedAt ?? deck.builtAt).toISOString(),
+          slides: slideViews(slides, agenda, documents, false),
+        },
+      });
+    });
+  }
+
+  /** Der eigene Entwurf eines Termins; 409, wenn es keinen gibt (geteilt oder nie gebaut) */
+  private async draftIn(tx: TenantTransaction, meetingId: string) {
+    const [deck] = await tx
+      .select()
+      .from(schema.deck)
+      .where(
+        and(
+          eq(schema.deck.meetingId, meetingId),
+          eq(schema.deck.visibility, 'internal'),
+          eq(schema.deck.status, 'draft'),
+        ),
+      )
+      .orderBy(desc(schema.deck.version))
+      .limit(1);
+    if (!deck) throw new ConflictException({ statusCode: 409, code: 'kein_entwurf' });
+    return deck;
+  }
+
+  private slidesOf(tx: TenantTransaction, deckId: string) {
+    return tx
+      .select()
+      .from(schema.slide)
+      .where(eq(schema.slide.deckId, deckId))
+      .orderBy(asc(schema.slide.position));
+  }
+
   private async meetingIn(tx: TenantTransaction, relationshipId: string, meetingId: string) {
     const [row] = await tx
       .select()
@@ -339,6 +595,47 @@ async function supplierName(tx: TenantTransaction, relationshipId: string, orgId
       where r.id = ${relationshipId}`)
   ).rows;
   return row?.name ?? '';
+}
+
+type SlideRow = typeof schema.slide.$inferSelect;
+type DocumentInfo = { fileName: string; kind: 'pdf' | 'pptx'; pages: number; by: string };
+
+/** Folien für die Ansicht; ohne Sprechernotiz für den Lieferanten (E-K3-25) */
+function slideViews(
+  slides: SlideRow[],
+  agenda: Map<string, string>,
+  documents: Map<string, DocumentInfo>,
+  withNotes: boolean,
+) {
+  return slides.map((slide, index) => {
+    const document = slide.documentId ? documents.get(slide.documentId) : undefined;
+    return {
+      id: slide.id,
+      position: index + 1,
+      kind: slide.kind,
+      side: slide.side,
+      agendaPosition: slide.agendaPosition,
+      agendaTitle: slide.agendaItemId ? (agenda.get(slide.agendaItemId) ?? null) : null,
+      title: slide.title,
+      claim: slide.claim,
+      lines: slide.lines,
+      sources: slide.sources.map((source) => ({ title: source.title, date: source.date })),
+      chart: slide.chart,
+      gap: slide.gap,
+      gapPerson: slide.gapPerson,
+      upload:
+        slide.kind === 'upload'
+          ? {
+              fileName: document?.fileName ?? slide.sources[0]?.title ?? slide.title,
+              kind: document?.kind ?? ('pdf' as const),
+              by: document?.by ?? '',
+              pages: slide.uploadPages,
+              totalPages: document?.pages ?? slide.uploadPages.length,
+            }
+          : null,
+      speakerNote: withNotes ? slide.speakerNote : null,
+    };
+  });
 }
 
 /** Erledigt (HE-01 Dienst 3): ein gebautes Deck ist rücknehmbar, solange es Entwurf ist */

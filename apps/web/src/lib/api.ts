@@ -103,6 +103,7 @@ import {
   type DismissHint,
   dataExportListSchema,
   decisionHistorySchema,
+  deckSharePreviewSchema,
   deckViewSchema,
   demoLinkSchema,
   demoRegieSchema,
@@ -303,6 +304,7 @@ import {
   type SetFocusRequest,
   type SetRoundSuppliers,
   type SetupImpact,
+  type ShareDeck,
   type SpendRequest,
   type SplitMaterialGroup,
   type StartAgent,
@@ -341,6 +343,7 @@ import {
   strategyStepSchema,
   supplierCategoriesSchema,
   supplierContactSchema,
+  supplierDeckViewSchema,
   supplierDetailSchema,
   supplierLookupResponseSchema,
   supplierMapSchema,
@@ -4614,6 +4617,56 @@ export const deckQueryOptions = (accessToken: string, relationshipId: string, me
 /** Von Hand bauen; ein Entwurf wird ersetzt */
 export const buildDeck = (accessToken: string, relationshipId: string, meetingId: string) =>
   sendJson('POST', `${deckPath(relationshipId, meetingId)}/bauen`, {}, deckViewSchema, accessToken);
+
+/** K3-d.4: Treffer der Prüfung aus den Folien entfernen */
+export const removeDeckHits = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  keys: string[],
+) =>
+  sendJson(
+    'POST',
+    `${deckPath(relationshipId, meetingId)}/treffer/entfernen`,
+    { keys },
+    deckViewSchema,
+    accessToken,
+  );
+
+/** Dialog „So teilen“: Token, Fassung, Prüfung */
+export const deckSharePreview = (accessToken: string, relationshipId: string, meetingId: string) =>
+  getJson(`${deckPath(relationshipId, meetingId)}/teilen`, deckSharePreviewSchema, accessToken);
+
+export const shareDeck = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+  input: ShareDeck,
+) =>
+  sendJson(
+    'POST',
+    `${deckPath(relationshipId, meetingId)}/teilen`,
+    input,
+    deckViewSchema,
+    accessToken,
+  );
+
+/** E-K3-25: die geteilte Fassung auf der Terminseite des Lieferanten */
+export const supplierDeckQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  queryOptions({
+    queryKey: ['kunden', meetingId, 'deck'],
+    queryFn: () =>
+      getJson(
+        `/kunden/${relationshipId}/termine/${meetingId}/deck`,
+        supplierDeckViewSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
 
 /** K3-d.1 (KI-18 schlank): Unterlagen zu einem Termin, mit Punkt und Seiten */
 /** K3-d.2 (E-K3-26): beim Lieferanten unter /kunden, nur geteilte Unterlagen */

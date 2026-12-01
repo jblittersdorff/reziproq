@@ -47,6 +47,7 @@ import { appNow } from '@/lib/clock';
 import { flash, useFlash } from '@/lib/flash';
 import { useFormat } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
+import { SupplierDeck } from './deck-page';
 import { MeetingCapturePanel } from './meeting-capture';
 import { MeetingDocuments } from './meeting-documents';
 import { MeetingTranscriptPanel } from './meeting-transcript';
@@ -822,6 +823,10 @@ function MeetingContent({
           {/* E-K3-26 (K3-d.2): Unterlagen auf der Terminseite des Lieferanten, geteilt */}
           {place.side === 'supplier' && (
             <SupplierDocuments relationshipId={place.relationshipId} meetingId={meetingId} />
+          )}
+          {/* E-K3-25 (K3-d.4): das geteilte Deck, nur lesen */}
+          {place.side === 'supplier' && (
+            <SupplierDeck relationshipId={place.relationshipId} meetingId={meetingId} />
           )}
           {live.sections.length > 0 && (
             <Section
