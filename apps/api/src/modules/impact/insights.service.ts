@@ -298,7 +298,7 @@ export class InsightsService {
         fallback: goalShare
           ? `${name} trägt ${money(bestValue)} bei, ${goalShare} des Jahresziels.`
           : `${name} trägt mit ${money(bestValue)} am meisten zum gesicherten EBIT bei.`,
-        href: `/lieferanten/${bestId}/wirkung/bruecke`,
+        href: `/beziehungen/${bestId}/wert`,
       });
     }
 

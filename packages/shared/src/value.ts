@@ -158,6 +158,8 @@ export const valueInitiativeSchema = z.object({
   planDeviationPct: z.number().int().nullable(),
   /** Gebucht in offenen Monaten */
   bookedCents: cents,
+  /** Mit Savings-Referenz: zählt nirgends (PNL-10) */
+  excluded: z.boolean(),
 });
 export type ValueInitiative = z.infer<typeof valueInitiativeSchema>;
 

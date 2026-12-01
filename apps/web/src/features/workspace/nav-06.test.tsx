@@ -247,11 +247,13 @@ describe('Arbeitsbereich eines Lieferanten', () => {
       ['strategie', 'strategie/profil'],
       ['beziehung', 'beziehung/team'],
       ['plan', 'plan/vorbereitung'],
-      ['wirkung', 'wirkung/bruecke'],
     ] as const) {
       const router = renderAgain(`${base}/${old}`);
       await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/${target}`));
     }
+    // WK-01 (K4-b.5, E-K4-11): Wirkung führt zum Wertkonto
+    const value = renderAgain(`${base}/wirkung`);
+    await waitFor(() => expect(value.state.location.pathname).toBe(`/beziehungen/${id}/wert`));
     // TE-01, E-K3-10 (K3-a.2): Umsetzung führt zur Akte, dort stehen die Termine
     const router = renderAgain(`${base}/umsetzung`);
     await waitFor(() => expect(router.state.location.pathname).toBe(`/beziehungen/${id}`));

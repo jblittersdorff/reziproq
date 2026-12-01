@@ -15,33 +15,18 @@ import {
 } from '@reziproq/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-  ChevronRightIcon,
-  CircleCheckIcon,
-  CircleXIcon,
-  LockIcon,
-  TrendingUpIcon,
-} from 'lucide-react';
+import { ChevronRightIcon, CircleCheckIcon, CircleXIcon, LockIcon } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { ImpactMonthsChart } from '@/components/charts/impact-months-chart';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmButton } from '@/components/ui/confirm-button';
-import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FormActions, FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
 import { NativeSelect } from '@/components/ui/native-select';
 import { StatusLine } from '@/components/ui/status-line';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { VisibilityBadge } from '@/components/ui/visibility-badge';
 import { useToken } from '@/features/jbp/jbp-pages';
@@ -52,7 +37,6 @@ import {
   ApiError,
   freezeBaseline,
   impactDetailQueryOptions,
-  impactListQueryOptions,
   pnlLinesQueryOptions,
   raiseMaturity,
   requestValidation,
@@ -66,7 +50,7 @@ import { useFormat } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import { EffectTotals, SharingFlags, SharingSection } from './sharing-pages';
+import { SharingSection } from './sharing-pages';
 
 // PNL-01, PNL-03: Wirkung je Lieferant unter Wirkung › Initiativen, nur beim Käufer.
 
@@ -173,123 +157,6 @@ function ImpactFrame({
     >
       {() => children}
     </SupplierFrame>
-  );
-}
-
-/** Wirkung › Initiativen: Hebel, GuV-Zeile, Wirkungsart und Reifegrad je Initiative. */
-export function ImpactListPage({ relationshipId }: { relationshipId: string }) {
-  const text = useT().impact;
-  const accessToken = useToken();
-  const query = useQuery({
-    ...impactListQueryOptions(accessToken, relationshipId),
-    enabled: accessToken !== '',
-  });
-  return (
-    <ImpactFrame
-      relationshipId={relationshipId}
-      current={text.list.title}
-      header={
-        <PageHeader
-          title={text.list.title}
-          purpose={text.list.purpose}
-          badge={<VisibilityBadge visibility="internal" label={text.internal} />}
-        />
-      }
-    >
-      {query.isError ? (
-        <ErrorState title={text.list.failed} />
-      ) : !query.data ? (
-        <LoadingState label={text.list.loading} />
-      ) : query.data.initiatives.length === 0 ? (
-        <EmptyState
-          icon={<TrendingUpIcon aria-hidden />}
-          title={text.list.empty}
-          description={text.list.emptyHint}
-        />
-      ) : (
-        <>
-          <EffectTotals totals={query.data.totals} />
-          {/* Schmal als Liste, breit als Tabelle: nichts wird abgeschnitten. */}
-          <ul
-            data-slot="impact-list"
-            className="overflow-hidden rounded-lg bg-card shadow-card sm:hidden"
-          >
-            {query.data.initiatives.map((entry) => (
-              <li
-                key={entry.id}
-                className="flex flex-col gap-1 border-line-soft border-b px-5 py-4 last:border-b-0"
-              >
-                {routerLink({
-                  href: `${impactPath(relationshipId)}/${entry.id}`,
-                  className:
-                    'font-semibold hover:underline focus-visible:underline focus-visible:outline-none',
-                  children: entry.title,
-                })}
-                <span className="text-muted-foreground text-sm">{text.sources[entry.source]}</span>
-                <SharingFlags entry={entry} />
-                <span className="text-sm">
-                  {entry.impact
-                    ? `${text.levers[entry.impact.lever]} · ${entry.impact.pnlLine.name} · ${text.effects[entry.impact.effectType]}`
-                    : text.list.notSet}
-                </span>
-                <Badge variant={entry.maturity >= 4 ? 'success' : 'neutral'}>
-                  {text.level(entry.maturity)} {text.levels[entry.maturity]}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-          <div className="hidden sm:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{text.list.columns.initiative}</TableHead>
-                  <TableHead>{text.list.columns.lever}</TableHead>
-                  <TableHead>{text.list.columns.pnlLine}</TableHead>
-                  <TableHead>{text.list.columns.effect}</TableHead>
-                  <TableHead>{text.list.columns.maturity}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {query.data.initiatives.map((entry) => (
-                  <TableRow key={entry.id} data-initiative={entry.id}>
-                    <TableCell>
-                      <span className="flex flex-col">
-                        {routerLink({
-                          href: `${impactPath(relationshipId)}/${entry.id}`,
-                          className:
-                            'font-semibold hover:underline focus-visible:underline focus-visible:outline-none',
-                          children: entry.title,
-                        })}
-                        <span className="text-muted-foreground text-sm">
-                          {text.sources[entry.source]}
-                        </span>
-                        <SharingFlags entry={entry} />
-                      </span>
-                    </TableCell>
-                    {entry.impact ? (
-                      <>
-                        <TableCell>{text.levers[entry.impact.lever]}</TableCell>
-                        <TableCell>{entry.impact.pnlLine.name}</TableCell>
-                        <TableCell>{text.effects[entry.impact.effectType]}</TableCell>
-                      </>
-                    ) : (
-                      <TableCell colSpan={3} className="text-muted-foreground">
-                        {text.list.notSet}
-                      </TableCell>
-                    )}
-                    <TableCell>
-                      <Badge variant={entry.maturity >= 4 ? 'success' : 'neutral'}>
-                        {text.level(entry.maturity)} {text.levels[entry.maturity]}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </>
-      )}
-    </ImpactFrame>
   );
 }
 

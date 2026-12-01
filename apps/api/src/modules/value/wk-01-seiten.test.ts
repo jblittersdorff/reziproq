@@ -186,6 +186,28 @@ describe('WK-01 Ergebnisse und Wertkonto (Hollmann)', () => {
     expect((await results()).totals[0]?.targetCents).toBe(600_000_00);
   });
 
+  it('PNL-10: eine Initiative mit Savings-Referenz zählt nirgends, das Wertkonto zeigt sie ohne Betrag', async () => {
+    const [initiative] = (
+      await db.execute<{ id: string }>(sql`select id from initiative
+        where relationship_id = ${rheintal} and title = 'Fehlerkosten senken'`)
+    ).rows;
+    await db.execute(sql`insert into savings_reference
+        (relationship_id, initiative_id, system, reference, created_by)
+      values (${rheintal}, ${initiative?.id}, 'SAP Savings', 'SV-4711', ${janLuka})`);
+    try {
+      expect(thousands((await results()).totals[0]?.securedCents ?? 0)).toBe(406);
+      const account = valueAccountSchema.parse(
+        (await call(janLuka, `/suppliers/${rheintal}/wert`)).body,
+      );
+      expect(thousands(account.totals[0]?.securedCents ?? 0)).toBe(68);
+      expect(
+        account.initiatives.find((entry) => entry.title === 'Fehlerkosten senken'),
+      ).toMatchObject({ excluded: true, securedCents: 0 });
+    } finally {
+      await db.execute(sql`delete from savings_reference where initiative_id = ${initiative?.id}`);
+    }
+  });
+
   it('Rechte: der Lieferant sieht weder Ergebnisse noch Wertkonto', async () => {
     const mia = supplierPeople.miaKuhn.id;
     expect((await call(mia, '/wert')).status).toBe(403);

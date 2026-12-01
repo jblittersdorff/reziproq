@@ -25,8 +25,6 @@ const routes = [
   { path: '/beziehungen', title: 'Lieferanten', empty: 'Noch keine Lieferanten.' },
   // BZ-01 (K2-b.5): Linse Segmente der Seite Lieferanten; /portfolio leitet hierher weiter
   { path: '/beziehungen?linse=segmente', title: 'Lieferanten' },
-  // AW-01: die frühere Wirkungsübersicht liegt unter Übersicht · Ergebnisse
-  { path: '/uebersicht/ergebnisse', title: 'Ergebnisse', empty: 'Noch keine Ergebnisse' },
   { path: '/profil', title: 'Profil' },
   { path: '/einstellungen', title: 'Einstellungen' },
   { path: '/einstellungen/organisation', title: 'Organisation' },
@@ -261,6 +259,8 @@ test('Jede Route lässt sich über ihre Adresse direkt öffnen und zeigt Titel u
     ['/mein-tag', '/heute'],
     ['/uebersicht', '/wert'],
     ['/wirkung', '/wert'],
+    // K4-b.5 (E-K4-11): das Portfolio ist die Seite Ergebnisse
+    ['/uebersicht/ergebnisse', '/wert'],
     ['/lieferanten', '/beziehungen'],
     ['/portfolio', '/beziehungen?linse=segmente'],
     ['/agenten', '/mein-agent'],

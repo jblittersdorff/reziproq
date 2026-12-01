@@ -43,6 +43,7 @@ Als SRO sehe ich je Beziehung, wie die Initiativen zur GuV-Wirkung beitragen. Al
 
 ## Umsetzung
 
+- **Seit K4-b.5 (E-K4-11):** Brücke und Portfolio sind Wertkonto und Ergebnisse (WK-01); `/lieferanten/<id>/wirkung/bruecke` und `/uebersicht/ergebnisse` leiten dorthin. Die Einstellung Geschäftsjahr und der Excel-Export (PNL-11) bleiben.
 - **Wirkung einer Initiative:** je Monat das Ist, wo es eines gibt, sonst der Plan
   (`amountInRange` in `packages/shared`). Initiativen mit Savings-Verweis zählen nirgends.
 - **Jahreswirkung:** zwölf Monate ab dem eingestellten Wirkungsbeginn, sonst ab Start der

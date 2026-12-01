@@ -127,24 +127,7 @@ afterEach(tearDownApp);
 const base = `/lieferanten/${rel}/wirkung/initiativen`;
 
 describe('PNL-01, PNL-03 Wirkung in der Oberfläche', () => {
-  it('die Liste zeigt Quelle, Hebel, GuV-Zeile, Wirkungsart und Reifegrad', async () => {
-    renderAt(base);
-    const table = (await screen.findByRole('table')) as HTMLElement;
-    const row = within(table)
-      .getByRole('link', { name: 'Preis Leiterplatten' })
-      .closest('tr') as HTMLElement;
-    expect(row.textContent).toContain('Gemeinsamer Plan');
-    expect(row.textContent).toContain('Preis');
-    expect(row.textContent).toContain('Materialaufwand');
-    expect(row.textContent).toContain('EBIT');
-    expect(row.textContent).toContain('R2 Bewertet');
-    const idea = within(table)
-      .getByRole('link', { name: 'Idee Verpackung' })
-      .closest('tr') as HTMLElement;
-    expect(idea.textContent).toContain('Idee des Lieferanten');
-    expect(idea.textContent).toContain('Noch keine Wirkung');
-  });
-
+  // K4-b.5 (E-K4-11): Die Liste der Initiativen ist das Wertkonto (wk-01-wertkonto.test.tsx)
   it('Wirkung einrichten bietet nur erlaubte Wirkungsarten und aktive GuV-Zeilen an', async () => {
     current = detail({ impact: null, next: null });
     const router = renderAt(`${base}/${initiativeId}/einrichten`);

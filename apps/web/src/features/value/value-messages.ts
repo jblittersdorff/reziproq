@@ -251,6 +251,7 @@ const de = {
   valueTypes: { ebit: 'EBIT', cost_avoidance: 'Kostenvermeidung', cash: 'Cash' },
   valueTypeShort: { ebit: 'EBIT', cost_avoidance: 'Kostenvermeidung', cash: 'Cash einmalig' },
   inReview: 'In Prüfung',
+  excluded: 'im Savings-Tracking, zählt hier nicht',
   withoutImpact: 'Initiativen ohne Wirkung',
   potentialsGroup: (foundAt: string) =>
     foundAt ? `Potenziale · Wertfinder vom ${dayOnlyDe(foundAt)}` : 'Potenziale',
@@ -388,6 +389,7 @@ export const valueMessages = defineMessages({
     valueTypes: { ebit: 'EBIT', cost_avoidance: 'cost avoidance', cash: 'cash' },
     valueTypeShort: { ebit: 'EBIT', cost_avoidance: 'cost avoidance', cash: 'cash one-off' },
     inReview: 'In review',
+    excluded: 'in savings tracking, not counted here',
     withoutImpact: 'Initiatives without impact',
     potentialsGroup: (foundAt: string) =>
       foundAt ? `Potentials · value finder of ${dayOnlyEn(foundAt)}` : 'Potentials',

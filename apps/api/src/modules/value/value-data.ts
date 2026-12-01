@@ -97,7 +97,9 @@ export async function initiativesOf(
       level: number | null;
       lever: string | null;
       effect_type: string | null;
+      excluded: boolean;
     }>(sql`select i.id, i.relationship_id, i.title, i.goal,
+        exists (select 1 from savings_reference s where s.initiative_id = i.id) as excluded,
         (select s.to_level from maturity_step s where s.initiative_id = i.id
           order by s.decided_at desc, s.to_level desc limit 1) as level,
         imp.lever, imp.effect_type
@@ -119,9 +121,14 @@ export async function initiativesOf(
       row.effect_type === 'cash'
         ? row.effect_type
         : null,
+    excluded: row.excluded,
   }));
 }
 
+/**
+ * Buchungen der Beziehungen. Initiativen mit Savings-Referenz zählen nirgends (PNL-10): ihr Wert steht
+ * schon im Savings-Tracking.
+ */
 export async function bookingsOf(
   tx: TenantTransaction,
   relationshipIds: string[],
@@ -141,7 +148,9 @@ export async function bookingsOf(
     }>(sql`select relationship_id, initiative_id, value_type, state, month, value_cents, closed_at,
         to_char(confirmed_at at time zone 'Europe/Berlin', 'YYYY-MM-DD') as confirmed_on
       from value_booking
-      where relationship_id = any(${uuids(relationshipIds)}) and currency = ${currency}`)
+      where relationship_id = any(${uuids(relationshipIds)}) and currency = ${currency}
+        and not exists (select 1 from savings_reference s
+          where s.initiative_id = value_booking.initiative_id)`)
   ).rows;
   return rows.map((row) => ({
     relationshipId: row.relationship_id,

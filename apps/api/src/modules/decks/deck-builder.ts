@@ -1,6 +1,5 @@
 import { and, asc, eq, inArray, schema, sql, type TenantTransaction } from '@reziproq/db';
 import { fiscalYearOf, fiscalYearRange } from '@reziproq/shared';
-import { factsOf } from '../impact/portfolio.service.js';
 
 // DK-01 Schritt 1 (K3-d.3, E-K3-3, E-K3-24, Vorlage J-Deck): Folien aus Termin, Agenda, Beiträgen
 // und Unterlagen, im Code. Regeln:
@@ -515,12 +514,18 @@ async function reviewLines(
   const today = input.now.toISOString().slice(0, 10);
   const year = fiscalYearOf(today, startMonth);
   const [from, to] = fiscalYearRange(year, startMonth);
-  const facts = await factsOf(tx, [input.relationshipId]);
-  const secured = facts
-    .filter((fact) => fact.effectType === 'ebit' && !fact.excluded)
-    .flatMap((fact) => fact.realizedValues)
-    .filter((value) => value.month >= from && value.month < to)
-    .reduce((sum, value) => sum + value.valueCents, 0);
+  // E-K4-9 (K4-b.5): gesichert zählt im Geschäftsjahr der Bestätigung durch das Controlling, wie in
+  // Ergebnisse und Wertkonto; Initiativen mit Savings-Referenz zählen nirgends (PNL-10)
+  const [row] = (
+    await tx.execute<{ cents: string | number | null }>(sql`select sum(b.value_cents) as cents
+      from value_booking b
+      where b.relationship_id = ${input.relationshipId} and b.value_type = 'ebit'
+        and b.state = 'bestaetigt'
+        and (b.confirmed_at at time zone 'Europe/Berlin')::date >= ${from}::date
+        and (b.confirmed_at at time zone 'Europe/Berlin')::date < ${to}::date
+        and not exists (select 1 from savings_reference s where s.initiative_id = b.initiative_id)`)
+  ).rows;
+  const secured = Number(row?.cents ?? 0);
   const [target] = await tx
     .select({
       cents: schema.relationshipEbitTarget.ebitTargetCents,

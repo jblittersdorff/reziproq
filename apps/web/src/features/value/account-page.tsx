@@ -122,17 +122,20 @@ function Account({
         ]
       : []),
   ];
-  // Vorlage W-Initiative: realisiert (R5) mit dem Ziel; sonst Rechenregel und bestätigte Monate
+  // Vorlage W-Initiative: realisiert (R5) mit dem Ziel; sonst Rechenregel und bestätigte Monate.
+  // Mit Savings-Referenz zählt die Initiative nirgends (PNL-10)
   const detail = (item: ValueInitiative) =>
-    (item.level >= 5 || !item.lever
-      ? [text.maturity[item.level - 1], item.goal]
-      : [
-          text.maturity[item.level - 1],
-          t.impact.leverRules[item.lever] ?? null,
-          item.confirmedFrom && item.confirmedTo
-            ? text.confirmed(item.confirmedFrom, item.confirmedTo, item.planDeviationPct)
-            : null,
-        ]
+    (item.excluded
+      ? [text.maturity[item.level - 1], text.excluded]
+      : item.level >= 5 || !item.lever
+        ? [text.maturity[item.level - 1], item.goal]
+        : [
+            text.maturity[item.level - 1],
+            t.impact.leverRules[item.lever] ?? null,
+            item.confirmedFrom && item.confirmedTo
+              ? text.confirmed(item.confirmedFrom, item.confirmedTo, item.planDeviationPct)
+              : null,
+          ]
     )
       .filter(Boolean)
       .join(' · ');
@@ -188,8 +191,9 @@ function Account({
                     renderLink={routerLink}
                     title={item.title}
                     detail={detail(item)}
-                    value={money(item.securedCents)}
-                    valueTone="strong"
+                    {...(item.excluded
+                      ? {}
+                      : { value: money(item.securedCents), valueTone: 'strong' as const })}
                     wrap
                   />
                 ))}

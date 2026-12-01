@@ -200,7 +200,29 @@ export const routeMoves: readonly RouteMove[] = [
     'Notiz und Protokoll in Im Termin und Danach',
   ),
   move('/lieferanten/$id/plan/*', '/beziehungen/$id/plan', 'K4-e', 'geplant', 'Gemeinsamer Plan'),
-  move('/lieferanten/$id/wirkung/*', '/beziehungen/$id/wert', 'K4-b', 'geplant', 'Wertkonto'),
+  // E-K4-11 (K4-b.5): Die Seiten einer Initiative bleiben bis K4-e, die Wertpotenziale bis K4-d;
+  // Brücke, Ergebnisse je Initiative und der Einstieg leiten auf das Wertkonto
+  move(
+    '/lieferanten/$id/wirkung/initiativen/$initiativeId/*',
+    '/beziehungen/$id/initiativen/$initiativeId',
+    'K4-e',
+    'geplant',
+    'Initiative (E-K4-11)',
+  ),
+  move(
+    '/lieferanten/$id/wirkung/wertpotenziale',
+    '/beziehungen/$id/wert',
+    'K4-d',
+    'geplant',
+    'Potenziale im Wertkonto',
+  ),
+  move(
+    '/lieferanten/$id/wirkung/*',
+    '/beziehungen/$id/wert',
+    'K4-b.5',
+    'aktiv',
+    'Wertkonto statt Brücke und Ergebnisse je Initiative',
+  ),
   // E-K2-32 (K2-e.5b): die Segment-Mappe übernimmt Segmentierung, Konsolidieren und Kriterien
   move(
     '/lieferanten/$id/strategie/segmentierung/*',
@@ -325,7 +347,7 @@ export const routeMoves: readonly RouteMove[] = [
   move('/feedback/*', '/feedback/*', 'K2-f.1', 'bleibt', 'Eigene Fragebögen beantworten'),
 
   // Wert (WK-01, WB-01)
-  move('/uebersicht/ergebnisse', '/wert', 'K4-b', 'geplant'),
+  move('/uebersicht/ergebnisse', '/wert', 'K4-b.5', 'aktiv', 'Ergebnisse (WK-01)'),
   move('/uebersicht/wertpotenziale', null, 'K4-d', 'geplant', 'Wertfinder'),
   move('/wirkung/freigaben/*', null, 'K4-c', 'geplant', 'Mappe Wirkung freigeben'),
 

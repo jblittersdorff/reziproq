@@ -214,15 +214,12 @@ describe('Jede Route lässt sich über ihre Adresse direkt öffnen und zeigt Tit
     ).toBeDefined();
   });
 
-  it.each([['/uebersicht/ergebnisse', 'Ergebnisse', 'Noch keine Ergebnisse']])(
-    '%s zeigt den leeren Zustand und setzt den Tab-Titel',
-    async (path, title, empty) => {
-      renderAt(path);
-      await screen.findByRole('heading', { level: 1, name: title });
-      expect(screen.getByText(empty)).toBeDefined();
-      expect(document.title).toBe(`${title} – Reziproq`);
-    },
-  );
+  // K4-b.5 (E-K4-11): das Portfolio ist die Seite Ergebnisse
+  it('/uebersicht/ergebnisse führt zu Ergebnisse', async () => {
+    const router = renderAt('/uebersicht/ergebnisse?sicht=geschaeftsjahr');
+    await screen.findByRole('heading', { level: 1, name: 'Ergebnisse' });
+    expect(router.state.location.pathname).toBe('/wert');
+  });
 });
 
 it('/portfolio führt zur Linse Segmente und setzt den Tab-Titel', async () => {

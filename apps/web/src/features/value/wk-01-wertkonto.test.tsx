@@ -67,6 +67,7 @@ const account: ValueAccount = {
       confirmedTo: '2026-09-01',
       planDeviationPct: null,
       bookedCents: 0,
+      excluded: false,
     },
     {
       initiativeId: uuid(11),
@@ -80,6 +81,7 @@ const account: ValueAccount = {
       confirmedTo: '2026-09-01',
       planDeviationPct: -3,
       bookedCents: 0,
+      excluded: false,
     },
     {
       initiativeId: uuid(12),
@@ -93,6 +95,21 @@ const account: ValueAccount = {
       confirmedTo: null,
       planDeviationPct: null,
       bookedCents: 0,
+      excluded: false,
+    },
+    {
+      initiativeId: uuid(13),
+      title: 'Ausschuss Kerne',
+      goal: 'Weniger Ausschuss',
+      level: 4,
+      lever: 'quality',
+      valueType: 'ebit',
+      securedCents: 0,
+      confirmedFrom: null,
+      confirmedTo: null,
+      planDeviationPct: null,
+      bookedCents: 0,
+      excluded: true,
     },
   ],
   reviews: [],
@@ -133,6 +150,10 @@ describe('WK-01 Wertkonto', () => {
     expect(screen.getByText(/96\sT€ von 120\sT€ sind gesichert\./)).toBeDefined();
     const ebit = screen.getByRole('region', { name: 'Gebucht 2026 · EBIT' });
     expect(within(ebit).getByText(/Okt\. bis Sep\. bestätigt/)).toBeDefined();
+    // PNL-10: mit Savings-Referenz ohne Betrag und mit Hinweis
+    const excluded = within(ebit).getByRole('link', { name: /Ausschuss Kerne/ });
+    expect(excluded.textContent).toContain('im Savings-Tracking, zählt hier nicht');
+    expect(excluded.textContent).not.toMatch(/T€/);
     const avoidance = screen.getByRole('region', { name: 'Gebucht 2026 · Kostenvermeidung' });
     expect(within(avoidance).getByText(/Jan\. bis Sep\. bestätigt, 3 % unter Plan/)).toBeDefined();
     const without = screen.getByRole('region', { name: 'Initiativen ohne Wirkung' });

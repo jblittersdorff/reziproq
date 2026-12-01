@@ -35,6 +35,8 @@ export interface InitiativeFact {
   level: number;
   lever: ValueInitiative['lever'];
   valueType: ValueType | null;
+  /** Mit Savings-Referenz: zählt nirgends (PNL-10) */
+  excluded: boolean;
 }
 
 export interface RelationshipFact {
@@ -345,6 +347,7 @@ export function accountInitiatives(
         confirmedTo: months.at(-1) ?? null,
         planDeviationPct: planDeviation(values, item.id, months),
         bookedCents: sum(own.filter((row) => row.state === 'gebucht').map((row) => row.cents)),
+        excluded: item.excluded,
       };
     })
     .sort((a, b) => b.securedCents - a.securedCents || a.title.localeCompare(b.title));

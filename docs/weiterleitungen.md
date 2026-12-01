@@ -2,8 +2,8 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (27): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (141): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **aktiv** (29): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (137): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
 - **bleibt** (117): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
@@ -230,19 +230,17 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/lieferanten/$id/umsetzung/termine/$meetingId/agenda` | `/termine/$meetingId` (Agenda in Vorbereiten (K3-c)) | K3-e.4b | aktiv |
 | `/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten` | offen (Kopf des Termins) | K3-b | geplant |
 | `/lieferanten/$id/umsetzung/termine/neu` | offen (Termin anlegen) | K3-b | geplant |
-| `/lieferanten/$id/wirkung` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/bruecke` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/import` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/monat` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/reifegrad` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/savings` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/teilung` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
-| `/lieferanten/$id/wirkung/wertpotenziale` | `/beziehungen/$id/wert` (Wertkonto) | K4-b | geplant |
+| `/lieferanten/$id/wirkung/*` | `/beziehungen/$id/wert` (Wertkonto statt Brücke und Ergebnisse je Initiative) | K4-b.5 | aktiv |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/import` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/monat` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/reifegrad` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/savings` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/teilung` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/wertpotenziale` | `/beziehungen/$id/wert` (Potenziale im Wertkonto) | K4-d | geplant |
 | `/lieferanten/$id/zyklus/archiv` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/zyklus/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/zyklus/start` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
@@ -279,7 +277,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/termine/$meetingId` | – (Termin mit drei Phasen) | K3-a.2 | bleibt |
 | `/termine/$meetingId/deck` | – (Deck (DK-01)) | K3-d.3 | bleibt |
 | `/uebersicht` | `/wert` | K1-d | aktiv |
-| `/uebersicht/ergebnisse` | `/wert` | K4-b | geplant |
+| `/uebersicht/ergebnisse` | `/wert` (Ergebnisse (WK-01)) | K4-b.5 | aktiv |
 | `/uebersicht/wertpotenziale` | offen (Wertfinder) | K4-d | geplant |
 | `/umfrage/$token` | – (ohne Rahmen) | PUL-01 | bleibt |
 | `/warengruppen` | – | WG-01 | bleibt |

@@ -12,7 +12,8 @@ const url = (path: string) => `http://localhost:5174${path}`;
 // NAV-10 1.1: Lieferantenkopf mit vier Bereichen und dem Knopf „···“ für das Profil
 const areas = [
   ['Plan', `${base}/plan/vorbereitung`],
-  ['Ergebnisse', `${base}/wirkung/bruecke`],
+  // WK-01 (K4-b.5, E-K4-11): Ergebnisse führt zum Wertkonto, das keinen Lieferantenkopf hat
+  ['Ergebnisse', `/beziehungen/${id}/wert`],
   ['Profil, Segmentierung und Team', `${base}/strategie/profil`],
   // K2-c.7: Der Verlauf steht in der Akte; im alten Rahmen führte Aktivitäten zu den Terminen.
   // TE-01, E-K3-10 (K3-a.2): Die Liste der Termine steht in der Akte, die Adresse leitet dorthin;
@@ -101,6 +102,8 @@ test('NAV-10: Die Reiter führen zu ihren Seiten; der Wechsel lädt die Seite ni
     await header(page).getByRole('link', { name: label, exact: true }).click();
     await expect(page).toHaveURL(url(target));
     await expect(page.locator('#inhalt h1').first()).toBeVisible();
+    // Das Wertkonto hat keinen Lieferantenkopf: zurück zum Kopf, ohne neu zu laden
+    if (label === 'Ergebnisse') await page.goBack();
   }
   expect(await page.evaluate(() => (window as unknown as { nav06?: boolean }).nav06)).toBe(true);
 });

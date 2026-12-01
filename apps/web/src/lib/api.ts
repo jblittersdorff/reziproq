@@ -41,7 +41,6 @@ import {
   awardEligibilitySchema,
   awardPlanSchema,
   type BriefSettings,
-  bridgeSchema,
   briefSettingsSchema,
   businessUnitsResponseSchema,
   type CandidateRequest,
@@ -236,7 +235,6 @@ import {
   playbookCatalogSchema,
   playbookPreviewSchema,
   pnlLinesSchema,
-  portfolioImpactSchema,
   portfolioMatrixSchema,
   portfolioOpenSchema,
   portfolioSchema,
@@ -3311,40 +3309,6 @@ export const impactDetailQueryOptions = (
       getJson(
         `/suppliers/${relationshipId}/wirkung/initiativen/${initiativeId}`,
         impactDetailSchema,
-        accessToken,
-      ),
-    retry: retryUnlessDenied,
-  });
-
-/** PNL-10: Brücke je Beziehung, nur beim Käufer (E-K4-8), Wirkung im Portfolio, Geschäftsjahr. */
-export const bridgeQueryOptions = (
-  accessToken: string,
-  relationshipId: string,
-  view: ImpactView,
-  fiscalYear: number | undefined,
-) =>
-  queryOptions({
-    queryKey: ['bruecke', relationshipId, view, fiscalYear ?? null],
-    queryFn: () =>
-      getJson(
-        `/suppliers/${relationshipId}/wirkung/bruecke?sicht=${view}${fiscalYear ? `&gj=${fiscalYear}` : ''}`,
-        bridgeSchema,
-        accessToken,
-      ),
-    retry: retryUnlessDenied,
-  });
-
-export const portfolioImpactQueryOptions = (
-  accessToken: string,
-  view: ImpactView,
-  fiscalYear: number | undefined,
-) =>
-  queryOptions({
-    queryKey: ['wirkung-portfolio', view, fiscalYear ?? null],
-    queryFn: () =>
-      getJson(
-        `/wirkung/portfolio?sicht=${view}${fiscalYear ? `&gj=${fiscalYear}` : ''}`,
-        portfolioImpactSchema,
         accessToken,
       ),
     retry: retryUnlessDenied,

@@ -3,8 +3,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actionsFor, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
 
-// Tests zu docs/specs/PNL-11.md in der Oberfläche: „Excel herunterladen“ holt die Datei für die
-// aktuelle Auswahl und speichert sie unter dem Namen vom Server.
+// Tests zu docs/specs/PNL-11.md in der Oberfläche: „Excel herunterladen“ im Kopf von Ergebnisse
+// holt die Datei für das Geschäftsjahr und speichert sie unter dem Namen vom Server.
 
 const auth = vi.hoisted(() => globalThis.reziproqTestAuth);
 vi.mock('react-oidc-context', () => ({
@@ -16,15 +16,30 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
   zitadelSettings: { issuer: 'https://zitadel.test', clientId: 'web-client' },
 }));
 
-const portfolio = {
-  view: 'geschaeftsjahr',
+// Seit K4-b.3 steht der Export im Kopf der Seite Ergebnisse (WK-01), Sicht Geschäftsjahr
+const results = {
+  period: 'jahr',
   fiscalYear: 2026,
-  fiscalYearStartMonth: 4,
-  fiscalYears: [2026],
-  focusSuppliers: 1,
-  pipeline: [],
-  businessUnits: { years: [2025, 2026, 2027], rows: [] },
-  top: [],
+  quarter: 4,
+  today: '2026-11-15',
+  currency: 'EUR',
+  organizationName: 'Test-OEM',
+  next: null,
+  totals: (['ebit', 'cost_avoidance', 'cash'] as const).map((valueType) => ({
+    valueType,
+    securedCents: 1_000_00,
+    inReviewCents: 0,
+    initiatives: 1,
+    targetCents: null,
+  })),
+  groups: [],
+  reviews: [],
+  potentials: { count: 0, lowCents: 0, highCents: 0 },
+  quarters: [],
+  relationships: [],
+  others: { count: 0, securedCents: 0 },
+  booked: null,
+  maturity: [1, 2, 3, 4, 5].map((level) => ({ level, count: 0 })),
 };
 let requests: string[];
 let saved: string[];
@@ -43,8 +58,7 @@ beforeEach(() => {
   });
   api.handle = (request) => {
     requests.push(request.url);
-    if (request.url.startsWith('/api/wirkung/portfolio')) return Response.json(portfolio);
-    if (request.url.startsWith('/api/wirkung/freigaben')) return Response.json({ validations: [] });
+    if (request.url.startsWith('/api/wert?')) return Response.json(results);
     if (request.url.startsWith('/api/wirkung/export')) {
       return new Response('xlsx', {
         headers: {
@@ -64,7 +78,7 @@ afterEach(() => {
 
 describe('PNL-11 in der Oberfläche', () => {
   it('„Excel herunterladen“ holt die Datei für Sicht und Geschäftsjahr und nimmt den Namen vom Server', async () => {
-    renderAt('/uebersicht/ergebnisse?sicht=geschaeftsjahr&gj=2026');
+    renderAt('/wert');
     fireEvent.click(await screen.findByRole('button', { name: 'Excel herunterladen' }));
     await waitFor(() => expect(saved).toEqual(['Wirkung_Test-OEM_GJ_2026_2026-11-15.xlsx']));
     expect(requests).toContain('/api/wirkung/export?sicht=geschaeftsjahr&gj=2026');

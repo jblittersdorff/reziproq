@@ -151,19 +151,6 @@ beforeEach(() => {
 afterEach(tearDownApp);
 
 describe('PNL-07 in der Oberfläche', () => {
-  it('je Wirkungsart eine eigene Kachel, keine Gesamtsumme; Teilung und Savings-Tracking sind markiert', async () => {
-    renderAt(`/lieferanten/${rel}/wirkung/initiativen`);
-    const tiles = await screen.findByRole('list', { name: 'Wirkung je Wirkungsart' });
-    const items = within(tiles).getAllByRole('listitem');
-    expect(items.map((item) => item.getAttribute('data-effect'))).toEqual([
-      'ebit',
-      'cost_avoidance',
-    ]);
-    expect(tiles.textContent?.replaceAll(' ', ' ')).not.toContain('54,00');
-    expect(screen.getAllByText('Teilung 60 : 40 vereinbart').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('bereits im Savings-Tracking').length).toBeGreaterThan(0);
-  });
-
   it('die Anteile müssen zusammen 100 % ergeben', async () => {
     const router = renderAt(`/lieferanten/${rel}/wirkung/initiativen/${uuid(10)}/teilung`);
     fireEvent.change(await screen.findByLabelText('Anteil Käufer in %', { exact: false }), {
