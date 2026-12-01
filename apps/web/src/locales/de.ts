@@ -46,6 +46,9 @@ export const de = {
       // K3-c.4 (BE-01): Erinnerung an einen Beitrag zum Termin
       contribution_remind: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `${person} an Beitrag erinnert` : 'An Beitrag erinnert',
+      // K3-d.3: Deck nach der Frist gebaut
+      deck_built: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Deck für ${counterpart} gebaut` : 'Deck gebaut',
       call_resolved: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `Anruf bei ${person} nicht mehr nötig` : 'Anruf nicht mehr nötig',
       prepared: (_counterpart: string | null, task: string, _person: string | null) =>

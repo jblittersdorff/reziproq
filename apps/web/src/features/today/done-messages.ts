@@ -65,6 +65,7 @@ export const doneMessages = defineMessages({
       call_resolved: (n: number) => `${n} ${plural(n, 'Gespräch', 'Gespräche')} nicht mehr nötig`,
       contribution_remind: (n: number) =>
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Beiträge`,
+      deck_built: (n: number) => `${n} ${plural(n, 'Deck', 'Decks')} gebaut`,
       prepared: (n: number) => `${n} ${plural(n, 'Entwurf', 'Entwürfe')} vorbereitet`,
       run: (n: number) => `${n} ${plural(n, 'Lauf', 'Läufe')}`,
       failed: (n: number) => `${n} fehlgeschlagen`,
@@ -98,6 +99,11 @@ export const doneMessages = defineMessages({
         `${recipient ?? 'Person'} an den Beitrag „${title ?? ''}“${meeting ? ` zum ${meeting}` : ''} erinnert, ${
           supplier ? 'als Nachricht von Reziproq' : 'über die Aufgabe'
         }`,
+      // DK-01 (K3-d.3): Deck nach der Frist als Entwurf, Teilen bleibt bei dir
+      deck_built: (meeting: string | null, slides: number | null, gaps: number | null) =>
+        `Deck zum ${meeting ?? 'Termin'} gebaut: ${slides ?? 0} ${plural(slides ?? 0, 'Folie', 'Folien')}${
+          gaps ? `, ${gaps} ${plural(gaps, 'Lücke', 'Lücken')}` : ''
+        }, als Entwurf`,
       // T2-09 (K2-d.7): Der Vorschlag „Ruf … an“ ist mit dem neuen Termin erledigt
       call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
         `Anruf bei ${person ?? 'Lieferant'} nicht mehr nötig: „${title ?? ''}“ hat einen neuen Termin${
@@ -158,6 +164,7 @@ export const doneMessages = defineMessages({
       commitment_remind: (n: number) => `${n} commitment ${plural(n, 'reminder', 'reminders')}`,
       call_resolved: (n: number) => `${n} ${plural(n, 'call', 'calls')} no longer needed`,
       contribution_remind: (n: number) => `${n} contribution ${plural(n, 'reminder', 'reminders')}`,
+      deck_built: (n: number) => `${n} ${plural(n, 'deck', 'decks')} built`,
       prepared: (n: number) => `${n} ${plural(n, 'draft', 'drafts')} prepared`,
       run: (n: number) => `${n} ${plural(n, 'run', 'runs')}`,
       failed: (n: number) => `${n} failed`,
@@ -187,6 +194,10 @@ export const doneMessages = defineMessages({
         `Reminded ${recipient ?? 'person'} of the contribution “${title ?? ''}”${meeting ? ` to ${meeting}` : ''}, ${
           supplier ? 'as a message from Reziproq' : 'via the task'
         }`,
+      deck_built: (meeting: string | null, slides: number | null, gaps: number | null) =>
+        `Built the deck for ${meeting ?? 'the meeting'}: ${slides ?? 0} ${plural(slides ?? 0, 'slide', 'slides')}${
+          gaps ? `, ${gaps} ${plural(gaps, 'gap', 'gaps')}` : ''
+        }, as a draft`,
       call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
         `Call with ${person ?? 'supplier'} no longer needed: “${title ?? ''}” has a new due date${
           newDueOn ? ` (${newDueOn.slice(8, 10)}/${newDueOn.slice(5, 7)})` : ''

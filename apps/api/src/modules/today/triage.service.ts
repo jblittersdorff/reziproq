@@ -797,7 +797,8 @@ async function lastDone(tx: TenantTransaction, orgId: string, userId: string) {
     data?.kind === 'inbound_assign' ||
     data?.kind === 'commitment_remind' ||
     data?.kind === 'call_resolved' ||
-    data?.kind === 'contribution_remind'
+    data?.kind === 'contribution_remind' ||
+    data?.kind === 'deck_built'
       ? data.kind
       : row.drafts > 0
         ? 'prepared'

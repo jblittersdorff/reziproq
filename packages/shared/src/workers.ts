@@ -168,11 +168,14 @@ export const workers: readonly Worker[] = [
     chapter: 3,
     allowedLevels: ['prepare', 'do'],
     defaultLevel: 'do',
-    liveLevels: [],
+    // K3-d.3: Bauen nach der Frist wirkt auf Erledigen; Vorbereiten kommt mit seinem Paket
+    liveLevels: ['do'],
     enabledByDefault: true,
     reviewSeconds: 180,
     // E-K3-3: Bauen auf Erledigen, Teilen durch Menschen
     tools: [free('deck.build'), bindsCounterpart('deck.share')],
+    // Systemagent seit K3-d.3: Erledigt zeigt die Stufe rechts
+    existing: 'deck_build',
   },
   {
     key: 'import_assign',

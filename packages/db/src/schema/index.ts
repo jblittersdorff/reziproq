@@ -7,6 +7,7 @@ export * from './columns.js';
 export * from './comment.js';
 export * from './confirm-link.js';
 export * from './data-export.js';
+export * from './deck.js';
 export * from './demo.js';
 export * from './document.js';
 export * from './focus.js';

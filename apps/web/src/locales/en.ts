@@ -41,6 +41,8 @@ export const en: Messages = {
         person ? `${person} reminded of a commitment` : 'Reminded of a commitment',
       contribution_remind: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `${person} reminded of a contribution` : 'Reminded of a contribution',
+      deck_built: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Deck for ${counterpart} built` : 'Deck built',
       call_resolved: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `Call with ${person} no longer needed` : 'Call no longer needed',
       prepared: (_counterpart: string | null, task: string, _person: string | null) =>

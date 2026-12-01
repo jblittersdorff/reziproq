@@ -18,6 +18,7 @@ import { CommitmentsModule } from './modules/commitments/commitments.module.js';
 import { ConfirmLinksModule } from './modules/confirm-links/confirm-links.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { DataExportModule } from './modules/data-export/data-export.module.js';
+import { DecksModule } from './modules/decks/decks.module.js';
 import { DemoModule } from './modules/demo/demo.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
 import { EmailModule } from './modules/email/email.module.js';
@@ -104,6 +105,8 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     MeetingsModule,
     // K3-d.1 (KI-18 schlank): Unterlagen zu Terminen
     DocumentsModule,
+    // K3-d.3 (DK-01): Deck je Termin
+    DecksModule,
     ActionsModule,
     TouchpointsModule,
     CommentsModule,

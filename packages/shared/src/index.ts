@@ -17,6 +17,7 @@ export * from './customers.js';
 export * from './cycle.js';
 export * from './cycle-status.js';
 export * from './data-export.js';
+export * from './deck.js';
 export * from './demo.js';
 export * from './documents.js';
 export * from './done.js';

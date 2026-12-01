@@ -100,6 +100,7 @@ import { Route as AppMappeArtIdRouteImport } from './routes/_app/mappe/$art/$id'
 import { Route as AppPortfolioFokusIndexRouteImport } from './routes/_app/portfolio/fokus/index'
 import { Route as AppPortfolioFokusIdRouteImport } from './routes/_app/portfolio/fokus/$id'
 import { Route as AppPortfolioRundenNeuRouteImport } from './routes/_app/portfolio/runden/neu'
+import { Route as AppTermineMeetingIdDeckRouteImport } from './routes/_app/termine/$meetingId_/deck'
 import { Route as AppWarengruppenIdIndexRouteImport } from './routes/_app/warengruppen/$id/index'
 import { Route as AppWarengruppenIdSegmentierungRouteImport } from './routes/_app/warengruppen/$id/segmentierung'
 import { Route as AppWirkungFreigabenIndexRouteImport } from './routes/_app/wirkung/freigaben/index'
@@ -759,6 +760,11 @@ const AppPortfolioFokusIdRoute = AppPortfolioFokusIdRouteImport.update({
 const AppPortfolioRundenNeuRoute = AppPortfolioRundenNeuRouteImport.update({
   id: '/portfolio/runden/neu',
   path: '/portfolio/runden/neu',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTermineMeetingIdDeckRoute = AppTermineMeetingIdDeckRouteImport.update({
+  id: '/termine/$meetingId_/deck',
+  path: '/termine/$meetingId/deck',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWarengruppenIdIndexRoute = AppWarengruppenIdIndexRouteImport.update({
@@ -1871,6 +1877,7 @@ export interface FileRoutesByFullPath {
   '/mappe/$art/$id': typeof AppMappeArtIdRoute
   '/portfolio/fokus/$id': typeof AppPortfolioFokusIdRoute
   '/portfolio/runden/neu': typeof AppPortfolioRundenNeuRoute
+  '/termine/$meetingId/deck': typeof AppTermineMeetingIdDeckRoute
   '/warengruppen/$id/segmentierung': typeof AppWarengruppenIdSegmentierungRoute
   '/wirkung/freigaben/$validationId': typeof AppWirkungFreigabenValidationIdRoute
   '/bewertungen/$id/': typeof AppBewertungenIdIndexRoute
@@ -2131,6 +2138,7 @@ export interface FileRoutesByTo {
   '/mappe/$art/$id': typeof AppMappeArtIdRoute
   '/portfolio/fokus/$id': typeof AppPortfolioFokusIdRoute
   '/portfolio/runden/neu': typeof AppPortfolioRundenNeuRoute
+  '/termine/$meetingId/deck': typeof AppTermineMeetingIdDeckRoute
   '/warengruppen/$id/segmentierung': typeof AppWarengruppenIdSegmentierungRoute
   '/wirkung/freigaben/$validationId': typeof AppWirkungFreigabenValidationIdRoute
   '/bewertungen/$id': typeof AppBewertungenIdIndexRoute
@@ -2395,6 +2403,7 @@ export interface FileRoutesById {
   '/_app/mappe/$art/$id': typeof AppMappeArtIdRoute
   '/_app/portfolio/fokus/$id': typeof AppPortfolioFokusIdRoute
   '/_app/portfolio/runden/neu': typeof AppPortfolioRundenNeuRoute
+  '/_app/termine/$meetingId_/deck': typeof AppTermineMeetingIdDeckRoute
   '/_app/warengruppen/$id/segmentierung': typeof AppWarengruppenIdSegmentierungRoute
   '/_app/wirkung/freigaben/$validationId': typeof AppWirkungFreigabenValidationIdRoute
   '/_app/bewertungen/$id/': typeof AppBewertungenIdIndexRoute
@@ -2660,6 +2669,7 @@ export interface FileRouteTypes {
     | '/mappe/$art/$id'
     | '/portfolio/fokus/$id'
     | '/portfolio/runden/neu'
+    | '/termine/$meetingId/deck'
     | '/warengruppen/$id/segmentierung'
     | '/wirkung/freigaben/$validationId'
     | '/bewertungen/$id/'
@@ -2920,6 +2930,7 @@ export interface FileRouteTypes {
     | '/mappe/$art/$id'
     | '/portfolio/fokus/$id'
     | '/portfolio/runden/neu'
+    | '/termine/$meetingId/deck'
     | '/warengruppen/$id/segmentierung'
     | '/wirkung/freigaben/$validationId'
     | '/bewertungen/$id'
@@ -3183,6 +3194,7 @@ export interface FileRouteTypes {
     | '/_app/mappe/$art/$id'
     | '/_app/portfolio/fokus/$id'
     | '/_app/portfolio/runden/neu'
+    | '/_app/termine/$meetingId_/deck'
     | '/_app/warengruppen/$id/segmentierung'
     | '/_app/wirkung/freigaben/$validationId'
     | '/_app/bewertungen/$id/'
@@ -4019,6 +4031,13 @@ declare module '@tanstack/react-router' {
       path: '/portfolio/runden/neu'
       fullPath: '/portfolio/runden/neu'
       preLoaderRoute: typeof AppPortfolioRundenNeuRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/termine/$meetingId_/deck': {
+      id: '/_app/termine/$meetingId_/deck'
+      path: '/termine/$meetingId/deck'
+      fullPath: '/termine/$meetingId/deck'
+      preLoaderRoute: typeof AppTermineMeetingIdDeckRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/warengruppen/$id/': {
@@ -5704,6 +5723,7 @@ interface AppRouteChildren {
   AppMappeArtIdRoute: typeof AppMappeArtIdRoute
   AppPortfolioFokusIdRoute: typeof AppPortfolioFokusIdRoute
   AppPortfolioRundenNeuRoute: typeof AppPortfolioRundenNeuRoute
+  AppTermineMeetingIdDeckRoute: typeof AppTermineMeetingIdDeckRoute
   AppWarengruppenIdSegmentierungRoute: typeof AppWarengruppenIdSegmentierungRoute
   AppWirkungFreigabenValidationIdRoute: typeof AppWirkungFreigabenValidationIdRoute
   AppBewertungenIdIndexRoute: typeof AppBewertungenIdIndexRoute
@@ -5825,6 +5845,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMappeArtIdRoute: AppMappeArtIdRoute,
   AppPortfolioFokusIdRoute: AppPortfolioFokusIdRoute,
   AppPortfolioRundenNeuRoute: AppPortfolioRundenNeuRoute,
+  AppTermineMeetingIdDeckRoute: AppTermineMeetingIdDeckRoute,
   AppWarengruppenIdSegmentierungRoute: AppWarengruppenIdSegmentierungRoute,
   AppWirkungFreigabenValidationIdRoute: AppWirkungFreigabenValidationIdRoute,
   AppBewertungenIdIndexRoute: AppBewertungenIdIndexRoute,

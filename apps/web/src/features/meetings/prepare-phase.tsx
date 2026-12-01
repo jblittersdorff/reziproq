@@ -43,6 +43,7 @@ import {
 } from '@/lib/api';
 import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { DeckRow } from './deck-page';
 import { MeetingDocuments } from './meeting-documents';
 import { prepareMessages } from './prepare-messages';
 
@@ -526,6 +527,8 @@ export function PreparePhase({
           </RowGroup>
           {/* K3-d.1: Unterlagen zum Termin, Reziproq ordnet sie einem Punkt zu */}
           <MeetingDocuments relationshipId={relationshipId} meetingId={meetingId} />
+          {/* K3-d.3 (DK-01): das Deck zum Termin, nach der Frist von Reziproq gebaut */}
+          <DeckRow relationshipId={relationshipId} meetingId={meetingId} />
           {brief.businessUpdates.length > 0 && (
             <RowGroup label={own.afterTitle}>
               {brief.businessUpdates.map((update) => (

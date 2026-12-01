@@ -118,6 +118,8 @@ describe('PLT-02 in der Datenbank', () => {
       'cycle_reminder_sent',
       'cycle_setting',
       'data_export',
+      // DK-01 (K3-d.3): Deck und Folien
+      'deck',
       'demo_event',
       'demo_snapshot',
       // KI-18 schlank (K3-d.1): Unterlagen zum Termin
@@ -236,6 +238,7 @@ describe('PLT-02 in der Datenbank', () => {
       'segment_model',
       'segment_type',
       'segmentation_round',
+      'slide',
       'spend_period',
       'strategic_topic',
       'strategic_topic_objective',

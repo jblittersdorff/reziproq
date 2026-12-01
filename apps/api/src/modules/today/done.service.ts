@@ -25,6 +25,7 @@ import {
 import { TenantDatabase } from '../../common/database.module.js';
 import { actorOf } from '../audit/actor.js';
 import type { AuthContext } from '../auth/auth.guard.js';
+import { deckUnchanged, undoDeckBuilt } from '../decks/deck.service.js';
 import {
   contributionReminderSent,
   undoContributionReminder,
@@ -206,6 +207,26 @@ export class DoneService {
             });
             continue;
           }
+          // DK-01 (K3-d.3): Deck nach der Frist gebaut; ansehen im Termin
+          if (payload.success && payload.data.kind === 'deck_built') {
+            const built = payload.data;
+            result.push({
+              id: row.id,
+              at: at.toISOString(),
+              task: row.task,
+              taskName: row.task_name,
+              status: row.undone_at ? 'undone' : row.status === 'failed' ? 'failed' : 'done',
+              action: 'deck_built',
+              subject: built.meetingTitle,
+              slides: built.slides,
+              gaps: built.gaps,
+              counterpart: names.get(built.relationshipId) ?? counterpart,
+              href: row.undone_at ? null : `/termine/${built.meetingId}/deck`,
+              openDrafts: 0,
+              undo: { possible: blocker === null, blocker },
+            });
+            continue;
+          }
           // T2-09 (K2-d.7): Vorschlag „Ruf <Person> an“ erledigt, weil die Zusage einen neuen
           // Termin hat; ansehen in der Akte, ohne Rücknahme
           if (payload.success && payload.data.kind === 'call_resolved') {
@@ -350,6 +371,8 @@ async function changedSince(
     ).rows;
     return !mail || mail.relationship_id !== payload.relationshipId || mail.visibility !== 'team';
   }
+  // K3-d.3: Ein geteiltes oder neu gebautes Deck ist nicht mehr der Entwurf von damals
+  if (payload.kind === 'deck_built') return !(await deckUnchanged(tx, payload));
   if (payload.kind !== 'inbound_assign') return false;
   const ids = payload.meetings.map((meeting) => meeting.id);
   if (ids.length === 0) return false;
@@ -408,6 +431,10 @@ async function changedSince(
 async function undoPayload(tx: TenantTransaction, payload: UndoPayload, userId: string) {
   if (payload.kind === 'mail_assign') {
     await undoMail(tx, payload, userId);
+    return;
+  }
+  if (payload.kind === 'deck_built') {
+    await undoDeckBuilt(tx, payload);
     return;
   }
   if (payload.kind !== 'inbound_assign') return;

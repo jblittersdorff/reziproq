@@ -39,6 +39,11 @@ export const myAgentMessages = defineMessages({
         name: 'Beiträge nachhalten',
         does: 'zwei Tage vor der Frist an offene Beiträge zum Termin erinnern',
       },
+      // K3-d.3 (DK-01, E-K3-3): Bauen auf Erledigen, Teilen durch Menschen
+      deck_build: {
+        name: 'Deck bauen',
+        does: 'nach der Frist der Beiträge das Deck zum Termin als Entwurf',
+      },
       meeting_brief: {
         name: 'Termin-Briefing',
         does: 'vor wichtigen Terminen, Vorlauf je Termintyp',
@@ -140,6 +145,10 @@ export const myAgentMessages = defineMessages({
       contribution_followup: {
         name: 'Contribution follow-up',
         does: 'Remind of open contributions to a meeting two days before the deadline',
+      },
+      deck_build: {
+        name: 'Build deck',
+        does: 'after the contribution deadline, the deck for the meeting as a draft',
       },
       meeting_brief: {
         name: 'Meeting briefing',

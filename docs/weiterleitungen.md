@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (25): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (144): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (113): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (114): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -275,6 +275,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/start/massnahmen` | `/heute?ansicht=alles` (Zusagen und Aufgaben) | K5-b | geplant |
 | `/styleguide` | `/bausteine` | K1-d.3 | geplant |
 | `/termine/$meetingId` | – (Termin mit drei Phasen) | K3-a.2 | bleibt |
+| `/termine/$meetingId/deck` | – (Deck (DK-01)) | K3-d.3 | bleibt |
 | `/uebersicht` | `/wert` | K1-d | aktiv |
 | `/uebersicht/ergebnisse` | `/wert` | K4-b | geplant |
 | `/uebersicht/wertpotenziale` | offen (Wertfinder) | K4-d | geplant |

@@ -119,35 +119,52 @@ function ChartFigures({
 function ChartColumns({
   items,
   label,
+  target,
 }: {
   items: { key: string; label: string; value: string; share: number; future?: boolean }[];
   /** Name für Screenreader */
   label: string;
+  /**
+   * Ziellinie (K3-d.3, Vorlage J-Deck „Säulen mit Ziellinie“): Höhe wie share der Säulen,
+   * gestrichelt quer über alle Säulen, der Wert steht darunter als Text
+   */
+  target?: { share: number; label: string };
 }) {
+  const line = target && Math.max(0, Math.min(1, target.share)) * 100;
   return (
-    <ul
-      aria-label={label}
-      data-slot="chart-columns"
-      className="flex h-31 items-end gap-3.5 pt-1.5 shell:h-40"
-    >
-      {items.map((item) => (
-        <li
-          key={item.key}
-          className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 text-chip text-muted-foreground"
-        >
-          <b className="font-semibold text-ink text-sm tabular-nums">{item.value}</b>
-          <span aria-hidden className="flex w-full flex-1 items-end justify-center">
-            {!item.future && (
-              <span
-                className="block w-full max-w-11 rounded-t-lg rounded-b-sm bg-petrol"
-                style={{ height: `${Math.max(0.02, Math.min(1, item.share)) * 100}%` }}
-              />
-            )}
-          </span>
-          <span className="text-center">{item.label}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-1.5">
+      <ul
+        aria-label={label}
+        data-slot="chart-columns"
+        className="flex h-31 items-end gap-3.5 pt-1.5 shell:h-40"
+      >
+        {items.map((item) => (
+          <li
+            key={item.key}
+            className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 text-chip text-muted-foreground"
+          >
+            <b className="font-semibold text-ink text-sm tabular-nums">{item.value}</b>
+            <span aria-hidden className="relative flex w-full flex-1 items-end justify-center">
+              {!item.future && (
+                <span
+                  className="block w-full max-w-11 rounded-t-lg rounded-b-sm bg-petrol"
+                  style={{ height: `${Math.max(0.02, Math.min(1, item.share)) * 100}%` }}
+                />
+              )}
+              {line !== undefined && (
+                <span
+                  data-slot="chart-target"
+                  className="absolute -inset-x-2 border-ink border-t-2 border-dashed"
+                  style={{ bottom: `${line}%` }}
+                />
+              )}
+            </span>
+            <span className="text-center">{item.label}</span>
+          </li>
+        ))}
+      </ul>
+      {target && <p className="text-chip text-muted-foreground">{target.label}</p>}
+    </div>
   );
 }
 

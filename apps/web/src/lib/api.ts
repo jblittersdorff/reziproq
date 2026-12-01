@@ -103,6 +103,7 @@ import {
   type DismissHint,
   dataExportListSchema,
   decisionHistorySchema,
+  deckViewSchema,
   demoLinkSchema,
   demoRegieSchema,
   demoSessionSchema,
@@ -4598,6 +4599,21 @@ export const briefQueryOptions = (accessToken: string, relationshipId: string, m
 /** BE-01 (K3-c.2): Dialog „Agenda freigeben“ mit Agenda, Anfragen und Token */
 export const agendaRelease = (accessToken: string, relationshipId: string, meetingId: string) =>
   getJson(`${briefPath(relationshipId, meetingId)}/freigabe`, agendaReleaseSchema, accessToken);
+
+/** K3-d.3 (DK-01): Deck zum Termin, gebaut nach der Frist der Beiträge */
+const deckPath = (relationshipId: string, meetingId: string) =>
+  `/suppliers/${relationshipId}/termine/${meetingId}/deck`;
+
+export const deckQueryOptions = (accessToken: string, relationshipId: string, meetingId: string) =>
+  queryOptions({
+    queryKey: ['termine', meetingId, 'deck'],
+    queryFn: () => getJson(deckPath(relationshipId, meetingId), deckViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** Von Hand bauen; ein Entwurf wird ersetzt */
+export const buildDeck = (accessToken: string, relationshipId: string, meetingId: string) =>
+  sendJson('POST', `${deckPath(relationshipId, meetingId)}/bauen`, {}, deckViewSchema, accessToken);
 
 /** K3-d.1 (KI-18 schlank): Unterlagen zu einem Termin, mit Punkt und Seiten */
 /** K3-d.2 (E-K3-26): beim Lieferanten unter /kunden, nur geteilte Unterlagen */

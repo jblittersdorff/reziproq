@@ -264,6 +264,30 @@ export const layerRegister: Record<string, LayerEntry> = {
       title: 'Probe',
     }),
   },
+  // DK-01 (K3-d.3): Deck je Termin als Fassung und seine Folien
+  deck: {
+    kind: 'shared',
+    testValues: ({ buyer, probe }) => ({
+      meeting_id: buyer && probe('meeting', buyer),
+      // Je Zeile eine eigene Fassung (Einmal-Regel je Termin, Fassung und Sichtbarkeit)
+      version: randomInt(1, 1_000_000_000),
+      built_at: new Date('2026-11-27T11:05:00Z'),
+      built_by: 'probe',
+      slide_count: 1,
+      upload_pages: 0,
+      gaps: 0,
+      contribution_count: 0,
+    }),
+  },
+  slide: {
+    kind: 'shared',
+    testValues: ({ buyer, probe }) => ({
+      deck_id: buyer && probe('deck', buyer),
+      position: randomInt(1, 1_000_000_000),
+      kind: 'title',
+      title: 'Probe',
+    }),
+  },
   // KI-18 schlank (K3-d.1): Unterlagen zu einem Termin und ihr Text je Seite
   document: {
     kind: 'shared',

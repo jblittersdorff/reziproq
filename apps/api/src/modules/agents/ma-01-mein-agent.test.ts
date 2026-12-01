@@ -137,6 +137,8 @@ describe('MA-01 Mein Agent', () => {
       // K3-c.4 (BE-01): Beiträge nachhalten wirkt auf Erledigen
       'contribution_followup',
       'meeting_capture',
+      // K3-d.3 (DK-01): Deck bauen wirkt auf Erledigen
+      'deck_build',
       'import_assign',
       // K2-e.2: Bewertung vorausfüllen wirkt auf Vorbereiten
       'rating_prefill',

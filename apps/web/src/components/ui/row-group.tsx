@@ -99,6 +99,7 @@ function Row({
   valueTone = 'muted',
   wrap = false,
   control,
+  current = false,
   renderLink = defaultRenderLink,
 }: {
   href?: string;
@@ -111,6 +112,8 @@ function Row({
   wrap?: boolean;
   /** Schalter in der Zeile, z. B. die Stufe einer Aufgabe; bricht auf Telefonbreite unter den Text */
   control?: React.ReactNode;
+  /** Gewählte Zeile einer Liste mit Ziel (K3-d.3, Folien im Deck): hinterlegt, aria-current */
+  current?: boolean;
   renderLink?: RenderLink;
 }) {
   if (control) {
@@ -146,9 +149,11 @@ function Row({
   }
   return renderLink({
     href,
+    ...(current ? { 'aria-current': 'true' as const } : {}),
     className: cn(
       row,
       'text-text no-underline hover:bg-paper focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50',
+      current && 'bg-paper',
     ),
     children: (
       <>

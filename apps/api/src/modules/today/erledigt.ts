@@ -19,6 +19,11 @@ const workerNames: Record<string, { name: string; description: string }> = {
     name: 'Beiträge nachhalten',
     description: 'Erinnert zwei Tage vor der Frist an offene Beiträge zum Termin.',
   },
+  // K3-d.3 (DK-01, E-K3-3): baut das Deck nach der Frist; Teilen bleibt Mensch
+  deck_build: {
+    name: 'Deck bauen',
+    description: 'Baut nach der Frist der Beiträge das Deck zum Termin als Entwurf.',
+  },
   import_assign: { name: 'Import zuordnen', description: 'Ordnet Zeilen eines Imports zu.' },
   // K2-e.2 (BZ-01): Werte aus der eigenen früheren Bewertung oder den anderen der Runde
   rating_prefill: {

@@ -87,6 +87,17 @@ export const undoPayloadSchema = z.discriminatedUnion('kind', [
     /** Im eigenen Haus: wer die Benachrichtigung bekommt */
     userId: z.string().nullable(),
   }),
+  // DK-01 (K3-d.3, E-K3-3): Deck nach der Frist gebaut (Aufgabe „Deck bauen“, Erledigen).
+  // Zurücknehmen löscht den Entwurf, solange niemand ihn geteilt hat.
+  z.object({
+    kind: z.literal('deck_built'),
+    deckId: z.uuid(),
+    meetingId: z.uuid(),
+    meetingTitle: z.string(),
+    relationshipId: z.uuid(),
+    slides: z.number().int(),
+    gaps: z.number().int(),
+  }),
 ]);
 export type UndoPayload = z.infer<typeof undoPayloadSchema>;
 
@@ -120,6 +131,8 @@ export const doneActions = [
   'call_resolved',
   // BE-01 (K3-c.4): Erinnerung an einen Beitrag zum Termin
   'contribution_remind',
+  // DK-01 (K3-d.3): Deck nach der Frist gebaut
+  'deck_built',
   'prepared',
   'run',
 ] as const;
@@ -144,6 +157,9 @@ export const doneRowSchema = z.object({
   /** K3-c.4: Termin des Beitrags und die Seite der Person (Lieferant oder eigenes Haus) */
   meeting: z.string().nullable().optional(),
   side: z.enum(['buyer', 'supplier']).nullable().optional(),
+  /** K3-d.3: Folien und Lücken des gebauten Decks */
+  slides: z.number().int().nullable().optional(),
+  gaps: z.number().int().nullable().optional(),
   /** K2-d.7 (T2-09): wen Reziproq anzurufen vorschlug, und der neue Termin, der es erledigt hat */
   person: z.string().nullable().optional(),
   newDueOn: z.iso.date().nullable().optional(),

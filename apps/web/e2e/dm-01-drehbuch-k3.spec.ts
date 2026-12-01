@@ -103,11 +103,13 @@ const shot = async (page: Page, name: string, fullPage = true) => {
   }
 };
 
-test('Drehbuch K3 Schritte 1 bis 4: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern', async ({
+test('Drehbuch K3 Schritte 1 bis 5: Termin aus Heute, Agenda freigeben, Beitrag per Link, Erinnern, Deck', async ({
   page,
   context,
   browser,
 }) => {
+  // Schritt 4 und 5 führen die Regie über drei Tage; jeder Haltepunkt führt die Läufe der Demo aus
+  test.setTimeout(180_000);
   await useRealApi(context, page);
   await page.goto('/demo/als/hollmann-jan-luka');
   await expect(page).not.toHaveURL(/\/demo\/als\//);
@@ -419,6 +421,68 @@ test('Drehbuch K3 Schritte 1 bis 4: Termin aus Heute, Agenda freigeben, Beitrag 
     );
     await documents.scrollIntoViewIfNeeded();
     await shot(page, '4-unterlagen-1440', false);
+  });
+
+  await test.step('Schritt 5: Fr 27.11., 12:00, Frist erreicht: Deck mit 11 Folien, 2 Lücken', async () => {
+    // Die Sprungmarke „Frist erreicht“ (12:05) kommt mit K3-f; bis dahin zwei neue Tage und sechs
+    // Stunden. „Deck bauen“ läuft an jedem Haltepunkt der Uhr (K3-d.3)
+    const ran = { timeout: 60_000 };
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto('/demo');
+    const newDay = page.getByRole('button', { name: 'Neuer Tag (06:00-Lauf)' });
+    await newDay.click();
+    await expect(page.getByText(/^Uhr auf Do 26\.11\., 06:00/)).toBeVisible(ran);
+    await newDay.click();
+    await expect(page.getByText(/^Uhr auf Fr 27\.11\., 06:00/)).toBeVisible(ran);
+    for (const hour of ['07', '08', '09', '10', '11', '12']) {
+      await page.getByRole('button', { name: 'Eine Stunde weiter' }).click();
+      await expect(page.getByText(new RegExp(`^Uhr auf Fr 27\\.11\\., ${hour}:00`))).toBeVisible(
+        ran,
+      );
+    }
+
+    await page.goto(`/termine/${jbp}/deck`);
+    const main = page.locator('#inhalt');
+    await expect(main.getByRole('heading', { level: 1, name: 'Deck fürs JBP' })).toBeVisible();
+    await expect(
+      main.getByText(
+        'Deck fürs JBP · 11 Folien und 9 Seiten aus Uploads · Version 1, Entwurf · erstellt am Fr 27.11., 12:00 aus 7 Beiträgen',
+      ),
+    ).toBeVisible();
+    await expect(
+      main.getByRole('heading', { name: 'Lücken klären: Folien 6 und 10' }),
+    ).toBeVisible();
+    const list = main.getByRole('region', { name: 'Folien' });
+    await expect(list.getByRole('link')).toHaveCount(11);
+    await expect(list.getByText('Lücke')).toHaveCount(2);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.waitForLoadState('networkidle');
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBe(0);
+      await shot(page, `5-deck-${width}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    // Folie 4: Liefertreue als Säulen mit Ziellinie; Folie 9: Kapazitätsplan als Textseiten
+    await list.getByRole('link', { name: /Liefertreue/ }).click();
+    await expect(main.getByRole('region', { name: 'Folie 4' })).toContainText(
+      'Liefertreue im Oktober 94 %, Ziel 97 %.',
+    );
+    await shot(page, '5-folie-4-1440', false);
+    await list.getByRole('link', { name: /Kapazitätsplan 2028/ }).click();
+    await expect(main.getByRole('region', { name: 'Folie 9' })).toContainText(
+      'Schrift ersetzt: Rheintal Sans. Bitte prüfen.',
+    );
+    // Erledigt: Reziproq hat das Deck für Jan-Luka gebaut, rücknehmbar
+    await page.goto('/erledigt');
+    await expect(
+      page
+        .locator('#inhalt')
+        .getByText('Deck zum JBP mit Rheintal Elektronik gebaut: 11 Folien, 2 Lücken, als Entwurf'),
+    ).toBeVisible();
   });
 });
 

@@ -26,6 +26,7 @@ import { MeetingBriefWorker } from '../agents/meeting-brief.worker.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CommitmentFollowupService } from '../commitments/commitment-followup.service.js';
 import { hashLinkSecret } from '../confirm-links/confirm-links.service.js';
+import { DeckService } from '../decks/deck.service.js';
 import { FeedbackPrepareService } from '../feedback/feedback-prepare.js';
 import { HintsWorker } from '../hints/hints.worker.js';
 import { ItemHandlers } from '../integrations/item-handlers.js';
@@ -71,6 +72,7 @@ export class DemoRegieService {
     @Inject(MandateDeriveService) private readonly mandateDerive: MandateDeriveService,
     @Inject(ContributionReminderService)
     private readonly contributionReminders: ContributionReminderService,
+    @Inject(DeckService) private readonly decks: DeckService,
   ) {}
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
@@ -253,6 +255,9 @@ export class DemoRegieService {
       if (key === 'briefing') {
         await this.brief.runDue(orgs, at);
         await this.brief.captureDue(orgs, at);
+        // K3-d.3 (DK-01): Deck bauen läuft im Betrieb alle 15 Minuten wie das Briefing, hier an jedem
+        // Haltepunkt der Uhr; nach der Frist der Beiträge entsteht das Deck
+        await this.decks.runDue(orgs, at);
       }
       if (key === 'nachhalten') await this.followup.runDaily(orgs);
       if (key === 'triage') await this.triage.runDue(orgs);

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AgentsModule } from '../agents/agents.module.js';
 import { CommitmentsModule } from '../commitments/commitments.module.js';
+import { DecksModule } from '../decks/decks.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { HintsModule } from '../hints/hints.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
@@ -30,6 +31,7 @@ import { DemoRegieService } from './demo-regie.service.js';
     InvitationsModule,
     MandatesModule,
     MeetingsModule,
+    DecksModule,
     TodayModule,
   ],
   controllers: [DemoController, DemoRegieController],
