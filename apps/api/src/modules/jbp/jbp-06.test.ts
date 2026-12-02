@@ -181,6 +181,14 @@ describe('JBP-06 Freigabe und Versionen des Gemeinsamen Plans', () => {
       ),
     ).rejects.toThrow();
     expect((await view(users.kam, supplier)).canDecide).toBe(true);
+    // GP-01 (K4-e.1): Jahr, Änderungen mit Quelle und Termin werden mit eingefroren
+    const change = {
+      kind: 'neu',
+      title: 'Initiative Prognose gegen Preis',
+      source: { objectType: 'meeting_decision', label: 'Protokoll JBP' },
+    };
+    await db.execute(sql`update jbp set year = 2027, changes = ${JSON.stringify([change])}::jsonb
+      where relationship_id = ${rel}`);
     const approved = jbpApprovalViewSchema.parse(
       (
         await call(users.kam, 'POST', `${supplier}/freigabe/entscheiden`, {
@@ -191,6 +199,11 @@ describe('JBP-06 Freigabe und Versionen des Gemeinsamen Plans', () => {
     );
     expect(approved.status).toBe('approved');
     expect(approved.approvedAt).not.toBeNull();
+    const [frozen] = (
+      await db.execute<{ year: number; changes: unknown }>(sql`select year, changes from jbp_version
+        where relationship_id = ${rel} order by version desc limit 1`)
+    ).rows;
+    expect(frozen).toEqual({ year: 2027, changes: [change] });
     expect(approved.decisions.map((entry) => [entry.side, entry.decision])).toEqual([
       ['supplier', 'approved'],
       ['buyer', 'approved'],

@@ -41,7 +41,15 @@ const conflict = (code: string) => new ConflictException({ statusCode: 409, code
 /** Frist für die Prüfung durch den Lieferanten. */
 const reviewDays = 14;
 
-type Plan = { id: string; status: 'draft' | 'in_review' | 'approved'; version: number };
+type Plan = {
+  id: string;
+  status: 'draft' | 'in_review' | 'approved';
+  version: number;
+  // GP-01 (K4-e.1): Jahr, Änderungen mit Quelle und Termin werden mit eingefroren
+  year: number | null;
+  changes: schema.PlanChange[];
+  meetingId: string | null;
+};
 
 /**
  * JBP-06: Freigabe des Gemeinsamen Plans. Der SRO gibt den Plan zur Prüfung (damit stimmt der
@@ -58,7 +66,14 @@ export class JbpApprovalService {
 
   private async plan(tx: TenantTransaction, relationshipId: string): Promise<Plan | null> {
     const [row] = await tx
-      .select({ id: schema.jbp.id, status: schema.jbp.status, version: schema.jbp.version })
+      .select({
+        id: schema.jbp.id,
+        status: schema.jbp.status,
+        version: schema.jbp.version,
+        year: schema.jbp.year,
+        changes: schema.jbp.changes,
+        meetingId: schema.jbp.meetingId,
+      })
       .from(schema.jbp)
       .where(eq(schema.jbp.relationshipId, relationshipId))
       .orderBy(desc(schema.jbp.version))
@@ -236,6 +251,9 @@ export class JbpApprovalService {
           jbpId: plan.id,
           version: plan.version,
           content: await this.content(tx, plan.id),
+          year: plan.year,
+          changes: plan.changes,
+          meetingId: plan.meetingId,
           // ZA-01: Eine Version entsteht erst mit der Freigabe der zweiten Seite.
           confirmState: 'both_confirmed',
         });

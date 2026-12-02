@@ -22,6 +22,17 @@ import { surveyWave } from './survey.js';
 
 export const jbpStatuses = ['draft', 'in_review', 'approved'] as const;
 
+/**
+ * GP-01 (K4-e.1, E-K4-26): Änderung einer Version gegenüber der geltenden, mit Quelle (z. B. eine
+ * Entscheidung im Protokoll des JBP). Neu, Strenger oder Entfällt.
+ */
+export interface PlanChange {
+  kind: 'neu' | 'strenger' | 'entfaellt';
+  title: string;
+  detail?: string | null;
+  source: { objectType: string; objectId?: string | null; label: string };
+}
+
 export const jbp = pgTable(
   'jbp',
   {
@@ -39,6 +50,12 @@ export const jbp = pgTable(
     meetingId: uuid().references(() => meeting.id, { onDelete: 'set null' }),
     version: integer().notNull().default(1),
     status: text({ enum: jbpStatuses }).notNull().default('draft'),
+    // GP-01 (K4-e.1, E-K4-26): Jahr der Version, Änderungen mit Quelle und wer sie entworfen hat
+    // (reziproq nach dem geteilten Protokoll oder eine Person); meetingId nennt den Termin
+    year: integer(),
+    changes: jsonb().$type<PlanChange[]>().notNull().default(sql`'[]'::jsonb`),
+    draftedBy: text(),
+    draftedAt: timestamp({ withTimezone: true }),
     createdBy: text().notNull(),
     createdByName: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
@@ -227,6 +244,10 @@ export const jbpVersion = pgTable(
       .references(() => jbp.id, { onDelete: 'cascade' }),
     version: integer().notNull(),
     content: jsonb().notNull(),
+    // GP-01 (K4-e.1): Jahr, Änderungen mit Quelle und Termin der eingefrorenen Version
+    year: integer(),
+    changes: jsonb().$type<PlanChange[]>().notNull().default(sql`'[]'::jsonb`),
+    meetingId: uuid().references(() => meeting.id, { onDelete: 'set null' }),
     approvedAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
     // ZA-01: Herkunft und Bestätigung
     ...originColumns(),

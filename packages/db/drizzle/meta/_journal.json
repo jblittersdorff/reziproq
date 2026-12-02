@@ -1289,6 +1289,13 @@
       "when": 1796167469496,
       "tag": "0183_k4d_wert_fuer_lieferanten",
       "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1796178539619,
+      "tag": "0184_k4e_gemeinsamer_plan",
+      "breakpoints": true
     }
   ]
 }

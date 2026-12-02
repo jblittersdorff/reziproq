@@ -6,6 +6,7 @@ import { seedInvitations } from './hollmann-einladung.js';
 import { seedFeedback } from './hollmann-feedback.js';
 import { seedMandate } from './hollmann-mandat.js';
 import { seedMorning } from './hollmann-morgen.js';
+import { seedPlanVersions } from './hollmann-plan.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
 import { seedFriction } from './hollmann-reibung.js';
 import { seedJbp } from './hollmann-termin.js';
@@ -881,6 +882,15 @@ export async function seedHollmann(
       supplier: (key) => byKey(key),
     });
     // E-K3-38 (K3-f.3): Aufzeichnungen der KI; sie bleiben beim Zurücksetzen (DM-01)
+    // GP-01 (K4-e.1, E-K4-28): Gemeinsamer Plan Rheintal 2026 gilt als Version 2, freigegeben von
+    // Mara Weiß (intern) und Kim Kaiser (Rheintal); Version 1 eingefroren
+    await seedPlanVersions(tx, {
+      hollmannOrgId: hollmann.org.id,
+      rheintal: { orgId: byKey('rheintal').id, relationshipId: byKey('rheintal').relationshipId },
+      plan: nid(850),
+      sponsor: named(hollmannPeople.maraWeiss),
+      supplierLead: named(supplierPeople.kimKaiser),
+    });
     await seedRecordings(tx);
     await tx.execute(sql`select app_demo_schnappschuss(${hollmann.org.id}::uuid, 'start')`);
     return {
