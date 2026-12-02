@@ -28,6 +28,28 @@ const de = {
   controllingSaved: 'Empfänger Controlling gespeichert.',
   controllingMissing: 'Noch kein Empfänger',
   controllingReadOnly: 'Den Empfänger legen Admins fest.',
+  // K4-d.3b (E-K4-3): Kostensätze der Reibung
+  ratesLabel: 'Kostensätze der Reibung',
+  ratesText:
+    'Was ein Ereignis die Lieferanten kostet, als Spanne. Jede Änderung ist eine neue Version; Ereignisse behalten den Satz, mit dem sie gerechnet sind.',
+  rateKinds: {
+    eilabruf: 'Eilabruf',
+    abrufaenderung: 'Abrufänderung ohne Vorwarnung',
+    reklamation: 'Reklamation',
+    wartezeit: 'Wartezeit an der Rampe',
+  },
+  rateDetail: (source: string, version: number, by: string) =>
+    `${source} · Version ${version}, ${by}`,
+  ratePerEvent: (low: string, high: string) => `≈ ${low} bis ${high} je Ereignis`,
+  rateChange: 'Ändern',
+  rateLow: 'Von (Euro)',
+  rateHigh: 'Bis (Euro)',
+  rateSource: 'Grundlage',
+  rateSave: 'Als neue Version speichern',
+  rateSaved: 'Neue Version gespeichert.',
+  rateInvalid: 'Bitte eine Spanne in Euro (von höchstens bis) und die Grundlage angeben.',
+  ratesReadOnly: 'Die Sätze ändern Lead und Admin.',
+  cancel: 'Abbrechen',
 };
 
 export const valueSettingsMessages = defineMessages({
@@ -58,5 +80,26 @@ export const valueSettingsMessages = defineMessages({
     controllingSaved: 'Controlling recipient saved.',
     controllingMissing: 'No recipient yet',
     controllingReadOnly: 'Admins set the recipient.',
+    ratesLabel: 'Friction cost rates',
+    ratesText:
+      'What an event costs the suppliers, as a range. Every change is a new version; events keep the rate they were calculated with.',
+    rateKinds: {
+      eilabruf: 'Rush order',
+      abrufaenderung: 'Call-off change without notice',
+      reklamation: 'Complaint',
+      wartezeit: 'Waiting time at the dock',
+    },
+    rateDetail: (source: string, version: number, by: string) =>
+      `${source} · version ${version}, ${by}`,
+    ratePerEvent: (low: string, high: string) => `≈ ${low} to ${high} per event`,
+    rateChange: 'Change',
+    rateLow: 'From (euros)',
+    rateHigh: 'To (euros)',
+    rateSource: 'Basis',
+    rateSave: 'Save as new version',
+    rateSaved: 'New version saved.',
+    rateInvalid: 'Please enter a range in euros (from not above to) and the basis.',
+    ratesReadOnly: 'Leads and admins change the rates.',
+    cancel: 'Cancel',
   } satisfies typeof de,
 });

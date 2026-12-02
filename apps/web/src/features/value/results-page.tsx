@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { LockIcon } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ChartBars, ChartCard } from '@/components/ui/chart-card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -40,6 +41,25 @@ export function useKilo() {
   const format = useFormat();
   return (cents: number, currency: string, digits = 0) =>
     format.kilo({ amountCents: cents, currency }, digits);
+}
+
+/**
+ * K4-d.3b (Vorlage Uebersicht): Spanne in ganzen Tausend, ab 500 T€ in Mio. € mit einer Stelle
+ * („0,6 bis 0,9 Mio. €“)
+ */
+function useRange(text: Text) {
+  const kilo = useKilo();
+  const format = useFormat();
+  return (lowCents: number, highCents: number, currency: string) => {
+    if (highCents < 50_000_000)
+      return text.range(kilo(lowCents, currency), kilo(highCents, currency));
+    const millions = (cents: number) =>
+      new Intl.NumberFormat(format.locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }).format(cents / 100_000_000);
+    return text.rangeMillions(millions(lowCents), millions(highCents));
+  };
 }
 
 /** Mappe „Wirkung freigeben“ (K4-c.3) */
@@ -160,6 +180,22 @@ function Results({
                 />
               </RowGroup>
             )}
+            {data.friction && (
+              // K4-d.3b (KN-16, Vorlage Uebersicht): die Beziehung mit den meisten Eilabrufen
+              <RowGroup label={text.frictionLabel}>
+                <Row
+                  title={text.frictionLine(
+                    data.friction.rushOrders,
+                    data.friction.name,
+                    text.range(money(data.friction.lowCents), money(data.friction.highCents)),
+                  )}
+                  href={`/beziehungen/${data.friction.relationshipId}/wert`}
+                  renderLink={routerLink}
+                  value={<Badge variant="neutral">{text.frictionChip}</Badge>}
+                  wrap
+                />
+              </RowGroup>
+            )}
             <RowGroup label={text.maturityLabel}>
               <div className="flex flex-col gap-2 px-5 py-4">
                 <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-base">
@@ -275,6 +311,28 @@ function Summary({
   const secured = money(ebit?.securedCents ?? 0);
   const best = data.groups[0];
   const review = data.reviews[0];
+  const range = useRange(text);
+  const kilo = useKilo();
+  // K4-d.3b (E-K4-10, E-K4-22): Wert für Lieferanten, geschätzt, im Geschäftsjahr
+  const estimate = data.supplierEstimate
+    ? text.approx(
+        text.range(
+          kilo(data.supplierEstimate.lowCents, data.currency),
+          kilo(data.supplierEstimate.highCents, data.currency),
+        ),
+      )
+    : null;
+  const ownCents = ebit?.securedCents ?? 0;
+  const estimatePercent =
+    data.supplierEstimate && ownCents > 0
+      ? Math.min(
+          100,
+          Math.round(
+            ((data.supplierEstimate.lowCents + data.supplierEstimate.highCents) / 2 / ownCents) *
+              100,
+          ),
+        )
+      : null;
   const points: SoWhatPoint[] = [
     ...(best
       ? [
@@ -312,9 +370,12 @@ function Summary({
             key: 'potenzial',
             status: text.statusPotential,
             tone: 'shared' as const,
+            // Vorlage Uebersicht: alle offenen Potenziale, Summe nur EBIT mit Sicherheit hoch oder
+            // mittel, dazu die Beziehung ohne freigegebenen Plan
             text: text.potentialPoint(
-              data.potentials.count,
-              text.range(money(data.potentials.lowCents), money(data.potentials.highCents)),
+              Math.max(data.potentials.found, data.potentials.count),
+              range(data.potentials.lowCents, data.potentials.highCents, data.currency),
+              data.potentials.withoutPlan,
             ),
           },
         ]
@@ -329,16 +390,31 @@ function Summary({
       heading={text.summaryHeading}
       sources={text.sources}
       statement={
-        <span className="hidden shell:inline">{text.statement(secured, pct, data.period)}</span>
+        <span className="hidden shell:inline">
+          {text.statement(secured, pct, data.period)}
+          {estimate && data.period === 'jahr' && data.supplierEstimate
+            ? text.statementEstimate(
+                data.fiscalYear,
+                text.range(
+                  kilo(data.supplierEstimate.lowCents, data.currency),
+                  kilo(data.supplierEstimate.highCents, data.currency),
+                ),
+              )
+            : null}
+        </span>
       }
       points={points}
       className="[&_ul]:hidden shell:[&_ul]:flex"
       source={<span className="hidden shell:inline">{text.mirrorNote}</span>}
     >
       <Mirror
-        label={text.mirrorLabel(secured)}
+        label={text.mirrorLabel(secured, estimate)}
         own={{ percent: 100, text: text.mirrorOwn, value: secured }}
-        counterpart={{ percent: null, text: text.mirrorCounterpart, value: text.noEstimate }}
+        counterpart={{
+          percent: estimatePercent,
+          text: text.mirrorCounterpart,
+          value: estimate ?? text.noEstimate,
+        }}
       />
       <p className="text-muted-foreground text-sm shell:hidden">
         {text.phoneLine(pct, avoidance, cash)}

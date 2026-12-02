@@ -1,4 +1,4 @@
-import type { ControllingContact } from '@reziproq/shared';
+import type { ControllingContact, FrictionRate, FrictionRates } from '@reziproq/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -14,9 +14,11 @@ import { PageHeader } from '@/features/shell/page-header';
 import { PagePath } from '@/features/shell/page-path';
 import {
   controllingSettingQueryOptions,
+  frictionRatesQueryOptions,
   overviewInsightQueryOptions,
   saveControlling,
   saveEbitGoal,
+  saveFrictionRate,
 } from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { useMessages, useT } from '@/lib/i18n';
@@ -57,6 +59,7 @@ export function ValueSettingsPage() {
             canEdit={goal.data.canSetGoal}
           />
           <Controlling contact={controlling.data.contact} canEdit={controlling.data.canEdit} />
+          <Rates />
         </div>
       )}
     </>
@@ -209,5 +212,168 @@ function Controlling({
         </RowGroup>
       )}
     </section>
+  );
+}
+
+/**
+ * K4-d.3b (E-K4-3, nach Regeln): Kostensätze der Reibung je Ereignisart. Ändern dürfen Lead und
+ * Admin; jede Änderung ist eine neue Version, Ereignisse behalten ihren Satz.
+ */
+function Rates() {
+  const text = useMessages(valueSettingsMessages);
+  const accessToken = useToken();
+  const client = useQueryClient();
+  const format = useFormat();
+  const query = useQuery({
+    ...frictionRatesQueryOptions(accessToken),
+    enabled: accessToken !== '',
+  });
+  const [editing, setEditing] = useState<FrictionRate['kind'] | null>(null);
+  const [status, setStatus] = useState<'saved' | 'failed' | null>(null);
+  if (query.isError) return <ErrorState title={text.failed} />;
+  if (!query.data) return null;
+  const data = query.data;
+  const euro = (cents: number) =>
+    format.money({ amountCents: cents, currency: 'EUR' }, { wholeUnits: true });
+  return (
+    <section aria-label={text.ratesLabel} className="flex flex-col gap-3">
+      <h2 className="px-1 font-semibold text-muted-foreground text-sm uppercase tracking-label">
+        {text.ratesLabel}
+      </h2>
+      <p className="px-1 text-base">{text.ratesText}</p>
+      {status === 'saved' && (
+        <StatusLine message={text.rateSaved} onHidden={() => setStatus(null)} />
+      )}
+      {status === 'failed' && <StatusLine tone="warning" message={text.failedSave} />}
+      <RowGroup>
+        {data.rates.map((rate) => (
+          <Row
+            key={rate.kind}
+            title={text.rateKinds[rate.kind]}
+            detail={text.rateDetail(rate.source, rate.version, rate.changedByName)}
+            value={text.ratePerEvent(euro(rate.lowCents), euro(rate.highCents))}
+            wrap
+            {...(data.canEdit && editing === null
+              ? {
+                  control: (
+                    <Button variant="outline" onClick={() => setEditing(rate.kind)}>
+                      {text.rateChange}
+                    </Button>
+                  ),
+                }
+              : {})}
+          />
+        ))}
+      </RowGroup>
+      {editing && (
+        <RateForm
+          rate={data.rates.find((rate) => rate.kind === editing) ?? null}
+          kind={editing}
+          onCancel={() => setEditing(null)}
+          onSaved={(next) => {
+            client.setQueryData(['einstellungen', 'wert', 'reibung'], next);
+            setEditing(null);
+            setStatus('saved');
+          }}
+          onFailed={() => setStatus('failed')}
+        />
+      )}
+      {!data.canEdit && <p className="px-1 text-muted-foreground text-sm">{text.ratesReadOnly}</p>}
+    </section>
+  );
+}
+
+function RateForm({
+  rate,
+  kind,
+  onCancel,
+  onSaved,
+  onFailed,
+}: {
+  rate: FrictionRate | null;
+  kind: FrictionRate['kind'];
+  onCancel: () => void;
+  onSaved: (rates: FrictionRates) => void;
+  onFailed: () => void;
+}) {
+  const text = useMessages(valueSettingsMessages);
+  const accessToken = useToken();
+  const [low, setLow] = useState(rate ? String(rate.lowCents / 100) : '');
+  const [high, setHigh] = useState(rate ? String(rate.highCents / 100) : '');
+  const [source, setSource] = useState(rate?.source ?? '');
+  const [invalid, setInvalid] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const cents = (value: string) => {
+    const number = Number(value.replace(/\./g, '').replace(',', '.'));
+    return Number.isFinite(number) && number >= 0 ? Math.round(number * 100) : null;
+  };
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const lowCents = cents(low);
+    const highCents = cents(high);
+    if (lowCents === null || highCents === null || lowCents > highCents || !source.trim()) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    setSaving(true);
+    try {
+      onSaved(
+        await saveFrictionRate(accessToken, { kind, lowCents, highCents, source: source.trim() }),
+      );
+    } catch {
+      onFailed();
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <form
+      noValidate
+      aria-label={text.rateKinds[kind]}
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-4 rounded-lg bg-card p-5"
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label={text.rateLow} {...(invalid ? { error: text.rateInvalid } : {})}>
+          {(field) => (
+            <Input
+              {...field}
+              inputMode="decimal"
+              value={low}
+              onChange={(event) => setLow(event.target.value)}
+            />
+          )}
+        </FormField>
+        <FormField label={text.rateHigh}>
+          {(field) => (
+            <Input
+              {...field}
+              inputMode="decimal"
+              value={high}
+              onChange={(event) => setHigh(event.target.value)}
+            />
+          )}
+        </FormField>
+      </div>
+      <FormField label={text.rateSource}>
+        {(field) => (
+          <Input
+            {...field}
+            value={source}
+            maxLength={200}
+            onChange={(event) => setSource(event.target.value)}
+          />
+        )}
+      </FormField>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" loading={saving}>
+          {text.rateSave}
+        </Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          {text.cancel}
+        </Button>
+      </div>
+    </form>
   );
 }

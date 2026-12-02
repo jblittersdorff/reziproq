@@ -190,13 +190,16 @@ const de = {
       : period === 'quartal'
         ? `${amount} EBIT sind in diesem Quartal gesichert.`
         : `${amount} EBIT sind seit Start gesichert.`,
-  mirrorLabel: (own: string) =>
-    `Wert für euch: ${own} EBIT. Wert für Lieferanten: noch keine Schätzung.`,
+  mirrorLabel: (own: string, estimate: string | null) =>
+    `Wert für euch: ${own} EBIT. Wert für Lieferanten: ${estimate ?? 'noch keine Schätzung'}.`,
+  // K4-d.3b (E-K4-10, E-K4-22, Vorlage Uebersicht)
+  statementEstimate: (year: number, range: string) =>
+    ` Eure Lieferanten haben ${year} geschätzt ${range} Wert von euch bekommen.`,
   mirrorOwn: 'Wert für euch, EBIT',
   mirrorCounterpart: 'Wert für Lieferanten, geschätzt',
   noEstimate: 'noch keine Schätzung',
   mirrorNote:
-    'Den Wert für die Lieferanten schätzt Reziproq aus Branchenwerten und Angaben der Lieferanten; die Schätzung kommt mit dem Wertfinder. Sie ist nur für euch und nie Abrechnungsgrundlage.',
+    'Den Wert für die Lieferanten schätzt Reziproq aus Branchenwerten und Angaben der Lieferanten. Er ist nur für euch und nie Abrechnungsgrundlage.',
   statusRunning: 'Läuft',
   statusReview: 'Prüfen',
   statusPotential: 'Potenzial',
@@ -204,8 +207,20 @@ const de = {
     `${name}: ${amount}, ${pct} % des Ziels`,
   reviewPoint: (title: string, from: string, to: string, amount: string) =>
     `${title} ${quarterOf(from, to) ?? spanDe(from, to)}: ${amount} warten auf das Controlling`,
-  potentialPoint: (count: number, range: string) =>
-    `Wertfinder: ${count} ${plural(count, 'Potenzial', 'Potenziale')}, ${range} EBIT`,
+  potentialPoint: (
+    count: number,
+    range: string,
+    withoutPlan: { name: string; count: number } | null,
+  ) =>
+    `Wertfinder: ${count} ${plural(count, 'Potenzial', 'Potenziale')}, ${range} EBIT${
+      withoutPlan
+        ? `, davon ${withoutPlan.count} bei ${withoutPlan.name} ohne freigegebenen Plan`
+        : ''
+    }`,
+  frictionLabel: 'Reibung',
+  frictionLine: (count: number, name: string, range: string) =>
+    `${count} ${plural(count, 'Eilabruf', 'Eilabrufe')} bei ${name}, geschätzt ${range} Kosten dort`,
+  frictionChip: 'Reibung',
   phoneLine: (pct: number | null, avoidance: string, cash: string) =>
     `EBIT gesichert${pct === null ? '' : `, ${pct} % des Ziels`} · Kostenvermeidung ${avoidance} und Cash ${cash} getrennt`,
   // Kacheln
@@ -268,8 +283,70 @@ const de = {
   accountSources: ['Wert-Engine', 'Wertfinder'],
   accountStatement: (secured: string, target: string | null) =>
     target ? `${secured} von ${target} sind gesichert.` : `${secured} sind gesichert.`,
-  accountMirrorLabel: (secured: string, name: string) =>
-    `Für euch: ${secured} EBIT. Für ${name}: noch keine Schätzung.`,
+  // K4-d.3b: Vergleich aus den Zahlen (G-6), nie vom Modell formuliert
+  accountComparison: (name: string, year: number, share: number) =>
+    share < 0.6
+      ? ` Für ${name} ist ${year} deutlich weniger herausgekommen als für euch.`
+      : share < 0.9
+        ? ` Für ${name} ist ${year} etwas weniger herausgekommen als für euch.`
+        : share <= 1.1
+          ? ` Für ${name} ist ${year} etwa gleich viel herausgekommen wie für euch.`
+          : ` Für ${name} ist ${year} mehr herausgekommen als für euch.`,
+  accountMirrorLabel: (secured: string, name: string, estimate: string | null) =>
+    `Für euch: ${secured} EBIT. Für ${name}: ${estimate ?? 'noch keine Schätzung'}.`,
+  statusCompensation: 'Ausgleich',
+  compensationPoint: (title: string, name: string, range: string) =>
+    `${title} bringt ${name} geschätzt ${range} netto`,
+  frictionHeading: (name: string) => `Reibung · was ${name} Geld kostet`,
+  frictionStatement: (count: number, range: string, name: string) =>
+    `${count} ${plural(count, 'Eilabruf', 'Eilabrufe')} in 12 Monaten, geschätzt ${range} Kosten bei ${name}.`,
+  frictionKinds: {
+    eilabruf: 'Eilabruf',
+    abrufaenderung: 'Abrufänderung ohne Vorwarnung',
+    reklamation: 'Reklamation',
+    wartezeit: 'Wartezeit an der Rampe',
+  },
+  frictionEventDetail: (
+    at: string,
+    reference: string | null,
+    leadDays: number | null,
+    source: 'erp_import' | 'verlauf' | 'feedback' | 'regie',
+    estimate: string,
+    name: string,
+  ) =>
+    [
+      dateDe(at).slice(0, 6),
+      reference,
+      leadDays === null ? null : `${leadDays} ${plural(leadDays, 'Tag', 'Tage')} Vorlauf`,
+      source === 'feedback' ? 'aus dem Feedback' : source === 'verlauf' ? 'aus dem Verlauf' : null,
+      `≈ ${estimate} bei ${name}`,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  frictionNote: 'Reibung ist der Hebel für den Ausgleich: Die Prognose ersetzt die Eilabrufe.',
+  finderTitle: 'Was der Wertfinder geprüft hat',
+  finderLine: (levers: number, signals: number, gaps: number) =>
+    `${levers} Hebel · ${signals} ${plural(signals, 'Marktsignal', 'Marktsignale')} · ${gaps} ${plural(gaps, 'Datenlücke', 'Datenlücken')}`,
+  finderDetail: (at: string, gaps: string[]) =>
+    [`Lauf ${dateDe(at).slice(0, 6)}`, gaps.length > 0 ? `Lücken: ${gaps.join(', ')}` : null]
+      .filter(Boolean)
+      .join(' · '),
+  // Blatt „Potenzial“ (K4-d.3b, T4-04)
+  potentialSheetTitle: 'Potenzial',
+  potentialSheetSubtitle: (name: string) => `${name} · nur für euch`,
+  potentialLoading: 'Potenzial wird geladen …',
+  potentialFailed: 'Das Potenzial ließ sich nicht laden.',
+  potentialGone: 'Dieses Potenzial ist nicht mehr offen.',
+  potentialBenefitLabel: 'Nutzen für beide Seiten',
+  potentialForUs: 'Für euch, im Jahr',
+  potentialForSupplier: (name: string) => `Für ${name}, geschätzt`,
+  potentialEstimateNote: 'aus Branchenwerten und euren Daten, nie Abrechnungsgrundlage',
+  potentialCalculation: 'Rechenweg · Wert-Engine',
+  potentialGaps: 'Daten, die fehlen',
+  potentialGapChip: 'fehlt',
+  potentialPrivate: (name: string) =>
+    `${name} sieht weder den Rechenweg noch die Spanne noch eure Schätzung.`,
+  close: 'Schließen',
   accountMirrorOwn: 'für euch',
   accountMirrorCounterpart: (name: string) => `für ${name}, geschätzt`,
   statusSecured: 'Gesichert',
@@ -427,6 +504,9 @@ const de = {
   span: spanDe,
   shortSpan: shortSpanDe,
   range: (low: string, high: string) => (low === high ? low : `${low} bis ${high}`),
+  // K4-d.3b (Vorlage Uebersicht): „0,6 bis 0,9 Mio. €“
+  rangeMillions: (low: string, high: string) =>
+    low === high ? `${low} Mio. €` : `${low} bis ${high} Mio. €`,
   approx: (value: string) => `≈ ${value}`,
 };
 
@@ -475,13 +555,15 @@ export const valueMessages = defineMessages({
         : period === 'quartal'
           ? `${amount} EBIT secured this quarter.`
           : `${amount} EBIT secured since the start.`,
-    mirrorLabel: (own: string) =>
-      `Value for you: ${own} EBIT. Value for suppliers: no estimate yet.`,
+    statementEstimate: (year: number, range: string) =>
+      ` Your suppliers received an estimated ${range} of value from you in ${year}.`,
+    mirrorLabel: (own: string, estimate: string | null) =>
+      `Value for you: ${own} EBIT. Value for suppliers: ${estimate ?? 'no estimate yet'}.`,
     mirrorOwn: 'value for you, EBIT',
     mirrorCounterpart: 'value for suppliers, estimated',
     noEstimate: 'no estimate yet',
     mirrorNote:
-      'Reziproq estimates the value for suppliers from industry figures and what suppliers tell you; the estimate comes with the value finder. It is for you only and never a basis for invoicing.',
+      'Reziproq estimates the value for suppliers from industry figures and what suppliers tell you. It is for you only and never a basis for invoicing.',
     statusRunning: 'On track',
     statusReview: 'Review',
     statusPotential: 'Potential',
@@ -489,8 +571,20 @@ export const valueMessages = defineMessages({
       `${name}: ${amount}, ${pct}% of target`,
     reviewPoint: (title: string, from: string, to: string, amount: string) =>
       `${title} ${quarterOf(from, to) ?? spanEn(from, to)}: ${amount} waiting for controlling`,
-    potentialPoint: (count: number, range: string) =>
-      `Value finder: ${count} ${plural(count, 'potential', 'potentials')}, ${range} EBIT`,
+    potentialPoint: (
+      count: number,
+      range: string,
+      withoutPlan: { name: string; count: number } | null,
+    ) =>
+      `Value finder: ${count} ${plural(count, 'potential', 'potentials')}, ${range} EBIT${
+        withoutPlan
+          ? `, ${withoutPlan.count} of them at ${withoutPlan.name} without an approved plan`
+          : ''
+      }`,
+    frictionLabel: 'Friction',
+    frictionLine: (count: number, name: string, range: string) =>
+      `${count} ${plural(count, 'rush order', 'rush orders')} at ${name}, an estimated ${range} of cost there`,
+    frictionChip: 'Friction',
     phoneLine: (pct: number | null, avoidance: string, cash: string) =>
       `EBIT secured${pct === null ? '' : `, ${pct}% of target`} · cost avoidance ${avoidance} and cash ${cash} kept apart`,
     tiles: { ebit: 'EBIT secured', cost_avoidance: 'Cost avoidance', cash: 'Cash, one-off' },
@@ -551,8 +645,72 @@ export const valueMessages = defineMessages({
     accountSources: ['Value engine', 'Value finder'],
     accountStatement: (secured: string, target: string | null) =>
       target ? `${secured} of ${target} secured.` : `${secured} secured.`,
-    accountMirrorLabel: (secured: string, name: string) =>
-      `For you: ${secured} EBIT. For ${name}: no estimate yet.`,
+    accountComparison: (name: string, year: number, share: number) =>
+      share < 0.6
+        ? ` ${name} got clearly less out of ${year} than you did.`
+        : share < 0.9
+          ? ` ${name} got somewhat less out of ${year} than you did.`
+          : share <= 1.1
+            ? ` ${name} got about as much out of ${year} as you did.`
+            : ` ${name} got more out of ${year} than you did.`,
+    accountMirrorLabel: (secured: string, name: string, estimate: string | null) =>
+      `For you: ${secured} EBIT. For ${name}: ${estimate ?? 'no estimate yet'}.`,
+    statusCompensation: 'Balance',
+    compensationPoint: (title: string, name: string, range: string) =>
+      `${title} brings ${name} an estimated ${range} net`,
+    frictionHeading: (name: string) => `Friction · what costs ${name} money`,
+    frictionStatement: (count: number, range: string, name: string) =>
+      `${count} ${plural(count, 'rush order', 'rush orders')} in 12 months, an estimated ${range} of cost at ${name}.`,
+    frictionKinds: {
+      eilabruf: 'Rush order',
+      abrufaenderung: 'Call-off change without notice',
+      reklamation: 'Complaint',
+      wartezeit: 'Waiting time at the dock',
+    },
+    frictionEventDetail: (
+      at: string,
+      reference: string | null,
+      leadDays: number | null,
+      source: 'erp_import' | 'verlauf' | 'feedback' | 'regie',
+      estimate: string,
+      name: string,
+    ) =>
+      [
+        dateEn(at).slice(0, 6),
+        reference,
+        leadDays === null ? null : `${leadDays} ${plural(leadDays, 'day', 'days')} lead time`,
+        source === 'feedback'
+          ? 'from the feedback'
+          : source === 'verlauf'
+            ? 'from the history'
+            : null,
+        `≈ ${estimate} at ${name}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    frictionNote: 'Friction is the lever for the balance: the forecast replaces the rush orders.',
+    finderTitle: 'What the value finder checked',
+    finderLine: (levers: number, signals: number, gaps: number) =>
+      `${levers} levers · ${signals} ${plural(signals, 'market signal', 'market signals')} · ${gaps} ${plural(gaps, 'data gap', 'data gaps')}`,
+    finderDetail: (at: string, gaps: string[]) =>
+      [`Run ${dateEn(at).slice(0, 6)}`, gaps.length > 0 ? `Gaps: ${gaps.join(', ')}` : null]
+        .filter(Boolean)
+        .join(' · '),
+    potentialSheetTitle: 'Potential',
+    potentialSheetSubtitle: (name: string) => `${name} · for you only`,
+    potentialLoading: 'Loading potential …',
+    potentialFailed: 'The potential could not be loaded.',
+    potentialGone: 'This potential is no longer open.',
+    potentialBenefitLabel: 'Benefit for both sides',
+    potentialForUs: 'For you, per year',
+    potentialForSupplier: (name: string) => `For ${name}, estimated`,
+    potentialEstimateNote: 'from industry figures and your data, never a basis for invoicing',
+    potentialCalculation: 'Calculation · value engine',
+    potentialGaps: 'Missing data',
+    potentialGapChip: 'missing',
+    potentialPrivate: (name: string) =>
+      `${name} never sees the calculation, the range or your estimate.`,
+    close: 'Close',
     accountMirrorOwn: 'for you',
     accountMirrorCounterpart: (name: string) => `for ${name}, estimated`,
     statusSecured: 'Secured',
@@ -700,6 +858,8 @@ export const valueMessages = defineMessages({
     span: spanEn,
     shortSpan: shortSpanEn,
     range: (low: string, high: string) => (low === high ? low : `${low} to ${high}`),
+    rangeMillions: (low: string, high: string) =>
+      low === high ? `€${low} million` : `€${low} to ${high} million`,
     approx: (value: string) => `≈ ${value}`,
   } satisfies typeof de,
 });

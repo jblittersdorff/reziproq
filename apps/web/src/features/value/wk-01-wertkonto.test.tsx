@@ -211,6 +211,149 @@ describe('WK-01 Wertkonto', () => {
     ).toBeDefined();
   });
 
+  it('K4-d.3b (E-K4-10, Vorlage W-Initiative): Spiegel mit Schätzung, Ausgleich, Reibung, Wertfinder und Potenzial als Blatt', async () => {
+    const forecast = {
+      id: uuid(21),
+      title: 'Prognose gegen Preis und Lieferzeit',
+      reason: 'Eine rollierende Prognose ersetzt die Eilabrufe.',
+      valueType: 'ebit' as const,
+      lowCents: 63_000_00,
+      highCents: 63_000_00,
+      confidence: 'medium' as const,
+      foundAt: '2026-11-23T05:10:00.000Z',
+      supplier: { lowCents: 7_012_00, highCents: 37_004_00 },
+    };
+    const own = api.handle;
+    api.handle = (request) => {
+      if (request.url === `/api/suppliers/${rel}/wert`) {
+        return Response.json({
+          ...account,
+          potentials: [forecast, ...account.potentials],
+          supplierEstimate: { lowCents: 30_000_00, highCents: 45_000_00 },
+          friction: {
+            rushOrders: 23,
+            lowCents: 70_012_00,
+            highCents: 100_004_00,
+            events: [
+              {
+                id: uuid(30),
+                kind: 'eilabruf',
+                occurredAt: '2026-11-19T07:00:00.000Z',
+                source: 'erp_import',
+                leadDays: 6,
+                reference: 'Baureihe X',
+                lowCents: 3_044_00,
+                highCents: 4_348_00,
+              },
+            ],
+          },
+          finder: {
+            runAt: '2026-11-23T05:12:00.000Z',
+            levers: 9,
+            signals: 4,
+            gaps: ['Herkunft des Laminats', 'Lagerkosten bei Rheintal'],
+          },
+        } satisfies ValueAccount);
+      }
+      if (request.url === `/api/suppliers/${rel}/wertpotenziale`) {
+        return Response.json({
+          researchEnabled: true,
+          canRun: true,
+          canDecide: true,
+          lastRun: null,
+          counts: { new: 2, adopted: 0, realized: 0 },
+          totals: [],
+          opportunities: [
+            {
+              id: forecast.id,
+              templateKey: 'forecast_sharing',
+              title: forecast.title,
+              reason: forecast.reason,
+              impactType: 'ebit',
+              buyer: { low: 6_300_000, high: 6_300_000 },
+              supplier: { low: 701_200, high: 3_700_400 },
+              supplierEffect: null,
+              currency: 'EUR',
+              confidence: 'medium',
+              confidenceReason: 'template_assumption',
+              fromMarket: false,
+              steps: [
+                {
+                  key: 'annual_volume_cents',
+                  unit: 'cents',
+                  low: '420000000',
+                  high: '420000000',
+                  source: 'own_data',
+                  citations: [],
+                  editable: false,
+                },
+                {
+                  key: 'rush_orders',
+                  unit: 'quantity',
+                  low: '23',
+                  high: '23',
+                  source: 'own_data',
+                  citations: [],
+                  editable: false,
+                },
+              ],
+              status: 'new',
+              createdAt: '2026-11-23T05:10:00.000Z',
+            },
+          ],
+          checked: {
+            templates: 9,
+            checkable: 9,
+            withOpportunity: 4,
+            withoutOpportunity: [],
+            notCheckable: 0,
+            signals: 4,
+          },
+          signals: [],
+          dataGaps: [],
+          outbound: [],
+        });
+      }
+      return own?.(request);
+    };
+    renderAt(`/beziehungen/${rel}/wert`);
+    const summary = await screen.findByText(/sind gesichert\./);
+    expect(summary.textContent).toMatch(
+      /96\sT€ von 120\sT€ sind gesichert\. Für Nordwerk Guss ist 2026 deutlich weniger herausgekommen als für euch\./,
+    );
+    expect(
+      screen.getByRole('img', { name: /Für Nordwerk Guss: ≈ 30\sT€ bis 45\sT€\./ }),
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        /Prognose gegen Preis und Lieferzeit bringt Nordwerk Guss geschätzt 7\sT€ bis 37\sT€ netto/,
+      ),
+    ).toBeDefined();
+    const friction = screen.getByRole('region', {
+      name: 'Reibung · was Nordwerk Guss Geld kostet',
+    });
+    expect(friction.textContent).toMatch(
+      /23 Eilabrufe in 12 Monaten, geschätzt 70\sT€ bis 100\sT€ Kosten bei Nordwerk Guss\./,
+    );
+    expect(friction.textContent).toMatch(/Eilabruf Baureihe X/);
+    expect(friction.textContent).toMatch(/6 Tage Vorlauf/);
+    const finder = screen.getByRole('region', { name: 'Was der Wertfinder geprüft hat' });
+    expect(finder.textContent).toMatch(/9 Hebel · 4 Marktsignale · 2 Datenlücken/);
+    expect(finder.textContent).toMatch(/Lücken: Herkunft des Laminats, Lagerkosten bei Rheintal/);
+    // Das Potenzial öffnet als Blatt über dem Wertkonto, mit Rechenweg und Nutzen für beide
+    const potentials = screen.getByRole('region', {
+      name: /^Potenziale · Wertfinder vom 23\.11\./,
+    });
+    fireEvent.click(within(potentials).getByRole('link', { name: /Prognose gegen Preis/ }));
+    const sheet = await screen.findByRole('dialog', {
+      name: 'Prognose gegen Preis und Lieferzeit',
+    });
+    expect(within(sheet).getByText('Rechenweg · Wert-Engine')).toBeDefined();
+    expect(sheet.textContent).toMatch(/Eilabrufe in 12 Monaten/);
+    expect(sheet.textContent).toMatch(/Für Nordwerk Guss, geschätzt/);
+    expect(sheet.textContent).toMatch(/≈ 7\sT€ bis 37\sT€/);
+  });
+
   it('ohne Recht ein Hinweis statt des Kontos', async () => {
     api.handle = (request) =>
       request.url === `/api/suppliers/${rel}/wert`

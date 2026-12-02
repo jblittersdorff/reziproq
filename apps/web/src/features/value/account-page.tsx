@@ -26,6 +26,7 @@ import {
   valueAccountQueryOptions,
 } from '@/lib/api';
 import { useMessages, useT } from '@/lib/i18n';
+import { PotentialSheet } from './potential-sheet';
 import { Next, releaseHref, useKilo } from './results-page';
 import { valueMessages } from './value-messages';
 
@@ -41,7 +42,17 @@ type Text = (typeof valueMessages)['de'];
 const initiativeHref = (relationshipId: string, initiativeId: string) =>
   `/lieferanten/${relationshipId}/wirkung/initiativen/${initiativeId}`;
 
-export function AccountPage({ relationshipId }: { relationshipId: string }) {
+/** K4-d.3b: Potenzial als Blatt über dem Wertkonto (E-K0-01) */
+const potentialHref = (relationshipId: string, potentialId: string) =>
+  `/beziehungen/${relationshipId}/wert?potenzial=${potentialId}`;
+
+export function AccountPage({
+  relationshipId,
+  potentialId = null,
+}: {
+  relationshipId: string;
+  potentialId?: string | null;
+}) {
   const text = useMessages(valueMessages);
   const accessToken = useToken();
   const query = useQuery({
@@ -79,7 +90,18 @@ export function AccountPage({ relationshipId }: { relationshipId: string }) {
       </div>
     );
   }
-  return <Account data={data} text={text} back={back} title={title} />;
+  return (
+    <>
+      <Account data={data} text={text} back={back} title={title} />
+      {potentialId && (
+        <PotentialSheet
+          relationshipId={relationshipId}
+          relationshipName={data.name}
+          potentialId={potentialId}
+        />
+      )}
+    </>
+  );
 }
 
 function Account({
@@ -104,6 +126,21 @@ function Account({
   const securedEbit = withValue.filter(
     (item) => item.valueType === 'ebit' && item.securedCents > 0,
   );
+  // K4-d.3b (Vorlage W-Initiative, „Ausgleich“): das Potenzial, das dem Lieferanten am meisten bringt
+  const compensation = data.potentials
+    .filter((entry) => entry.supplier && entry.supplier.highCents > 0)
+    .sort((a, b) => (b.supplier?.highCents ?? 0) - (a.supplier?.highCents ?? 0))[0];
+  // K4-d.3b (E-K4-10, E-K4-22): Wert für den Lieferanten, geschätzt
+  const estimate = data.supplierEstimate
+    ? text.approx(
+        text.range(money(data.supplierEstimate.lowCents), money(data.supplierEstimate.highCents)),
+      )
+    : null;
+  const ownCents = ebit?.securedCents ?? 0;
+  const share =
+    data.supplierEstimate && ownCents > 0
+      ? (data.supplierEstimate.lowCents + data.supplierEstimate.highCents) / 2 / ownCents
+      : null;
   const points: SoWhatPoint[] = [
     ...(securedEbit.length > 0
       ? [
@@ -128,6 +165,24 @@ function Account({
               money(review.cents),
             ),
             href: releaseHref(review),
+          },
+        ]
+      : []),
+    ...(compensation?.supplier
+      ? [
+          {
+            key: 'ausgleich',
+            status: text.statusCompensation,
+            tone: 'shared' as const,
+            text: text.compensationPoint(
+              compensation.title,
+              data.name,
+              text.range(
+                money(compensation.supplier.lowCents),
+                money(compensation.supplier.highCents),
+              ),
+            ),
+            href: potentialHref(data.relationshipId, compensation.id),
           },
         ]
       : []),
@@ -177,19 +232,19 @@ function Account({
             <SoWhat
               heading={text.summaryHeading}
               sources={text.accountSources}
-              statement={text.accountStatement(
+              statement={`${text.accountStatement(
                 secured,
                 data.targetCents === null ? null : money(data.targetCents),
-              )}
+              )}${share === null ? '' : text.accountComparison(data.name, data.fiscalYear, share)}`}
               points={points}
             >
               <Mirror
-                label={text.accountMirrorLabel(secured, data.name)}
+                label={text.accountMirrorLabel(secured, data.name, estimate)}
                 own={{ percent: 100, text: text.accountMirrorOwn, value: `${secured} EBIT` }}
                 counterpart={{
-                  percent: null,
+                  percent: share === null ? null : Math.min(100, Math.round(share * 100)),
                   text: text.accountMirrorCounterpart(data.name),
-                  value: text.noEstimate,
+                  value: estimate ?? text.noEstimate,
                 }}
               />
             </SoWhat>
@@ -241,7 +296,9 @@ function Account({
             {data.potentials.length > 0 && (
               <RowGroup
                 label={text.potentialsGroup(
-                  data.potentials.map((entry) => entry.foundAt).sort()[0] ?? '',
+                  data.finder?.runAt ??
+                    data.potentials.map((entry) => entry.foundAt).sort()[0] ??
+                    '',
                 )}
               >
                 {data.potentials.map((entry) => {
@@ -250,7 +307,8 @@ function Account({
                   return (
                     <Row
                       key={entry.id}
-                      href={`/lieferanten/${data.relationshipId}/wirkung/wertpotenziale`}
+                      // K4-d.3b (T4-04): Potenzial öffnet als Blatt über dem Wertkonto
+                      href={potentialHref(data.relationshipId, entry.id)}
                       renderLink={routerLink}
                       title={entry.title}
                       detail={[
@@ -276,9 +334,24 @@ function Account({
               </RowGroup>
             )}
             <p className="px-1 text-muted-foreground text-sm">{text.accountFootnote}</p>
+            {data.friction && <Friction data={data} friction={data.friction} text={text} />}
           </div>
           <aside className="flex min-w-0 flex-col gap-5.5">
             <Target relationshipId={data.relationshipId} text={text} />
+            {data.finder && (
+              // Vorlage W-Initiative: „Was der Wertfinder geprüft hat“
+              <RowGroup label={text.finderTitle}>
+                <Row
+                  title={text.finderLine(
+                    data.finder.levers,
+                    data.finder.signals,
+                    data.finder.gaps.length,
+                  )}
+                  detail={text.finderDetail(data.finder.runAt, data.finder.gaps)}
+                  wrap
+                />
+              </RowGroup>
+            )}
             <PrivateNote title={text.seesTitle(data.name)} chip={text.seesChip}>
               <p className="text-base">{text.sees(data.name)}</p>
             </PrivateNote>
@@ -366,6 +439,60 @@ function Target({ relationshipId, text }: { relationshipId: string; text: Text }
           }}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * K4-d.3b (KN-16, Vorlage W-Initiative): Reibung, was die eigene Seite dem Lieferanten an Kosten
+ * verursacht. Eilabrufe der 12 Monate als Satz, darunter das jüngste Ereignis je Art.
+ */
+function Friction({
+  data,
+  friction,
+  text,
+}: {
+  data: ValueAccount;
+  friction: NonNullable<ValueAccount['friction']>;
+  text: Text;
+}) {
+  const kilo = useKilo();
+  const money = (cents: number) => kilo(cents, data.currency);
+  const oneDecimal = (cents: number) => kilo(cents, data.currency, 1);
+  const forecast = data.potentials.some((entry) => entry.supplier && entry.supplier.highCents > 0);
+  return (
+    <div className="flex flex-col gap-2">
+      <RowGroup label={text.frictionHeading(data.name)}>
+        {friction.rushOrders > 0 && (
+          <Row
+            title={text.frictionStatement(
+              friction.rushOrders,
+              text.range(money(friction.lowCents), money(friction.highCents)),
+              data.name,
+            )}
+            wrap
+          />
+        )}
+        {friction.events.map((event) => (
+          <Row
+            key={event.id}
+            title={`${text.frictionKinds[event.kind]}${
+              event.kind === 'eilabruf' && event.reference ? ` ${event.reference}` : ''
+            }`}
+            detail={text.frictionEventDetail(
+              event.occurredAt,
+              event.kind === 'eilabruf' ? null : event.reference,
+              event.leadDays,
+              event.source,
+              text.range(oneDecimal(event.lowCents), oneDecimal(event.highCents)),
+              data.name,
+            )}
+            value={<Badge variant="neutral">{text.frictionChip}</Badge>}
+            wrap
+          />
+        ))}
+      </RowGroup>
+      {forecast && <p className="px-1 text-muted-foreground text-sm">{text.frictionNote}</p>}
     </div>
   );
 }

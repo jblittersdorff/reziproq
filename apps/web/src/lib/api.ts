@@ -140,6 +140,7 @@ import {
   focusListSchema,
   focusMapSchema,
   forbiddenCodes,
+  frictionRatesSchema,
   type GoalRequest,
   type HintRuleSettings,
   type HintSettings,
@@ -312,6 +313,7 @@ import {
   type SegmentDecide,
   type SendDataRequest,
   type SetFocusRequest,
+  type SetFrictionRate,
   type SetRoundSuppliers,
   type SetupImpact,
   type ShareDeck,
@@ -2194,6 +2196,17 @@ export const controllingSettingQueryOptions = (accessToken: string) =>
       getJson('/einstellungen/wert/controlling', controllingSettingSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+/** WK-01 (K4-d.3b, E-K4-3): Kostensätze der Reibung, neue Version je Änderung */
+export const frictionRatesQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['einstellungen', 'wert', 'reibung'],
+    queryFn: () => getJson('/einstellungen/wert/reibung', frictionRatesSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const saveFrictionRate = (accessToken: string, request: SetFrictionRate) =>
+  sendJson('POST', '/einstellungen/wert/reibung', request, frictionRatesSchema, accessToken);
 
 export const saveControlling = (accessToken: string, contact: ControllingContact | null) =>
   sendJson(

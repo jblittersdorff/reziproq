@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ControllingSetting, OverviewInsight } from '@reziproq/shared';
+import type { ControllingSetting, FrictionRates, OverviewInsight } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -38,6 +38,7 @@ const overview = (goal: number | null, canSetGoal = true): OverviewInsight => ({
 });
 
 let goal: number | null;
+let rates: FrictionRates;
 let controlling: ControllingSetting;
 let sent: { method: string; url: string; body: unknown }[];
 
@@ -46,6 +47,20 @@ beforeEach(() => {
   setUpApp();
   sent = [];
   goal = 600_000_00;
+  rates = {
+    canEdit: true,
+    rates: [
+      {
+        kind: 'eilabruf',
+        version: 1,
+        lowCents: 304_400,
+        highCents: 434_800,
+        source: 'Branchenwerte Eilfertigung Leiterplatten 2025',
+        changedByName: 'Reziproq, Startwert',
+        changedAt: '2026-01-05T08:00:00.000Z',
+      },
+    ],
+  };
   controlling = {
     contact: { name: 'Nina Graf', email: 'nina-graf@hollmann.example' },
     canEdit: true,
@@ -60,6 +75,19 @@ beforeEach(() => {
       sent.push(request);
       goal = (request.body as { amountCents: number }).amountCents;
       return new Response(null, { status: 204 });
+    }
+    if (request.url === '/api/einstellungen/wert/reibung') {
+      if (request.method === 'POST') {
+        sent.push(request);
+        const body = request.body as { lowCents: number; highCents: number; source: string };
+        rates = {
+          ...rates,
+          rates: rates.rates.map((rate) =>
+            rate.kind === 'eilabruf' ? { ...rate, ...body, version: rate.version + 1 } : rate,
+          ),
+        };
+      }
+      return Response.json(rates);
     }
     if (request.url === '/api/einstellungen/wert/controlling') {
       if (request.method === 'PUT') {
@@ -124,6 +152,34 @@ describe('WK-01 Einstellungen „Wert“', () => {
       }),
     );
     expect(await screen.findByText('Empfänger Controlling gespeichert.')).toBeDefined();
+  });
+
+  it('K4-d.3b (E-K4-3): Kostensatz ändern legt eine neue Version an', async () => {
+    renderAt('/einstellungen/wert');
+    const section = await screen.findByRole('region', { name: 'Kostensätze der Reibung' });
+    expect(section.textContent).toMatch(/Eilabruf/);
+    expect(section.textContent).toMatch(/Version 1/);
+    fireEvent.click(within(section).getByRole('button', { name: 'Ändern' }));
+    const form = within(section).getByRole('form', { name: 'Eilabruf' });
+    fireEvent.change(within(form).getByLabelText('Von (Euro)'), { target: { value: '3100' } });
+    fireEvent.change(within(form).getByLabelText('Bis (Euro)'), { target: { value: '4400' } });
+    fireEvent.change(within(form).getByLabelText('Grundlage'), {
+      target: { value: 'Angabe von Rheintal' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Als neue Version speichern' }));
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({
+        method: 'POST',
+        url: '/api/einstellungen/wert/reibung',
+        body: {
+          kind: 'eilabruf',
+          lowCents: 310_000,
+          highCents: 440_000,
+          source: 'Angabe von Rheintal',
+        },
+      }),
+    );
+    expect(await within(section).findByText(/Version 2/)).toBeDefined();
   });
 
   it('ohne Recht zum Ändern nur der Stand', async () => {

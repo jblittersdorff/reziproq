@@ -164,6 +164,48 @@ describe('WK-01 Ergebnisse', () => {
     ]);
   });
 
+  it('K4-d.3b (E-K4-10, Vorlage Uebersicht): Satz und Spiegel mit Schätzung, Potenzial mit Kessler, Reibung', async () => {
+    api.handle = (request) =>
+      request.url === '/api/wert?zeitraum=jahr'
+        ? Response.json({
+            ...results('jahr'),
+            potentials: {
+              count: 9,
+              lowCents: 600_000_00,
+              highCents: 900_000_00,
+              found: 11,
+              withoutPlan: { name: 'Kessler Präzision', count: 4 },
+            },
+            supplierEstimate: { lowCents: 120_000_00, highCents: 180_000_00 },
+            friction: {
+              relationshipId: rel,
+              name: 'Rheintal Elektronik',
+              rushOrders: 23,
+              lowCents: 70_012_00,
+              highCents: 100_004_00,
+            },
+          } satisfies ValueResults)
+        : undefined;
+    renderAt('/wert');
+    expect(
+      await screen.findByText(
+        /412\sT€ EBIT sind gesichert, 69 % des Jahresziels\. Eure Lieferanten haben 2026 geschätzt 120\sT€ bis 180\sT€ Wert von euch bekommen\./,
+      ),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('img', { name: /Wert für Lieferanten: ≈ 120\sT€ bis 180\sT€\./ }),
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        /Wertfinder: 11 Potenziale, 0,6 bis 0,9 Mio\. € EBIT, davon 4 bei Kessler Präzision ohne freigegebenen Plan/,
+      ),
+    ).toBeDefined();
+    const friction = screen.getByRole('region', { name: 'Reibung' });
+    expect(friction.textContent).toMatch(
+      /23 Eilabrufe bei Rheintal Elektronik, geschätzt 70\sT€ bis 100\sT€ Kosten dort/,
+    );
+  });
+
   it('der Zeitraum steht in der Adresse und lädt neu', async () => {
     renderAt('/wert');
     await screen.findByText(/412\sT€ EBIT sind gesichert/);

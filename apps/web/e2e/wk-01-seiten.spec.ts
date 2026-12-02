@@ -130,17 +130,19 @@ test('Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Werta
   );
   // Zusammengefasst von Reziproq: Satz, Spiegel, Läuft, Prüfen, Potenzial
   const summary = main.locator('[data-slot="so-what"]');
-  await expect(summary).toContainText(/412\sT€ EBIT sind gesichert, 69 % des Jahresziels\./);
+  // K4-d.3b (E-K4-10, E-K4-22): mit der Schätzung für die Lieferanten
+  await expect(summary).toContainText(
+    /412\sT€ EBIT sind gesichert, 69 % des Jahresziels\. Eure Lieferanten haben 2026 geschätzt 120\sT€ bis 180\sT€ Wert von euch bekommen\./,
+  );
   await expect(summary.getByRole('img', { name: /Wert für euch: 412\sT€ EBIT/ })).toBeVisible();
-  await expect(summary).toContainText('noch keine Schätzung');
+  await expect(summary).toContainText(/≈ 120\sT€ bis 180\sT€/);
   await expect(summary).toContainText(/Läuft\s*Guss: 180\sT€, 82 % des Ziels/);
   await expect(summary).toContainText(
     /Prüfen\s*Preis Leiterplatten Q3: 24\sT€ warten auf das Controlling/,
   );
-  // K4-d.2: alle Potenziale des Wertfinders mit EBIT und Sicherheit hoch oder mittel (K4-d.3b: wie
-  // die Vorlage mit 11 Potenzialen, Mio. € und Kessler)
+  // K4-d.3b (Vorlage Uebersicht): alle offenen Potenziale, EBIT mittel oder hoch, Kessler ohne Plan
   await expect(summary).toContainText(
-    /Potenzial\s*Wertfinder: 9 Potenziale, 600\sT€ bis 900\sT€ EBIT/,
+    /Potenzial\s*Wertfinder: 11 Potenziale, 0,6 bis 0,9 Mio\. € EBIT, davon 4 bei Kessler Präzision ohne freigegebenen Plan/,
   );
   // Drei Wertarten nebeneinander, nie addiert (T4-12)
   const tiles = main.locator('[data-slot="tile"]');
@@ -167,7 +169,7 @@ test('Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Werta
   const rows = accounts.getByRole('link');
   await expect(rows).toHaveCount(6);
   await expect(rows.nth(0)).toContainText(
-    /Nordwerk Guss\s*Guss · 3 Initiativen · Ziel 120\sT€\s*96\sT€/,
+    /Nordwerk Guss\s*Guss · 3 Initiativen · Ziel 120\sT€\s*96\sT€\s*≈ 30\sT€ bis 45\sT€/,
   );
   await expect(rows.nth(1)).toContainText(
     /Rheintal Elektronik\s*Leiterplatten · 3 Initiativen · Ziel 100\sT€ · Potenzial 123\sT€ bis 153\sT€\s*74\sT€/,
@@ -179,6 +181,10 @@ test('Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Werta
     /9 weitere Beziehungen\s*zusammen 140\sT€ EBIT gesichert/,
   );
   await expect(rows.nth(1)).toHaveAttribute('href', /^\/beziehungen\/.+\/wert$/);
+  // K4-d.3b (KN-16): rechts die Reibung der Beziehung mit den meisten Eilabrufen
+  await expect(main.getByRole('region', { name: 'Reibung' })).toContainText(
+    /23 Eilabrufe bei Rheintal Elektronik, geschätzt 70\sT€ bis 100\sT€ Kosten dort/,
+  );
   // Rechts: gebucht in offenen Monaten, Initiativen nach Reife
   await expect(main).toContainText(
     /Oktober bis heute\s*24\sT€ EBIT aus Bestellungen und Preisen gerechnet/,
@@ -255,12 +261,26 @@ test('Wertkonto Rheintal (1440): aus Ergebnisse, 74 von 100 T€, gebucht je Ini
     /Wirkung „Preis Leiterplatten“ für Juli bis September freigeben: 24\sT€ EBIT/,
   );
   const summary = main.locator('[data-slot="so-what"]');
-  await expect(summary).toContainText(/74\sT€ von 100\sT€ sind gesichert\./);
+  await expect(summary).toContainText(
+    /74\sT€ von 100\sT€ sind gesichert\. Für Rheintal Elektronik ist 2026 deutlich weniger herausgekommen als für euch\./,
+  );
   await expect(summary).toContainText(
     /Gesichert\s*Preis Leiterplatten 56\sT€, Logistik bündeln 12\sT€, Fehlerkosten senken 6\sT€/,
   );
   await expect(summary).toContainText(/Prüfen\s*Preis Leiterplatten Juli bis September: 24\sT€/);
-  await expect(summary).toContainText('noch keine Schätzung');
+  // K4-d.3b (Vorlage W-Initiative): Spiegel mit Schätzung und Ausgleich aus dem Wertfinder
+  await expect(summary).toContainText(/≈ 20\sT€ bis 35\sT€/);
+  await expect(summary).toContainText(
+    /Ausgleich\s*Prognose gegen Preis und Lieferzeit bringt Rheintal Elektronik geschätzt 7\sT€ bis 37\sT€ netto/,
+  );
+  await expect(
+    main.getByRole('region', { name: 'Reibung · was Rheintal Elektronik Geld kostet' }),
+  ).toContainText(
+    /23 Eilabrufe in 12 Monaten, geschätzt 70\sT€ bis 100\sT€ Kosten bei Rheintal Elektronik\./,
+  );
+  await expect(main.getByRole('region', { name: 'Was der Wertfinder geprüft hat' })).toContainText(
+    /9 Hebel · 4 Marktsignale · 2 Datenlücken/,
+  );
   const booked = main.getByRole('region', { name: 'Gebucht 2026 · EBIT' });
   await expect(booked.getByRole('link')).toHaveCount(4);
   await expect(booked.getByRole('link').nth(0)).toContainText(
@@ -286,6 +306,21 @@ test('Wertkonto Rheintal (1440): aus Ergebnisse, 74 von 100 T€, gebucht je Ini
   );
   expect(await sideScroll(page)).toBe(0);
   await shot(page, 'wertkonto-1440');
+  // K4-d.3b (T4-04, E-K0-01): das Potenzial öffnet als Blatt mit Rechenweg der Wert-Engine
+  await potentials.getByRole('link', { name: /Prognose gegen Preis und Lieferzeit/ }).click();
+  await expect(page).toHaveURL(/\/beziehungen\/[0-9a-f-]+\/wert\?potenzial=[0-9a-f-]+$/);
+  const sheet = page.getByRole('dialog', { name: 'Prognose gegen Preis und Lieferzeit' });
+  await expect(sheet.getByRole('region', { name: 'Rechenweg · Wert-Engine' })).toContainText(
+    /Eilabrufe in 12 Monaten/,
+  );
+  await expect(sheet.getByRole('region', { name: 'Nutzen für beide Seiten' })).toContainText(
+    /Für Rheintal Elektronik, geschätzt/,
+  );
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'wertkonto-potenzial-1440');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/beziehungen\/[0-9a-f-]+\/wert$/);
 });
 
 test('Wertkonto Rheintal (390): ohne seitliches Scrollen', async ({ page }) => {
