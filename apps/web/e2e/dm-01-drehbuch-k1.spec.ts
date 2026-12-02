@@ -1,12 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
-import { lockHollmann } from './hollmann-lock.js';
+import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 
 // DM-01, Drehbuch K1 „Morgen mit Reziproq“ (K1-g.5) als E2E-Test gegen die echte API im
 // Demo-Mandanten Hollmann. Einstieg über die Demo-Sitzung (E-K0-05), jede Handlung über die
 // Oberfläche, die Regie über ⌥D. Das Drehbuch startet nach „Zurücksetzen“ und läuft im Modus
-// Abspielen zweimal hintereinander gleich (T1-DM3). Die Schritte 5 bis 7 und die Scorecard mit
-// Herkunft in Schritt 4 folgen mit K4 (Entscheidung des Gründers vom 26.11.2026).
+// Abspielen zweimal hintereinander gleich (T1-DM3). Die Schritte 5 und 6 laufen seit K4-d.4; Schritt 7
+// und die Scorecard mit Herkunft in Schritt 4 folgen mit K4 (Entscheidung des Gründers vom 26.11.2026).
 
 test.use({
   locale: 'de-DE',
@@ -60,16 +60,7 @@ test.afterAll(async () => {
   if (apiEnv) apiEnv.DEMO_SESSIONS = demoSessionsBefore;
   if (!testApp) return;
   try {
-    const { hollmann, sql } = await import('../../../packages/db/src/index.js');
-    const orgs = (
-      await testApp.adminDb.execute<{ id: string }>(
-        sql`select app_demo_orgs_von(${hollmann.org.id}::uuid) as id`,
-      )
-    ).rows.map((row) => row.id);
-    await testApp.adminDb.execute(sql`select app_demo_leeren(${hollmann.org.id}::uuid)`);
-    if (orgs.length > 0) {
-      await testApp.adminDb.execute(sql`delete from organization where id in ${orgs}`);
-    }
+    await cleanUpHollmann(await import('../../../packages/db/src/index.js'), testApp.adminDb);
   } finally {
     await unlock?.();
     await testApp.close();
@@ -116,15 +107,16 @@ async function signInAs(page: Page, person: string) {
 }
 
 async function startState(page: Page) {
-  // Schritt 1 und 10: Heute mit sieben Fokus-Themen (seit K2-d.7a mit „Ruf Nils Ott an“, E-K2-16, seit
+  // Schritt 1 und 10: Heute mit acht Fokus-Themen (seit K2-d.7a mit „Ruf Nils Ott an“, E-K2-16, seit
   // K2-f.1 mit Jan-Lukas offener Antwort zum Puls, E-K2-36), sechs Entwürfen (seit K2-e.1 mit
   // Baltic, seit K2-f.4 mit der Einladung für Nils Ott, E-K2-50), 14 Vorgängen im Hintergrund (seit
   // K4-d.2 mit dem Monatslauf des Wertfinders)
   await expect(page).toHaveURL(/\/heute$/);
   await expect(page.getByText(/^Montag, 23\. November · /)).toBeVisible();
   // K2-g.2 (E-K2-51): dazu „Mandat für Rheintal Elektronik bestätigen“; K3-b.3 (E-K3-11): dazu
-  // die Freigabe „Agenda an Rheintal senden“, also sieben
-  await expect(page.getByRole('link', { name: /^Heute/ }).first()).toContainText('7');
+  // die Freigabe „Agenda an Rheintal senden“; K4-d.4 (E-K4-23): dazu das Wertpotenzial fürs JBP,
+  // also acht
+  await expect(page.getByRole('link', { name: /^Heute/ }).first()).toContainText('8');
   // E-K2-21 (K2-e.1): dazu die vorausgefüllte Bewertung von Baltic Logistics
   await expect(page.getByText('Kurz prüfen · 6 Entwürfe', { exact: false })).toBeVisible();
   await expect(page.getByText('Erledigt im Hintergrund · 14')).toBeVisible();
@@ -191,7 +183,43 @@ async function morning(page: Page) {
   expect(titles[6]).toMatch(/^Mail zuordnen/);
   await shot(page, '4-geprueft');
 
-  // Schritte 5 bis 7 folgen mit K4 (siehe test.fixme unten)
+  // Schritt 5 (K4-d.4, E-K4-23): Mappe „Wertpotenzial fürs JBP“ aus Heute, Ansicht Alles (nach der
+  // Punktzahl Rang 4, hinter Anruf, Erwähnung und „Wirkung freigeben“), dann das Warum
+  await page.goto('/heute?ansicht=alles');
+  await page
+    .locator('#inhalt')
+    .getByRole('link', { name: /Wertpotenzial fürs JBP: Prognose gegen Preis und Lieferzeit/ })
+    .click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Wertpotenzial fürs JBP entscheiden' }),
+  ).toBeVisible();
+  await shot(page, '5-mappe');
+  await page.getByRole('link', { name: /Herleitung und Quellen/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /^Warum 63\sT€\?$/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Rechenweg · Wert-Engine' })).toContainText(
+    /4,2 Mio\. €.*× 1,5 %.*= 63\sT€ EBIT/,
+  );
+  await expect(
+    page.getByRole('region', { name: 'Schätzung für Rheintal Elektronik · nur für dich' }),
+  ).toContainText(/23.*≈ 70\sT€ bis 100\sT€.*≈ \+7\sT€ bis 37\sT€/);
+  await shot(page, '5-warum');
+
+  // Schritt 6: „Als Thema übernehmen“; das Thema steht im Gemeinsamen Plan (E-K4-24), an „Heute“
+  // steht eins weniger (die Vorlage: 3 → 2; Schritt 4 hat hier schon Themen dazugebracht)
+  await page.getByRole('link', { name: 'Mappe', exact: true }).click();
+  const heute = page.getByRole('link', { name: /^Heute/ }).first();
+  await expect(heute).toContainText(/\d/);
+  const before = Number(((await heute.textContent()) ?? '').replace(/\D/g, ''));
+  await page
+    .getByRole('button', { name: '„Prognose gegen Preis und Lieferzeit“ als Thema übernehmen' })
+    .click();
+  await expect(
+    page.getByText('Als Thema übernommen: „Prognose gegen Preis und Lieferzeit“'),
+  ).toBeVisible();
+  await expect(heute).toContainText(String(before - 1));
+  await shot(page, '6-uebernommen');
+
+  // Schritt 7 folgt mit K4-d.4c (siehe test.fixme unten)
 
   // Schritt 8: Postfach auf Vorbereiten, Signal „Mail von Kim Kaiser“ landet in Kurz prüfen
   await page.goto('/mein-agent');
@@ -237,7 +265,7 @@ async function morning(page: Page) {
   await startState(page);
 }
 
-test('Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 4 und 8 bis 10, zweimal hintereinander gleich', async ({
+test('Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 6 und 8 bis 10, zweimal hintereinander gleich', async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -258,8 +286,6 @@ test('Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 4 und 8 bis 10, zwei
   }
 });
 
-test.fixme('Drehbuch K1, Schritte 5 bis 7: Mappe, Warum und Eilabruf Rheintal (folgt mit K4)', () => {
-  // Schritt 5: Mappe „Wertpotenzial fürs JBP“, Warum mit 4,2 Mio. € × 1,5 % = 63 T€ (K4-a)
-  // Schritt 6: „Als Thema übernehmen“, an „Heute“ steht 2 (K4-a)
+test.fixme('Drehbuch K1, Schritt 7: Eilabruf Rheintal (folgt mit K4-d.4c)', () => {
   // Schritt 7: Regie: Signal „Eilabruf Rheintal“, Warum zeigt 24 Eilabrufe (K4-d, WK-01)
 });

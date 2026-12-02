@@ -3,6 +3,7 @@ import { and, eq, schema, sql, type TenantSession } from '@reziproq/db';
 import { type FocusMap, focusMapSchema, type WhyView, whyViewSchema } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import type { AuthContext } from '../auth/auth.guard.js';
+import { can } from '../auth/can.js';
 import { HintsService } from '../hints/hints.service.js';
 import { visibleRelationships } from '../start/my-day-data.js';
 import { TriageService } from './triage.service.js';
@@ -32,6 +33,9 @@ export class WhyService {
     if (topic) {
       if (topic.sourceType === 'hint') return { kind: 'hint', hintId: topic.sourceId };
       if (topic.sourceType === 'agent_run') return this.run(auth, topic.sourceId);
+      // WK-01 (K4-d.4): Das Warum zum Wertpotenzial fürs JBP ist das des Potenzials
+      const item = topic.topic.item;
+      if (item?.kind === 'value_potential') return { kind: 'potential', potentialId: item.id };
       return whyViewSchema.parse({
         kind: 'topic',
         topic: topic.topic,
@@ -42,6 +46,7 @@ export class WhyService {
     if (auth.organization?.buyer && (await this.visibleHint(auth, id))) {
       return { kind: 'hint', hintId: id };
     }
+    if (await this.visiblePotential(auth, id)) return { kind: 'potential', potentialId: id };
     return this.run(auth, id);
   }
 
@@ -62,6 +67,22 @@ export class WhyService {
       recommendation: hint?.suggestedAction ?? null,
       sources: factSources(found.topic.facts),
     });
+  }
+
+  /** WK-01 (K4-d.4): Potenzial des Wertfinders, nur für Käufer mit „wirkung.sehen“ */
+  private async visiblePotential(auth: AuthContext, id: string): Promise<boolean> {
+    const session = this.session(auth);
+    if (!session || !auth.organization?.buyer || !can(auth, 'wirkung.sehen')) return false;
+    const rows = await this.tenant.run(
+      session,
+      async (tx) =>
+        (
+          await tx.execute(sql`select 1 from value_opportunity
+            where id = ${id} and org_id = ${session.organizationId}`)
+        ).rows,
+      { readOnly: true },
+    );
+    return rows.length > 0;
   }
 
   private async visibleHint(auth: AuthContext, id: string): Promise<boolean> {

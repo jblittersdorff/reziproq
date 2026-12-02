@@ -49,15 +49,16 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
     await app.close();
   });
 
-  it('Schritt 1: Heute zeigt sieben Fokus-Themen, sechs Entwürfe und 14 Vorgänge im Hintergrund', async () => {
+  it('Schritt 1: Heute zeigt acht Fokus-Themen, sechs Entwürfe und 14 Vorgänge im Hintergrund', async () => {
     const page = await today();
     expect(page.today).toBe('2026-11-23');
     // E-K2-16 (K2-d.7): Seit K2 steht „Ruf Nils Ott an“ als viertes Fokus-Thema vorn (Drehbuch K2).
     // K2-f.1 (E-K2-36): fünftes ist Jan-Lukas offene Antwort zum Puls Herbst (Vorlage Heute-Alles);
     // K2-g.2 (E-K2-51): sechstes „Mandat für Rheintal Elektronik bestätigen“ (Frist 04.12.);
     // K3-b.3 (E-K3-11): siebtes die Freigabe „Agenda an Rheintal senden“ (Drehbuch K3 Schritt 1);
-    // sichtbar bleiben die drei aus der Vorlage Main
-    expect(page.openFocus).toBe(7);
+    // K4-d.4 (E-K4-23): achtes das Wertpotenzial fürs JBP (Drehbuch K1 Schritt 5);
+    // sichtbar bleiben der Anruf, die Erwähnung von Nils Ott und „Wirkung freigeben“
+    expect(page.openFocus).toBe(8);
     const visible = [page.next, ...page.more].map((topic) => topic?.item?.kind ?? null);
     expect(visible).not.toContain('feedback');
     expect(visible).not.toContain('mandate_confirm');
@@ -211,7 +212,7 @@ describe('DM-01 Drehbuch K1: Stand am Mo 23.11., 07:30 (K1-g.3)', () => {
   it('Schritt 10: Zurücksetzen stellt den Stand von Schritt 1 wieder her', async () => {
     expect((await call('POST', '/demo/regie/zuruecksetzen')).status).toBe(200);
     const page = await today();
-    expect(page.openFocus).toBe(7);
+    expect(page.openFocus).toBe(8);
     expect(page.review.count).toBe(6);
     // K3-b.3 (E-K3-15): das Briefing zum JBP ist vom Fr 20.11., nicht von heute
     expect(page.done.count).toBe(14);

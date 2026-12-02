@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
-import { lockHollmann } from './hollmann-lock.js';
+import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 
 // WK-01 (K4-b.3, K4-b.4): Ergebnisse und Wertkonto gegen die echte API im Demo-Mandanten Hollmann
 // (Mo 23.11.2026), als Jan-Luka über die Demo-Sitzung (E-K0-05). Zahlen der Vorlagen Uebersicht,
@@ -52,16 +52,7 @@ test.afterAll(async () => {
   if (apiEnv) apiEnv.DEMO_SESSIONS = demoSessionsBefore;
   if (!testApp) return;
   try {
-    const { hollmann, sql } = await import('../../../packages/db/src/index.js');
-    const orgs = (
-      await testApp.adminDb.execute<{ id: string }>(
-        sql`select app_demo_orgs_von(${hollmann.org.id}::uuid) as id`,
-      )
-    ).rows.map((row) => row.id);
-    await testApp.adminDb.execute(sql`select app_demo_leeren(${hollmann.org.id}::uuid)`);
-    if (orgs.length > 0) {
-      await testApp.adminDb.execute(sql`delete from organization where id in ${orgs}`);
-    }
+    await cleanUpHollmann(await import('../../../packages/db/src/index.js'), testApp.adminDb);
   } finally {
     await unlock?.();
     await testApp.close();
@@ -342,6 +333,54 @@ test('Wertkonto Rheintal (390): ohne seitliches Scrollen', async ({ page }) => {
 
 // K4-c.3 (Vorlage W-Pruefung): die Mappe „Wirkung freigeben“; ändert den Stand, deshalb zuletzt
 // K4-c.6 (E-K4-19, nach Regeln): Einstellungen „Wert“ mit Jahresziel und Empfänger Controlling
+// K4-d.4 (E-K4-23, nach Vorlagen K1-Mappe und K1-Warum): Wertpotenzial fürs JBP aus Heute, Ansicht
+// Alles (Rang 4 nach der Punktzahl), mit Mappe und Warum; nur lesen, der Stand bleibt
+for (const width of [1440, 390]) {
+  test(`Mappe Wertpotenzial fürs JBP (${width}): aus Heute, Empfehlung, Spiegel, Optionen, Warum mit Rechenweg`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });
+    await signIn(page);
+    await page.goto('/heute?ansicht=alles');
+    const main = page.locator('#inhalt');
+    await main
+      .getByRole('link', { name: /Wertpotenzial fürs JBP: Prognose gegen Preis und Lieferzeit/ })
+      .click();
+    await expect(page).toHaveURL(/\/mappe\/potenzial\/[0-9a-f-]+$/);
+    await expect(
+      main.getByRole('heading', { level: 1, name: 'Wertpotenzial fürs JBP entscheiden' }),
+    ).toBeVisible();
+    await expect(main.locator('header')).toContainText(
+      'Rheintal Elektronik · Leiterplatten · JBP am Freitag, 04.12.',
+    );
+    await expect(main.locator('[data-slot="next-step"]')).toContainText(
+      'Als Thema ins JBP übernehmen und Rheintal Elektronik vorab um eine Kostenspanne bitten',
+    );
+    await expect(main.locator('[data-slot="so-what"]')).toContainText(
+      'Prognose gegen Preis bringt beiden Seiten mehr als eine reine Preisrunde.',
+    );
+    await expect(main.getByRole('region', { name: 'Optionen' })).toContainText(
+      /B · Erst mit Rheintal Elektronik sprechen\s*Gespräch vor dem 27\.11\., dann entscheiden\s*kostet 4 Tage/,
+    );
+    await expect(main.getByRole('region', { name: 'So geht es weiter' })).toContainText(
+      /Reziproq findet das Potenzial\s*23\.11\., 06:10 · Wertfinder/,
+    );
+    expect(await sideScroll(page)).toBe(0);
+    await shot(page, `potenzial-mappe-${width}`);
+    await main.getByRole('link', { name: /Herleitung und Quellen · 4/ }).click();
+    await expect(page).toHaveURL(/\/warum\/[0-9a-f-]+$/);
+    await expect(main.getByRole('heading', { level: 1, name: /^Warum 63\sT€\?$/ })).toBeVisible();
+    await expect(main.getByRole('region', { name: 'Rechenweg · Wert-Engine' })).toContainText(
+      /4,2 Mio\. €.*× 1,5 %.*= 63\sT€ EBIT/,
+    );
+    await expect(
+      main.getByRole('region', { name: 'Schätzung für Rheintal Elektronik · nur für dich' }),
+    ).toContainText(/23.*≈ 70\sT€ bis 100\sT€.*≈ \+7\sT€ bis 37\sT€/);
+    expect(await sideScroll(page)).toBe(0);
+    await shot(page, `potenzial-warum-${width}`);
+  });
+}
+
 for (const width of [1440, 390]) {
   test(`Einstellungen Wert (${width}): ohne Jahresziel die Summe der Ziele, Empfänger Nina Graf, ohne seitliches Scrollen`, async ({
     page,

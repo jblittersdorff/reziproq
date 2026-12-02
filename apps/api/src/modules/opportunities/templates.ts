@@ -20,7 +20,8 @@ export const templateTitles: Record<OpportunityTemplateKey, string> = {
  */
 export const templateShareText: Record<OpportunityTemplateKey, string> = {
   forecast_sharing:
-    'Wir möchten euch eine rollierende Prognose über 12 Monate geben, damit Eilabrufe wegfallen; im Gegenzug sprechen wir über Preis und Lieferzeit.',
+    // K4-d.4 (Vorlage K1-Mappe): mit der Bitte um eine Kostenspanne vor dem Termin
+    'Wir möchten euch eine rollierende Prognose über 12 Monate geben, damit Eilabrufe wegfallen; im Gegenzug sprechen wir über Preis und Lieferzeit. Was kosten euch Eilabrufe heute? Eine Spanne vor dem Termin reicht uns.',
   market_standard:
     'Wir möchten gemeinsam prüfen, welche Spezifikationen auf einen Marktstandard umgestellt werden können.',
   consignment:

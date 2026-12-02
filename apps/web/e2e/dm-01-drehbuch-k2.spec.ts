@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page, type TestInfo, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
-import { lockHollmann } from './hollmann-lock.js';
+import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 import { relationshipList } from './relationships.js';
 
 // DM-01, Drehbuch K2 „Mail rein, Zusage raus“ (K2-d.7d) als E2E-Test gegen die echte API im
@@ -57,16 +57,7 @@ test.afterAll(async () => {
   if (apiEnv && envBefore) Object.assign(apiEnv, envBefore);
   if (!testApp) return;
   try {
-    const { hollmann, sql } = await import('../../../packages/db/src/index.js');
-    const orgs = (
-      await testApp.adminDb.execute<{ id: string }>(
-        sql`select app_demo_orgs_von(${hollmann.org.id}::uuid) as id`,
-      )
-    ).rows.map((row) => row.id);
-    await testApp.adminDb.execute(sql`select app_demo_leeren(${hollmann.org.id}::uuid)`);
-    if (orgs.length > 0) {
-      await testApp.adminDb.execute(sql`delete from organization where id in ${orgs}`);
-    }
+    await cleanUpHollmann(await import('../../../packages/db/src/index.js'), testApp.adminDb);
   } finally {
     await unlock?.();
     await testApp.close();
@@ -452,8 +443,9 @@ test('Demo Kapitel 2 durchgehend: Drehbuch K2, dann „Bewertung vorausgefüllt�
   await test.step('Zurücksetzen: Start vom Mo 23.11.', async () => {
     await reset(page);
     await page.goto('/heute');
-    // K3-b.3 (E-K3-11): mit der Freigabe „Agenda an Rheintal senden“ sieben Fokus-Themen
-    await expect(sidebar(page).getByRole('link', { name: /^Heute/ })).toContainText('7');
+    // K3-b.3 (E-K3-11): mit der Freigabe „Agenda an Rheintal senden“ sieben Fokus-Themen;
+    // K4-d.4 (E-K4-23): mit dem Wertpotenzial fürs JBP acht
+    await expect(sidebar(page).getByRole('link', { name: /^Heute/ })).toContainText('8');
     await expect(page.getByText('Kurz prüfen · 6 Entwürfe', { exact: false })).toBeVisible();
     await page.goto('/beziehungen?linse=segmente');
     await expect(page.locator('#runde')).toContainText('12 von 18 Bewertungen');

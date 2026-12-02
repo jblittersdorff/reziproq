@@ -67,6 +67,10 @@ export const dueKinds = [
   // ihn gab, note den Grund
   'value_deferred',
   'value_rejected',
+  // WK-01 (K4-d.4, Vorlagen Main und K1-Mappe): Wertpotenzial fürs JBP, je Beziehung mit geplantem
+  // JBP das offene Potenzial mit Nutzen für beide Seiten, bei der Person, die entscheidet; führt in
+  // die Mappe /mappe/potenzial/<Potenzial>. detail ist der Titel des Potenzials
+  'value_potential',
 ] as const;
 
 export const dueItemSchema = z.object({
@@ -85,6 +89,20 @@ export const dueItemSchema = z.object({
   reminders: z.number().int().min(0).optional(),
   /** WK-01 (K4-c.5): Grund aus „Zurückstellen“ oder „Etwas stimmt nicht“ */
   note: z.string().max(1000).optional(),
+  /** WK-01 (K4-d.4): Zahlen des Wertpotenzials fürs JBP für den Satz in Heute (G-6), in Cent */
+  potential: z
+    .object({
+      currency: z.string(),
+      buyerLowCents: z.number().int(),
+      buyerHighCents: z.number().int(),
+      supplierLowCents: z.number().int(),
+      supplierHighCents: z.number().int(),
+      /** Prognose gegen Preis: Kosten der Eilabrufe beim Lieferanten im Jahr */
+      frictionLowCents: z.number().int().nullable(),
+      frictionHighCents: z.number().int().nullable(),
+      meetingOn: z.iso.date(),
+    })
+    .optional(),
 });
 
 export const dueListSchema = z.object({ items: z.array(dueItemSchema) });

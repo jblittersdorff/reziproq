@@ -27,9 +27,13 @@ import {
   opportunityInputSchema,
   opportunityTemplateKeys,
   type SendDataRequest,
+  type SentenceFact,
+  sentenceBacked,
   type ValueAssumption,
   type ValueOpportunities,
+  type ValuePotentialFolder,
   valueOpportunitiesSchema,
+  valuePotentialFolderSchema,
 } from '@reziproq/shared';
 import { generateText } from 'ai';
 import { TenantDatabase } from '../../common/database.module.js';
@@ -119,6 +123,50 @@ type Results = Awaited<ReturnType<typeof calculateOpportunities>>;
 
 const isoDate = () => currentTime().toISOString().slice(0, 10);
 const euros = (cents: number) => Math.round(cents / 100);
+
+/**
+ * WK-01 (K4-d.4, G-6): Zahlen, die ein Satz über ein Potenzial nennen darf: jede Eingabe, wie sie
+ * angezeigt wird (Euro, T€, Mio. €, Prozent, Menge), die Ergebnisse in T€, die Kosten der
+ * Eilabrufe und die 12 Monate, über die Eilabrufe zählen.
+ */
+export function potentialFacts(
+  view: {
+    steps: { key: string; unit: string; low: string; high: string }[];
+    buyer: { low: number; high: number };
+    supplier: { low: number; high: number } | null;
+  },
+  rushCost: { low: number; high: number } | null,
+): SentenceFact[] {
+  const shown = (unit: string, raw: string) => {
+    const value = Number(raw);
+    if (!Number.isFinite(value)) return [raw];
+    if (unit === 'cents') {
+      return [
+        String(Math.round(value / 100)),
+        String(Math.round(value / 100_000)),
+        (Math.round(value / 10_000_000) / 10).toString(),
+      ];
+    }
+    if (unit === 'rate') return [(Math.round(value * 1000) / 10).toString()];
+    return [raw];
+  };
+  const thousands = (cents: number) => String(Math.round(cents / 100_000));
+  const values = [
+    ...view.steps.flatMap((step) => [
+      ...shown(step.unit, step.low),
+      ...shown(step.unit, step.high),
+    ]),
+    thousands(view.buyer.low),
+    thousands(view.buyer.high),
+    ...(view.supplier ? [thousands(view.supplier.low), thousands(view.supplier.high)] : []),
+    ...(rushCost ? [thousands(rushCost.low), thousands(rushCost.high), '12'] : []),
+  ];
+  return [...new Set(values)].map((value, index) => ({
+    key: `wert_${index}`,
+    value,
+    source: { objectType: 'value_opportunity', label: 'Rechenweg' },
+  }));
+}
 
 /**
  * KI-11: Wertpotenzial-Finder. Der Lauf liest eigene Daten, holt Marktsignale nur mit
@@ -1039,6 +1087,133 @@ export class OpportunitiesService {
     return this.list(auth, relationshipId);
   }
 
+  /**
+   * WK-01 (K4-d.4, E-K4-23, Vorlagen K1-Mappe und K1-Warum): ein Potenzial als Entscheidung fürs JBP
+   * und seine Herleitung, für alle Käufer mit Zugriff auf die Beziehung; entscheiden SRO und Admin.
+   */
+  async folder(auth: AuthContext, id: string): Promise<ValuePotentialFolder> {
+    const organization = auth.organization;
+    if (!organization?.buyer || !can(auth, 'wirkung.sehen')) throw forbidden();
+    const [found] = await this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      async (tx) =>
+        (
+          await tx.execute<{ relationship_id: string }>(sql`select relationship_id
+            from value_opportunity where id = ${id} and org_id = ${organization.id}`)
+        ).rows,
+      { readOnly: true },
+    );
+    if (!found) throw notFound();
+    return this.scope(auth, found.relationship_id, async (scope) => {
+      const { tx, orgId, relationshipId } = scope;
+      const [row] = await tx
+        .select()
+        .from(schema.valueOpportunity)
+        .where(and(eq(schema.valueOpportunity.id, id), eq(schema.valueOpportunity.orgId, orgId)));
+      if (!row) throw notFound();
+      const decide = this.canDecide(scope);
+      const view = this.view(row, decide);
+      const [names] = (
+        await tx.execute<{ supplier: string; material_group: string | null; today: string }>(sql`
+          select coalesce(side.display_name, org.name) as supplier,
+            to_char(app_now() at time zone 'Europe/Berlin', 'YYYY-MM-DD') as today,
+            (select g.name from relationship_material_group l
+              join material_group g on g.id = l.material_group_id
+              where l.relationship_id = r.id and l.is_primary limit 1) as material_group
+          from relationship r
+          join organization org on org.id = r.supplier_org_id
+          left join relationship_side side on side.relationship_id = r.id and side.org_id = ${orgId}
+          where r.id = ${relationshipId}`)
+      ).rows;
+      const [meeting] = (
+        await tx.execute<{
+          id: string;
+          title: string;
+          starts_at: Date | string;
+          contributions_due: Date | string | null;
+        }>(sql`select id, title, starts_at, contributions_due from meeting
+          where relationship_id = ${relationshipId} and type = 'jbp' and status = 'planned'
+            and starts_at >= app_now()
+          order by starts_at limit 1`)
+      ).rows;
+      const [run] = row.runId
+        ? (
+            await tx.execute<{
+              id: string;
+              at: Date | string;
+              trigger: 'manual' | 'schedule' | 'event';
+              steps: number;
+              cost_microcents: string | number;
+            }>(sql`select r.id, coalesce(r.started_at, r.created_at) as at, r.trigger,
+                coalesce(r.steps_used, 0)::int as steps,
+                coalesce(r.cost_microcents, 0) as cost_microcents
+              from agent_run r where r.id = ${row.runId}`)
+          ).rows
+        : [];
+      // Prognose gegen Preis: Kosten der Eilabrufe beim Lieferanten und der Satz, mit dem sie gerechnet sind
+      const step = (key: string) => view.steps.find((entry) => entry.key === key);
+      const rush = step('rush_orders');
+      const cost = step('cost_per_rush_cents');
+      const rushCost =
+        rush && cost
+          ? {
+              low: Math.round(Number(rush.low) * Number(cost.low)),
+              high: Math.round(Number(rush.high) * Number(cost.high)),
+            }
+          : null;
+      const [rate] = cost
+        ? (
+            await tx.execute<{ source: string; version: number }>(sql`select source, version
+              from friction_rate where org_id = ${orgId} and kind = 'eilabruf'
+                and low_cents = ${Number(cost.low)} and high_cents = ${Number(cost.high)}
+              order by version desc limit 1`)
+          ).rows
+        : [];
+      const [topic] = row.adoptedTopicId
+        ? await tx
+            .select({ id: schema.jbpTopic.id, title: schema.jbpTopic.title })
+            .from(schema.jbpTopic)
+            .where(eq(schema.jbpTopic.id, row.adoptedTopicId))
+        : [];
+      const iso = (value: Date | string) =>
+        (value instanceof Date ? value : new Date(value)).toISOString();
+      return valuePotentialFolderSchema.parse({
+        potential: view,
+        today: names?.today ?? isoDate(),
+        relationshipId,
+        supplier: names?.supplier ?? '',
+        materialGroup: names?.material_group ?? null,
+        meeting: meeting
+          ? {
+              id: meeting.id,
+              title: meeting.title,
+              startsAt: iso(meeting.starts_at),
+              contributionsDue: meeting.contributions_due ? iso(meeting.contributions_due) : null,
+            }
+          : null,
+        // G-6: der Satz von Reziproq nur, wenn jede Zahl darin im Rechenweg steht
+        statement: sentenceBacked(row.reason, potentialFacts(view, rushCost)) ? row.reason : null,
+        rushCost,
+        rate: rate ? { source: rate.source, version: rate.version } : null,
+        run: run
+          ? {
+              id: run.id,
+              at: iso(run.at),
+              trigger: run.trigger,
+              steps: run.steps,
+              costMicrocents: Number(run.cost_microcents),
+            }
+          : null,
+        topic: topic ?? null,
+        canDecide: decide,
+        proposal: {
+          title: row.title,
+          description: templateShareText[row.templateKey as OpportunityTemplateKey],
+        },
+      }) satisfies ValuePotentialFolder;
+    });
+  }
+
   /** Was der Lieferant sehen wird: Titel und teilbare Beschreibung, ohne Zahl und Quelle */
   proposal(auth: AuthContext, relationshipId: string, id: string) {
     return this.scope(auth, relationshipId, async (scope) => {
@@ -1052,21 +1227,8 @@ export class OpportunitiesService {
   async adopt(auth: AuthContext, relationshipId: string, id: string, input: AdoptOpportunity) {
     await this.scope(auth, relationshipId, async (scope) => {
       await this.openOpportunity(scope, id);
-      await this.topics.create(scope, input);
-      const [topic] = await scope.tx
-        .select({ id: schema.jbpTopic.id })
-        .from(schema.jbpTopic)
-        .where(
-          and(
-            eq(schema.jbpTopic.relationshipId, relationshipId),
-            eq(schema.jbpTopic.ownerOrgId, scope.orgId),
-            eq(schema.jbpTopic.createdBy, auth.userId),
-            eq(schema.jbpTopic.title, input.title),
-          ),
-        )
-        .orderBy(desc(schema.jbpTopic.createdAt))
-        .limit(1);
-      if (!topic) throw notFound();
+      // K4-d.4 (E-K4-24): als vorgeschlagenes Thema, auch wenn der Gemeinsame Plan freigegeben ist
+      const topic = { id: await this.topics.propose(scope, input) };
       const actor = await actorOf(scope.tx, auth, scope.orgId);
       await auditedChange(scope.tx, actor, valueOpportunityAudit, async () => {
         await scope.tx

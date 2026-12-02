@@ -40,6 +40,11 @@ export const whyViewSchema = z.discriminatedUnion('kind', [
     statements: z.array(z.object({ text: z.string(), sources: z.array(z.string()) })),
     sources: z.array(whySourceSchema),
   }),
+  /**
+   * WK-01 (K4-d.4, Vorlage K1-Warum): Herleitung eines Potenzials aus dem Wertfinder; die Seite liest
+   * das Potenzial selbst (Rechenweg, Schätzung für den Lieferanten, Satz, Lauf, Quellen)
+   */
+  z.object({ kind: z.literal('potential'), potentialId: z.uuid() }),
   z.object({
     kind: z.literal('topic'),
     topic: focusTopicSchema,

@@ -116,6 +116,9 @@ export const de = {
       detail ? `Wirkung „${detail}“ zurückgestellt` : 'Wirkung zurückgestellt',
     dueValueRejected: (detail: string | null) =>
       detail ? `Wirkung „${detail}“: Etwas stimmt nicht` : 'Wirkung: Etwas stimmt nicht',
+    // K4-d.4 (Vorlage Main): „Wertpotenzial fürs JBP: Prognose gegen Preis und Lieferzeit“
+    dueValuePotential: (detail: string | null) =>
+      detail ? `Wertpotenzial fürs JBP: ${detail}` : 'Wertpotenzial fürs JBP',
     dueMention: (name: string | null) => (name ? `Erwähnung von ${name}` : 'Erwähnung'),
     dueFeedback: (counterpart: string) => `Feedback zu ${counterpart} geben`,
     dueConfirmDeclined: (name: string) => `${name}: Etwas stimmt nicht`,
@@ -198,6 +201,8 @@ export const de = {
       value_release: 'Wirkung freigeben',
       value_deferred: 'Wirkung zurückgestellt',
       value_rejected: 'Wirkung zurückgegeben',
+      // K4-d.4 (E-K4-23): Mappe „Wertpotenzial fürs JBP“
+      value_potential: 'Wertpotenzial fürs JBP',
       mention: 'Erwähnung',
       feedback: 'Feedback geben',
       strategy: 'Warengruppenstrategie',

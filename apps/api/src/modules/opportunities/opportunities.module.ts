@@ -5,6 +5,7 @@ import { JbpModule } from '../jbp/jbp.module.js';
 import {
   OpportunitiesController,
   OpportunityOverviewController,
+  ValuePotentialController,
 } from './opportunities.controller.js';
 import { OpportunitiesService } from './opportunities.service.js';
 import { OpportunitiesWorker } from './opportunities.worker.js';
@@ -12,7 +13,7 @@ import { OpportunityOverviewService } from './overview.service.js';
 
 @Module({
   imports: [AiGatewayModule, JbpModule, ActionsModule],
-  controllers: [OpportunitiesController, OpportunityOverviewController],
+  controllers: [OpportunitiesController, OpportunityOverviewController, ValuePotentialController],
   providers: [OpportunitiesService, OpportunityOverviewService, OpportunitiesWorker],
   // DM-01 (K1-g): Die Demo-Regie führt den Monatslauf beim Vorrücken der Uhr aus
   exports: [OpportunitiesWorker],

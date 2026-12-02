@@ -231,9 +231,13 @@ function NextTopic({ data, topic }: { data: TodayPageData; topic: FocusTopic }) 
   // HE-01 (K1-e.4): „Als Nächstes“ öffnet die Fokus-Mappe des Themas
   // PO-01 (K2-d.3b): Zusagen aus einer Mail haben ihre eigene Seite zum Entwurf. WK-01 (K4-c.3,
   // K4-c.5): Was in die Mappe „Wirkung freigeben“ zeigt (/mappe/wert/<Buchung oder Anfrage>), öffnet
-  // dort, gleich welcher Art; Wert ohne sie öffnet die allgemeine Fokus-Mappe
+  // dort, gleich welcher Art; Wert ohne sie öffnet die allgemeine Fokus-Mappe. K4-d.4: ebenso das
+  // Wertpotenzial fürs JBP (/mappe/potenzial/<Potenzial>)
   const href =
-    (topic.art === 'mail' || topic.href?.startsWith('/mappe/wert/')) && topic.href
+    (topic.art === 'mail' ||
+      topic.href?.startsWith('/mappe/wert/') ||
+      topic.href?.startsWith('/mappe/potenzial/')) &&
+    topic.href
       ? topic.href
       : topic.art === 'wert'
         ? `/mappe/freigabe/${topic.id}`

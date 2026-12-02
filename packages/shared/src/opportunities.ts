@@ -110,6 +110,52 @@ export const valueOpportunitySchema = z.object({
 });
 export type ValueOpportunity = z.infer<typeof valueOpportunitySchema>;
 
+/**
+ * WK-01 (K4-d.4, Vorlagen K1-Mappe und K1-Warum): ein Potenzial des Wertfinders als Entscheidung
+ * fürs JBP und seine Herleitung. Nur für die Organisation des Käufers: Der Lieferant sieht weder
+ * Rechenweg noch Spanne noch die Schätzung für ihn (E-K0-31).
+ */
+export const valuePotentialFolderSchema = z.object({
+  potential: valueOpportunitySchema,
+  /** Heute in Berlin (Demo-Uhr), für die Tage bis zur Frist der Beiträge */
+  today: z.iso.date(),
+  relationshipId: z.uuid(),
+  supplier: z.string(),
+  materialGroup: z.string().nullable(),
+  /** Nächstes geplantes JBP der Beziehung mit der Frist für Beiträge */
+  meeting: z
+    .object({
+      id: z.uuid(),
+      title: z.string(),
+      startsAt: z.iso.datetime({ offset: true }),
+      contributionsDue: z.iso.datetime({ offset: true }).nullable(),
+    })
+    .nullable(),
+  /** Satz von Reziproq; null, wenn eine Zahl darin nicht im Rechenweg steht (G-6) */
+  statement: z.string().nullable(),
+  /** Prognose gegen Preis: Kosten der Eilabrufe beim Lieferanten im Jahr (Eilabrufe × Mehrkosten) */
+  rushCost: rangeSchema.nullable(),
+  /** Kostensatz der Reibung, mit dem die Mehrkosten gerechnet sind (Herkunft, Version) */
+  rate: z.object({ source: z.string(), version: z.number().int() }).nullable(),
+  /** Lauf des Wertfinders, der das Potenzial zuletzt gerechnet hat */
+  run: z
+    .object({
+      id: z.uuid(),
+      at: z.iso.datetime({ offset: true }),
+      trigger: z.enum(['manual', 'schedule', 'event']),
+      steps: z.number().int().min(0),
+      /** Kosten in Mikrocent (1 € = 100.000.000) */
+      costMicrocents: z.number().int().min(0),
+    })
+    .nullable(),
+  /** Nach „Als Thema übernehmen“: das Thema im Gemeinsamen Plan */
+  topic: z.object({ id: z.uuid(), title: z.string() }).nullable(),
+  canDecide: z.boolean(),
+  /** Was der Lieferant nach dem Übernehmen sieht: Titel und Text ohne Zahl und Quelle */
+  proposal: z.object({ title: z.string(), description: z.string() }),
+});
+export type ValuePotentialFolder = z.infer<typeof valuePotentialFolderSchema>;
+
 export const marketSignalSchema = z.object({
   id: z.uuid(),
   kind: z.enum(marketSignalKinds),

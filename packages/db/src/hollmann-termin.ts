@@ -149,8 +149,9 @@ export async function seedJbp(tx: TenantTransaction, refs: JbpRefs) {
       templateKey: 'forecast_sharing',
       templateVersion: 1,
       title: 'Prognose gegen Preis und Lieferzeit',
-      reason:
-        'Eine rollierende Prognose über 12 Monate gibt Rheintal Planungssicherheit; im Gegenzug sind 1,5 % Preis und 6 statt 8 Wochen Lieferzeit üblich.',
+      // K4-d.4 (Vorlagen K1-Mappe, K1-Warum): der Satz, den Reziproq formuliert hat; ohne Zahl,
+      // die nicht im Rechenweg steht (G-6)
+      reason: 'Prognose gegen Preis bringt beiden Seiten mehr als eine reine Preisrunde.',
       impactType: 'ebit',
       buyerLowCents: 6_300_000,
       buyerHighCents: 6_300_000,

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
-import { lockHollmann } from './hollmann-lock.js';
+import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 import { relationshipList } from './relationships.js';
 
 // AK-01 (K2-c.2): Akte Rheintal, Sicht Gemeinsam, gegen die echte API im Demo-Mandanten Hollmann
@@ -53,16 +53,7 @@ test.afterAll(async () => {
   if (apiEnv) apiEnv.DEMO_SESSIONS = demoSessionsBefore;
   if (!testApp) return;
   try {
-    const { hollmann, sql } = await import('../../../packages/db/src/index.js');
-    const orgs = (
-      await testApp.adminDb.execute<{ id: string }>(
-        sql`select app_demo_orgs_von(${hollmann.org.id}::uuid) as id`,
-      )
-    ).rows.map((row) => row.id);
-    await testApp.adminDb.execute(sql`select app_demo_leeren(${hollmann.org.id}::uuid)`);
-    if (orgs.length > 0) {
-      await testApp.adminDb.execute(sql`delete from organization where id in ${orgs}`);
-    }
+    await cleanUpHollmann(await import('../../../packages/db/src/index.js'), testApp.adminDb);
   } finally {
     await unlock?.();
     await testApp.close();

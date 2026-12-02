@@ -172,6 +172,83 @@ function reasonSentence(
   return { sentence: locale === 'de' ? `${by}: „${note}“.` : `${by}: “${note}”.`, facts: [] };
 }
 
+/** WK-01 (K4-d.4, Vorlage Main): „Wertpotenzial fürs JBP: Prognose gegen Preis und Lieferzeit“ */
+function potentialTitle(locale: Locale, item: DueItem): string {
+  const what = item.detail ?? '';
+  return titleOf(
+    locale === 'de' ? `Wertpotenzial fürs JBP: ${what}` : `Value potential for the JBP: ${what}`,
+  );
+}
+
+/** Tausend in der Sprache der Person, ohne Zeichen (63 oder 1.250) */
+const thousandsOf = (locale: Locale, cents: number) =>
+  new Intl.NumberFormat(locale === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: 0 }).format(
+    Math.round(cents / 100_000),
+  );
+
+/**
+ * WK-01 (K4-d.4, Vorlage Main): „Unsere Eilabrufe kosten Rheintal geschätzt 70 bis 100 T€ im Jahr.
+ * Als Thema im JBP am 04.12. bringt das uns 63 T€ EBIT und Rheintal netto 7 bis 37 T€.“ Jede Zahl
+ * steht als Fakt mit dem Potenzial oder dem Termin als Quelle (G-6). Den ersten Satz gibt es nur,
+ * wenn der Rechenweg Eilabrufe kennt.
+ */
+function potentialSentence(
+  locale: Locale,
+  item: DueItem,
+  objectId: string | null,
+): { sentence: string; facts: SentenceFact[] } {
+  const potential = item.potential;
+  if (!potential) return { sentence: templateOf(locale, 'decision'), facts: [] };
+  const de = locale === 'de';
+  const euro = potential.currency === 'EUR';
+  const sign = euro ? '€' : potential.currency;
+  const amount = (low: number, high: number) => {
+    const from = thousandsOf(locale, low);
+    const to = thousandsOf(locale, high);
+    const range = from === to ? from : de ? `${from} bis ${to}` : `${from} to ${to}`;
+    return de ? `${range} T${sign}` : euro ? `€${range}k` : `${range}k ${sign}`;
+  };
+  const [year, month, day] = potential.meetingOn.split('-');
+  const date = de
+    ? `${day}.${month}.`
+    : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+        new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))),
+      );
+  const source = (label: string) => ({
+    objectType: 'value_opportunity',
+    ...(objectId ? { objectId } : {}),
+    label,
+  });
+  const buyer = amount(potential.buyerLowCents, potential.buyerHighCents);
+  const supplier = amount(potential.supplierLowCents, potential.supplierHighCents);
+  const facts: SentenceFact[] = [
+    { key: 'meeting_on', value: date, source: { objectType: 'meeting', label: 'JBP' } },
+    { key: 'buyer_value', value: buyer, source: source(de ? 'Wert für euch' : 'Value for you') },
+    {
+      key: 'supplier_value',
+      value: supplier,
+      source: source(de ? 'Schätzung für den Lieferanten' : 'Estimate for the supplier'),
+    },
+  ];
+  const name = item.supplier;
+  // Auch der Name kann Ziffern tragen (z. B. „Lieferant 1“)
+  facts.push({ key: 'supplier', value: name, source: source(de ? 'Beziehung' : 'Relationship') });
+  let friction = '';
+  if (potential.frictionLowCents !== null && potential.frictionHighCents !== null) {
+    const cost = amount(potential.frictionLowCents, potential.frictionHighCents);
+    facts.push({ key: 'friction', value: cost, source: source(de ? 'Eilabrufe' : 'Rush orders') });
+    friction = de
+      ? `Unsere Eilabrufe kosten ${name} geschätzt ${cost} im Jahr. `
+      : `Our rush orders cost ${name} an estimated ${cost} a year. `;
+  }
+  return {
+    sentence: de
+      ? `${friction}Als Thema im JBP am ${date} bringt das uns ${buyer} EBIT und ${name} netto ${supplier}.`
+      : `${friction}As a topic in the JBP on ${date}, this brings us ${buyer} EBIT and ${name} ${supplier} net.`,
+    facts,
+  };
+}
+
 /** E-K2-16 (K2-d.7): „Ruf Nils Ott an: 8D-Bericht Charge 4711“ */
 function callTitle(locale: Locale, item: DueItem): string {
   const person = item.person ?? item.supplier;
@@ -222,7 +299,9 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
       ? callSentence(locale, item, today, objectId)
       : (item.kind === 'value_deferred' || item.kind === 'value_rejected') && item.note
         ? reasonSentence(locale, item)
-        : dueSentence(locale, item.dueDate, today, { objectType, objectId });
+        : item.kind === 'value_potential' && item.potential
+          ? potentialSentence(locale, item, objectId)
+          : dueSentence(locale, item.dueDate, today, { objectType, objectId });
   return {
     sourceType: 'due',
     sourceId: sourceIdOf('due', `${item.kind}:${item.id}`),
@@ -231,7 +310,9 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
     title:
       item.kind === 'call'
         ? callTitle(locale, item)
-        : titleOf(item.detail, item.supplier, item.kind),
+        : item.kind === 'value_potential'
+          ? potentialTitle(locale, item)
+          : titleOf(item.detail, item.supplier, item.kind),
     sentence,
     facts,
     objectType,

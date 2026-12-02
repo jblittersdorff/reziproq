@@ -107,6 +107,21 @@ export class OpportunitiesController {
   }
 }
 
+/**
+ * WK-01 (K4-d.4, Vorlagen K1-Mappe und K1-Warum): ein Potenzial als Mappe „Wertpotenzial fürs JBP“
+ * und als Warum. Übernehmen und Verwerfen gehen über die Wertpotenziale der Beziehung.
+ */
+@Controller('wert/potenziale')
+export class ValuePotentialController {
+  constructor(@Inject(OpportunitiesService) private readonly opportunities: OpportunitiesService) {}
+
+  @Get(':id')
+  @Requires('wirkung.sehen')
+  folder(@CurrentUser() auth: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.opportunities.folder(auth, id);
+  }
+}
+
 /** KI-11, Ablauf 7: Wertpotenziale über alle Lieferanten */
 @Controller('uebersicht/wertpotenziale')
 export class OpportunityOverviewController {

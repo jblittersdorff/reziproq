@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
-import { lockHollmann } from './hollmann-lock.js';
+import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 
 // DM-01, Drehbuch K3 „JBP-Woche“ (K3-b.3) als E2E-Test gegen die echte API im Demo-Mandanten
 // Hollmann (Mo 23.11., 07:45). Schritt 1: Jan-Luka öffnet den Termin aus Heute („Agenda an Rheintal
@@ -78,17 +78,14 @@ test.afterAll(async () => {
   if (apiEnv && envBefore) Object.assign(apiEnv, envBefore);
   if (!testApp) return;
   try {
-    const { hollmann, sql } = await import('../../../packages/db/src/index.js');
-    const orgs = (
-      await testApp.adminDb.execute<{ id: string }>(
-        sql`select app_demo_orgs_von(${hollmann.org.id}::uuid) as id`,
-      )
-    ).rows.map((row) => row.id);
-    if (recording && orgs.length > 0) await writeRecordings(testApp.adminDb, orgs);
-    await testApp.adminDb.execute(sql`select app_demo_leeren(${hollmann.org.id}::uuid)`);
-    if (orgs.length > 0) {
-      await testApp.adminDb.execute(sql`delete from organization where id in ${orgs}`);
-    }
+    const adminDb = testApp.adminDb;
+    await cleanUpHollmann(
+      await import('../../../packages/db/src/index.js'),
+      adminDb,
+      async (orgs) => {
+        if (recording && orgs.length > 0) await writeRecordings(adminDb, orgs);
+      },
+    );
   } finally {
     await unlock?.();
     await testApp.close();

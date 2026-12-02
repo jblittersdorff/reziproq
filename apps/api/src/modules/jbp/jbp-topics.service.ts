@@ -193,11 +193,29 @@ export class JbpTopicsService {
   async create(scope: JbpScope, input: SaveJbpTopic): Promise<JbpTopics> {
     if (!this.canEditOwn(scope)) throw forbidden();
     const plan = await this.requirePlan(scope);
+    await this.insert(scope, plan.id, input);
+    return this.topics(scope);
+  }
+
+  /**
+   * WK-01 (K4-d.4, E-K4-24): Thema vorschlagen, auch wenn der Plan freigegeben ist. Es steht als
+   * „vorgeschlagen“ im Gemeinsamen Plan und wartet auf das nächste JBP; der freigegebene Inhalt
+   * ändert sich nicht (JBP-06), er steht eingefroren in der Version.
+   */
+  async propose(scope: JbpScope, input: SaveJbpTopic): Promise<string> {
+    if (!this.canEditOwn(scope)) throw forbidden();
+    const plan = await currentPlan(scope.tx, scope.relationshipId);
+    if (!plan) throw notFound();
+    return this.insert(scope, plan.id, input);
+  }
+
+  private async insert(scope: JbpScope, planId: string, input: SaveJbpTopic): Promise<string> {
+    const plan = { id: planId };
     const { tx } = scope;
     const actor = await actorOf(tx, scope.auth, scope.orgId);
     const priority = await this.nextPriority(scope, plan.id);
     const creator = await this.creator(scope);
-    await auditedChange(tx, actor, jbpTopicAudit, async () => {
+    return auditedChange(tx, actor, jbpTopicAudit, async () => {
       const [row] = await tx
         .insert(schema.jbpTopic)
         .values({
@@ -218,10 +236,9 @@ export class JbpTopicsService {
         relationshipId: scope.relationshipId,
         action: 'created' as const,
         after: this.snapshot(created),
-        result: undefined,
+        result: created.id,
       };
     });
-    return this.topics(scope);
   }
 
   /**

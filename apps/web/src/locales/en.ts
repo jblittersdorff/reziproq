@@ -106,6 +106,8 @@ export const en: Messages = {
       detail ? `Impact of “${detail}” deferred` : 'Impact deferred',
     dueValueRejected: (detail: string | null) =>
       detail ? `Impact of “${detail}”: something is wrong` : 'Impact: something is wrong',
+    dueValuePotential: (detail: string | null) =>
+      detail ? `Value potential for the JBP: ${detail}` : 'Value potential for the JBP',
     dueMention: (name: string | null) => (name ? `Mentioned by ${name}` : 'Mention'),
     dueFeedback: (counterpart: string) => `Give feedback on ${counterpart}`,
     dueConfirmDeclined: (name: string) => `${name}: Something is not right`,
@@ -186,6 +188,7 @@ export const en: Messages = {
       value_release: 'Release impact',
       value_deferred: 'Impact deferred',
       value_rejected: 'Impact returned',
+      value_potential: 'Value potential for the JBP',
       mention: 'Mention',
       feedback: 'Give feedback',
       strategy: 'Material group strategy',

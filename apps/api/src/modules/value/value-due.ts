@@ -8,6 +8,11 @@ import type { DueItem } from '@reziproq/shared';
 //   kommt; die Monate selbst stehen fest (E-K4-13).
 // - Der Grund aus „Zurückstellen“ oder „Etwas stimmt nicht“ geht an die verantwortliche Person der
 //   Initiative, solange die Monate in Prüfung stehen (E-K4-13).
+// - K4-d.4 (E-K4-23, Vorlagen Main und K1-Mappe): „Wertpotenzial fürs JBP“ je Beziehung mit einem
+//   JBP in den nächsten 30 Tagen, bei der Person, die freigibt. Gewählt wird das offene Potenzial in
+//   EBIT mit Sicherheit hoch oder mittel und Nutzen für beide Seiten, das uns am meisten bringt.
+//   Fällig am Tag, an dem der Wertfinder es gerechnet hat („Du entscheidest heute“): So bleibt bis
+//   zur Frist der Beiträge Zeit, erst mit dem Lieferanten zu sprechen.
 
 /** Wer in einer Beziehung freigibt: der SRO, ohne SRO die Admins (E-K4-16) */
 const releases = (
@@ -22,6 +27,8 @@ const releases = (
 export const releaseDays = 3;
 /** So lange schweigt „Wirkung freigeben“ nach „Zurückstellen“ */
 export const deferDays = 7;
+/** K4-d.4: So weit voraus sucht „Wertpotenzial fürs JBP“ das nächste JBP */
+export const jbpDays = 30;
 
 const plusDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -120,7 +127,86 @@ export async function valueDueItems(
       });
     }
   }
-  return items;
+  return [...items, ...(await potentialDueItems(tx, viewer))];
+}
+
+type PotentialRow = {
+  id: string;
+  relationship_id: string;
+  supplier: string;
+  title: string;
+  currency: string;
+  buyer_low_cents: string | number;
+  buyer_high_cents: string | number;
+  supplier_low_cents: string | number;
+  supplier_high_cents: string | number;
+  inputs: Record<string, unknown>;
+  found_on: string;
+  meeting_on: string;
+};
+
+/** Zahl einer Eingabe des Rechenwegs (untere und obere Grenze), sonst null */
+const inputRange = (inputs: Record<string, unknown>, key: string) => {
+  const input = inputs[key] as { low?: unknown; high?: unknown } | undefined;
+  const low = Number(input?.low);
+  const high = Number(input?.high);
+  return Number.isFinite(low) && Number.isFinite(high) && input ? { low, high } : null;
+};
+
+/**
+ * K4-d.4 (E-K4-23): Wertpotenzial fürs JBP. Bei „Prognose gegen Preis“ nennt der Satz in Heute auch,
+ * was die Eilabrufe den Lieferanten kosten (Eilabrufe × Mehrkosten aus dem Rechenweg).
+ */
+async function potentialDueItems(
+  tx: TenantTransaction,
+  viewer: { orgId: string; userId: string; admin: boolean },
+): Promise<DueItem[]> {
+  const rows = (
+    await tx.execute<PotentialRow>(sql`
+      select distinct on (o.relationship_id) o.id, o.relationship_id, o.title, o.currency,
+        coalesce(side.display_name, org.name) as supplier,
+        o.buyer_low_cents, o.buyer_high_cents, o.supplier_low_cents, o.supplier_high_cents, o.inputs,
+        to_char(coalesce(run.started_at, o.created_at) at time zone 'Europe/Berlin', 'YYYY-MM-DD')
+          as found_on,
+        to_char(m.starts_at at time zone 'Europe/Berlin', 'YYYY-MM-DD') as meeting_on
+      from value_opportunity o
+      join relationship r on r.id = o.relationship_id
+      join organization org on org.id = r.supplier_org_id
+      left join relationship_side side on side.relationship_id = r.id and side.org_id = ${viewer.orgId}
+      left join agent_run run on run.id = o.run_id
+      join lateral (select x.starts_at from meeting x where x.relationship_id = o.relationship_id
+          and x.type = 'jbp' and x.status = 'planned' and x.starts_at >= app_now()
+          and x.starts_at < app_now() + make_interval(days => ${jbpDays}::int)
+        order by x.starts_at limit 1) m on true
+      where o.org_id = ${viewer.orgId} and o.status = 'new' and o.impact_type = 'ebit'
+        and o.confidence in ('high', 'medium') and o.supplier_high_cents > 0
+        and r.buyer_org_id = ${viewer.orgId} and r.status = 'active'
+        and ${releases(viewer, sql`o.relationship_id`)}
+      order by o.relationship_id, o.buyer_low_cents desc, o.id`)
+  ).rows;
+  return rows.map((row) => {
+    const rush = inputRange(row.inputs, 'rush_orders');
+    const cost = inputRange(row.inputs, 'cost_per_rush_cents');
+    return {
+      id: row.id,
+      kind: 'value_potential',
+      supplier: row.supplier,
+      detail: row.title,
+      dueDate: row.found_on,
+      href: `/mappe/potenzial/${row.id}`,
+      relationshipId: row.relationship_id,
+      potential: {
+        currency: row.currency,
+        buyerLowCents: Number(row.buyer_low_cents),
+        buyerHighCents: Number(row.buyer_high_cents),
+        supplierLowCents: Number(row.supplier_low_cents),
+        supplierHighCents: Number(row.supplier_high_cents),
+        frictionLowCents: rush && cost ? Math.round(rush.low * cost.low) : null,
+        frictionHighCents: rush && cost ? Math.round(rush.high * cost.high) : null,
+        meetingOn: row.meeting_on,
+      },
+    } satisfies DueItem;
+  });
 }
 
 /**

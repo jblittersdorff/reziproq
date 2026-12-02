@@ -14,6 +14,7 @@ import { HintPanel } from '@/features/hints/hint-panel';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { shortDate } from '@/features/start/next-action';
+import { PotentialWhy } from '@/features/value/potential-why';
 import { hintQueryOptions, whyQueryOptions } from '@/lib/api';
 import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { doneMessages } from './done-messages';
@@ -99,6 +100,8 @@ export function WhyPage({ id }: { id: string }) {
   }
   if (data.kind === 'hint') return <HintWhy hintId={data.hintId} />;
   if (data.kind === 'run') return <RunWhy view={data} />;
+  // WK-01 (K4-d.4, Vorlage K1-Warum): Herleitung eines Potenzials aus dem Wertfinder
+  if (data.kind === 'potential') return <PotentialWhy potentialId={data.potentialId} />;
   return <TopicWhy view={data} />;
 }
 

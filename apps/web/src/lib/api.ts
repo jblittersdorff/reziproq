@@ -400,6 +400,7 @@ import {
   valueFolderSchema,
   valueOpportunitiesSchema,
   valueOverviewSchema,
+  valuePotentialFolderSchema,
   valueResultsSchema,
   type WorkerLevel,
   type WorkItemStatus,
@@ -4547,7 +4548,14 @@ export const adoptOpportunity = (
     accessToken,
   );
 
-/** KI-11: Wertpotenziale über alle Lieferanten */
+/** WK-01 (K4-d.4): Mappe „Wertpotenzial fürs JBP“ und Warum eines Potenzials */
+export const valuePotentialQueryOptions = (accessToken: string, id: string) =>
+  queryOptions({
+    queryKey: ['wert', 'potenziale', id],
+    queryFn: () => getJson(`/wert/potenziale/${id}`, valuePotentialFolderSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
 /** WK-01 (K4-b.3): Seite Ergebnisse je Zeitraum; gesichert nach Bestätigung (E-K4-9) */
 export const valueResultsQueryOptions = (accessToken: string, period: ValuePeriod) =>
   queryOptions({
