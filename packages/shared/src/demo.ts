@@ -67,6 +67,8 @@ export const demoRunKeys = [
   'beitraege',
   // K3-e.4 (PR-01, T3-PR2): Rohtext von Transkripten nach der Aufbewahrung löschen, 06:00
   'transkripte',
+  // K4-f.1 (WB-01, E-K4-31): Wertbericht entwerfen oder fortschreiben, 06:00 vor der Triage
+  'wertbericht',
   'triage',
   'hinweise',
 ] as const;

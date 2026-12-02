@@ -55,6 +55,8 @@ export const orgSettingKeys = [
   'ai_workers',
   // WK-01, E-K4-12 (K4-c.1): Empfänger Controlling für den Bestätigungslink, { name, email }
   'controlling_contact',
+  // WB-01, E-K4-32 (K4-f.1): Empfänger des Wertberichts, eine Person der Organisation { userId }
+  'value_report_recipient',
 ] as const;
 
 export const orgSetting = pgTable(
@@ -78,7 +80,7 @@ export const orgSetting = pgTable(
         'ai_max_steps', 'ai_custom_agent_roles', 'ai_custom_agent_approval',
         'ai_agent_budget_overrides', 'ai_value_finder_segments', 'ai_value_assumptions', 'hint_rules', 'hint_thresholds', 'brief_lead_days', 'notify_teams_app', 'notify_mail', 'transcripts_enabled',
         'works_agreement_confirmed_at', 'works_agreement_confirmed_by', 'works_agreement_file_key',
-        'transcript_retention_days', 'teams_transcript_mode', 'invite_notice_text', 'award_eligibility', 'category_approval', 'ai_workers', 'controlling_contact')`,
+        'transcript_retention_days', 'teams_transcript_mode', 'invite_notice_text', 'award_eligibility', 'category_approval', 'ai_workers', 'controlling_contact', 'value_report_recipient')`,
     ),
     unique('org_setting_je_schluessel').on(table.orgId, table.key),
   ],

@@ -32,7 +32,9 @@ describe('Zeitplan der Demo-Uhr', () => {
     expect(times(runs, 'beitraege')).toEqual(times(runs, 'triage'));
     // K3-e.4 (T3-PR2): Rohtext von Transkripten nach der Aufbewahrung löschen, vor der Triage
     expect(times(runs, 'transkripte')).toEqual(times(runs, 'triage'));
-    expect(runs.slice(0, 9).map((run) => run.key)).toEqual([
+    // K4-f.1 (WB-01): Wertbericht entwerfen oder fortschreiben um 06:00, vor der Triage
+    expect(times(runs, 'wertbericht')).toEqual(times(runs, 'triage'));
+    expect(runs.slice(0, 10).map((run) => run.key)).toEqual([
       'briefing',
       'nachhalten',
       'bewertung',
@@ -41,6 +43,7 @@ describe('Zeitplan der Demo-Uhr', () => {
       'mandat',
       'beitraege',
       'transkripte',
+      'wertbericht',
       'triage',
     ]);
     const ordered = runs.map((run) => run.at.getTime());

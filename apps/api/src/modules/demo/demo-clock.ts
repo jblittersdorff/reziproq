@@ -30,6 +30,8 @@ const dailyRuns: DailyRun[] = [
   { key: 'beitraege', hour: 6, minute: 0 },
   // K3-e.4 (PR-01, T3-PR2): Rohtext nach der Aufbewahrung löschen, 06:00 wie im Betrieb
   { key: 'transkripte', hour: 6, minute: 0 },
+  // K4-f.1 (WB-01): Wertbericht am ersten Montag entwerfen, sonst fortschreiben, 06:00 vor der Triage
+  { key: 'wertbericht', hour: 6, minute: 0 },
   { key: 'triage', hour: 6, minute: 0 },
   { key: 'hinweise', hour: 7, minute: 30 },
 ];

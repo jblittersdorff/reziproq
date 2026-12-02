@@ -47,3 +47,4 @@ export * from './task.js';
 export * from './touchpoint.js';
 export * from './transcript.js';
 export * from './value-opportunity.js';
+export * from './value-report.js';

@@ -1303,6 +1303,13 @@
       "when": 1796179348364,
       "tag": "0185_k4e_freigabe_sponsor",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1796191181450,
+      "tag": "0186_k4f_wertbericht",
+      "breakpoints": true
     }
   ]
 }

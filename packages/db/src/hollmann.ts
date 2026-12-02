@@ -11,6 +11,7 @@ import { seedPortfolio } from './hollmann-portfolio.js';
 import { seedFriction } from './hollmann-reibung.js';
 import { seedJbp } from './hollmann-termin.js';
 import { seedValue, valueKeys } from './hollmann-wert.js';
+import { seedValueReports } from './hollmann-wertbericht.js';
 import { seedValueFinder } from './hollmann-wertfinder.js';
 import { seedCommitments } from './hollmann-zusagen.js';
 import {
@@ -880,6 +881,14 @@ export async function seedHollmann(
       orgId: hollmann.org.id,
       janLuka: { id: janLuka.id },
       supplier: (key) => byKey(key),
+    });
+    // WB-01 (K4-f.1, E-K4-31, E-K0-34): Bericht September gesendet am 05.10. an Mara Weiß, Bericht
+    // Oktober als Entwurf (Frist Mo 30.11.)
+    await seedValueReports(tx, {
+      nid,
+      orgId: hollmann.org.id,
+      sender: named(hollmannPeople.saraOst),
+      recipient: named(hollmannPeople.maraWeiss),
     });
     // E-K3-38 (K3-f.3): Aufzeichnungen der KI; sie bleiben beim Zurücksetzen (DM-01)
     // GP-01 (K4-e.1, E-K4-28): Gemeinsamer Plan Rheintal 2026 gilt als Version 2, freigegeben von

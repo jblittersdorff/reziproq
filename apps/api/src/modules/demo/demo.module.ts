@@ -13,6 +13,7 @@ import { ProtocolModule } from '../protocol/protocol.module.js';
 import { RatingsModule } from '../ratings/ratings.module.js';
 import { TodayModule } from '../today/today.module.js';
 import { TranscriptsModule } from '../transcripts/transcripts.module.js';
+import { ValueModule } from '../value/value.module.js';
 import { DemoController } from './demo.controller.js';
 import { DemoRegieController } from './demo-regie.controller.js';
 import { DemoRegieService } from './demo-regie.service.js';
@@ -37,6 +38,8 @@ import { DemoRegieService } from './demo-regie.service.js';
     ProtocolModule,
     TranscriptsModule,
     TodayModule,
+    // K4-f.1: Wertbericht entwerfen beim Vorrücken der Uhr
+    ValueModule,
   ],
   controllers: [DemoController, DemoRegieController],
   providers: [DemoRegieService],

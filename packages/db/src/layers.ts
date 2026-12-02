@@ -1334,6 +1334,14 @@ export const layerRegister: Record<string, LayerEntry> = {
       basis: 'Probe',
     }),
   },
+  // WB-01 (K4-f.1): Wertbericht je Organisation und Monat, Entwurf oder gesendete Fassung
+  value_report: {
+    kind: 'org_private',
+    testValues: () => ({
+      period: `${2100 + randomInt(1, 899)}-01-01`,
+      due_on: '2100-02-01',
+    }),
+  },
   value_period_close: {
     kind: 'org_private',
     computed: true,

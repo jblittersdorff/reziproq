@@ -21,14 +21,17 @@ import {
   type FrictionRates,
   type ReleaseValue,
   releaseValueSchema,
+  type SendValueReport,
   type SetControlling,
   type SetFrictionRate,
+  sendValueReportSchema,
   setControllingSchema,
   setFrictionRateSchema,
   type ValueAccount,
   type ValueFolder,
   type ValueMonthClosed,
   type ValuePeriod,
+  type ValueReportPage,
   type ValueResults,
   valuePeriods,
 } from '@reziproq/shared';
@@ -39,6 +42,7 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { ValueService } from './value.service.js';
 import { ValueFolderService } from './value-folder.service.js';
+import { ValueReportService } from './value-report.service.js';
 import { ValueSettingsService } from './value-settings.service.js';
 
 /** WK-01 (K4-a.1): Konto der Wert-Engine je Beziehung, nur Käufer */
@@ -69,6 +73,32 @@ export class ValueResultsController {
     period: ValuePeriod,
   ): Promise<ValueResults> {
     return this.value.results(auth, period);
+  }
+}
+
+/**
+ * WB-01 (K4-f.1, E-K4-31, E-K4-32): Wertbericht eines Monats (`2026-10`), Entwurf mit dem Stand von
+ * heute oder gesendete Fassung; Senden (Admin, Lead) bindend für den gezeigten Stand
+ */
+@Controller('wert/bericht')
+export class ValueReportController {
+  constructor(@Inject(ValueReportService) private readonly reports: ValueReportService) {}
+
+  @Get(':monat')
+  @Requires('wirkung.sehen')
+  page(@CurrentUser() auth: AuthContext, @Param('monat') slug: string): Promise<ValueReportPage> {
+    return this.reports.page(auth, slug);
+  }
+
+  @Post(':monat/senden')
+  @HttpCode(200)
+  @Requires('wirkung.sehen')
+  send(
+    @CurrentUser() auth: AuthContext,
+    @Param('monat') slug: string,
+    @Body(new ZodValidationPipe(sendValueReportSchema)) body: SendValueReport,
+  ): Promise<ValueReportPage> {
+    return this.reports.send(auth, slug, body.token);
   }
 }
 

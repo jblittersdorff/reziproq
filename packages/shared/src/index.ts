@@ -100,6 +100,7 @@ export * from './today.js';
 export * from './touchpoints.js';
 export * from './transcripts.js';
 export * from './value.js';
+export * from './value-report.js';
 export * from './why.js';
 export * from './workers.js';
 export * from './workspace.js';

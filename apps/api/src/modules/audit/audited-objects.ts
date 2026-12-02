@@ -284,6 +284,13 @@ export const supplierFinancialAudit = auditedObject({
   fields: ['year', 'metric', 'value', 'imported'],
 });
 
+/** WB-01 (K4-f.1): Wertbericht senden, intern; der Verlauf nennt Status und Empfänger, nie Zahlen */
+export const valueReportAudit = auditedObject({
+  type: 'value_report',
+  visibility: 'internal',
+  fields: ['status', 'recipients'],
+});
+
 /** Erinnerungstage für Maßnahmen (QBR-04), je Organisation, intern. */
 export const orgSettingAudit = auditedObject({
   type: 'org_setting',
@@ -476,6 +483,7 @@ export const auditedObjects: readonly AuditedObject[] = [
   validationAudit,
   scorecardSettingAudit,
   orgSettingAudit,
+  valueReportAudit,
   valueOpportunityAudit,
   initiativeShareAudit,
   savingsReferenceAudit,

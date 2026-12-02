@@ -54,7 +54,7 @@ const iso = (value: Date | string | null) =>
   value === null ? null : (value instanceof Date ? value : new Date(value)).toISOString();
 
 /** Währung der meisten Buchungen der Organisation, sonst Euro */
-async function currencyOf(tx: TenantTransaction): Promise<string> {
+export async function currencyOf(tx: TenantTransaction): Promise<string> {
   const [row] = (
     await tx.execute<{ currency: string }>(sql`select currency from value_booking
       group by currency order by count(*) desc, currency limit 1`)

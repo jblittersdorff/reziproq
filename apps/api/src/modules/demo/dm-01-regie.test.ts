@@ -130,6 +130,8 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
         { key: 'beitraege', at: '2026-11-24T05:00:00.000Z' },
         // K3-e.4: Rohtext von Transkripten nach der Aufbewahrung löschen
         { key: 'transkripte', at: '2026-11-24T05:00:00.000Z' },
+        // K4-f.1 (WB-01): Wertbericht entwerfen oder fortschreiben vor der Triage
+        { key: 'wertbericht', at: '2026-11-24T05:00:00.000Z' },
         { key: 'triage', at: '2026-11-24T05:00:00.000Z' },
       ],
     });

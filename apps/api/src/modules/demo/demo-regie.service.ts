@@ -51,6 +51,7 @@ import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
 import { berlinTime } from '../today/berlin.js';
 import { TriageWorker } from '../today/triage.worker.js';
 import { TranscriptsService } from '../transcripts/transcripts.service.js';
+import { ValueReportService } from '../value/value-report.service.js';
 import { dueRuns, nextMorningRun } from './demo-clock.js';
 import { callOffItem, demoSignals, forwardedItem } from './demo-signals.js';
 
@@ -96,6 +97,7 @@ export class DemoRegieService {
     @Inject(DeckService) private readonly decks: DeckService,
     @Inject(ProtocolService) private readonly protocol: ProtocolService,
     @Inject(TranscriptsService) private readonly transcripts: TranscriptsService,
+    @Inject(ValueReportService) private readonly valueReports: ValueReportService,
   ) {}
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
@@ -412,6 +414,8 @@ export class DemoRegieService {
           await inOrgClock(this.accounts, org, () => this.transcripts.expire(org));
         }
       }
+      // K4-f.1 (WB-01, E-K4-31): Wertbericht entwerfen oder fortschreiben
+      if (key === 'wertbericht') await this.valueReports.runDaily(orgs);
       if (key === 'hinweise') await this.hints.runDaily(orgs);
     } catch (error) {
       this.logger.warn(

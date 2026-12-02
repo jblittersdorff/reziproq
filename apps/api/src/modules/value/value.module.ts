@@ -8,11 +8,14 @@ import {
   ValueController,
   ValueFolderController,
   ValueMonthController,
+  ValueReportController,
   ValueResultsController,
   ValueSettingsController,
 } from './value.controller.js';
 import { ValueService } from './value.service.js';
 import { ValueFolderService } from './value-folder.service.js';
+import { ValueReportService } from './value-report.service.js';
+import { ValueReportWorker } from './value-report.worker.js';
 import { ValueSettingsService } from './value-settings.service.js';
 
 /**
@@ -28,9 +31,18 @@ import { ValueSettingsService } from './value-settings.service.js';
     ValueFolderController,
     ValueSettingsController,
     FrictionRatesController,
+    ValueReportController,
   ],
   // K4-d.4c: Abrufe aus dem ERP werden Reibung (Eilabrufe) und rechnen „Prognose gegen Preis“ nach
-  providers: [ValueService, ValueFolderService, ValueSettingsService, FrictionService],
-  exports: [ValueService],
+  // K4-f.1 (WB-01): Wertbericht, Entwurf um 06:30 und Senden
+  providers: [
+    ValueService,
+    ValueFolderService,
+    ValueSettingsService,
+    FrictionService,
+    ValueReportService,
+    ValueReportWorker,
+  ],
+  exports: [ValueService, ValueReportService],
 })
 export class ValueModule {}
