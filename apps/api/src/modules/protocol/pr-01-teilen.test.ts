@@ -13,6 +13,7 @@ import {
   confirmSessionSchema,
   danachViewSchema,
   meetingBriefSchema,
+  planPageSchema,
   protocolSharePreviewSchema,
   supplierProtocolViewSchema,
 } from '@reziproq/shared';
@@ -204,6 +205,25 @@ describe('PR-01 Protokoll teilen und bestätigen (Hollmann, JBP Rheintal)', () =
     });
     expect(late).toMatchObject({ status: 409, body: { code: 'termin_abgeschlossen' } });
     expect((await call(janLuka, 'GET', `${base}/danach/teilen`)).status).toBe(409);
+  });
+
+  it('GP-01 T4-GP2 (K4-e.5, E-K4-29): nach dem Teilen entwirft Reziproq Version 3 aus den Entscheidungen', async () => {
+    const page = planPageSchema.parse(
+      (await call(janLuka, 'GET', `/beziehungen/${relationshipId}/plan`)).body,
+    );
+    expect(page).toMatchObject({ version: 3, year: 2027 });
+    expect(page.approval).toMatchObject({ status: 'draft', step: 'draft', canSubmit: true });
+    expect(page.draft).toMatchObject({ byReziproq: true, meeting: { title: expect.any(String) } });
+    expect(page.changes.length).toBeGreaterThan(0);
+    expect(
+      page.changes.every((change) => change.source.label === 'Entscheidung im JBP 04.12.'),
+    ).toBe(true);
+    expect(page.changes.map((change) => change.title)).toContain(
+      'Initiative „Prognose gegen Preis und Lieferzeit“',
+    );
+    expect(
+      page.initiatives.find((entry) => entry.title === 'Prognose gegen Preis und Lieferzeit'),
+    ).toMatchObject({ status: 'planned', isNew: true, startsOn: '2027-01-01' });
   });
 
   it('T3-13: Lea Brandt bestätigt per Link; die Zusage steht mit Herkunft Termin in der Akte', async () => {

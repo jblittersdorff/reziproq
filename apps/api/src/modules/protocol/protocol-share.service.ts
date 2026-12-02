@@ -34,6 +34,7 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { retireReplaced } from '../commitments/commitment-rules.js';
 import { EmailService } from '../email/email.service.js';
+import { draftPlanFromProtocol } from '../jbp/plan-draft.js';
 import { confirmLinkAudit } from '../mails/audit.js';
 import { type MeetingScope, MeetingsService } from '../meetings/meetings.service.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
@@ -269,6 +270,13 @@ export class ProtocolShareService {
         .update(schema.meeting)
         .set({ status: 'closed' })
         .where(eq(schema.meeting.id, meetingId));
+      // GP-01 (K4-e.5, E-K4-29): Nach dem geteilten Protokoll eines JBP entwirft Reziproq die
+      // nächste Version des Gemeinsamen Plans aus den Entscheidungen
+      await draftPlanFromProtocol(tx, {
+        orgId: scope.orgId,
+        relationshipId: scope.relationshipId,
+        meetingId,
+      });
       return null;
     });
   }

@@ -80,3 +80,35 @@ export const dataGapDescriptions: Record<string, string> = {
   affected_customs_value_cents: 'Zollwert der betroffenen Vorprodukte',
   amount_out_of_range: 'Plausible Eingaben (Ergebnis außerhalb des Wertebereichs)',
 };
+
+/**
+ * GP-01 (K4-e.5, E-K4-29): Nutzen für beide Seiten als Text ohne Zahl, wenn Reziproq aus einer
+ * Entscheidung im JBP eine Initiative des nächsten Plans entwirft (JBP-03 verlangt beide).
+ */
+export const templateBenefits: Record<OpportunityTemplateKey, { buyer: string; supplier: string }> =
+  {
+    forecast_sharing: {
+      buyer: 'Niedrigerer Preis und kürzere Lieferzeit',
+      supplier: 'Planungssicherheit und weniger Eilabrufe',
+    },
+    market_standard: {
+      buyer: 'Niedrigerer Preis je Teil',
+      supplier: 'Weniger Sonderteile in der Fertigung',
+    },
+    consignment: {
+      buyer: 'Weniger gebundenes Kapital',
+      supplier: 'Planbare Abrufe und weniger Einzellieferungen',
+    },
+    volume_bundling: { buyer: 'Bessere Staffelpreise', supplier: 'Größere, planbare Lose' },
+    quality_costs: { buyer: 'Weniger Reklamationen', supplier: 'Weniger Fehlerkosten' },
+    logistics_bundling: {
+      buyer: 'Niedrigere Transportkosten',
+      supplier: 'Volle Transporte, weniger Fahrten',
+    },
+    index_clause: {
+      buyer: 'Sinkende Materialpreise kommen an',
+      supplier: 'Abgesichert gegen steigende Materialpreise',
+    },
+    capacity_shortage: { buyer: 'Gesicherte Versorgung', supplier: 'Planbare Auslastung' },
+    tariffs: { buyer: 'Weniger Zollkosten', supplier: 'Klarheit über Herkunft und Zölle' },
+  };
