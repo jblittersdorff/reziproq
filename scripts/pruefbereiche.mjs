@@ -76,8 +76,9 @@ const areas = [
   },
   {
     name: 'Lieferantenplan, Gemeinsamer Plan, Spielregeln',
-    path: /(features|modules)\/(supplier-plan|supplier-plans|jbp|playbook|impact|opportunities|insights|overview|workspace)\//,
-    specs: /^(spl-.*|plb-.*|lif-.*|aw-01|zyk-.*|pul-08|qs-05)$/,
+    // GP-01 (K4-e.3): Seite des Gemeinsamen Plans (features/plan, gp-*)
+    path: /(features|modules)\/(supplier-plan|supplier-plans|jbp|plan|playbook|impact|opportunities|insights|overview|workspace)\/|shared\/src\/plan\./,
+    specs: /^(spl-.*|plb-.*|lif-.*|aw-01|zyk-.*|pul-08|qs-05|gp-.*)$/,
   },
   {
     // WK-01 (K4-b): Wert-Engine, Ergebnisse und Wertkonto

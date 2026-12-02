@@ -231,6 +231,7 @@ import {
   type PromptEvent,
   type PromptRequest,
   permissionsResponseSchema,
+  planPageSchema,
   planSummaryDraftSchema,
   planVersionsSchema,
   playbookCatalogSchema,
@@ -4264,6 +4265,34 @@ export const jbpApprovalQueryOptions = (accessToken: string, base: MeetingBase) 
     queryFn: () => getJson(`${base}/jbp/freigabe`, jbpApprovalViewSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+/** GP-01 (K4-e.2b): Seite des Gemeinsamen Plans beim Käufer */
+export const planPageQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['beziehungen', relationshipId, 'plan'],
+    queryFn: () => getJson(`/beziehungen/${relationshipId}/plan`, planPageSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** GP-01 (K4-e.2a, E-K4-27): interne Freigabe durch den Sponsor, bindend für den Stand */
+export const releaseJbpInternal = (accessToken: string, relationshipId: string, token: string) =>
+  sendJson(
+    'POST',
+    `/suppliers/${relationshipId}/jbp/freigabe/intern`,
+    { token },
+    jbpApprovalViewSchema,
+    accessToken,
+  );
+
+/** GP-01 (E-K4-27): Der Sponsor gibt die Version mit Grund zurück */
+export const returnJbpInternal = (accessToken: string, relationshipId: string, comment: string) =>
+  sendJson(
+    'POST',
+    `/suppliers/${relationshipId}/jbp/freigabe/intern/zurueck`,
+    { comment },
+    jbpApprovalViewSchema,
+    accessToken,
+  );
 
 export const submitJbp = (accessToken: string, base: MeetingBase) =>
   sendJson('POST', `${base}/jbp/freigabe/einreichen`, {}, jbpApprovalViewSchema, accessToken);
