@@ -35,6 +35,7 @@ import {
   type KpiDetail,
   type KpiImportPreview,
   type ParkJbpTopic,
+  type PlanPage,
   parkJbpTopicSchema,
   type ReleaseJbp,
   type ReturnJbp,
@@ -67,6 +68,7 @@ import { type JbpScope, JbpService } from './jbp.service.js';
 import { JbpApprovalService } from './jbp-approval.service.js';
 import { JbpCommitmentsService } from './jbp-commitments.service.js';
 import { JbpInitiativesService } from './jbp-initiatives.service.js';
+import { JbpPlanService } from './jbp-plan.service.js';
 import { JbpScorecardService } from './jbp-scorecard.service.js';
 import { JbpTopicsService } from './jbp-topics.service.js';
 
@@ -647,3 +649,21 @@ export class BuyerJbpScorecardController extends scorecardRoutes('buyer') {}
 /** Scorecard beim Lieferanten im Kontext des Kunden (JBP-07). */
 @Controller('kunden/:id/jbp/scorecard')
 export class SupplierJbpScorecardController extends scorecardRoutes('supplier') {}
+
+/**
+ * GP-01 (K4-e.2b, Vorlage P-Freigabe): Seite des Gemeinsamen Plans beim Käufer
+ * (`/beziehungen/<id>/plan`); Freigabe über die Endpunkte der Freigabe (E-K4-27).
+ */
+@Controller('beziehungen/:id/plan')
+export class PlanPageController {
+  constructor(@Inject(JbpPlanService) private readonly plan: JbpPlanService) {}
+
+  @Get()
+  @Requires('jbp.sehen')
+  page(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<PlanPage> {
+    return this.plan.page(auth, id);
+  }
+}

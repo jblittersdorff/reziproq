@@ -68,6 +68,7 @@ export * from './notifications.js';
 export * from './opportunities.js';
 export * from './organization.js';
 export * from './permissions.js';
+export * from './plan.js';
 export * from './playbook.js';
 export * from './portfolio.js';
 export * from './prompt.js';

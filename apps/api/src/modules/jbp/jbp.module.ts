@@ -10,6 +10,7 @@ import {
   BuyerJbpInitiativesController,
   BuyerJbpScorecardController,
   BuyerJbpTopicsController,
+  PlanPageController,
   SupplierJbpApprovalController,
   SupplierJbpCommitmentsController,
   SupplierJbpController,
@@ -21,6 +22,7 @@ import { JbpService } from './jbp.service.js';
 import { JbpApprovalService } from './jbp-approval.service.js';
 import { JbpCommitmentsService } from './jbp-commitments.service.js';
 import { JbpInitiativesService } from './jbp-initiatives.service.js';
+import { JbpPlanService } from './jbp-plan.service.js';
 import { JbpScorecardService } from './jbp-scorecard.service.js';
 import { JbpTopicsService } from './jbp-topics.service.js';
 import { ScorecardSettingsController } from './scorecard-settings.controller.js';
@@ -41,6 +43,7 @@ import { ScorecardSettingsController } from './scorecard-settings.controller.js'
     SupplierJbpApprovalController,
     BuyerJbpScorecardController,
     SupplierJbpScorecardController,
+    PlanPageController,
     ScorecardSettingsController,
   ],
   providers: [
@@ -50,6 +53,7 @@ import { ScorecardSettingsController } from './scorecard-settings.controller.js'
     JbpCommitmentsService,
     JbpApprovalService,
     JbpScorecardService,
+    JbpPlanService,
   ],
   exports: [
     JbpService,

@@ -5,7 +5,7 @@ import {
   sql,
   supplierPeople,
 } from '@reziproq/db';
-import { dueListSchema, jbpApprovalViewSchema } from '@reziproq/shared';
+import { dueListSchema, jbpApprovalViewSchema, planPageSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -85,6 +85,54 @@ describe('GP-01 Gemeinsamer Plan Rheintal im Seed (Hollmann)', () => {
     ]);
     // Version 2 trägt die Initiativen 2026 (Preis Leiterplatten, Logistik bündeln, Fehlerkosten …)
     expect(versions[1]?.initiatives).toBeGreaterThanOrEqual(3);
+  });
+
+  it('Seite des Plans (K4-e.2b): Version 2 gilt, drei Initiativen, Thema von Rheintal, Scorecard, Freigaben', async () => {
+    const page = planPageSchema.parse(
+      (await call(janLuka, 'GET', `/beziehungen/${rheintal}/plan`)).body,
+    );
+    expect(page).toMatchObject({
+      supplier: 'Rheintal Elektronik',
+      hasPlan: true,
+      year: 2026,
+      version: 2,
+      draft: null,
+      changes: [],
+      supplierContact: supplierPeople.kimKaiser.name,
+      today: '2026-11-23',
+    });
+    expect(page.approval).toMatchObject({ status: 'approved', step: 'approved' });
+    expect(page.valid).toMatchObject({
+      version: 2,
+      year: 2026,
+      buyerName: hollmannPeople.maraWeiss.name,
+      supplierName: supplierPeople.kimKaiser.name,
+    });
+    expect(page.valid?.approvedAt.slice(0, 10)).toBe('2026-01-12');
+    expect(page.initiatives.map((entry) => [entry.title, entry.status, entry.isNew])).toEqual([
+      ['Preis Leiterplatten', 'running', false],
+      ['Logistik bündeln', 'running', false],
+      ['Fehlerkosten senken', 'running', false],
+    ]);
+    expect(page.initiatives[0]).toMatchObject({ buyerName: 'Sara Ost', supplierName: 'Tom Weber' });
+    expect(page.topics).toEqual([
+      {
+        id: expect.any(String),
+        title: 'Prognosen früher teilen',
+        side: 'supplier',
+        byName: supplierPeople.kimKaiser.name,
+        status: 'proposed',
+        parkReason: null,
+      },
+    ]);
+    expect(page.scorecard?.kpis.map((kpi) => kpi.name).sort()).toEqual([
+      'Durchlaufzeit Musterteile',
+      'Liefertreue',
+      'Prognosetreue',
+      'Reklamationen je Mio. Teile',
+    ]);
+    // Nur beim Käufer
+    expect((await call(kim, 'GET', `/beziehungen/${rheintal}/plan`)).status).toBe(403);
   });
 
   it('Freigabe nach GP-01: Anfrage des SRO, interne Freigabe der Sponsorin mit Token, dann Rheintal (E-K4-27)', async () => {
