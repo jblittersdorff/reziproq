@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (33): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (133): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (119): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (120): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -24,6 +24,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/beziehungen/$id` | – (Akte mit drei Sichten) | K2-c | bleibt |
 | `/beziehungen/$id/feedback` | – (Feedback als Objekt) | K2-f.1 | bleibt |
 | `/beziehungen/$id/gespraech/$commitmentId` | – (Blatt Gesprächspunkte) | K2-d | bleibt |
+| `/beziehungen/$id/initiativen/$initiativeId` | – (Initiative (GP-01)) | K4-e.4 | bleibt |
 | `/beziehungen/$id/kennzahlen/$kpiId` | – (Blatt Kennzahl-Verlauf) | K2-c | bleibt |
 | `/beziehungen/$id/mandat` | – (Mandat (MD-01)) | K2-g.2 | bleibt |
 | `/beziehungen/$id/plan` | – (Gemeinsamer Plan (GP-01)) | K4-e.3 | bleibt |

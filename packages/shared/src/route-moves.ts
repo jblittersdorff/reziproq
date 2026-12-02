@@ -51,6 +51,13 @@ export const routeMoves: readonly RouteMove[] = [
     'bleibt',
     'Gemeinsamer Plan (GP-01)',
   ),
+  move(
+    '/beziehungen/$id/initiativen/$initiativeId',
+    '/beziehungen/$id/initiativen/$initiativeId',
+    'K4-e.4',
+    'bleibt',
+    'Initiative (GP-01)',
+  ),
   move('/termine/$meetingId', '/termine/$meetingId', 'K3-a.2', 'bleibt', 'Termin mit drei Phasen'),
   move('/termine/$meetingId/deck', '/termine/$meetingId/deck', 'K3-d.3', 'bleibt', 'Deck (DK-01)'),
   move(

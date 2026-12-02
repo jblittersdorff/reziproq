@@ -133,3 +133,34 @@ for (const width of [1440, 390]) {
     await shot(page, `plan-${width}`);
   });
 }
+
+// K4-e.4 (nach Vorlage P-Initiative): Initiative aus dem Plan, Wirkung privat aus dem Wertkonto
+for (const width of [1440, 390]) {
+  test(`Initiative Preis Leiterplatten (${width}): Ziel und Nutzen, Meilensteine, Wirkung privat, Verlauf`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });
+    await signIn(page);
+    await page.goto(`/beziehungen/${rheintal}/plan`);
+    const main = page.locator('#inhalt');
+    await main
+      .getByRole('region', { name: 'Initiativen 2026 · 3' })
+      .getByRole('link', { name: /Preis Leiterplatten/ })
+      .click();
+    await expect(page).toHaveURL(/\/beziehungen\/[0-9a-f-]+\/initiativen\/[0-9a-f-]+$/);
+    await expect(
+      main.getByRole('heading', { level: 1, name: 'Preis Leiterplatten' }),
+    ).toBeVisible();
+    await expect(main.locator('header')).toContainText(
+      'Initiative im Gemeinsamen Plan · Januar bis Dezember 2026 · geteilt mit Rheintal Elektronik',
+    );
+    await expect(
+      main.getByRole('region', { name: 'Ziel und Nutzen · beide Seiten sehen das' }),
+    ).toContainText(/Verantwortlich\s*Sara Ost · Tom Weber/);
+    await expect(main).toContainText(/Jan\. bis Juni bestätigt, 8 % über Plan\s*56\sT€/);
+    await expect(main).toContainText(/Juli bis September in Prüfung\s*24\sT€/);
+    await page.waitForLoadState('networkidle');
+    expect(await sideScroll(page)).toBe(0);
+    await shot(page, `initiative-${width}`);
+  });
+}

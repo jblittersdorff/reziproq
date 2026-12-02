@@ -108,6 +108,7 @@ import { Route as AppWarengruppenIdIndexRouteImport } from './routes/_app/wareng
 import { Route as AppWarengruppenIdSegmentierungRouteImport } from './routes/_app/warengruppen/$id/segmentierung'
 import { Route as AppBeziehungenIdGespraechCommitmentIdRouteImport } from './routes/_app/beziehungen/$id/gespraech/$commitmentId'
 import { Route as AppBeziehungenIdKennzahlenKpiIdRouteImport } from './routes/_app/beziehungen/$id/kennzahlen/$kpiId'
+import { Route as AppBeziehungenIdInitiativenInitiativeIdRouteImport } from './routes/_app/beziehungen/$id_/initiativen/$initiativeId'
 import { Route as AppEinstellungenBusinessUnitsIdBearbeitenRouteImport } from './routes/_app/einstellungen/business-units/$id/bearbeiten'
 import { Route as AppEinstellungenDatenImportIndexRouteImport } from './routes/_app/einstellungen/daten/import/index'
 import { Route as AppEinstellungenDatenImportBatchIdRouteImport } from './routes/_app/einstellungen/daten/import/$batchId'
@@ -797,6 +798,12 @@ const AppBeziehungenIdKennzahlenKpiIdRoute =
     id: '/kennzahlen/$kpiId',
     path: '/kennzahlen/$kpiId',
     getParentRoute: () => AppBeziehungenIdRoute,
+  } as any)
+const AppBeziehungenIdInitiativenInitiativeIdRoute =
+  AppBeziehungenIdInitiativenInitiativeIdRouteImport.update({
+    id: '/beziehungen/$id_/initiativen/$initiativeId',
+    path: '/beziehungen/$id/initiativen/$initiativeId',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppEinstellungenBusinessUnitsIdBearbeitenRoute =
   AppEinstellungenBusinessUnitsIdBearbeitenRouteImport.update({
@@ -1852,6 +1859,7 @@ export interface FileRoutesByFullPath {
   '/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
   '/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
+  '/beziehungen/$id/initiativen/$initiativeId': typeof AppBeziehungenIdInitiativenInitiativeIdRoute
   '/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   '/einstellungen/daten/import/$batchId': typeof AppEinstellungenDatenImportBatchIdRoute
   '/einstellungen/fragebogen/$kind/$questionKey': typeof AppEinstellungenFragebogenKindQuestionKeyRoute
@@ -2106,6 +2114,7 @@ export interface FileRoutesByTo {
   '/warengruppen/$id': typeof AppWarengruppenIdIndexRoute
   '/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
+  '/beziehungen/$id/initiativen/$initiativeId': typeof AppBeziehungenIdInitiativenInitiativeIdRoute
   '/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   '/einstellungen/daten/import/$batchId': typeof AppEinstellungenDatenImportBatchIdRoute
   '/einstellungen/fragebogen/$kind/$questionKey': typeof AppEinstellungenFragebogenKindQuestionKeyRoute
@@ -2366,6 +2375,7 @@ export interface FileRoutesById {
   '/_app/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
   '/_app/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/_app/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
+  '/_app/beziehungen/$id_/initiativen/$initiativeId': typeof AppBeziehungenIdInitiativenInitiativeIdRoute
   '/_app/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   '/_app/einstellungen/daten/import/$batchId': typeof AppEinstellungenDatenImportBatchIdRoute
   '/_app/einstellungen/fragebogen/$kind/$questionKey': typeof AppEinstellungenFragebogenKindQuestionKeyRoute
@@ -2626,6 +2636,7 @@ export interface FileRouteTypes {
     | '/lieferanten/$id/strategie/lieferantenplan'
     | '/beziehungen/$id/gespraech/$commitmentId'
     | '/beziehungen/$id/kennzahlen/$kpiId'
+    | '/beziehungen/$id/initiativen/$initiativeId'
     | '/einstellungen/business-units/$id/bearbeiten'
     | '/einstellungen/daten/import/$batchId'
     | '/einstellungen/fragebogen/$kind/$questionKey'
@@ -2880,6 +2891,7 @@ export interface FileRouteTypes {
     | '/warengruppen/$id'
     | '/beziehungen/$id/gespraech/$commitmentId'
     | '/beziehungen/$id/kennzahlen/$kpiId'
+    | '/beziehungen/$id/initiativen/$initiativeId'
     | '/einstellungen/business-units/$id/bearbeiten'
     | '/einstellungen/daten/import/$batchId'
     | '/einstellungen/fragebogen/$kind/$questionKey'
@@ -3139,6 +3151,7 @@ export interface FileRouteTypes {
     | '/_app/lieferanten/$id/strategie/lieferantenplan'
     | '/_app/beziehungen/$id/gespraech/$commitmentId'
     | '/_app/beziehungen/$id/kennzahlen/$kpiId'
+    | '/_app/beziehungen/$id_/initiativen/$initiativeId'
     | '/_app/einstellungen/business-units/$id/bearbeiten'
     | '/_app/einstellungen/daten/import/$batchId'
     | '/_app/einstellungen/fragebogen/$kind/$questionKey'
@@ -4008,6 +4021,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/beziehungen/$id/kennzahlen/$kpiId'
       preLoaderRoute: typeof AppBeziehungenIdKennzahlenKpiIdRouteImport
       parentRoute: typeof AppBeziehungenIdRoute
+    }
+    '/_app/beziehungen/$id_/initiativen/$initiativeId': {
+      id: '/_app/beziehungen/$id_/initiativen/$initiativeId'
+      path: '/beziehungen/$id/initiativen/$initiativeId'
+      fullPath: '/beziehungen/$id/initiativen/$initiativeId'
+      preLoaderRoute: typeof AppBeziehungenIdInitiativenInitiativeIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/einstellungen/business-units/$id/bearbeiten': {
       id: '/_app/einstellungen/business-units/$id/bearbeiten'
@@ -5596,6 +5616,7 @@ interface AppRouteChildren {
   AppEinstellungenZielkategorienIndexRoute: typeof AppEinstellungenZielkategorienIndexRoute
   AppPortfolioFokusIndexRoute: typeof AppPortfolioFokusIndexRoute
   AppWarengruppenIdIndexRoute: typeof AppWarengruppenIdIndexRoute
+  AppBeziehungenIdInitiativenInitiativeIdRoute: typeof AppBeziehungenIdInitiativenInitiativeIdRoute
   AppEinstellungenBusinessUnitsIdBearbeitenRoute: typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   AppEinstellungenDatenImportBatchIdRoute: typeof AppEinstellungenDatenImportBatchIdRoute
   AppEinstellungenFragebogenKindQuestionKeyRoute: typeof AppEinstellungenFragebogenKindQuestionKeyRoute
@@ -5722,6 +5743,8 @@ const AppRouteChildren: AppRouteChildren = {
     AppEinstellungenZielkategorienIndexRoute,
   AppPortfolioFokusIndexRoute: AppPortfolioFokusIndexRoute,
   AppWarengruppenIdIndexRoute: AppWarengruppenIdIndexRoute,
+  AppBeziehungenIdInitiativenInitiativeIdRoute:
+    AppBeziehungenIdInitiativenInitiativeIdRoute,
   AppEinstellungenBusinessUnitsIdBearbeitenRoute:
     AppEinstellungenBusinessUnitsIdBearbeitenRoute,
   AppEinstellungenDatenImportBatchIdRoute:

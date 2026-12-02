@@ -284,7 +284,7 @@ function Plan({ data }: { data: PlanData }) {
             {open.map((entry) => (
               <Row
                 key={entry.id}
-                href={`/lieferanten/${relationshipId}/wirkung/initiativen/${entry.id}`}
+                href={`/beziehungen/${relationshipId}/initiativen/${entry.id}`}
                 renderLink={routerLink}
                 title={entry.title}
                 detail={[
