@@ -5,6 +5,7 @@ import {
   sql,
   supplierPeople,
 } from '@reziproq/db';
+import { dueListSchema, jbpApprovalViewSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -18,6 +19,29 @@ describe('GP-01 Gemeinsamer Plan Rheintal im Seed (Hollmann)', () => {
   let release: (() => Promise<void>) | undefined;
   const rheintal =
     hollmannSuppliers.find((entry) => entry.key === 'rheintal')?.relationshipId ?? '';
+
+  async function call(user: string, method: string, path: string, body?: unknown) {
+    const response = await fetch(`${app.baseUrl}/api${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${await app.signToken({ subject: user })}`,
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, body: (await response.json().catch(() => null)) as unknown };
+  }
+  const janLuka = hollmannPeople.janLuka.id;
+  const mara = hollmannPeople.maraWeiss.id;
+  const kim = supplierPeople.kimKaiser.id;
+  const view = async (user: string) =>
+    jbpApprovalViewSchema.parse(
+      (await call(user, 'GET', `/suppliers/${rheintal}/jbp/freigabe`)).body,
+    );
+  const planDue = async (user: string) =>
+    dueListSchema
+      .parse((await call(user, 'GET', '/start/due')).body)
+      .items.filter((item) => item.kind === 'plan_release');
 
   beforeAll(async () => {
     app = await startTestApp();
@@ -61,5 +85,72 @@ describe('GP-01 Gemeinsamer Plan Rheintal im Seed (Hollmann)', () => {
     ]);
     // Version 2 trägt die Initiativen 2026 (Preis Leiterplatten, Logistik bündeln, Fehlerkosten …)
     expect(versions[1]?.initiatives).toBeGreaterThanOrEqual(3);
+  });
+
+  it('Freigabe nach GP-01: Anfrage des SRO, interne Freigabe der Sponsorin mit Token, dann Rheintal (E-K4-27)', async () => {
+    expect(
+      (await call(janLuka, 'POST', `/suppliers/${rheintal}/jbp/freigabe/neue-version`)).status,
+    ).toBeLessThan(300);
+    expect(
+      (await call(janLuka, 'POST', `/suppliers/${rheintal}/jbp/freigabe/einreichen`)).status,
+    ).toBeLessThan(300);
+    // Beim Sponsor: Jan-Luka sieht, bei wem die Version liegt; Rheintal kann noch nicht freigeben
+    expect(await view(janLuka)).toMatchObject({
+      status: 'in_review',
+      version: 3,
+      step: 'sponsor',
+      sponsorName: hollmannPeople.maraWeiss.name,
+      canRelease: false,
+    });
+    expect(
+      (
+        await call(kim, 'POST', `/kunden/${rheintal}/jbp/freigabe/entscheiden`, {
+          decision: 'approved',
+          comment: null,
+        })
+      ).body,
+    ).toMatchObject({ code: 'intern_nicht_freigegeben' });
+    // Mara Weiß hat die Frist in Heute; Jan-Luka nicht
+    expect(await planDue(mara)).toMatchObject([
+      {
+        kind: 'plan_release',
+        supplier: 'Rheintal Elektronik',
+        detail: 'Gemeinsamer Plan 2026, Version 3',
+        dueDate: '2026-11-26',
+        href: `/beziehungen/${rheintal}/plan`,
+      },
+    ]);
+    expect(await planDue(janLuka)).toEqual([]);
+    // Bindend für den Stand: mit altem Token nicht, mit dem gezeigten ja
+    const shown = await view(mara);
+    expect(shown).toMatchObject({ step: 'sponsor', canRelease: true, canReturn: true });
+    expect(
+      (await call(mara, 'POST', `/suppliers/${rheintal}/jbp/freigabe/intern`, { token: 'alt' }))
+        .body,
+    ).toMatchObject({ code: 'stand_geaendert' });
+    const released = jbpApprovalViewSchema.parse(
+      (
+        await call(mara, 'POST', `/suppliers/${rheintal}/jbp/freigabe/intern`, {
+          token: shown.token,
+        })
+      ).body,
+    );
+    expect(released).toMatchObject({ step: 'supplier', canRelease: false });
+    expect(await planDue(mara)).toEqual([]);
+    // Rheintal gibt frei: Version 3 gilt und ist eingefroren
+    const approved = jbpApprovalViewSchema.parse(
+      (
+        await call(kim, 'POST', `/kunden/${rheintal}/jbp/freigabe/entscheiden`, {
+          decision: 'approved',
+          comment: null,
+        })
+      ).body,
+    );
+    expect(approved).toMatchObject({ status: 'approved', step: 'approved' });
+    const [frozen] = (
+      await db.execute<{ version: number }>(sql`select max(version)::int as version from jbp_version
+        where relationship_id = ${rheintal}`)
+    ).rows;
+    expect(frozen?.version).toBe(3);
   });
 });

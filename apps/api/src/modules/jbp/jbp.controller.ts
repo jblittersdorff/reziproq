@@ -36,6 +36,10 @@ import {
   type KpiImportPreview,
   type ParkJbpTopic,
   parkJbpTopicSchema,
+  type ReleaseJbp,
+  type ReturnJbp,
+  releaseJbpSchema,
+  returnJbpSchema,
   type SaveBusinessUpdate,
   type SaveCommitment,
   type SaveInitiative,
@@ -465,6 +469,28 @@ export class BuyerJbpApprovalController extends approvalRoutes('buyer') {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<JbpApprovalView> {
     return this.jbp.buyer(auth, id, (scope) => this.approval.submit(scope));
+  }
+
+  /** GP-01 (K4-e.2a, E-K4-27): interne Freigabe durch den Sponsor, bindend für den Stand (Token) */
+  @Post('freigabe/intern')
+  @Requires('jbp.sehen')
+  release(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(releaseJbpSchema)) body: ReleaseJbp,
+  ): Promise<JbpApprovalView> {
+    return this.jbp.buyer(auth, id, (scope) => this.approval.release(scope, body.token));
+  }
+
+  /** GP-01 (E-K4-27): Der Sponsor gibt die Version mit Grund zurück */
+  @Post('freigabe/intern/zurueck')
+  @Requires('jbp.sehen')
+  returnInternal(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(returnJbpSchema)) body: ReturnJbp,
+  ): Promise<JbpApprovalView> {
+    return this.jbp.buyer(auth, id, (scope) => this.approval.returnInternal(scope, body.comment));
   }
 }
 

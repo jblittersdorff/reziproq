@@ -214,8 +214,29 @@ export const jbpApprovalViewSchema = z.object({
   canSubmit: z.boolean(),
   canDecide: z.boolean(),
   canNewVersion: z.boolean(),
+  /**
+   * GP-01 (K4-e.2a, E-K4-27): Schritt der Freigabe. Entwurf, beim Sponsor (interne Freigabe), beim
+   * Lieferanten, gilt. Ohne Sponsor zählt die Anfrage des SRO als interne Freigabe.
+   */
+  step: z.enum(['draft', 'sponsor', 'supplier', 'approved']).default('draft'),
+  /** Sponsor der Beziehung, der intern freigibt (nur beim Käufer) */
+  sponsorName: z.string().nullable().default(null),
+  /** Wann der SRO die Version zur Freigabe gegeben hat */
+  requestedAt: z.string().nullable().default(null),
+  /** Stand der Version; Freigaben gelten nur für diesen Stand */
+  token: z.string().default(''),
+  canRelease: z.boolean().default(false),
+  canReturn: z.boolean().default(false),
 });
 export type JbpApprovalView = z.infer<typeof jbpApprovalViewSchema>;
+
+/** GP-01 (K4-e.2a): interne Freigabe mit dem Stand, den die Person gesehen hat */
+export const releaseJbpSchema = z.object({ token: z.string().min(1) }).strict();
+export type ReleaseJbp = z.infer<typeof releaseJbpSchema>;
+
+/** GP-01 (K4-e.2a): interne Rückgabe mit Grund */
+export const returnJbpSchema = z.object({ comment: z.string().trim().min(1).max(2000) }).strict();
+export type ReturnJbp = z.infer<typeof returnJbpSchema>;
 
 export const decideJbpSchema = z
   .object({

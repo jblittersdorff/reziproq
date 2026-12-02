@@ -56,6 +56,8 @@ export const jbp = pgTable(
     changes: jsonb().$type<PlanChange[]>().notNull().default(sql`'[]'::jsonb`),
     draftedBy: text(),
     draftedAt: timestamp({ withTimezone: true }),
+    // GP-01 (K4-e.2a, E-K4-27): Wann der SRO die Version zur Freigabe gegeben hat (Frist des Sponsors)
+    reviewRequestedAt: timestamp({ withTimezone: true }),
     createdBy: text().notNull(),
     createdByName: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),

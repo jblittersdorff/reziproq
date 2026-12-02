@@ -116,6 +116,8 @@ const approvalDue = new Set<DueItem['kind']>([
   'mandate_confirm',
   // K4-c.5 (E-K4-16): Monate einer Initiative an das Controlling geben
   'value_release',
+  // K4-e.2a (E-K4-27): Gemeinsamen Plan intern freigeben
+  'plan_release',
 ]);
 
 export function kindOfDue(kind: DueItem['kind']): FocusTopicKind {

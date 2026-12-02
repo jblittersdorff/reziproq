@@ -119,6 +119,9 @@ export const de = {
     // K4-d.4 (Vorlage Main): „Wertpotenzial fürs JBP: Prognose gegen Preis und Lieferzeit“
     dueValuePotential: (detail: string | null) =>
       detail ? `Wertpotenzial fürs JBP: ${detail}` : 'Wertpotenzial fürs JBP',
+    // K4-e.2a (GP-01): „Gemeinsamer Plan 2027, Version 3 freigeben“
+    duePlanRelease: (detail: string | null) =>
+      detail ? `${detail} freigeben` : 'Gemeinsamen Plan freigeben',
     dueMention: (name: string | null) => (name ? `Erwähnung von ${name}` : 'Erwähnung'),
     dueFeedback: (counterpart: string) => `Feedback zu ${counterpart} geben`,
     dueConfirmDeclined: (name: string) => `${name}: Etwas stimmt nicht`,
@@ -203,6 +206,7 @@ export const de = {
       value_rejected: 'Wirkung zurückgegeben',
       // K4-d.4 (E-K4-23): Mappe „Wertpotenzial fürs JBP“
       value_potential: 'Wertpotenzial fürs JBP',
+      plan_release: 'Gemeinsamen Plan freigeben',
       mention: 'Erwähnung',
       feedback: 'Feedback geben',
       strategy: 'Warengruppenstrategie',

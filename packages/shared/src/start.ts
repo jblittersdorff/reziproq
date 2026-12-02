@@ -71,6 +71,9 @@ export const dueKinds = [
   // JBP das offene Potenzial mit Nutzen für beide Seiten, bei der Person, die entscheidet; führt in
   // die Mappe /mappe/potenzial/<Potenzial>. detail ist der Titel des Potenzials
   'value_potential',
+  // GP-01 (K4-e.2a, E-K4-27): Gemeinsamen Plan intern freigeben, beim Sponsor der Beziehung; führt
+  // auf die Seite des Plans. detail ist „Gemeinsamer Plan <Jahr>, Version <n>“
+  'plan_release',
 ] as const;
 
 export const dueItemSchema = z.object({

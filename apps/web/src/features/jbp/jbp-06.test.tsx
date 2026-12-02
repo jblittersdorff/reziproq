@@ -44,6 +44,13 @@ const view = (extra: Partial<JbpApprovalView> = {}): JbpApprovalView => ({
   canSubmit: true,
   canDecide: false,
   canNewVersion: false,
+  // GP-01 (K4-e.2a): Schritt der Freigabe, ohne Sponsor
+  step: 'draft',
+  sponsorName: null,
+  requestedAt: null,
+  token: 'stand',
+  canRelease: false,
+  canReturn: false,
   ...extra,
 });
 const initiative = (title: string, endsOn = '2027-12-31') => ({

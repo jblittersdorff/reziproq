@@ -83,6 +83,8 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   value_rejected: 'wert',
   // K4-d.4 (Vorlage Main): Wertpotenzial fürs JBP
   value_potential: 'wert',
+  // K4-e.2a: Gemeinsamen Plan intern freigeben (Sponsor)
+  plan_release: 'freigabe',
 };
 
 /** Art aus der Frist des Moduls; ohne Frist aus der Art des Fokus-Themas */
