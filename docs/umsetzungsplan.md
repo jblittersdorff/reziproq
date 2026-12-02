@@ -133,6 +133,19 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K4-c.4 Bestätigen per Link (`/b/<token>`, Controlling): Rechenweg und Nachweis, „Bestätigen“ mit „Initiative ist realisiert (R5)“, „Etwas stimmt nicht“ mit Grund.
   - K4-c.5 Heute: „Wirkung freigeben“ als Fokus-Thema (Drehbuch K1, Vorlage Main), „Wirkung bestätigen“ beim Controlling mit Konto, „Morgen erinnern“; Weiterleitungen `/wirkung/freigaben` (E-K4-15). Gebaut in zwei Commits: K4-c.5a (Fristen, Gründe an die verantwortliche Person, Mappe über die Anfrage, Regie mit Nina Graf; E-K4-16 bis E-K4-18) und K4-c.5b („Morgen erinnern“ in Ergebnisse und Wertkonto, alte Seiten aus PNL-06 entfernt).
   - K4-c.6 (ergänzt am 01.12.2026, E-K4-19): Einstellungen „Wert“ mit Jahresziel und Empfänger Controlling (E-K4-12 verlangt ihn in den Einstellungen; das Jahresziel hatte nur die entfernte Übersicht AW-01); Zielkarte (AW-01) im Wertkonto, die Akte führt dorthin. `/lieferanten/<id>` leitet erst mit K4-e weiter, weil die Adresse auch das Gerüst der Seiten darunter ist.
+- K4-e fertig am 02.12.2026 (sieben Commits: K4-e.1, K4-e.2a, K4-e.2b, K4-e.3, K4-e.4, K4-e.5, K4-e.6; Entscheidungen E-K4-26 bis E-K4-30):
+  - Gemeinsamer Plan mit Jahr, Änderungen mit Quelle und wer die Version entworfen hat; eingefrorene Versionen (T4-GP1). Hollmann: Version 2 (2026) gilt, freigegeben von Mara Weiß und Kim Kaiser (E-K4-28).
+  - Freigabe nach GP-01: Der SRO gibt die Version zur Freigabe an den Sponsor, der Sponsor gibt intern frei (Token) oder mit Grund zurück, danach entscheidet der Lieferant (T4-19, E-K4-27); Frist „Gemeinsamen Plan freigeben“ in Heute.
+  - Seiten `/beziehungen/<id>/plan` nach Vorlage P-Freigabe und `/beziehungen/<id>/initiativen/<id>` nach Vorlage P-Initiative, die Wirkung privat aus dem Wertkonto.
+  - Reziproq entwirft die nächste Version aus dem geteilten Protokoll eines JBP, nach Regeln (T4-GP2, E-K4-29): Version 3 (2027) mit der Initiative „Prognose gegen Preis und Lieferzeit“.
+  - `/lieferanten/<id>/plan` leitet auf den Gemeinsamen Plan. Die Seiten zum Bearbeiten und der alte Überblick mit dem Jahreszyklus bleiben, Plan und Initiative führen zu ihnen (E-K4-30).
+- K4-e: Umfang am 02.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K4-26 ff.). Schritte:
+  - K4-e.1 Daten und Seed: Jahr, Änderungen mit Quelle und Entwurf am Plan, eingefrorene Versionen mit Inhalt (E-K4-26, E-K4-28).
+  - K4-e.2 Freigabe nach GP-01 (E-K4-27) und Daten der Seite (`GET /api/beziehungen/<id>/plan`), in zwei Commits (K4-e.2a, K4-e.2b).
+  - K4-e.3 Seite Gemeinsamer Plan nach Vorlage P-Freigabe.
+  - K4-e.4 Seite Initiative nach Vorlage P-Initiative.
+  - K4-e.5 Version aus dem Protokoll (E-K4-29, T4-GP2).
+  - K4-e.6 Wege und Weiterleitungen (E-K4-30).
 - K4-d fertig am 02.12.2026 (sieben Commits: K4-d.1, K4-d.2, K4-d.3a, K4-d.3b, K4-d.4a, K4-d.4c, K4-d.5; Entscheidungen E-K4-20 bis E-K4-25):
   - Reibung mit Kostensätzen und Ereignissen; Wertfinder mit „Prognose gegen Preis“; Wert für Lieferanten im Spiegel von Ergebnisse und Wertkonto; Potenziale, Reibung und „Was der Wertfinder geprüft hat“ im Wertkonto.
   - Mappe „Wertpotenzial fürs JBP“ mit Warum; „Als Thema übernehmen“ legt ein vorgeschlagenes Thema an, auch im freigegebenen Plan (E-K4-24). In Heute steht es nach der Punktzahl an vierter Stelle (E-K4-23, Abweichung von Main).
