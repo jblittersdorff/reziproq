@@ -91,20 +91,30 @@ describe('Weiterleitungen alt → neu (TN-07)', () => {
     expect(movedTo(`/lieferanten/${rel}/beziehung/team/einladen`)).toBe(
       `/beziehungen/${rel}/profil#team`,
     );
-    // Die übrigen bleiben bis zu ihrem Paket: Überblick (Zielkarte, K4-c), Bearbeiten der
-    // Spielregeln (Ablauf), Pflege, Unterseiten
+    // GP-01, E-K4-30 (K4-e.6): Der Einstieg des Plans leitet auf den Gemeinsamen Plan
+    expect(movedTo(`/lieferanten/${rel}/plan`)).toBe(`/beziehungen/${rel}/plan`);
+    // Die übrigen bleiben bis zu ihrem Paket: Überblick (Jahreszyklus), Bearbeiten der Spielregeln
+    // (Ablauf), Pflege, Bearbeiten im Plan und die Wirkung einer Initiative (E-K4-30)
+    const initiative = '550e8400-e29b-41d4-a716-446655440070';
     for (const path of [
       '',
-      '/plan',
       '/beziehung/spielregeln/bearbeiten',
       '/beziehung/spielregeln/vorschlag',
       '/beziehung/team',
+      '/plan/themen',
+      '/plan/freigabe',
+      '/plan/versionen',
+      '/plan/initiativen/neu',
+      `/plan/initiativen/${initiative}`,
+      `/wirkung/initiativen/${initiative}`,
+      `/wirkung/initiativen/${initiative}/baseline`,
     ]) {
       expect(movedTo(`/lieferanten/${rel}${path}`), path).toBeNull();
     }
-    // K4-c.6: Die Zielkarte steht im Wertkonto; der Überblick leitet mit K4-e weiter (Gerüst der
-    // Seiten darunter)
-    expect(routeMoveFor(`/lieferanten/${rel}`)?.move.package).toBe('K4-e');
+    // K4-c.6: Die Zielkarte steht im Wertkonto. E-K4-30: Der Überblick bleibt mit dem Jahreszyklus
+    // (Gerüst der Seiten darunter); kein Paket nennt den Umzug bisher
+    expect(routeMoveFor(`/lieferanten/${rel}`)?.move.package).toBe('offen');
+    expect(routeMoveFor(`/lieferanten/${rel}/plan/themen`)?.move.package).toBe('offen');
     expect(routeMoveFor(`/lieferanten/${rel}/beziehung/spielregeln`)?.move.package).toBe('K2-f.3');
     expect(routeMoveFor(`/lieferanten/${rel}/beziehung/team/einladen`)?.move.package).toBe(
       'K2-f.4',

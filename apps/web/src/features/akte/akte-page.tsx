@@ -576,7 +576,7 @@ function PlanAndRules({
     <RowGroup label={text.aside.plan}>
       {akte.plan && (
         <Row
-          href={old(relationshipId, '/plan')}
+          href={`/beziehungen/${relationshipId}/plan`}
           title={text.aside.planTitle(akte.plan.year)}
           detail={text.aside.planDetail(akte.plan.version)}
           value={

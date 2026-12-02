@@ -2,8 +2,8 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (33): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (133): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **aktiv** (34): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (132): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
 - **bleibt** (120): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
@@ -156,7 +156,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/kunden/$id/wirkung/initiativen/$initiativeId/nutzen` | offen (gespiegelte Akte) | K5-b | geplant |
 | `/kurz-pruefen` | – (Kurz prüfen) | K1-e.2 | bleibt |
 | `/lieferanten` | `/beziehungen` | K1-d | aktiv |
-| `/lieferanten/$id` | `/beziehungen/$id` (Überblick; Zielkarte seit K4-c.6 im Wertkonto) | K4-e | geplant |
+| `/lieferanten/$id` | `/beziehungen/$id` (Überblick mit Jahreszyklus, bis er in der Akte steht (E-K4-30)) | offen | geplant |
 | `/lieferanten/$id/aktivitaeten` | `/beziehungen/$id?sicht=privat#verlauf` (Verlauf in Nur für dich) | K2-c.7 | aktiv |
 | `/lieferanten/$id/beziehung` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/feedback/*` | `/beziehungen/$id/feedback` (Feedback als Objekt) | K2-f.1 | aktiv |
@@ -174,30 +174,30 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/lieferanten/$id/beziehung/team/bearbeiten` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/beziehung/team/einladen` | `/beziehungen/$id/profil#team` (Einladung als Entwurf aus dem Profil-Blatt) | K2-f.4 | aktiv |
 | `/lieferanten/$id/beziehung/team/sro` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
-| `/lieferanten/$id/plan` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/freigabe` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/initiativen` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/initiativen/$initiativeId` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/initiativen/$initiativeId/bearbeiten` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/initiativen/neu` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/scorecard` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/scorecard/$kpiId` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/scorecard/$kpiId/bearbeiten` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/scorecard/$kpiId/wert` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/scorecard/import` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/scorecard/neu` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/scorecard/unterschreiben` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/themen` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/themen/$topicId` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/themen/neu` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/themen/uebernehmen` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/themen/zusammenfuehren` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/versionen` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/vorbereitung` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/vorbereitung/geschaeftsupdate` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/zusagen` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/zusagen/$commitmentId` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
-| `/lieferanten/$id/plan/zusagen/neu` | `/beziehungen/$id/plan` (Gemeinsamer Plan) | K4-e | geplant |
+| `/lieferanten/$id/plan` | `/beziehungen/$id/plan` (Gemeinsamer Plan (GP-01)) | K4-e.6 | aktiv |
+| `/lieferanten/$id/plan/freigabe` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/initiativen` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/initiativen/$initiativeId` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/initiativen/$initiativeId/bearbeiten` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/initiativen/neu` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/scorecard` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/scorecard/$kpiId` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/scorecard/$kpiId/bearbeiten` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/scorecard/$kpiId/wert` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/scorecard/import` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/scorecard/neu` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/scorecard/unterschreiben` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/themen` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/themen/$topicId` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/themen/neu` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/themen/uebernehmen` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/themen/zusammenfuehren` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/versionen` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/vorbereitung` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/vorbereitung/geschaeftsupdate` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/zusagen` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/zusagen/$commitmentId` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/plan/zusagen/neu` | `/beziehungen/$id/plan` (Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)) | offen | geplant |
 | `/lieferanten/$id/strategie` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/strategie/lieferantenplan` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/strategie/lieferantenplan/beitraege/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
@@ -234,15 +234,15 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/lieferanten/$id/umsetzung/termine/$meetingId/bearbeiten` | offen (Kopf des Termins) | K3-b | geplant |
 | `/lieferanten/$id/umsetzung/termine/neu` | offen (Termin anlegen) | K3-b | geplant |
 | `/lieferanten/$id/wirkung/*` | `/beziehungen/$id/wert` (Wertkonto statt Brücke und Ergebnisse je Initiative) | K4-b.5 | aktiv |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/import` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/monat` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/reifegrad` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/savings` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
-| `/lieferanten/$id/wirkung/initiativen/$initiativeId/teilung` | `/beziehungen/$id/initiativen/$initiativeId` (Initiative (E-K4-11)) | K4-e | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId` | `/beziehungen/$id/initiativen/$initiativeId` (Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/baseline` | `/beziehungen/$id/initiativen/$initiativeId` (Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/einrichten` | `/beziehungen/$id/initiativen/$initiativeId` (Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/freigabe` | `/beziehungen/$id/initiativen/$initiativeId` (Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/import` | `/beziehungen/$id/initiativen/$initiativeId` (Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/monat` | `/beziehungen/$id/initiativen/$initiativeId` (Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/reifegrad` | `/beziehungen/$id/initiativen/$initiativeId` (Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/savings` | `/beziehungen/$id/initiativen/$initiativeId` (Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)) | offen | geplant |
+| `/lieferanten/$id/wirkung/initiativen/$initiativeId/teilung` | `/beziehungen/$id/initiativen/$initiativeId` (Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)) | offen | geplant |
 | `/lieferanten/$id/wirkung/wertpotenziale` | `/beziehungen/$id/wert` (Potenziale im Wertkonto) | K4-d.5 | aktiv |
 | `/lieferanten/$id/zyklus/archiv` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |
 | `/lieferanten/$id/zyklus/neu` | offen (Pflege, aus der Akte erreichbar) | offen | geplant |

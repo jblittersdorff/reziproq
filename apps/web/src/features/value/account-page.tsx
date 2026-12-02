@@ -35,11 +35,14 @@ import { valueMessages } from './value-messages';
 // (E-K0-31). Abweichungen von der Vorlage: Zurück-Link „Ergebnisse“ (E-K2-8); Als Nächstes ist die
 // Mappe in Prüfung, das Anlegen aus dem Potenzial kommt mit K4-d; Reibung, Beziehungsrendite,
 // „Was der Wertfinder geprüft hat“ und die Schätzung für den Lieferanten kommen mit K4-d (E-K4-10).
-// Initiativen führen bis K4-e auf ihre bisherige Seite (E-K4-11).
+// Gebuchte Initiativen führen seit K4-e.6 auf ihre Seite im Gemeinsamen Plan (GP-01); Initiativen
+// ohne Wirkung dorthin, wo man sie einrichtet, bis die Initiative das selbst kann (E-K4-30).
 
 type Text = (typeof valueMessages)['de'];
 
 const initiativeHref = (relationshipId: string, initiativeId: string) =>
+  `/beziehungen/${relationshipId}/initiativen/${initiativeId}`;
+const setupHref = (relationshipId: string, initiativeId: string) =>
   `/lieferanten/${relationshipId}/wirkung/initiativen/${initiativeId}`;
 
 /** K4-d.3b: Potenzial als Blatt über dem Wertkonto (E-K0-01) */
@@ -284,7 +287,7 @@ function Account({
                 {without.map((item) => (
                   <Row
                     key={item.initiativeId}
-                    href={initiativeHref(data.relationshipId, item.initiativeId)}
+                    href={setupHref(data.relationshipId, item.initiativeId)}
                     renderLink={routerLink}
                     title={item.title}
                     detail={text.maturity[item.level - 1]}

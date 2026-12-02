@@ -118,6 +118,14 @@ const de = {
   privateText: (supplier: string) =>
     `Werte der Initiativen stehen im Wertkonto. ${supplier} sieht im Plan Ziel, Nutzen für beide Seiten, Meilensteine und Zusagen.`,
   toAccount: 'Zum Wertkonto',
+  validTitle: (version: number) => `Version ${version} · gilt`,
+  validDetail: (day: string) => `freigegeben ${day} von beiden Seiten`,
+  versionsTitle: 'Alle Versionen',
+  versionsDetail: 'eingefroren und lesbar',
+  workLabel: 'Im Plan arbeiten',
+  workTopics: 'Themen sammeln und parken',
+  workInitiative: 'Initiative anlegen',
+  workVersions: 'Freigaben und neue Version',
 };
 
 export const planMessages = defineMessages({
@@ -241,5 +249,13 @@ export const planMessages = defineMessages({
     privateText: (supplier: string) =>
       `Values of the initiatives are in the value account. ${supplier} sees goal, benefit for both sides, milestones and commitments in the plan.`,
     toAccount: 'To the value account',
+    validTitle: (version: number) => `Version ${version} · in force`,
+    validDetail: (day: string) => `released ${day} by both sides`,
+    versionsTitle: 'All versions',
+    versionsDetail: 'frozen and readable',
+    workLabel: 'Work on the plan',
+    workTopics: 'Collect and park topics',
+    workInitiative: 'Add an initiative',
+    workVersions: 'Releases and new version',
   } satisfies typeof de,
 });

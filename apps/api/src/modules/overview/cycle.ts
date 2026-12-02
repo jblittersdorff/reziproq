@@ -172,7 +172,8 @@ const stepPaths: Partial<Record<CycleStepKey, string>> = {
   feedback: '/beziehungen/$id/feedback',
   touchpoints: 'beziehung/kontaktpunkte',
   supplierPlan: 'strategie/lieferantenplan',
-  jbp: 'plan/freigabe',
+  // GP-01 (K4-e.6): Freigabe auf der Seite des Gemeinsamen Plans
+  jbp: '/beziehungen/$id/plan',
   scorecard: 'plan/scorecard',
 };
 

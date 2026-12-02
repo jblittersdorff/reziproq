@@ -57,6 +57,9 @@ const de = {
   noValue: 'Noch keine Wirkung eingerichtet.',
   toAccount: 'Im Wertkonto',
   historyLabel: 'Verlauf',
+  editMilestones: 'Meilensteine und Status bearbeiten',
+  valueDetail: 'Wirkung im Detail',
+  valueDetailText: 'Rechenregel, Baseline, Reifegrad und Monate',
 };
 
 export const initiativeMessages = defineMessages({
@@ -106,5 +109,8 @@ export const initiativeMessages = defineMessages({
     noValue: 'No impact set up yet.',
     toAccount: 'In the value account',
     historyLabel: 'History',
+    editMilestones: 'Edit milestones and status',
+    valueDetail: 'Impact in detail',
+    valueDetailText: 'Rule, baseline, maturity and months',
   } satisfies typeof de,
 });

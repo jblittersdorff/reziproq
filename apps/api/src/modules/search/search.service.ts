@@ -129,10 +129,11 @@ export class SearchService {
         id: row.id,
         title: row.title,
         detail: row.detail,
-        // Beim Lieferanten gibt es keine eigene Seite je Initiative; die Liste zeigt sie.
+        // Beim Käufer die Initiative im Gemeinsamen Plan (GP-01, K4-e.6); beim Lieferanten gibt es
+        // keine eigene Seite je Initiative, die Liste zeigt sie.
         href:
           side === 'buyer'
-            ? `/lieferanten/${row.relationship_id}/plan/initiativen/${row.id}`
+            ? `/beziehungen/${row.relationship_id}/initiativen/${row.id}`
             : `/kunden/${row.relationship_id}/plan/initiativen`,
       }),
     );

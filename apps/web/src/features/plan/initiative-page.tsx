@@ -29,6 +29,8 @@ import { initiativeMessages } from './initiative-messages';
 // beide Seiten, Meilensteine und Zusagen sehen beide Seiten; die Wirkung (Werte, Rechenregel) steht
 // privat daneben und kommt aus dem Wertkonto. Abweichung von der Vorlage: Als Nächstes nennt den
 // Meilenstein ohne vorbereitete Eckpunkte; die bereitet Reziproq erst mit einer Vorlage dafür vor.
+// E-K4-30, bewusste Abweichung (die Vorlage zeigt nur): Bis die Seite selbst bearbeitet, führen
+// „Meilensteine und Status bearbeiten“ und „Wirkung im Detail“ zu den Seiten unter /lieferanten/<id>.
 
 export function InitiativePage({
   relationshipId,
@@ -119,6 +121,15 @@ function Initiative({
   const reviews = account?.reviews.filter((entry) => entry.initiativeId === initiative.id) ?? [];
   const currency = account?.currency ?? 'EUR';
   const lever = value?.lever ? (t.impact.leverRules as Record<string, string>)[value.lever] : null;
+  const detailRow = (
+    <Row
+      href={`/lieferanten/${relationshipId}/wirkung/initiativen/${initiative.id}`}
+      renderLink={routerLink}
+      title={text.valueDetail}
+      detail={text.valueDetailText}
+      wrap
+    />
+  );
   return (
     <div className="flex flex-col gap-5.5">
       <PageTitle
@@ -185,6 +196,13 @@ function Initiative({
                 ))}
               </>
             )}
+            {data.canEdit && (
+              <Row
+                href={`/lieferanten/${relationshipId}/plan/initiativen/${initiative.id}`}
+                renderLink={routerLink}
+                title={text.editMilestones}
+              />
+            )}
           </RowGroup>
         </div>
         <aside className="flex min-w-0 flex-col gap-5.5">
@@ -216,9 +234,13 @@ function Initiative({
                     />
                   ))}
                   {lever && <Row title={text.rule(lever)} wrap />}
+                  {detailRow}
                 </RowGroup>
               ) : (
-                <p className="text-base">{text.noValue}</p>
+                <>
+                  <p className="text-base">{text.noValue}</p>
+                  <RowGroup>{detailRow}</RowGroup>
+                </>
               )}
             </PrivateNote>
           )}

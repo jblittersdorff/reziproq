@@ -166,14 +166,15 @@ export const routeMoves: readonly RouteMove[] = [
     'Verlauf in Nur für dich',
   ),
   // Die übrigen bleiben aus der Akte erreichbar, bis ihr Paket sie ersetzt (E-K2-12).
-  // K4-c.6: Die Zielkarte (AW-01) steht im Wertkonto; die Adresse ist auch das Gerüst der Seiten
-  // darunter (route.tsx), deshalb leitet sie erst mit K4-e weiter
+  // K4-c.6: Die Zielkarte (AW-01) steht im Wertkonto. E-K4-30 (K4-e.6): Der Überblick bleibt, weil
+  // nur er den Jahreszyklus mit „JBP-Termin setzen“ und „Nächsten Zyklus starten“ hat; die Adresse ist
+  // auch das Gerüst der Seiten darunter (route.tsx). Kein Paket des Plans nennt den Umzug bisher.
   move(
     '/lieferanten/$id',
     '/beziehungen/$id',
-    'K4-e',
+    'offen',
     'geplant',
-    'Überblick; Zielkarte seit K4-c.6 im Wertkonto',
+    'Überblick mit Jahreszyklus, bis er in der Akte steht (E-K4-30)',
   ),
   // TE-01, E-K3-10 (K3-a.2): Der Termin ist ein Objekt unter /termine/<id>; die Liste steht in der
   // Akte („Nächste Wochen“). Neu und Bearbeiten bleiben bis zu ihren Paketen. K3-e.4b: Agenda (in
@@ -215,15 +216,34 @@ export const routeMoves: readonly RouteMove[] = [
     'aktiv',
     'Notiz und Protokoll in Im Termin und Danach',
   ),
-  move('/lieferanten/$id/plan/*', '/beziehungen/$id/plan', 'K4-e', 'geplant', 'Gemeinsamer Plan'),
-  // E-K4-11 (K4-b.5): Die Seiten einer Initiative bleiben bis K4-e, die Wertpotenziale bis K4-d;
-  // Brücke, Ergebnisse je Initiative und der Einstieg leiten auf das Wertkonto
+  // GP-01, E-K4-30 (K4-e.6): Der Einstieg leitet auf den Gemeinsamen Plan. Die Seiten zum Bearbeiten
+  // (Themen, Initiativen mit Meilensteinen, Status und Kommentaren, Freigaben und neue Version,
+  // frühere Versionen, Scorecard, Zusagen, Vorbereitung) bleiben, bis der Plan selbst bearbeitet;
+  // Plan und Initiative führen zu ihnen
+  move(
+    '/lieferanten/$id/plan',
+    '/beziehungen/$id/plan',
+    'K4-e.6',
+    'aktiv',
+    'Gemeinsamer Plan (GP-01)',
+  ),
+  move(
+    '/lieferanten/$id/plan/*',
+    '/beziehungen/$id/plan',
+    'offen',
+    'geplant',
+    'Bearbeiten, bis der Gemeinsame Plan es kann (E-K4-30)',
+  ),
+  // E-K4-11 (K4-b.5): Brücke, Ergebnisse je Initiative und der Einstieg leiten auf das Wertkonto.
+  // E-K4-30 (K4-e.6): Die Wirkung einer Initiative (einrichten, Baseline, Reifegrad, Monate,
+  // Teilung) bleibt, bis die Initiative im Gemeinsamen Plan sie bearbeitet; sie führt mit
+  // „Wirkung im Detail“ dorthin
   move(
     '/lieferanten/$id/wirkung/initiativen/$initiativeId/*',
     '/beziehungen/$id/initiativen/$initiativeId',
-    'K4-e',
+    'offen',
     'geplant',
-    'Initiative (E-K4-11)',
+    'Wirkung bearbeiten, bis die Initiative es kann (E-K4-30)',
   ),
   move(
     '/lieferanten/$id/wirkung/wertpotenziale',

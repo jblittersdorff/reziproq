@@ -195,6 +195,13 @@ describe('GP-01 Initiative', () => {
       screen.getByRole('link', { name: /Juli bis September in Prüfung/ }).getAttribute('href'),
     ).toBe(`/mappe/wert/${booking}`);
     expect(main.textContent).toContain('Rechenregel · ');
+    // E-K4-30: Bearbeiten und die Wirkung im Detail auf den Seiten unter /lieferanten/<id>
+    expect(
+      screen.getByRole('link', { name: 'Meilensteine und Status bearbeiten' }).getAttribute('href'),
+    ).toBe(`/lieferanten/${rel}/plan/initiativen/${id}`);
+    expect(screen.getByRole('link', { name: /Wirkung im Detail/ }).getAttribute('href')).toBe(
+      `/lieferanten/${rel}/wirkung/initiativen/${id}`,
+    );
     expect(
       await screen.findByText(/Sara Ost/, { selector: '#initiative-verlauf ~ * *' }),
     ).toBeDefined();

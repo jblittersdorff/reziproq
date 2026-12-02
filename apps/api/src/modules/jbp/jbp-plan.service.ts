@@ -62,6 +62,7 @@ export class JbpPlanService {
           scorecard: null,
           valid: null,
           supplierContact: null,
+          canEdit: this.initiatives.canEdit(scope),
           today,
         });
       }
@@ -185,6 +186,7 @@ export class JbpPlanService {
             }
           : null,
         supplierContact: contact?.name ?? null,
+        canEdit: this.initiatives.canEdit(scope),
         today,
       }) satisfies PlanPage;
     });

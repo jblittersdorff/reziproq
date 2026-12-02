@@ -99,6 +99,8 @@ describe('GP-01 Gemeinsamer Plan Rheintal im Seed (Hollmann)', () => {
       draft: null,
       changes: [],
       supplierContact: supplierPeople.kimKaiser.name,
+      // E-K4-30: Wer bearbeiten darf, sieht „Im Plan arbeiten“
+      canEdit: true,
       today: '2026-11-23',
     });
     expect(page.approval).toMatchObject({ status: 'approved', step: 'approved' });

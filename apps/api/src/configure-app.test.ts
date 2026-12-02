@@ -90,6 +90,11 @@ describe('Weiterleitungen mit 301 (TN-07)', () => {
         '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung',
         '/beziehungen/550e8400-e29b-41d4-a716-446655440010',
       ],
+      // GP-01, E-K4-30 (K4-e.6): Der Einstieg des Plans leitet auf den Gemeinsamen Plan
+      [
+        '/lieferanten/550e8400-e29b-41d4-a716-446655440010/plan',
+        '/beziehungen/550e8400-e29b-41d4-a716-446655440010/plan',
+      ],
       // PR-01 (K3-e.4b): Agenda, Notiz und Protokoll des Käufers stehen im Termin
       [
         '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/termine/550e8400-e29b-41d4-a716-446655440060/agenda',
@@ -115,10 +120,10 @@ describe('Weiterleitungen mit 301 (TN-07)', () => {
   it('neue Adressen, Unterseiten mit späterem Paket, andere Methoden und die API leiten nicht weiter', async () => {
     for (const path of [
       '/heute',
-      '/lieferanten/550e8400-e29b-41d4-a716-446655440010/plan',
-      // Bis zu ihrem Paket aus der Akte erreichbar (E-K2-12): Überblick mit Zielkarte, Pflege;
-      // Spielregeln bearbeiten bleibt als Ablauf (E-K2-45)
+      // Bis zu ihrem Paket aus der Akte erreichbar (E-K2-12): Überblick mit Jahreszyklus, Pflege,
+      // Bearbeiten im Plan (E-K4-30); Spielregeln bearbeiten bleibt als Ablauf (E-K2-45)
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010',
+      '/lieferanten/550e8400-e29b-41d4-a716-446655440010/plan/themen',
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/beziehung/spielregeln/bearbeiten',
       '/lieferanten/550e8400-e29b-41d4-a716-446655440010/umsetzung/massnahmen',
       // K3-a.2 (E-K3-10): Neu, Bearbeiten, Agenda, Notiz und Protokoll bleiben bis zu ihren Paketen

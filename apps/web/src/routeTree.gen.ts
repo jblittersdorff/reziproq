@@ -141,7 +141,6 @@ import { Route as AppKundenIdPlanVersionenRouteImport } from './routes/_app/kund
 import { Route as AppKundenIdUmsetzungIndexRouteImport } from './routes/_app/kunden/$id/umsetzung/index'
 import { Route as AppKundenIdWirkungIndexRouteImport } from './routes/_app/kunden/$id/wirkung/index'
 import { Route as AppLieferantenIdBeziehungIndexRouteImport } from './routes/_app/lieferanten/$id/beziehung/index'
-import { Route as AppLieferantenIdPlanIndexRouteImport } from './routes/_app/lieferanten/$id/plan/index'
 import { Route as AppLieferantenIdPlanFreigabeRouteImport } from './routes/_app/lieferanten/$id/plan/freigabe'
 import { Route as AppLieferantenIdPlanVersionenRouteImport } from './routes/_app/lieferanten/$id/plan/versionen'
 import { Route as AppLieferantenIdStrategieIndexRouteImport } from './routes/_app/lieferanten/$id/strategie/index'
@@ -992,12 +991,6 @@ const AppLieferantenIdBeziehungIndexRoute =
   AppLieferantenIdBeziehungIndexRouteImport.update({
     id: '/beziehung/',
     path: '/beziehung/',
-    getParentRoute: () => AppLieferantenIdRouteRoute,
-  } as any)
-const AppLieferantenIdPlanIndexRoute =
-  AppLieferantenIdPlanIndexRouteImport.update({
-    id: '/plan/',
-    path: '/plan/',
     getParentRoute: () => AppLieferantenIdRouteRoute,
   } as any)
 const AppLieferantenIdPlanFreigabeRoute =
@@ -1905,7 +1898,6 @@ export interface FileRoutesByFullPath {
   '/kunden/$id/umsetzung/': typeof AppKundenIdUmsetzungIndexRoute
   '/kunden/$id/wirkung/': typeof AppKundenIdWirkungIndexRoute
   '/lieferanten/$id/beziehung/': typeof AppLieferantenIdBeziehungIndexRoute
-  '/lieferanten/$id/plan/': typeof AppLieferantenIdPlanIndexRoute
   '/lieferanten/$id/strategie/': typeof AppLieferantenIdStrategieIndexRoute
   '/portfolio/runden/$id/': typeof AppPortfolioRundenIdIndexRoute
   '/warengruppen/$id/strategie/': typeof AppWarengruppenIdStrategieIndexRoute
@@ -2160,7 +2152,6 @@ export interface FileRoutesByTo {
   '/kunden/$id/umsetzung': typeof AppKundenIdUmsetzungIndexRoute
   '/kunden/$id/wirkung': typeof AppKundenIdWirkungIndexRoute
   '/lieferanten/$id/beziehung': typeof AppLieferantenIdBeziehungIndexRoute
-  '/lieferanten/$id/plan': typeof AppLieferantenIdPlanIndexRoute
   '/lieferanten/$id/strategie': typeof AppLieferantenIdStrategieIndexRoute
   '/portfolio/runden/$id': typeof AppPortfolioRundenIdIndexRoute
   '/warengruppen/$id/strategie': typeof AppWarengruppenIdStrategieIndexRoute
@@ -2421,7 +2412,6 @@ export interface FileRoutesById {
   '/_app/kunden/$id/umsetzung/': typeof AppKundenIdUmsetzungIndexRoute
   '/_app/kunden/$id/wirkung/': typeof AppKundenIdWirkungIndexRoute
   '/_app/lieferanten/$id/beziehung/': typeof AppLieferantenIdBeziehungIndexRoute
-  '/_app/lieferanten/$id/plan/': typeof AppLieferantenIdPlanIndexRoute
   '/_app/lieferanten/$id/strategie/': typeof AppLieferantenIdStrategieIndexRoute
   '/_app/portfolio/runden/$id/': typeof AppPortfolioRundenIdIndexRoute
   '/_app/warengruppen/$id/strategie/': typeof AppWarengruppenIdStrategieIndexRoute
@@ -2682,7 +2672,6 @@ export interface FileRouteTypes {
     | '/kunden/$id/umsetzung/'
     | '/kunden/$id/wirkung/'
     | '/lieferanten/$id/beziehung/'
-    | '/lieferanten/$id/plan/'
     | '/lieferanten/$id/strategie/'
     | '/portfolio/runden/$id/'
     | '/warengruppen/$id/strategie/'
@@ -2937,7 +2926,6 @@ export interface FileRouteTypes {
     | '/kunden/$id/umsetzung'
     | '/kunden/$id/wirkung'
     | '/lieferanten/$id/beziehung'
-    | '/lieferanten/$id/plan'
     | '/lieferanten/$id/strategie'
     | '/portfolio/runden/$id'
     | '/warengruppen/$id/strategie'
@@ -3197,7 +3185,6 @@ export interface FileRouteTypes {
     | '/_app/kunden/$id/umsetzung/'
     | '/_app/kunden/$id/wirkung/'
     | '/_app/lieferanten/$id/beziehung/'
-    | '/_app/lieferanten/$id/plan/'
     | '/_app/lieferanten/$id/strategie/'
     | '/_app/portfolio/runden/$id/'
     | '/_app/warengruppen/$id/strategie/'
@@ -4251,13 +4238,6 @@ declare module '@tanstack/react-router' {
       path: '/beziehung'
       fullPath: '/lieferanten/$id/beziehung/'
       preLoaderRoute: typeof AppLieferantenIdBeziehungIndexRouteImport
-      parentRoute: typeof AppLieferantenIdRouteRoute
-    }
-    '/_app/lieferanten/$id/plan/': {
-      id: '/_app/lieferanten/$id/plan/'
-      path: '/plan'
-      fullPath: '/lieferanten/$id/plan/'
-      preLoaderRoute: typeof AppLieferantenIdPlanIndexRouteImport
       parentRoute: typeof AppLieferantenIdRouteRoute
     }
     '/_app/lieferanten/$id/plan/freigabe': {
@@ -5324,7 +5304,6 @@ interface AppLieferantenIdRouteRouteChildren {
   AppLieferantenIdZyklusStartRoute: typeof AppLieferantenIdZyklusStartRoute
   AppLieferantenIdZyklusTerminRoute: typeof AppLieferantenIdZyklusTerminRoute
   AppLieferantenIdBeziehungIndexRoute: typeof AppLieferantenIdBeziehungIndexRoute
-  AppLieferantenIdPlanIndexRoute: typeof AppLieferantenIdPlanIndexRoute
   AppLieferantenIdStrategieIndexRoute: typeof AppLieferantenIdStrategieIndexRoute
   AppLieferantenIdBeziehungFeedbackNeuRoute: typeof AppLieferantenIdBeziehungFeedbackNeuRoute
   AppLieferantenIdBeziehungKontaktpunkteTouchpointIdRoute: typeof AppLieferantenIdBeziehungKontaktpunkteTouchpointIdRoute
@@ -5398,7 +5377,6 @@ const AppLieferantenIdRouteRouteChildren: AppLieferantenIdRouteRouteChildren = {
   AppLieferantenIdZyklusStartRoute: AppLieferantenIdZyklusStartRoute,
   AppLieferantenIdZyklusTerminRoute: AppLieferantenIdZyklusTerminRoute,
   AppLieferantenIdBeziehungIndexRoute: AppLieferantenIdBeziehungIndexRoute,
-  AppLieferantenIdPlanIndexRoute: AppLieferantenIdPlanIndexRoute,
   AppLieferantenIdStrategieIndexRoute: AppLieferantenIdStrategieIndexRoute,
   AppLieferantenIdBeziehungFeedbackNeuRoute:
     AppLieferantenIdBeziehungFeedbackNeuRoute,

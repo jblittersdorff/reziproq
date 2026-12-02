@@ -85,6 +85,11 @@ export const planPageSchema = z.object({
     .nullable(),
   /** Wer beim Lieferanten freigibt: zuletzt freigegeben hat */
   supplierContact: z.string().nullable(),
+  /**
+   * Darf Themen, Initiativen und Versionen bearbeiten (jbp.bearbeiten im Team). Bis der Plan selbst
+   * bearbeitet, führt die Seite zu den Seiten dafür (E-K4-30).
+   */
+  canEdit: z.boolean().default(false),
   today: z.iso.date(),
 });
 export type PlanPage = z.infer<typeof planPageSchema>;

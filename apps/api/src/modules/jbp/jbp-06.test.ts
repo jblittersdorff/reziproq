@@ -262,7 +262,8 @@ describe('JBP-06 Freigabe und Versionen des Gemeinsamen Plans', () => {
     );
     expect(overview.cycle?.steps.find((step) => step.key === 'jbp')).toMatchObject({
       status: 'completed',
-      href: `/lieferanten/${rel}/plan/freigabe`,
+      // GP-01 (K4-e.6): die Freigabe steht auf der Seite des Gemeinsamen Plans
+      href: `/beziehungen/${rel}/plan`,
     });
   });
 

@@ -2,10 +2,10 @@ import { expect, type Page, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
 import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 
-// GP-01 (K4-e.3, nach Vorlage P-Freigabe) gegen die echte API mit Hollmann am Mo 23.11.: Seite des
-// Gemeinsamen Plans Rheintal ohne Kopf der Akte (E-K0-25). Version 2 (2026) gilt, freigegeben von
-// Mara Weiß und Kim Kaiser; drei laufende Initiativen, ein Thema von Rheintal, Scorecard im Plan.
-// Bei 1440 und 390 px ohne seitliches Scrollen; mit UX_SHOTS entstehen Bilder.
+// GP-01 (K4-e.3 bis K4-e.6, nach Vorlage P-Freigabe) gegen die echte API mit Hollmann am Mo 23.11.:
+// Seite des Gemeinsamen Plans Rheintal ohne Kopf der Akte (E-K0-25). Version 2 (2026) gilt,
+// freigegeben von Mara Weiß und Kim Kaiser; drei laufende Initiativen, ein Thema von Rheintal,
+// Scorecard im Plan. Bei 1440 und 390 px ohne seitliches Scrollen; mit UX_SHOTS entstehen Bilder.
 
 test.use({ locale: 'de-DE', colorScheme: 'light' });
 // Ein Worker für die ganze Datei: Hollmann hat feste IDs in der gemeinsamen Testdatenbank
@@ -127,12 +127,30 @@ for (const width of [1440, 390]) {
     await expect(main.getByRole('region', { name: 'Scorecard im Plan' })).toContainText(
       /4 Kennzahlen/,
     );
+    // E-K4-30 (K4-e.6): Bearbeiten auf den bisherigen Seiten, frühere Versionen bleiben lesbar
+    await expect(main.getByRole('region', { name: 'Im Plan arbeiten' })).toContainText(
+      /Themen sammeln und parken\s*Initiative anlegen\s*Freigaben und neue Version/,
+    );
+    await expect(main.getByRole('link', { name: /Alle Versionen/ })).toHaveAttribute(
+      'href',
+      `/lieferanten/${rheintal}/plan/versionen`,
+    );
     await expect(main).not.toContainText(/T€|EBIT/);
     await page.waitForLoadState('networkidle');
     expect(await sideScroll(page)).toBe(0);
     await shot(page, `plan-${width}`);
   });
 }
+
+// K4-e.6 (E-K4-30): Die alte Adresse des Plans führt auf den Gemeinsamen Plan
+test('alte Adresse /lieferanten/<id>/plan führt auf den Gemeinsamen Plan', async ({ page }) => {
+  await signIn(page);
+  await page.goto(`/lieferanten/${rheintal}/plan`);
+  await expect(page).toHaveURL(new RegExp(`/beziehungen/${rheintal}/plan$`));
+  await expect(
+    page.locator('#inhalt').getByRole('heading', { level: 1, name: 'Gemeinsamer Plan 2026' }),
+  ).toBeVisible();
+});
 
 // K4-e.4 (nach Vorlage P-Initiative): Initiative aus dem Plan, Wirkung privat aus dem Wertkonto
 for (const width of [1440, 390]) {
@@ -159,6 +177,14 @@ for (const width of [1440, 390]) {
     ).toContainText(/Verantwortlich\s*Sara Ost · Tom Weber/);
     await expect(main).toContainText(/Jan\. bis Juni bestätigt, 8 % über Plan\s*56\sT€/);
     await expect(main).toContainText(/Juli bis September in Prüfung\s*24\sT€/);
+    // E-K4-30: Bearbeiten und die Wirkung im Detail auf den bisherigen Seiten
+    await expect(
+      main.getByRole('link', { name: 'Meilensteine und Status bearbeiten' }),
+    ).toHaveAttribute('href', /\/lieferanten\/[0-9a-f-]+\/plan\/initiativen\/[0-9a-f-]+$/);
+    await expect(main.getByRole('link', { name: /Wirkung im Detail/ })).toHaveAttribute(
+      'href',
+      /\/lieferanten\/[0-9a-f-]+\/wirkung\/initiativen\/[0-9a-f-]+$/,
+    );
     await page.waitForLoadState('networkidle');
     expect(await sideScroll(page)).toBe(0);
     await shot(page, `initiative-${width}`);

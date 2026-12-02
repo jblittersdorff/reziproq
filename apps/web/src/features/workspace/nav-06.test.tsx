@@ -246,11 +246,13 @@ describe('Arbeitsbereich eines Lieferanten', () => {
     for (const [old, target] of [
       ['strategie', 'strategie/profil'],
       ['beziehung', 'beziehung/team'],
-      ['plan', 'plan/vorbereitung'],
     ] as const) {
       const router = renderAgain(`${base}/${old}`);
       await waitFor(() => expect(router.state.location.pathname).toBe(`${base}/${target}`));
     }
+    // GP-01, E-K4-30 (K4-e.6): Der Plan führt zum Gemeinsamen Plan
+    const plan = renderAgain(`${base}/plan`);
+    await waitFor(() => expect(plan.state.location.pathname).toBe(`/beziehungen/${id}/plan`));
     // WK-01 (K4-b.5, E-K4-11): Wirkung führt zum Wertkonto
     const value = renderAgain(`${base}/wirkung`);
     await waitFor(() => expect(value.state.location.pathname).toBe(`/beziehungen/${id}/wert`));

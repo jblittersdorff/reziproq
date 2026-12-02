@@ -445,6 +445,44 @@ function Plan({ data }: { data: PlanData }) {
               title={text.toAccount}
             />
           </RowGroup>
+          {/* GP-01 Regel 2: Die vorige Version bleibt lesbar. Liegt eine neue Version vor, nennt die
+              Zeile die geltende wie die Vorlage; gilt der Plan, steht das schon unter dem Titel. */}
+          {data.valid && (
+            <RowGroup>
+              <Row
+                href={`/lieferanten/${relationshipId}/plan/versionen`}
+                renderLink={routerLink}
+                {...(approval.step === 'approved'
+                  ? { title: text.versionsTitle, detail: text.versionsDetail }
+                  : {
+                      title: text.validTitle(data.valid.version),
+                      detail: text.validDetail(day(data.valid.approvedAt)),
+                    })}
+                wrap
+              />
+            </RowGroup>
+          )}
+          {/* E-K4-30, bewusste Abweichung von P-Freigabe (die Vorlage zeigt nur): Bis der Plan selbst
+              bearbeitet, führt „Im Plan arbeiten“ zu den Seiten dafür unter /lieferanten/<id>/plan. */}
+          {data.canEdit && (
+            <RowGroup label={text.workLabel}>
+              <Row
+                href={`/lieferanten/${relationshipId}/plan/themen`}
+                renderLink={routerLink}
+                title={text.workTopics}
+              />
+              <Row
+                href={`/lieferanten/${relationshipId}/plan/initiativen/neu`}
+                renderLink={routerLink}
+                title={text.workInitiative}
+              />
+              <Row
+                href={`/lieferanten/${relationshipId}/plan/freigabe`}
+                renderLink={routerLink}
+                title={text.workVersions}
+              />
+            </RowGroup>
+          )}
         </aside>
       </div>
     </div>

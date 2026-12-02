@@ -100,6 +100,7 @@ const valid: PlanPage = {
     supplierName: 'Kim Kaiser',
   },
   supplierContact: 'Kim Kaiser',
+  canEdit: false,
   today: '2026-11-23',
 };
 const draft: PlanPage = {
@@ -191,6 +192,26 @@ describe('GP-01 Gemeinsamer Plan', () => {
     expect(main.textContent).toContain('Werte der Initiativen stehen im Wertkonto.');
     expect(main.textContent).not.toMatch(/T€|EBIT/);
     expect(screen.queryByRole('button', { name: /Zur Freigabe/ })).toBeNull();
+    // GP-01 Regel 2: Alle Versionen bleiben lesbar; ohne Recht zum Bearbeiten kein „Im Plan
+    // arbeiten“ (E-K4-30)
+    expect(screen.getByRole('link', { name: /Alle Versionen/ }).getAttribute('href')).toBe(
+      `/lieferanten/${rel}/plan/versionen`,
+    );
+    expect(screen.queryByRole('region', { name: 'Im Plan arbeiten' })).toBeNull();
+  });
+
+  it('mit Recht zum Bearbeiten: „Im Plan arbeiten“ führt zu Themen, Initiative und Freigaben (E-K4-30)', async () => {
+    current = { ...valid, canEdit: true };
+    renderAt(`/beziehungen/${rel}/plan`);
+    const work = await screen.findByRole('region', { name: 'Im Plan arbeiten' });
+    const links = within(work)
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')]);
+    expect(links).toEqual([
+      ['Themen sammeln und parken', `/lieferanten/${rel}/plan/themen`],
+      ['Initiative anlegen', `/lieferanten/${rel}/plan/initiativen/neu`],
+      ['Freigaben und neue Version', `/lieferanten/${rel}/plan/freigabe`],
+    ]);
   });
 
   it('Entwurf von Reziproq: Änderungen mit Quelle und „Zur Freigabe an Mara Weiß“', async () => {
@@ -210,6 +231,10 @@ describe('GP-01 Gemeinsamer Plan', () => {
     );
     expect(screen.getByRole('main').textContent).toMatch(
       /Strenger\s*Ziel Liefertreue 97 % statt 95 %\s*Protokoll 04\.12\./,
+    );
+    // Wie die Vorlage: rechts die geltende Version, sie führt zu den Versionen
+    expect(screen.getByRole('link', { name: /Version 2 · gilt/ }).getAttribute('href')).toBe(
+      `/lieferanten/${rel}/plan/versionen`,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Zur Freigabe an Mara Weiß' }));
     await waitFor(() => expect(posted).toHaveLength(1));

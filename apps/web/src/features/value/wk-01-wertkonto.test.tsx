@@ -155,6 +155,9 @@ describe('WK-01 Wertkonto', () => {
     expect(within(ebit).getByText(/Okt\. bis Sep\. bestätigt/)).toBeDefined();
     // PNL-10: mit Savings-Referenz ohne Betrag und mit Hinweis
     const excluded = within(ebit).getByRole('link', { name: /Ausschuss Kerne/ });
+    // K4-e.6 (E-K4-30): gebuchte Initiativen führen auf ihre Seite im Gemeinsamen Plan, Initiativen
+    // ohne Wirkung dorthin, wo man sie einrichtet
+    expect(excluded).toHaveProperty('pathname', `/beziehungen/${rel}/initiativen/${uuid(13)}`);
     expect(excluded.textContent).toContain('im Savings-Tracking, zählt hier nicht');
     expect(excluded.textContent).not.toMatch(/T€/);
     const avoidance = screen.getByRole('region', { name: 'Gebucht 2026 · Kostenvermeidung' });
