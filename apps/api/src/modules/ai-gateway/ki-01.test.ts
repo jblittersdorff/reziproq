@@ -33,8 +33,13 @@ describe('KI-01 Modell-Gateway und Kontingent', () => {
     });
     return { status: response.status, body: (await response.json().catch(() => null)) as unknown };
   };
+  // Nach Zeit und ID (uuidv7): Ohne Sortierung hängt `.at(-1)` von der Lage der Zeilen ab
   const rowsOf = (orgId: string) =>
-    db.select().from(schema.modelCall).where(sql`${schema.modelCall.orgId} = ${orgId}`);
+    db
+      .select()
+      .from(schema.modelCall)
+      .where(sql`${schema.modelCall.orgId} = ${orgId}`)
+      .orderBy(schema.modelCall.createdAt, schema.modelCall.id);
   const usage = async (user: string) =>
     aiUsageSchema.parse((await call(user, 'GET', '/ki/kontingent')).body);
   const fakeWork =
