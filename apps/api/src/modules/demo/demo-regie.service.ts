@@ -40,6 +40,7 @@ import { hashLinkSecret } from '../confirm-links/confirm-links.service.js';
 import { DeckService } from '../decks/deck.service.js';
 import { FeedbackPrepareService } from '../feedback/feedback-prepare.js';
 import { HintsWorker } from '../hints/hints.worker.js';
+import type { ProviderItem } from '../integrations/fake-provider.js';
 import { ItemHandlers } from '../integrations/item-handlers.js';
 import { InvitationDraftsService } from '../invitations/invitation-drafts.js';
 import { MandateDeriveService } from '../mandates/mandate-derive.js';
@@ -51,7 +52,7 @@ import { berlinTime } from '../today/berlin.js';
 import { TriageWorker } from '../today/triage.worker.js';
 import { TranscriptsService } from '../transcripts/transcripts.service.js';
 import { dueRuns, nextMorningRun } from './demo-clock.js';
-import { demoSignals, forwardedItem } from './demo-signals.js';
+import { callOffItem, demoSignals, forwardedItem } from './demo-signals.js';
 
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
 
@@ -265,17 +266,33 @@ export class DemoRegieService {
     const session = await this.session(auth);
     const signal = demoSignals[key];
     const handler = this.handlers.get(signal.kind);
-    const [forwarder] = await this.tenant.run(
-      session,
-      async (tx) =>
-        (
-          await tx.execute<{ email: string }>(sql`
-            select email from app_user
-            where id = ${signal.forwardedBy} and organization_id = ${session.organizationId}`)
-        ).rows,
-      { readOnly: true },
-    );
-    if (!handler || !forwarder) {
+    const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    const externalId = `demo-${key}-${randomUUID()}`;
+    let item: ProviderItem | null = null;
+    let domains: string[] = [];
+    if (signal.kind === 'erp_call_off') {
+      // K4-d.4c (E-K4-25): Abruf aus dem ERP für die Beziehung des Demo-Mandanten, zur Demo-Uhr
+      const relationshipId = hollmannSuppliers.find(
+        (entry) => entry.key === signal.supplier,
+      )?.relationshipId;
+      if (relationshipId) item = callOffItem(signal, relationshipId, demoNow, externalId);
+    } else {
+      const [forwarder] = await this.tenant.run(
+        session,
+        async (tx) =>
+          (
+            await tx.execute<{ email: string }>(sql`
+              select email from app_user
+              where id = ${signal.forwardedBy} and organization_id = ${session.organizationId}`)
+          ).rows,
+        { readOnly: true },
+      );
+      if (forwarder) {
+        item = forwardedItem(signal, forwarder.email, externalId);
+        domains = [forwarder.email.split('@')[1] ?? ''];
+      }
+    }
+    if (!handler || !item) {
       throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
     }
     const outcome = await handler(
@@ -285,17 +302,16 @@ export class DemoRegieService {
         connectorKey: 'demo',
         scope: 'org',
         userId: null,
-        settings: { allowedDomains: [forwarder.email.split('@')[1] ?? ''] },
+        settings: { allowedDomains: domains },
         actor: null,
       },
-      forwardedItem(signal, forwarder.email, `demo-${key}-${randomUUID()}`),
+      item,
     );
     const result = demoSignalResultSchema.parse({
       key,
       status: outcome.status,
       objectType: outcome.objectType ?? null,
     });
-    const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
     await this.log(session, `signal.${key}`, result, demoNow);
     return result;
   }

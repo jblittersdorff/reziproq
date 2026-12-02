@@ -5,8 +5,8 @@ import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 // DM-01, Drehbuch K1 „Morgen mit Reziproq“ (K1-g.5) als E2E-Test gegen die echte API im
 // Demo-Mandanten Hollmann. Einstieg über die Demo-Sitzung (E-K0-05), jede Handlung über die
 // Oberfläche, die Regie über ⌥D. Das Drehbuch startet nach „Zurücksetzen“ und läuft im Modus
-// Abspielen zweimal hintereinander gleich (T1-DM3). Die Schritte 5 und 6 laufen seit K4-d.4; Schritt 7
-// und die Scorecard mit Herkunft in Schritt 4 folgen mit K4 (Entscheidung des Gründers vom 26.11.2026).
+// Abspielen zweimal hintereinander gleich (T1-DM3). Die Schritte 5 bis 7 laufen seit K4-d.4; die
+// Scorecard mit Herkunft in Schritt 4 folgt mit K4 (Entscheidung des Gründers vom 26.11.2026).
 
 test.use({
   locale: 'de-DE',
@@ -219,7 +219,22 @@ async function morning(page: Page) {
   await expect(heute).toContainText(String(before - 1));
   await shot(page, '6-uebernommen');
 
-  // Schritt 7 folgt mit K4-d.4c (siehe test.fixme unten)
+  // Schritt 7 (K4-d.4c, E-K4-25): Regie: Signal „Eilabruf Rheintal“ kommt als Abruf aus dem ERP; das
+  // Warum zeigt 24 Eilabrufe, ≈ 73 bis 104 T€ und für Rheintal netto ≈ 10 bis 41 T€
+  const why = new URL(page.url()).pathname.replace('/mappe/potenzial/', '/warum/');
+  await regie(page);
+  await page.getByRole('button', { name: 'Eilabruf Rheintal' }).click();
+  await expect(
+    page.getByText(
+      'Eilabruf Rheintal ist da: als Reibung gebucht, „Prognose gegen Preis“ ist nachgerechnet.',
+    ),
+  ).toBeVisible();
+  await page.goto(why);
+  await expect(page.getByRole('heading', { level: 1, name: /^Warum 63\sT€\?$/ })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Schätzung für Rheintal Elektronik · nur für dich' }),
+  ).toContainText(/24.*≈ 73\sT€ bis 104\sT€.*≈ \+10\sT€ bis 41\sT€/);
+  await shot(page, '7-warum');
 
   // Schritt 8: Postfach auf Vorbereiten, Signal „Mail von Kim Kaiser“ landet in Kurz prüfen
   await page.goto('/mein-agent');
@@ -265,7 +280,7 @@ async function morning(page: Page) {
   await startState(page);
 }
 
-test('Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 6 und 8 bis 10, zweimal hintereinander gleich', async ({
+test('Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 10, zweimal hintereinander gleich', async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -284,8 +299,4 @@ test('Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 6 und 8 bis 10, zwei
     shots = round === 1;
     await test.step(`Durchlauf ${round}`, () => morning(page));
   }
-});
-
-test.fixme('Drehbuch K1, Schritt 7: Eilabruf Rheintal (folgt mit K4-d.4c)', () => {
-  // Schritt 7: Regie: Signal „Eilabruf Rheintal“, Warum zeigt 24 Eilabrufe (K4-d, WK-01)
 });

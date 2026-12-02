@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { EmailModule } from '../email/email.module.js';
 import { ImpactModule } from '../impact/impact.module.js';
+import { IntegrationsModule } from '../integrations/integrations.module.js';
+import { FrictionService } from './friction.service.js';
 import {
   FrictionRatesController,
   ValueController,
@@ -18,7 +20,7 @@ import { ValueSettingsService } from './value-settings.service.js';
  * Einstellungen (Empfänger Controlling)
  */
 @Module({
-  imports: [ImpactModule, EmailModule],
+  imports: [ImpactModule, EmailModule, IntegrationsModule],
   controllers: [
     ValueController,
     ValueMonthController,
@@ -27,7 +29,8 @@ import { ValueSettingsService } from './value-settings.service.js';
     ValueSettingsController,
     FrictionRatesController,
   ],
-  providers: [ValueService, ValueFolderService, ValueSettingsService],
+  // K4-d.4c: Abrufe aus dem ERP werden Reibung (Eilabrufe) und rechnen „Prognose gegen Preis“ nach
+  providers: [ValueService, ValueFolderService, ValueSettingsService, FrictionService],
   exports: [ValueService],
 })
 export class ValueModule {}

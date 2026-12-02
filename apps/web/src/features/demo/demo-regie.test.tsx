@@ -63,10 +63,11 @@ beforeEach(() => {
       });
     }
     if (request.url === '/api/demo/regie/signal') {
+      const key = (request.body as { key: string }).key;
       return Response.json({
-        key: 'mail_kim_kaiser',
+        key,
         status: 'applied',
-        objectType: 'inbound_item',
+        objectType: key === 'eilabruf_rheintal' ? 'friction_event' : 'inbound_item',
       });
     }
     if (request.url === '/api/demo/regie/link') {
@@ -104,6 +105,22 @@ describe('DM-01 Demo-Regie', () => {
       within(role).getByRole('link', { name: 'Kim Kaiser · Rheintal' }).getAttribute('href'),
     ).toBe('/demo/als/rheintal-kim-kaiser');
     expect(screen.getByRole('radio', { name: 'Abspielen' })).toHaveProperty('checked', true);
+  });
+
+  // K4-d.4c (E-K4-25, Drehbuch K1 Schritt 7): Abruf aus dem ERP
+  it('Signal „Eilabruf Rheintal“ geht an die API und meldet die Reibung', async () => {
+    renderAt('/demo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Eilabruf Rheintal' }));
+    expect(
+      await screen.findByText(
+        'Eilabruf Rheintal ist da: als Reibung gebucht, „Prognose gegen Preis“ ist nachgerechnet.',
+      ),
+    ).toBeTruthy();
+    expect(requests).toContainEqual({
+      method: 'POST',
+      url: '/api/demo/regie/signal',
+      body: { key: 'eilabruf_rheintal' },
+    });
   });
 
   it('Neuer Tag, Signal und Modus gehen an die API und melden, was geschah', async () => {

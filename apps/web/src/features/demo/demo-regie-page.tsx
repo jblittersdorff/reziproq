@@ -122,7 +122,9 @@ export function DemoRegiePage() {
         message:
           key === 'mail_preis_rheintal'
             ? text.signals.playedPrice(where)
-            : text.signals.played(where),
+            : key === 'eilabruf_rheintal'
+              ? text.signals.playedRush
+              : text.signals.played(where),
         tone: 'success',
       });
       refresh();
@@ -261,6 +263,14 @@ export function DemoRegiePage() {
                 onClick={() => signal.mutate('mail_preis_rheintal')}
               >
                 {text.signals.mailPrice}
+              </Button>
+              {/* K4-d.4c (E-K4-25): Abruf aus dem ERP, Drehbuch K1 Schritt 7 */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('eilabruf_rheintal')}
+              >
+                {text.signals.rush}
               </Button>
             </div>
             <p className="text-detail text-muted-foreground">{text.signals.more}</p>

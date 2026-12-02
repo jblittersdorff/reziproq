@@ -88,8 +88,12 @@ export const demoRegieMessages = defineMessages({
       label: 'Signale einspielen',
       mailKimKaiser: 'Mail von Kim Kaiser',
       mailPrice: 'Mail mit Preis −4 %',
+      // K4-d.4c (Drehbuch K1, Schritt 7)
+      rush: 'Eilabruf Rheintal',
+      playedRush:
+        'Eilabruf Rheintal ist da: als Reibung gebucht, „Prognose gegen Preis“ ist nachgerechnet.',
       note: 'Jedes Signal läuft durch dieselben Dienste wie im Betrieb: Triage, Worker, Entwürfe, Erledigt.',
-      more: 'Lieferverzug Silesia Guss, Eilabruf Rheintal, Rheintal meldet Liefertreue, Rheintal schlägt Deal vor, Annahmequote setzen, Kupferpreis +8 %, Mail Kupferangebot, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
+      more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Rheintal schlägt Deal vor, Annahmequote setzen, Kupferpreis +8 %, Mail Kupferangebot, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail von Kim Kaiser ist da: Reziproq hat sie selbst zugeordnet (Erledigt).'
@@ -249,7 +253,10 @@ export const demoRegieMessages = defineMessages({
       mailKimKaiser: 'Mail from Kim Kaiser',
       mailPrice: 'Mail with price −4 %',
       note: 'Every signal runs through the same services as in production: triage, workers, drafts, done.',
-      more: 'Silesia Guss delivery delay, Rheintal rush call-off, Rheintal reports delivery performance, Rheintal proposes a deal, set acceptance rate, copper price +8 %, copper offer mail, Moldau first sample delayed and multilayer offers come with their chapters.',
+      rush: 'Rheintal rush call-off',
+      playedRush:
+        'Rheintal rush call-off is in: booked as friction, “Forecast for price” is recalculated.',
+      more: 'Silesia Guss delivery delay, Rheintal reports delivery performance, Rheintal proposes a deal, set acceptance rate, copper price +8 %, copper offer mail, Moldau first sample delayed and multilayer offers come with their chapters.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail from Kim Kaiser is in: Reziproq assigned it itself (done).'

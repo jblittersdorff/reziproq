@@ -17,7 +17,20 @@ export interface ForwardSignal {
   body: string;
 }
 
-export const demoSignals: Record<DemoSignalKey, ForwardSignal> = {
+/**
+ * K4-d.4c (E-K4-25, Drehbuch K1 Schritt 7): Abruf aus dem ERP mit wenig Vorlauf. Er geht durch
+ * dieselbe Anbindung wie ein Import (Elementart erp_call_off) und wird dort zum Eilabruf.
+ */
+export interface CallOffSignal {
+  kind: 'erp_call_off';
+  /** Lieferant des Demo-Mandanten (Schlüssel in hollmannSuppliers) */
+  supplier: string;
+  reference: string;
+  /** Tage zwischen Abruf und Liefertermin */
+  leadDays: number;
+}
+
+export const demoSignals: Record<DemoSignalKey, ForwardSignal | CallOffSignal> = {
   mail_kim_kaiser: {
     kind: 'forwarded_mail',
     forwardedBy: hollmannPeople.janLuka.id,
@@ -34,7 +47,36 @@ export const demoSignals: Record<DemoSignalKey, ForwardSignal> = {
     from: { name: supplierPeople.tomWeber.name, email: supplierPeople.tomWeber.email },
     body: 'Hallo Herr von Blittersdorff, für 2027 können wir den Stückpreis um 4 % senken, wenn Hollmann uns eine verbindliche Prognose über 6 Monate gibt. Den Kapazitätsplan 2028 können wir bis 11.12. schicken. Viele Grüße Tom Weber',
   },
+  // K4-d.4c: der 24. Eilabruf in 12 Monaten, Baureihe X mit 4 Tagen Vorlauf
+  eilabruf_rheintal: {
+    kind: 'erp_call_off',
+    supplier: 'rheintal',
+    reference: 'Baureihe X',
+    leadDays: 4,
+  },
 };
+
+/** Der Abruf, wie er aus dem ERP kommt: Zeitpunkt des Abrufs und Liefertermin in Berlin */
+export function callOffItem(
+  signal: CallOffSignal,
+  relationshipId: string,
+  now: Date,
+  externalId: string,
+): ProviderItem {
+  const neededOn = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'Europe/Berlin',
+  }).format(new Date(now.getTime() + signal.leadDays * 86_400_000));
+  return {
+    externalId,
+    kind: signal.kind,
+    relationshipId,
+    text: `Abruf ${signal.reference}`,
+    data: { reference: signal.reference, orderedAt: now.toISOString(), neededOn },
+  };
+}
 
 /** Die weitergeleitete Mail, wie sie an der Eingangsadresse ankommt (mit SPF und DKIM) */
 export function forwardedItem(
