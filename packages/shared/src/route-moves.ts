@@ -214,8 +214,8 @@ export const routeMoves: readonly RouteMove[] = [
   move(
     '/lieferanten/$id/wirkung/wertpotenziale',
     '/beziehungen/$id/wert',
-    'K4-d',
-    'geplant',
+    'K4-d.5',
+    'aktiv',
     'Potenziale im Wertkonto',
   ),
   move(
@@ -350,7 +350,8 @@ export const routeMoves: readonly RouteMove[] = [
 
   // Wert (WK-01, WB-01)
   move('/uebersicht/ergebnisse', '/wert', 'K4-b.5', 'aktiv', 'Ergebnisse (WK-01)'),
-  move('/uebersicht/wertpotenziale', null, 'K4-d', 'geplant', 'Wertfinder'),
+  // K4-d.5: Der Wertfinder über alle steht in Ergebnisse (Punkt Potenzial, Vorlage Uebersicht)
+  move('/uebersicht/wertpotenziale', '/wert', 'K4-d.5', 'aktiv', 'Wertfinder in Ergebnisse'),
   // K4-c.5 (E-K4-15, E-K4-18): Die Mappe öffnet auch über die Anfrage; die Liste ist Ergebnisse
   move(
     '/wirkung/freigaben/$validationId',

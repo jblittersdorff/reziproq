@@ -23,7 +23,6 @@ import {
   activityFeedSchema,
   addinDetectSchema,
   addinRegisteredSchema,
-  adoptOpportunitySchema,
   agendaReleaseSchema,
   agentRunDetailSchema,
   agentsResponseSchema,
@@ -46,7 +45,6 @@ import {
   type CandidateRequest,
   type CategoryLabel,
   type CategorySegmentation,
-  type ChangeAssumptions,
   type ChangeMandate,
   type ColumnMap,
   type CommentObjectType,
@@ -311,7 +309,6 @@ import {
   type SavingsReference,
   type ScorecardSetting,
   type SegmentDecide,
-  type SendDataRequest,
   type SetFocusRequest,
   type SetFrictionRate,
   type SetRoundSuppliers,
@@ -399,7 +396,6 @@ import {
   valueAccountSchema,
   valueFolderSchema,
   valueOpportunitiesSchema,
-  valueOverviewSchema,
   valuePotentialFolderSchema,
   valueResultsSchema,
   type WorkerLevel,
@@ -4503,20 +4499,6 @@ export const runValueFinder = (accessToken: string, relationshipId: string) =>
     accessToken,
   );
 
-export const changeOpportunityAssumptions = (
-  accessToken: string,
-  relationshipId: string,
-  id: string,
-  request: ChangeAssumptions,
-) =>
-  sendJson(
-    'PUT',
-    `${opportunityPath(relationshipId, id)}/annahmen`,
-    request,
-    valueOpportunitiesSchema,
-    accessToken,
-  );
-
 export const dismissOpportunity = (
   accessToken: string,
   relationshipId: string,
@@ -4530,9 +4512,6 @@ export const dismissOpportunity = (
     valueOpportunitiesSchema,
     accessToken,
   );
-
-export const opportunityProposal = (accessToken: string, relationshipId: string, id: string) =>
-  getJson(`${opportunityPath(relationshipId, id)}/vorschlag`, adoptOpportunitySchema, accessToken);
 
 export const adoptOpportunity = (
   accessToken: string,
@@ -4591,43 +4570,6 @@ export const valueAccountQueryOptions = (accessToken: string, relationshipId: st
     queryFn: () => getJson(`/suppliers/${relationshipId}/wert`, valueAccountSchema, accessToken),
     retry: retryUnlessDenied,
   });
-
-export const valueOverviewQueryOptions = (accessToken: string) =>
-  queryOptions({
-    queryKey: ['uebersicht', 'wertpotenziale'],
-    queryFn: () => getJson('/uebersicht/wertpotenziale', valueOverviewSchema, accessToken),
-    retry: retryUnlessDenied,
-  });
-
-/** KI-11: Anfrage an den Lieferanten zu einer Datenlücke entwerfen, senden, verwerfen */
-const gapPath = (relationshipId: string, gapId: string) =>
-  `/suppliers/${relationshipId}/wertpotenziale/luecken/${gapId}/anfrage`;
-
-export const draftDataRequest = (accessToken: string, relationshipId: string, gapId: string) =>
-  sendJson('POST', gapPath(relationshipId, gapId), {}, valueOpportunitiesSchema, accessToken);
-
-export const sendDataRequest = (
-  accessToken: string,
-  relationshipId: string,
-  gapId: string,
-  request: SendDataRequest,
-) =>
-  sendJson(
-    'POST',
-    `${gapPath(relationshipId, gapId)}/senden`,
-    request,
-    valueOpportunitiesSchema,
-    accessToken,
-  );
-
-export const discardDataRequest = (accessToken: string, relationshipId: string, gapId: string) =>
-  sendJson(
-    'POST',
-    `${gapPath(relationshipId, gapId)}/verwerfen`,
-    {},
-    valueOpportunitiesSchema,
-    accessToken,
-  );
 
 /** AW-01: „Stimmt nicht“ zu einer Aussage von Reziproq */
 export const reportStatement = (accessToken: string, id: string) =>

@@ -517,7 +517,7 @@ function Value({ relationshipId }: { relationshipId: string }) {
           )}
           {counts && counts.new + counts.adopted > 0 && (
             <Row
-              href={oldPage(relationshipId, '/wirkung/wertpotenziale')}
+              href={`/beziehungen/${relationshipId}/wert`}
               title={text.opportunities}
               detail={text.opportunitiesDetail(counts.new, counts.adopted)}
               wrap

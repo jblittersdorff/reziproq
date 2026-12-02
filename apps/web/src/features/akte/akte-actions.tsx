@@ -19,7 +19,7 @@ import { useMessages } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { akteMessages } from './akte-messages';
 import { sheetHref } from './akte-sheet';
-import { type AkteViewKey, oldPage } from './akte-view';
+import type { AkteViewKey } from './akte-view';
 
 type ValueResult = { found: number } | 'disabled' | 'failed';
 
@@ -63,7 +63,8 @@ export function useAkteActions({
   const [value, setValue] = useState<ValueResult | null>(null);
   const [briefBusy, setBriefBusy] = useState(false);
   const [briefFailed, setBriefFailed] = useState(false);
-  const opportunitiesPage = oldPage(relationshipId, '/wirkung/wertpotenziale');
+  // K4-d.5: Potenziale stehen im Wertkonto
+  const opportunitiesPage = `/beziehungen/${relationshipId}/wert`;
 
   const findValue = async () => {
     setValueBusy(true);

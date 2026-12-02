@@ -422,9 +422,10 @@ test('Aktionen (K2-c.6): „Wert finden“ startet den Wertfinder, „Briefing J
     .getByRole('status')
     .filter({ hasText: 'Reziproq hat für Rheintal Elektronik' });
   await expect(status).toBeVisible();
+  // K4-d.5: Die Potenziale stehen im Wertkonto
   await expect(status.getByRole('link', { name: 'Wertpotenziale ansehen' })).toHaveAttribute(
     'href',
-    /\/wirkung\/wertpotenziale$/,
+    /\/beziehungen\/[0-9a-f-]+\/wert$/,
   );
   if (process.env.UX_SHOTS) {
     await page.screenshot({ path: `${process.env.UX_SHOTS}/ak-01-wert-finden-1440.png` });

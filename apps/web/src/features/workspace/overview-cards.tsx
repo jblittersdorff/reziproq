@@ -308,7 +308,8 @@ export function SummaryCard({ relationshipId }: { relationshipId: string }) {
         amount(data.chance.low, data.currency),
         amount(data.chance.high, data.currency),
       ),
-      href: `/lieferanten/${relationshipId}/wirkung/wertpotenziale#potenzial-${data.chance.opportunityId}`,
+      // K4-d.5: das Potenzial als Blatt im Wertkonto
+      href: `/beziehungen/${relationshipId}/wert?potenzial=${data.chance.opportunityId}`,
     });
   }
   if (data.risk) {

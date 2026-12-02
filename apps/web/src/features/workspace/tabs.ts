@@ -32,7 +32,6 @@ export const tabPages: Record<SupplierTab, TabPage[]> = {
   results: [
     { key: 'bridge', path: 'wirkung/bruecke' },
     { key: 'initiativeImpact', path: 'wirkung/initiativen' },
-    { key: 'valueOpportunities', path: 'wirkung/wertpotenziale' },
     { key: 'feedback', path: 'beziehung/feedback' },
   ],
   // NAV-10 1.1 (Vorlage L-Profil): Profil und Spend sind eine Seite; die Spend-Einträge liegen

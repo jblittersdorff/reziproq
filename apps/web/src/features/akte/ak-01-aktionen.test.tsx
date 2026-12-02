@@ -131,7 +131,7 @@ describe('AK-01 Aktionen von Reziproq (K2-c.6)', () => {
     );
     expect(
       within(status).getByRole('link', { name: 'Wertpotenziale ansehen' }).getAttribute('href'),
-    ).toBe(`/lieferanten/${id}/wirkung/wertpotenziale`);
+    ).toBe(`/beziehungen/${id}/wert`);
     expect(calls).toContainEqual({
       method: 'POST',
       url: `/api/suppliers/${id}/wertpotenziale/lauf`,
@@ -159,7 +159,7 @@ describe('AK-01 Aktionen von Reziproq (K2-c.6)', () => {
     api.aktePrivate = sample;
     renderAt(akte);
     const link = await (await actions()).findByRole('link', { name: 'Wert finden' });
-    expect(link.getAttribute('href')).toBe(`/lieferanten/${id}/wirkung/wertpotenziale`);
+    expect(link.getAttribute('href')).toBe(`/beziehungen/${id}/wert`);
   });
 
   it('„Briefing JBP“ startet das Briefing, wenn es fehlt, und öffnet den Termin', async () => {

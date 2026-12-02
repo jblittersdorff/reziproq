@@ -132,7 +132,8 @@ describe('AW-01 Lieferant · Überblick', () => {
     expect(chance.textContent).toMatch(/^Chance/);
     expect(chance.textContent).toMatch(/108.+bis.+180/);
     expect(chance.getAttribute('href')).toBe(
-      `/lieferanten/${id}/wirkung/wertpotenziale#potenzial-0190a0a0-0000-7000-8000-0000000000aa`,
+      // K4-d.5: das Potenzial als Blatt im Wertkonto
+      `/beziehungen/${id}/wert?potenzial=0190a0a0-0000-7000-8000-0000000000aa`,
     );
   });
 
