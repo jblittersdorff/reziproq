@@ -9,6 +9,7 @@ import {
   ValueFolderController,
   ValueMonthController,
   ValueReportController,
+  ValueReportSettingsController,
   ValueResultsController,
   ValueSettingsController,
 } from './value.controller.js';
@@ -32,6 +33,7 @@ import { ValueSettingsService } from './value-settings.service.js';
     ValueSettingsController,
     FrictionRatesController,
     ValueReportController,
+    ValueReportSettingsController,
   ],
   // K4-d.4c: Abrufe aus dem ERP werden Reibung (Eilabrufe) und rechnen „Prognose gegen Preis“ nach
   // K4-f.1 (WB-01): Wertbericht, Entwurf um 06:30 und Senden

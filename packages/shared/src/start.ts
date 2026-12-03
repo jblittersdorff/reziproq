@@ -74,6 +74,11 @@ export const dueKinds = [
   // GP-01 (K4-e.2a, E-K4-27): Gemeinsamen Plan intern freigeben, beim Sponsor der Beziehung; führt
   // auf die Seite des Plans. detail ist „Gemeinsamer Plan <Jahr>, Version <n>“
   'plan_release',
+  // WB-01 (K4-f.2, E-K4-32): Wertbericht prüfen und senden, bei den Admins, die den Bericht
+  // verantworten (senden dürfen auch Leads), bis zur Frist vier Wochen nach dem Entwurf; führt auf
+  // /wert/bericht/<jahr-monat>. detail ist der Berichtsmonat als Datum (`2026-10-01`), person die
+  // Empfängerin aus den Einstellungen
+  'value_report',
 ] as const;
 
 export const dueItemSchema = z.object({

@@ -83,7 +83,7 @@ export const valueReportPageSchema = z.object({
   sentByName: z.string().nullable(),
   /** Senden dürfen Admin und Lead einer Warengruppe (E-K4-32) */
   canSend: z.boolean(),
-  /** Wer senden darf, für alle anderen: „Sara Ost sendet …“ */
+  /** Wer den Bericht verantwortet (Admins), für alle anderen: „Sara Ost sendet …“ (E-K4-32) */
   senders: z.array(z.string()),
   /** Stand des Entwurfs; Senden gilt nur für genau diesen Stand */
   token: z.string().nullable(),
@@ -99,6 +99,20 @@ export const valueReportPageSchema = z.object({
   today: z.iso.date(),
 });
 export type ValueReportPage = z.infer<typeof valueReportPageSchema>;
+
+/** Einstellungen „Wert“: Empfänger des Wertberichts, eine Person der Organisation (E-K4-32) */
+export const valueReportSettingSchema = z.object({
+  recipient: z.object({ userId: z.string(), name: z.string() }).nullable(),
+  people: z.array(z.object({ userId: z.string(), name: z.string() })),
+  /** Ändern dürfen Admins (einstellungen.verwalten), wie beim Empfänger Controlling */
+  canEdit: z.boolean(),
+});
+export type ValueReportSetting = z.infer<typeof valueReportSettingSchema>;
+
+export const setValueReportRecipientSchema = z
+  .object({ userId: z.string().min(1).max(200).nullable() })
+  .strict();
+export type SetValueReportRecipient = z.infer<typeof setValueReportRecipientSchema>;
 
 export const sendValueReportSchema = z.object({ token: z.string().min(1).max(200) });
 export type SendValueReport = z.infer<typeof sendValueReportSchema>;

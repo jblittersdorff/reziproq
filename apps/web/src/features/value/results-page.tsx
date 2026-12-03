@@ -1,4 +1,10 @@
-import type { ValuePeriod, ValueResults, ValueReview, ValueType } from '@reziproq/shared';
+import {
+  reportSlug,
+  type ValuePeriod,
+  type ValueResults,
+  type ValueReview,
+  type ValueType,
+} from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { LockIcon } from 'lucide-react';
@@ -24,7 +30,7 @@ import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { ApiError, snoozeDueTopic, valueResultsQueryOptions } from '@/lib/api';
 import { useFormat } from '@/lib/format';
-import { useMessages } from '@/lib/i18n';
+import { useLocale, useMessages } from '@/lib/i18n';
 import { valueMessages } from './value-messages';
 
 // WK-01 (K4-b.3), nach Vorlage Uebersicht (1440) und A-Uebersicht (Telefon): Ergebnisse. Gesichert
@@ -129,6 +135,21 @@ function Results({
   switcher: ReactNode;
 }) {
   const kilo = useKilo();
+  const { locale } = useLocale();
+  // WB-01 (K4-f.2): „bis Mo 30.11.“ und „gesendet 02.11.“ in der Zeile Wertbericht
+  const reportWeekday = (iso: string) =>
+    new Intl.DateTimeFormat(locale, {
+      weekday: 'short',
+      day: '2-digit',
+      month: '2-digit',
+      timeZone: 'UTC',
+    }).format(new Date(`${iso}T12:00:00Z`));
+  const reportDay = (iso: string) =>
+    new Intl.DateTimeFormat(locale, {
+      day: '2-digit',
+      month: '2-digit',
+      timeZone: 'Europe/Berlin',
+    }).format(new Date(iso));
   const money = (cents: number) => kilo(cents, data.currency);
   const total = (type: ValueType) => data.totals.find((line) => line.valueType === type);
   const ebit = total('ebit');
@@ -209,6 +230,30 @@ function Results({
                 <p className="text-muted-foreground text-sm">{text.maturityNote}</p>
               </div>
             </RowGroup>
+            {/* WB-01 (K4-f.2, Vorlage Uebersicht): der neueste Wertbericht */}
+            {data.report && (
+              <RowGroup label={text.reportLabel}>
+                <Row
+                  href={`/wert/bericht/${reportSlug(data.report.period)}`}
+                  renderLink={routerLink}
+                  title={text.reportTitle(data.report.period)}
+                  detail={
+                    data.report.status === 'gesendet' && data.report.sentAt
+                      ? text.reportSent(reportDay(data.report.sentAt), data.report.recipientName)
+                      : text.reportDraft(
+                          data.report.recipientName,
+                          reportWeekday(data.report.dueOn),
+                        )
+                  }
+                  value={
+                    <Badge variant={data.report.status === 'gesendet' ? 'success' : 'neutral'}>
+                      {text.reportChip[data.report.status]}
+                    </Badge>
+                  }
+                  wrap
+                />
+              </RowGroup>
+            )}
           </aside>
         </div>
       )}

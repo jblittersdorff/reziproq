@@ -30,11 +30,11 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { EmailService } from '../email/email.service.js';
 import { berlinDate } from '../today/berlin.js';
-import { currencyOf } from './value.service.js';
 import {
   annualGoalOf,
   bookingsOf,
   calendarOf,
+  currencyOf,
   initiativesOf,
   potentialsOf,
   relationshipsOf,
@@ -43,6 +43,7 @@ import {
   valuesOf,
 } from './value-data.js';
 import { fiscalPosition, resultsOf } from './value-figures.js';
+import { maySendReport, reportRecipientOf } from './value-report-due.js';
 
 // WB-01 (K4-f.1, E-K4-31 bis E-K4-33): Wertbericht. Am ersten Montag des Monats um 06:00 legt
 // Reziproq den Entwurf für den Vormonat an und schreibt ihn bis zum Senden jeden Morgen fort; der
@@ -195,32 +196,6 @@ export async function reportFiguresOf(
   };
 }
 
-/** Senden dürfen Admin und Lead einer aktiven Warengruppe (E-K4-32, wie die Kostensätze) */
-async function maySend(tx: TenantTransaction, auth: AuthContext): Promise<boolean> {
-  if (auth.orgRole === 'admin') return true;
-  const [row] = (
-    await tx.execute<{ lead: boolean }>(sql`select exists (select 1 from material_group
-      where lead_user_id = ${auth.userId} and active) as lead`)
-  ).rows;
-  return row?.lead === true;
-}
-
-/** Empfänger aus den Einstellungen „Wert“: eine Person der Organisation */
-async function recipientOf(
-  tx: TenantTransaction,
-  orgId: string,
-): Promise<{ userId: string; name: string; email: string; locale: string | null } | null> {
-  const [row] = (
-    await tx.execute<{ id: string; name: string; email: string | null; locale: string | null }>(sql`
-      select u.id, u.name, u.email, u.locale from org_setting s
-      join app_user u on u.id = s.value->>'userId' and u.organization_id = s.org_id
-      where s.org_id = ${orgId} and s.key = 'value_report_recipient'`)
-  ).rows;
-  return row?.email
-    ? { userId: row.id, name: row.name, email: row.email, locale: row.locale }
-    : null;
-}
-
 @Injectable()
 export class ValueReportService {
   private readonly logger = new Logger(ValueReportService.name);
@@ -273,18 +248,18 @@ export class ValueReportService {
             }),
           )
         : { body: row.body, facts: row.facts };
-    const setting = draft ? await recipientOf(tx, organization.id) : null;
+    const setting = draft ? await reportRecipientOf(tx, organization.id) : null;
     const recipient = draft
       ? setting && { userId: setting.userId, name: setting.name }
       : row.recipients[0]
         ? { userId: row.recipients[0], name: row.recipient_names[0] ?? row.recipients[0] }
         : null;
-    const canSend = draft && (await maySend(tx, auth));
+    const canSend =
+      draft && (await maySendReport(tx, { userId: auth.userId, admin: auth.orgRole === 'admin' }));
+    // E-K4-32: Verantwortlich sind die Admins (Frist in Heute); senden dürfen auch Leads
     const senders = (
       await tx.execute<{ name: string }>(sql`select name from app_user
-        where organization_id = ${organization.id} and (org_role = 'admin'
-          or id in (select lead_user_id from material_group
-            where active and lead_user_id is not null))
+        where organization_id = ${organization.id} and org_role = 'admin'
         order by name`)
     ).rows.map((entry) => entry.name);
     const earlier = (
@@ -328,7 +303,8 @@ export class ValueReportService {
   send(auth: AuthContext, slug: string, token: string): Promise<ValueReportPage> {
     const organization = this.scope(auth);
     return this.tenant.run({ userId: auth.userId, organizationId: organization.id }, async (tx) => {
-      if (!(await maySend(tx, auth))) throw forbidden();
+      if (!(await maySendReport(tx, { userId: auth.userId, admin: auth.orgRole === 'admin' })))
+        throw forbidden();
       const current = await this.load(tx, auth, organization, slug);
       if (current.status !== 'entwurf') {
         throw new ConflictException({ statusCode: 409, code: 'schon_gesendet' });
@@ -336,7 +312,7 @@ export class ValueReportService {
       if (reportToken(current.period, current.facts) !== token) {
         throw new ConflictException({ statusCode: 409, code: 'stand_geaendert' });
       }
-      const recipient = await recipientOf(tx, organization.id);
+      const recipient = await reportRecipientOf(tx, organization.id);
       if (!recipient) throw new ConflictException({ statusCode: 409, code: 'kein_empfaenger' });
       const actor = await actorOf(tx, auth, organization.id);
       const title = `Wertbericht ${reportMonthLabel(current.period)} von ${actor.name}`;

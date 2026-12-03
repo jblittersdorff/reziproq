@@ -24,14 +24,17 @@ import {
   type SendValueReport,
   type SetControlling,
   type SetFrictionRate,
+  type SetValueReportRecipient,
   sendValueReportSchema,
   setControllingSchema,
   setFrictionRateSchema,
+  setValueReportRecipientSchema,
   type ValueAccount,
   type ValueFolder,
   type ValueMonthClosed,
   type ValuePeriod,
   type ValueReportPage,
+  type ValueReportSetting,
   type ValueResults,
   valuePeriods,
 } from '@reziproq/shared';
@@ -184,6 +187,27 @@ export class ValueSettingsController {
     @Body(new ZodValidationPipe(setControllingSchema)) body: SetControlling,
   ): Promise<ControllingSetting> {
     return this.settings.setControlling(auth, body.contact);
+  }
+}
+
+/** WB-01 (K4-f.2, E-K4-32): Empfänger des Wertberichts in den Einstellungen „Wert“ */
+@Controller('einstellungen/wert/bericht')
+export class ValueReportSettingsController {
+  constructor(@Inject(ValueSettingsService) private readonly settings: ValueSettingsService) {}
+
+  @Get()
+  @Requires('wirkung.sehen')
+  get(@CurrentUser() auth: AuthContext): Promise<ValueReportSetting> {
+    return this.settings.reportRecipient(auth);
+  }
+
+  @Put()
+  @Requires('einstellungen.verwalten')
+  set(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(setValueReportRecipientSchema)) body: SetValueReportRecipient,
+  ): Promise<ValueReportSetting> {
+    return this.settings.setReportRecipient(auth, body.userId);
   }
 }
 

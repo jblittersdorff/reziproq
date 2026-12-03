@@ -1,5 +1,11 @@
 import { type Database, hollmann, hollmannPeople, sql } from '@reziproq/db';
-import { sentenceBacked, valueReportPageSchema } from '@reziproq/shared';
+import {
+  dueListSchema,
+  sentenceBacked,
+  valueReportPageSchema,
+  valueReportSettingSchema,
+  valueResultsSchema,
+} from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -109,6 +115,64 @@ describe('WB-01 Wertbericht (Hollmann)', () => {
     );
     expect((await call(janLuka, 'GET', '/wert/bericht/2026-08')).status).toBe(404);
     expect((await call(janLuka, 'GET', '/wert/bericht/2026-13')).status).toBe(404);
+  });
+
+  it('K4-f.2: Zeile in Ergebnisse, Frist in Heute bei Sara Ost, Empfänger in den Einstellungen, PDF', async () => {
+    // Vorlage Uebersicht: „Wertbericht November · Entwurf von Reziproq für Mara Weiß · bis Mo 30.11.“
+    const results = valueResultsSchema.parse((await call(janLuka, 'GET', '/wert')).body);
+    expect(results.report).toEqual({
+      period: '2026-10-01',
+      status: 'entwurf',
+      dueOn: '2026-11-30',
+      recipientName: 'Mara Weiß',
+      sentAt: null,
+    });
+    // E-K4-32: nur wer senden darf, hat die Frist in Heute
+    const due = async (user: string) =>
+      dueListSchema
+        .parse((await call(user, 'GET', '/start/due')).body)
+        .items.filter((item) => item.kind === 'value_report');
+    expect(await due(sara)).toEqual([
+      expect.objectContaining({
+        kind: 'value_report',
+        detail: '2026-10-01',
+        person: 'Mara Weiß',
+        dueDate: '2026-11-30',
+        href: '/wert/bericht/2026-10',
+      }),
+    ]);
+    expect(await due(janLuka)).toEqual([]);
+    // Empfänger: lesen darf, wer Ergebnisse sieht, ändern nur Admins
+    const setting = valueReportSettingSchema.parse(
+      (await call(sara, 'GET', '/einstellungen/wert/bericht')).body,
+    );
+    expect(setting.recipient).toEqual({ userId: hollmannPeople.maraWeiss.id, name: 'Mara Weiß' });
+    expect(setting.people.map((person) => person.name)).toContain('Jan-Luka von Blittersdorff');
+    expect(setting.canEdit).toBe(true);
+    expect(
+      valueReportSettingSchema.parse(
+        (await call(janLuka, 'GET', '/einstellungen/wert/bericht')).body,
+      ).canEdit,
+    ).toBe(false);
+    expect(
+      (await call(janLuka, 'PUT', '/einstellungen/wert/bericht', { userId: janLuka })).status,
+    ).toBe(403);
+    expect(
+      (await call(sara, 'PUT', '/einstellungen/wert/bericht', { userId: 'unbekannt' })).status,
+    ).toBe(403);
+    const changed = await call(sara, 'PUT', '/einstellungen/wert/bericht', { userId: janLuka });
+    expect(valueReportSettingSchema.parse(changed.body).recipient?.userId).toBe(janLuka);
+    expect((await page(janLuka, '2026-10')).recipient?.name).toBe(hollmannPeople.janLuka.name);
+    await call(sara, 'PUT', '/einstellungen/wert/bericht', {
+      userId: hollmannPeople.maraWeiss.id,
+    });
+    // PDF mit dem Text der Seite
+    const response = await fetch(`${app.baseUrl}/api/wert/bericht/2026-10/pdf`, {
+      headers: { authorization: `Bearer ${await app.signToken({ subject: janLuka })}` },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('application/pdf');
+    expect(response.headers.get('content-disposition')).toContain('Wertbericht%202026-10.pdf');
   });
 
   it('Senden: nur Admin und Lead, nur für den gezeigten Stand, an Mara Weiß; danach Fassung (T4-18)', async () => {

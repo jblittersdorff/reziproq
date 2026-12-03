@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 
-import type { ControllingSetting, FrictionRates, OverviewInsight } from '@reziproq/shared';
+import type {
+  ControllingSetting,
+  FrictionRates,
+  OverviewInsight,
+  ValueReportSetting,
+} from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -40,6 +45,7 @@ const overview = (goal: number | null, canSetGoal = true): OverviewInsight => ({
 let goal: number | null;
 let rates: FrictionRates;
 let controlling: ControllingSetting;
+let report: ValueReportSetting;
 let sent: { method: string; url: string; body: unknown }[];
 
 beforeEach(() => {
@@ -63,6 +69,14 @@ beforeEach(() => {
   };
   controlling = {
     contact: { name: 'Nina Graf', email: 'nina-graf@hollmann.example' },
+    canEdit: true,
+  };
+  report = {
+    recipient: { userId: 'hollmann-mara-weiss', name: 'Mara Weiß' },
+    people: [
+      { userId: 'hollmann-jan-luka', name: 'Jan-Luka von Blittersdorff' },
+      { userId: 'hollmann-mara-weiss', name: 'Mara Weiß' },
+    ],
     canEdit: true,
   };
   api.me = { ...anna, orgRole: 'admin' };
@@ -89,6 +103,18 @@ beforeEach(() => {
       }
       return Response.json(rates);
     }
+    // K4-f.2 (WB-01, E-K4-32): Empfänger des Wertberichts
+    if (request.url === '/api/einstellungen/wert/bericht') {
+      if (request.method === 'PUT') {
+        sent.push(request);
+        const userId = (request.body as { userId: string | null }).userId;
+        report = {
+          ...report,
+          recipient: report.people.find((person) => person.userId === userId) ?? null,
+        };
+      }
+      return Response.json(report);
+    }
     if (request.url === '/api/einstellungen/wert/controlling') {
       if (request.method === 'PUT') {
         sent.push(request);
@@ -106,6 +132,22 @@ beforeEach(() => {
 afterEach(tearDownApp);
 
 describe('WK-01 Einstellungen „Wert“', () => {
+  it('K4-f.2 (WB-01, E-K4-32): Empfänger Wertbericht ist eine Person der Organisation', async () => {
+    renderAt('/einstellungen/wert');
+    const section = await screen.findByRole('region', { name: 'Empfänger Wertbericht' });
+    const select = within(section).getByLabelText('Person') as HTMLSelectElement;
+    expect(select.value).toBe('hollmann-mara-weiss');
+    fireEvent.change(select, { target: { value: 'hollmann-jan-luka' } });
+    fireEvent.click(within(section).getByRole('button', { name: 'Speichern' }));
+    await waitFor(() =>
+      expect(sent.at(-1)).toMatchObject({
+        url: '/api/einstellungen/wert/bericht',
+        body: { userId: 'hollmann-jan-luka' },
+      }),
+    );
+    expect(await within(section).findByText('Empfänger Wertbericht gespeichert.')).toBeDefined();
+  });
+
   it('Jahresziel ändern: Betrag in Euro, gespeichert in Cent für das Geschäftsjahr', async () => {
     renderAt('/einstellungen/wert');
     const section = await screen.findByRole('region', { name: 'Jahresziel EBIT 2026' });

@@ -202,6 +202,17 @@ export const valueResultsSchema = z.object({
   booked: z.object({ from: z.iso.date(), cents }).nullable(),
   /** Initiativen nach Reife R1 bis R5 */
   maturity: z.array(z.object({ level: z.number().int().min(1).max(5), count: z.number().int() })),
+  /** WB-01 (K4-f.2, Vorlage Uebersicht): der neueste Wertbericht, Entwurf oder gesendet */
+  report: z
+    .object({
+      period: z.iso.date(),
+      status: z.enum(['entwurf', 'gesendet']),
+      dueOn: z.iso.date(),
+      recipientName: z.string().nullable(),
+      sentAt: z.iso.datetime({ offset: true }).nullable(),
+    })
+    .nullable()
+    .default(null),
 });
 export type ValueResults = z.infer<typeof valueResultsSchema>;
 

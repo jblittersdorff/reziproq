@@ -310,6 +310,8 @@ export function resultsOf(input: {
     today: calendar.today,
     currency: input.currency,
     organizationName: input.organizationName,
+    // WB-01 (K4-f.2): setzt der Dienst aus value_report
+    report: null,
     next: reviews[0] ?? null,
     totals: totalsOf(bookings, range, targetCents),
     groups: [...groups.entries()]

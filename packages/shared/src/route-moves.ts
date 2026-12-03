@@ -110,6 +110,7 @@ export const routeMoves: readonly RouteMove[] = [
     'Blatt Kennzahl-Verlauf',
   ),
   move('/wert', '/wert', 'K1-d', 'bleibt', 'seit K4-b.3 Ergebnisse nach WK-01'),
+  move('/wert/bericht/$monat', '/wert/bericht/$monat', 'K4-f.2', 'bleibt', 'Wertbericht (WB-01)'),
   move('/mein-agent', '/mein-agent', 'K1-f.3', 'bleibt', 'Mein Agent'),
   // DM-01, E-K0-05 (K1-b.2): Demo-Sitzung je Person, nur im Demo-Mandanten
   move('/demo/als/$person', '/demo/als/$person', 'K1-b.2', 'bleibt', 'Demo-Sitzung'),

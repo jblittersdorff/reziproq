@@ -20,6 +20,44 @@ import type {
 
 const iso = (value: Date | string | null) =>
   value === null ? null : (value instanceof Date ? value : new Date(value)).toISOString();
+/** Währung der meisten Buchungen der Organisation, sonst Euro */
+export async function currencyOf(tx: TenantTransaction): Promise<string> {
+  const [row] = (
+    await tx.execute<{ currency: string }>(sql`select currency from value_booking
+      group by currency order by count(*) desc, currency limit 1`)
+  ).rows;
+  return row?.currency ?? 'EUR';
+}
+
+/** WB-01 (K4-f.2): der neueste Wertbericht der Organisation für Ergebnisse (Vorlage Uebersicht) */
+export async function latestReportOf(tx: TenantTransaction, orgId: string) {
+  const [row] = (
+    await tx.execute<{
+      period: string;
+      status: 'entwurf' | 'gesendet';
+      due_on: Date | string;
+      recipient: string | null;
+      sent_at: Date | string | null;
+      user_name: string | null;
+    }>(sql`select r.period::text as period, r.status, r.due_on, r.recipient_names[1] as recipient,
+        r.sent_at, u.name as user_name
+      from value_report r
+      left join org_setting s on s.org_id = r.org_id and s.key = 'value_report_recipient'
+      left join app_user u on u.id = s.value->>'userId' and u.organization_id = r.org_id
+      where r.org_id = ${orgId} order by r.period desc limit 1`)
+  ).rows;
+  if (!row) return null;
+  const day = (value: Date | string) =>
+    value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+  return {
+    period: row.period,
+    status: row.status,
+    dueOn: day(row.due_on),
+    recipientName: row.status === 'gesendet' ? row.recipient : row.user_name,
+    sentAt: row.sent_at ? new Date(row.sent_at).toISOString() : null,
+  };
+}
+
 /** Liste von UUIDs als ein Parameter (Postgres-Array), nicht als Liste von Parametern */
 const uuids = (ids: string[]) => sql`${`{${ids.join(',')}}`}::uuid[]`;
 const dateOf = (value: Date | string) =>

@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (34): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (132): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (120): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (121): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -291,6 +291,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/warengruppen/$id/strategie/$step` | `/warengruppen/$id/strategie` | K6-a | geplant |
 | `/warum/$id` | – (Warum) | K1-e.4 | bleibt |
 | `/wert` | – (seit K4-b.3 Ergebnisse nach WK-01) | K1-d | bleibt |
+| `/wert/bericht/$monat` | – (Wertbericht (WB-01)) | K4-f.2 | bleibt |
 | `/wirkung` | `/wert` | K1-d | aktiv |
 | `/wirkung/freigaben` | `/wert` (Ergebnisse (WK-01)) | K4-c.5 | aktiv |
 | `/wirkung/freigaben/$validationId` | `/mappe/wert/$validationId` (Mappe Wirkung freigeben (WK-01)) | K4-c.5 | aktiv |

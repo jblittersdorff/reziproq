@@ -110,6 +110,14 @@ export const en: Messages = {
       detail ? `Value potential for the JBP: ${detail}` : 'Value potential for the JBP',
     duePlanRelease: (detail: string | null) =>
       detail ? `Release ${detail}` : 'Release the joint plan',
+    dueValueReport: (period: string | null, person: string | null) => {
+      const date = period ? new Date(`${period.slice(0, 10)}T12:00:00Z`) : null;
+      const month =
+        date && !Number.isNaN(date.getTime())
+          ? new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' }).format(date)
+          : (period ?? '');
+      return `Review the${month ? ` ${month}` : ''} value report and send it${person ? ` to ${person}` : ''}`;
+    },
     dueMention: (name: string | null) => (name ? `Mentioned by ${name}` : 'Mention'),
     dueFeedback: (counterpart: string) => `Give feedback on ${counterpart}`,
     dueConfirmDeclined: (name: string) => `${name}: Something is not right`,
@@ -192,6 +200,7 @@ export const en: Messages = {
       value_rejected: 'Impact returned',
       value_potential: 'Value potential for the JBP',
       plan_release: 'Release joint plan',
+      value_report: 'Send value report',
       mention: 'Mention',
       feedback: 'Give feedback',
       strategy: 'Material group strategy',

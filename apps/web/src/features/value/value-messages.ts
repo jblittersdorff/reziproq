@@ -265,6 +265,18 @@ const de = {
   maturityLabel: 'Initiativen nach Reife',
   maturity: ['R1 Idee', 'R2 Bewertet', 'R3 Beschlossen', 'R4 Umgesetzt', 'R5 Realisiert'],
   maturityNote: 'R5 vergibt das Controlling.',
+  // WB-01 (K4-f.2, Vorlage Uebersicht): Zeile „Wertbericht“
+  reportLabel: 'Wertbericht',
+  reportTitle: (period: string) =>
+    `Wertbericht ${new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' }).format(new Date(`${period}T12:00:00Z`))}`,
+  reportDraft: (recipient: string | null, day: string) =>
+    `Entwurf von Reziproq${recipient ? ` für ${recipient}` : ''} · bis ${day}`,
+  reportSent: (day: string, recipient: string | null) =>
+    `gesendet ${day}${recipient ? ` an ${recipient}` : ''}`,
+  reportChip: { entwurf: 'Entwurf', gesendet: 'gesendet' } as Record<
+    'entwurf' | 'gesendet',
+    string
+  >,
   emptyTitle: 'Noch nichts gesichert',
   empty:
     'Noch keine Werte. Sobald Initiativen Wirkung haben und das Controlling bestätigt, steht hier, was gesichert ist.',
@@ -627,6 +639,14 @@ export const valueMessages = defineMessages({
     maturityLabel: 'Initiatives by maturity',
     maturity: ['R1 idea', 'R2 assessed', 'R3 decided', 'R4 implemented', 'R5 realised'],
     maturityNote: 'Controlling awards R5.',
+    reportLabel: 'Value report',
+    reportTitle: (period: string) =>
+      `Value report ${new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' }).format(new Date(`${period}T12:00:00Z`))}`,
+    reportDraft: (recipient: string | null, day: string) =>
+      `Draft by Reziproq${recipient ? ` for ${recipient}` : ''} · by ${day}`,
+    reportSent: (day: string, recipient: string | null) =>
+      `sent ${day}${recipient ? ` to ${recipient}` : ''}`,
+    reportChip: { entwurf: 'Draft', gesendet: 'sent' } as Record<'entwurf' | 'gesendet', string>,
     emptyTitle: 'Nothing secured yet',
     empty:
       'No values yet. Once initiatives have impact and controlling confirms it, you see here what is secured.',

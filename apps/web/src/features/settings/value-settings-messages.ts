@@ -28,6 +28,14 @@ const de = {
   controllingSaved: 'Empfänger Controlling gespeichert.',
   controllingMissing: 'Noch kein Empfänger',
   controllingReadOnly: 'Den Empfänger legen Admins fest.',
+  // K4-f.2 (WB-01, E-K4-32): Empfänger des Wertberichts
+  reportLabel: 'Empfänger Wertbericht',
+  reportText:
+    'Wer den Wertbericht jeden Monat bekommt. Admin oder Lead senden ihn; die Mail nennt nur Titel und Link, lesen kann die Person ihn in Reziproq.',
+  reportPerson: 'Person',
+  reportNone: 'Niemand',
+  reportSaved: 'Empfänger Wertbericht gespeichert.',
+  reportMissing: 'Noch kein Empfänger',
   // K4-d.3b (E-K4-3): Kostensätze der Reibung
   ratesLabel: 'Kostensätze der Reibung',
   ratesText:
@@ -80,6 +88,13 @@ export const valueSettingsMessages = defineMessages({
     controllingSaved: 'Controlling recipient saved.',
     controllingMissing: 'No recipient yet',
     controllingReadOnly: 'Admins set the recipient.',
+    reportLabel: 'Value report recipient',
+    reportText:
+      'Who receives the value report every month. Admins or leads send it; the email contains only the title and link, the person reads it in Reziproq.',
+    reportPerson: 'Person',
+    reportNone: 'Nobody',
+    reportSaved: 'Value report recipient saved.',
+    reportMissing: 'No recipient yet',
     ratesLabel: 'Friction cost rates',
     ratesText:
       'What an event costs the suppliers, as a range. Every change is a new version; events keep the rate they were calculated with.',

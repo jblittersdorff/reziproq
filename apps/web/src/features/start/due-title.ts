@@ -50,6 +50,10 @@ export function dueTitle(t: ReturnType<typeof useT>, item: DueItem) {
   if (item.kind === 'value_potential') return t.start.dueValuePotential(item.detail);
   // GP-01 (K4-e.2a)
   if (item.kind === 'plan_release') return t.start.duePlanRelease(item.detail);
+  // WB-01 (K4-f.2)
+  if (item.kind === 'value_report') {
+    return t.start.dueValueReport(item.detail, item.person ?? null);
+  }
   if (item.kind === 'mention') return t.start.dueMention(item.detail);
   if (item.kind === 'feedback') return t.start.dueFeedback(item.supplier);
   if (item.kind === 'confirm_declined') return t.start.dueConfirmDeclined(item.detail ?? '');

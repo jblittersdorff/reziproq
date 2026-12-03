@@ -396,9 +396,54 @@ for (const width of [1440, 390]) {
     await expect(main.getByRole('region', { name: 'Empfänger Controlling' })).toContainText(
       'Nina Graf',
     );
+    // K4-f.2 (WB-01, E-K4-32): Empfängerin des Wertberichts; ändern dürfen Admins
+    await expect(main.getByRole('region', { name: 'Empfänger Wertbericht' })).toContainText(
+      'Mara Weiß',
+    );
     await page.waitForLoadState('networkidle');
     expect(await sideScroll(page)).toBe(0);
     await shot(page, `einstellungen-${width}`);
+  });
+}
+
+// WB-01 (K4-f.2, nach Vorlage K4-Wertbericht): Bericht Oktober als Entwurf am 23.11. (E-K0-34) aus
+// Ergebnisse; Jan-Luka liest, Sara Ost sendet (E-K4-32)
+for (const width of [1440, 390]) {
+  test(`Wertbericht Oktober (${width}): Entwurf mit Kernaussage und fünf Punkten, wer sendet, ohne seitliches Scrollen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });
+    await signIn(page);
+    if (width === 1440) {
+      await page.goto('/wert');
+      const report = page.locator('#inhalt').getByRole('region', { name: 'Wertbericht' });
+      await expect(report).toContainText(
+        /Wertbericht Oktober\s*Entwurf von Reziproq für Mara Weiß · bis Mo\.?, 30\.11\./,
+      );
+      await report.getByRole('link').click();
+      await expect(page).toHaveURL(/\/wert\/bericht\/2026-10$/);
+    } else {
+      await page.goto('/wert/bericht/2026-10');
+    }
+    const main = page.locator('#inhalt');
+    await expect(
+      main.getByRole('heading', { level: 1, name: 'Wertbericht Oktober 2026' }),
+    ).toBeVisible();
+    await expect(main).toContainText(
+      '69 % des Jahresziels gesichert. Bis zum Jahresende fehlen 188 T€; 24 T€ sind in Prüfung.',
+    );
+    await expect(main).toContainText(
+      /1 · Gesichert\s*412 T€ EBIT, 109 T€ mehr als im Bericht September/,
+    );
+    await expect(main).toContainText(/5 · Gegenseitigkeit\s*Lieferanten haben 2026 geschätzt/);
+    await expect(main).toContainText(/Sara Ost sendet bis Mo\.?, 30\.11\. an Mara Weiß\./);
+    await expect(main.getByRole('region', { name: 'Frühere Berichte' })).toContainText(
+      /September 2026\s*gesendet 05\.10\.2026 an Mara Weiß/,
+    );
+    await expect(main.getByRole('button', { name: 'Senden' })).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
+    expect(await sideScroll(page)).toBe(0);
+    await shot(page, `wertbericht-${width}`);
   });
 }
 

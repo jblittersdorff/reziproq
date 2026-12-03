@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
-import { asc, eq, schema, sql, type TenantTransaction } from '@reziproq/db';
+import { asc, eq, schema, sql } from '@reziproq/db';
 import {
   type CloseValueMonth,
   type DueItem,
@@ -24,9 +24,11 @@ import {
   annualGoalOf,
   bookingsOf,
   calendarOf,
+  currencyOf,
   finderOf,
   frictionEventsOf,
   initiativesOf,
+  latestReportOf,
   potentialsOf,
   relationshipsOf,
   rushOrdersOf,
@@ -42,6 +44,7 @@ import {
   reviewsOf,
   totalsOf,
 } from './value-figures.js';
+import { valueReportDueItems } from './value-report-due.js';
 
 // WK-01, E-K4-6, E-K4-7 (K4-a.1): Konto der Wert-Engine je Beziehung. Die Engine rechnet in SQL
 // (app_value_book über app_initiative_recompute, Rechenregel = Vorlage des Hebels + Baseline-Version);
@@ -52,15 +55,6 @@ import {
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const iso = (value: Date | string | null) =>
   value === null ? null : (value instanceof Date ? value : new Date(value)).toISOString();
-
-/** Währung der meisten Buchungen der Organisation, sonst Euro */
-export async function currencyOf(tx: TenantTransaction): Promise<string> {
-  const [row] = (
-    await tx.execute<{ currency: string }>(sql`select currency from value_booking
-      group by currency order by count(*) desc, currency limit 1`)
-  ).rows;
-  return row?.currency ?? 'EUR';
-}
 
 @Injectable()
 export class ValueService {
@@ -78,12 +72,15 @@ export class ValueService {
     if (!organization?.buyer || !can(auth, 'wirkung.sehen')) return [];
     return this.tenant.run(
       { userId: auth.userId, organizationId: organization.id },
-      (tx) =>
-        valueDueItems(tx, {
+      async (tx) => {
+        const input = {
           orgId: organization.id,
           userId: auth.userId,
           admin: auth.orgRole === 'admin',
-        }),
+        };
+        // WB-01 (K4-f.2): Wertbericht prüfen und senden bei Admin und Lead
+        return [...(await valueDueItems(tx, input)), ...(await valueReportDueItems(tx, input))];
+      },
       { readOnly: true },
     );
   }
@@ -131,6 +128,8 @@ export class ValueService {
         ...results,
         next: results.next ? mark(results.next) : null,
         reviews: results.reviews.map(mark),
+        // WB-01 (K4-f.2, Vorlage Uebersicht): Zeile „Wertbericht“
+        report: await latestReportOf(tx, organization.id),
       }) satisfies ValueResults;
     });
   }

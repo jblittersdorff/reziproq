@@ -118,6 +118,8 @@ const approvalDue = new Set<DueItem['kind']>([
   'value_release',
   // K4-e.2a (E-K4-27): Gemeinsamen Plan intern freigeben
   'plan_release',
+  // K4-f.2 (E-K4-32): Wertbericht prüfen und senden
+  'value_report',
 ]);
 
 export function kindOfDue(kind: DueItem['kind']): FocusTopicKind {

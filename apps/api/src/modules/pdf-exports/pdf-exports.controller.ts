@@ -15,8 +15,10 @@ import { JbpTopicsService } from '../jbp/jbp-topics.service.js';
 import { feedbackHtml, jbpHtml, supplierPlanHtml } from '../print/documents.js';
 import { PdfService } from '../print/pdf.service.js';
 import { type PrintLocale, sendPdf } from '../print/print-parts.js';
+import { valueReportHtml } from '../print/value-report-document.js';
 import { SupplierPlansService } from '../supplier-plans/supplier-plans.service.js';
 import { SuppliersService } from '../suppliers/suppliers.service.js';
+import { ValueReportService } from '../value/value-report.service.js';
 
 const localeQuery = new ZodValidationPipe(z.enum(['de', 'en']).default('de'));
 const day = () => currentTime().toISOString().slice(0, 10);
@@ -135,3 +137,29 @@ export class BuyerPdfController extends sideRoutes('buyer') {}
 
 @Controller('kunden/:id')
 export class SupplierPdfController extends sideRoutes('supplier') {}
+
+/**
+ * WB-01 (K4-f.2): Wertbericht als PDF, Entwurf mit dem Stand von heute oder gesendete Fassung. Lesen
+ * darf, wer Ergebnisse sieht; der Text ist derselbe wie auf der Seite.
+ */
+@Controller('wert/bericht')
+export class ValueReportPdfController {
+  constructor(
+    @Inject(ValueReportService) private readonly reports: ValueReportService,
+    @Inject(PdfService) private readonly pdf: PdfService,
+  ) {}
+
+  @Get(':monat/pdf')
+  @Requires('wirkung.sehen')
+  async report(
+    @CurrentUser() auth: AuthContext,
+    @Param('monat') slug: string,
+    @Query('sprache', localeQuery) locale: PrintLocale,
+    @Res() response: Response,
+  ) {
+    const report = await this.reports.page(auth, slug);
+    const buffer = await this.pdf.render(valueReportHtml(report, locale));
+    const kind = locale === 'de' ? 'Wertbericht' : 'Value report';
+    sendPdf(response, buffer, `${kind} ${slug}.pdf`);
+  }
+}

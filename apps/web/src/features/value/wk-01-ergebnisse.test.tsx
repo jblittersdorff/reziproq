@@ -99,6 +99,7 @@ const results = (period: ValueResults['period']): ValueResults => ({
   others: { count: 0, securedCents: 0 },
   booked: null,
   maturity: [1, 2, 3, 4, 5].map((level) => ({ level, count: level === 4 ? 17 : 0 })),
+  report: null,
 });
 
 let requested: string[];
@@ -204,6 +205,28 @@ describe('WK-01 Ergebnisse', () => {
     expect(friction.textContent).toMatch(
       /23 Eilabrufe bei Rheintal Elektronik, geschätzt 70\sT€ bis 100\sT€ Kosten dort/,
     );
+  });
+
+  it('K4-f.2 (WB-01, Vorlage Uebersicht): Zeile Wertbericht mit Empfängerin, Frist und Stand', async () => {
+    api.handle = (request) =>
+      request.url === '/api/wert?zeitraum=jahr'
+        ? Response.json({
+            ...results('jahr'),
+            report: {
+              period: '2026-10-01',
+              status: 'entwurf',
+              dueOn: '2026-11-30',
+              recipientName: 'Mara Weiß',
+              sentAt: null,
+            },
+          } satisfies ValueResults)
+        : undefined;
+    renderAt('/wert');
+    const report = await screen.findByRole('region', { name: 'Wertbericht' });
+    expect(report.textContent).toMatch(
+      /Wertbericht Oktober\s*Entwurf von Reziproq für Mara Weiß · bis Mo\.?, 30\.11\.\s*Entwurf/,
+    );
+    expect(within(report).getByRole('link').getAttribute('href')).toBe('/wert/bericht/2026-10');
   });
 
   it('der Zeitraum steht in der Adresse und lädt neu', async () => {

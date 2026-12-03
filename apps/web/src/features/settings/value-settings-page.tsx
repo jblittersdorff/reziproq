@@ -1,4 +1,9 @@
-import type { ControllingContact, FrictionRate, FrictionRates } from '@reziproq/shared';
+import type {
+  ControllingContact,
+  FrictionRate,
+  FrictionRates,
+  ValueReportSetting,
+} from '@reziproq/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +11,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { StatusLine } from '@/components/ui/status-line';
 import { AmountForm } from '@/features/insights/insight-pages';
@@ -19,6 +25,8 @@ import {
   saveControlling,
   saveEbitGoal,
   saveFrictionRate,
+  saveValueReportRecipient,
+  valueReportSettingQueryOptions,
 } from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { useMessages, useT } from '@/lib/i18n';
@@ -36,6 +44,7 @@ export function ValueSettingsPage() {
   const enabled = accessToken !== '';
   const goal = useQuery({ ...overviewInsightQueryOptions(accessToken), enabled });
   const controlling = useQuery({ ...controllingSettingQueryOptions(accessToken), enabled });
+  const report = useQuery({ ...valueReportSettingQueryOptions(accessToken), enabled });
   return (
     <>
       <PagePath
@@ -59,6 +68,7 @@ export function ValueSettingsPage() {
             canEdit={goal.data.canSetGoal}
           />
           <Controlling contact={controlling.data.contact} canEdit={controlling.data.canEdit} />
+          {report.data && <ReportRecipient setting={report.data} />}
           <Rates />
         </div>
       )}
@@ -207,6 +217,79 @@ function Controlling({
           <Row
             title={contact ? contact.name : text.controllingMissing}
             detail={contact ? contact.email : text.controllingReadOnly}
+            wrap
+          />
+        </RowGroup>
+      )}
+    </section>
+  );
+}
+
+/**
+ * K4-f.2 (WB-01, E-K4-32, nach Regeln): Empfänger des Wertberichts, eine Person der Organisation. Die
+ * Mail nennt nur Titel und Link; lesen kann die Person ihn in Reziproq. Ändern dürfen Admins.
+ */
+function ReportRecipient({ setting }: { setting: ValueReportSetting }) {
+  const text = useMessages(valueSettingsMessages);
+  const accessToken = useToken();
+  const client = useQueryClient();
+  const [userId, setUserId] = useState(setting.recipient?.userId ?? '');
+  const [status, setStatus] = useState<'saved' | 'failed' | null>(null);
+  const [saving, setSaving] = useState(false);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    setStatus(null);
+    try {
+      client.setQueryData(
+        ['einstellungen', 'wert', 'bericht'],
+        await saveValueReportRecipient(accessToken, userId === '' ? null : userId),
+      );
+      await client.invalidateQueries({ queryKey: ['wert'] });
+      setStatus('saved');
+    } catch {
+      setStatus('failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <section aria-label={text.reportLabel} className="flex flex-col gap-3">
+      <h2 className="px-1 font-semibold text-muted-foreground text-sm uppercase tracking-label">
+        {text.reportLabel}
+      </h2>
+      <p className="px-1 text-base">{text.reportText}</p>
+      {status === 'saved' && (
+        <StatusLine message={text.reportSaved} onHidden={() => setStatus(null)} />
+      )}
+      {status === 'failed' && <StatusLine tone="warning" message={text.failedSave} />}
+      {setting.canEdit ? (
+        <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-4">
+          <FormField label={text.reportPerson}>
+            {(field) => (
+              <NativeSelect
+                {...field}
+                value={userId}
+                onChange={(event) => setUserId(event.target.value)}
+              >
+                <option value="">{text.reportNone}</option>
+                {setting.people.map((person) => (
+                  <option key={person.userId} value={person.userId}>
+                    {person.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </FormField>
+          <Button className="self-start" type="submit" loading={saving}>
+            {text.save}
+          </Button>
+        </form>
+      ) : (
+        <RowGroup>
+          <Row
+            title={setting.recipient?.name ?? text.reportMissing}
+            detail={text.controllingReadOnly}
             wrap
           />
         </RowGroup>

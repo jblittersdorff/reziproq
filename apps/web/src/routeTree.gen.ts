@@ -106,6 +106,7 @@ import { Route as AppPortfolioRundenNeuRouteImport } from './routes/_app/portfol
 import { Route as AppTermineMeetingIdDeckRouteImport } from './routes/_app/termine/$meetingId_/deck'
 import { Route as AppWarengruppenIdIndexRouteImport } from './routes/_app/warengruppen/$id/index'
 import { Route as AppWarengruppenIdSegmentierungRouteImport } from './routes/_app/warengruppen/$id/segmentierung'
+import { Route as AppWertBerichtMonatRouteImport } from './routes/_app/wert/bericht/$monat'
 import { Route as AppBeziehungenIdGespraechCommitmentIdRouteImport } from './routes/_app/beziehungen/$id/gespraech/$commitmentId'
 import { Route as AppBeziehungenIdKennzahlenKpiIdRouteImport } from './routes/_app/beziehungen/$id/kennzahlen/$kpiId'
 import { Route as AppBeziehungenIdInitiativenInitiativeIdRouteImport } from './routes/_app/beziehungen/$id_/initiativen/$initiativeId'
@@ -786,6 +787,11 @@ const AppWarengruppenIdSegmentierungRoute =
     path: '/warengruppen/$id/segmentierung',
     getParentRoute: () => AppRoute,
   } as any)
+const AppWertBerichtMonatRoute = AppWertBerichtMonatRouteImport.update({
+  id: '/wert/bericht/$monat',
+  path: '/wert/bericht/$monat',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBeziehungenIdGespraechCommitmentIdRoute =
   AppBeziehungenIdGespraechCommitmentIdRouteImport.update({
     id: '/gespraech/$commitmentId',
@@ -1836,6 +1842,7 @@ export interface FileRoutesByFullPath {
   '/portfolio/runden/neu': typeof AppPortfolioRundenNeuRoute
   '/termine/$meetingId/deck': typeof AppTermineMeetingIdDeckRoute
   '/warengruppen/$id/segmentierung': typeof AppWarengruppenIdSegmentierungRoute
+  '/wert/bericht/$monat': typeof AppWertBerichtMonatRoute
   '/bewertungen/$id/': typeof AppBewertungenIdIndexRoute
   '/einstellungen/business-units/': typeof AppEinstellungenBusinessUnitsIndexRoute
   '/einstellungen/fragebogen/': typeof AppEinstellungenFragebogenIndexRoute
@@ -2091,6 +2098,7 @@ export interface FileRoutesByTo {
   '/portfolio/runden/neu': typeof AppPortfolioRundenNeuRoute
   '/termine/$meetingId/deck': typeof AppTermineMeetingIdDeckRoute
   '/warengruppen/$id/segmentierung': typeof AppWarengruppenIdSegmentierungRoute
+  '/wert/bericht/$monat': typeof AppWertBerichtMonatRoute
   '/bewertungen/$id': typeof AppBewertungenIdIndexRoute
   '/einstellungen/business-units': typeof AppEinstellungenBusinessUnitsIndexRoute
   '/einstellungen/fragebogen': typeof AppEinstellungenFragebogenIndexRoute
@@ -2350,6 +2358,7 @@ export interface FileRoutesById {
   '/_app/portfolio/runden/neu': typeof AppPortfolioRundenNeuRoute
   '/_app/termine/$meetingId_/deck': typeof AppTermineMeetingIdDeckRoute
   '/_app/warengruppen/$id/segmentierung': typeof AppWarengruppenIdSegmentierungRoute
+  '/_app/wert/bericht/$monat': typeof AppWertBerichtMonatRoute
   '/_app/bewertungen/$id/': typeof AppBewertungenIdIndexRoute
   '/_app/einstellungen/business-units/': typeof AppEinstellungenBusinessUnitsIndexRoute
   '/_app/einstellungen/fragebogen/': typeof AppEinstellungenFragebogenIndexRoute
@@ -2610,6 +2619,7 @@ export interface FileRouteTypes {
     | '/portfolio/runden/neu'
     | '/termine/$meetingId/deck'
     | '/warengruppen/$id/segmentierung'
+    | '/wert/bericht/$monat'
     | '/bewertungen/$id/'
     | '/einstellungen/business-units/'
     | '/einstellungen/fragebogen/'
@@ -2865,6 +2875,7 @@ export interface FileRouteTypes {
     | '/portfolio/runden/neu'
     | '/termine/$meetingId/deck'
     | '/warengruppen/$id/segmentierung'
+    | '/wert/bericht/$monat'
     | '/bewertungen/$id'
     | '/einstellungen/business-units'
     | '/einstellungen/fragebogen'
@@ -3123,6 +3134,7 @@ export interface FileRouteTypes {
     | '/_app/portfolio/runden/neu'
     | '/_app/termine/$meetingId_/deck'
     | '/_app/warengruppen/$id/segmentierung'
+    | '/_app/wert/bericht/$monat'
     | '/_app/bewertungen/$id/'
     | '/_app/einstellungen/business-units/'
     | '/_app/einstellungen/fragebogen/'
@@ -3993,6 +4005,13 @@ declare module '@tanstack/react-router' {
       path: '/warengruppen/$id/segmentierung'
       fullPath: '/warengruppen/$id/segmentierung'
       preLoaderRoute: typeof AppWarengruppenIdSegmentierungRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/wert/bericht/$monat': {
+      id: '/_app/wert/bericht/$monat'
+      path: '/wert/bericht/$monat'
+      fullPath: '/wert/bericht/$monat'
+      preLoaderRoute: typeof AppWertBerichtMonatRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/beziehungen/$id/gespraech/$commitmentId': {
@@ -5583,6 +5602,7 @@ interface AppRouteChildren {
   AppPortfolioRundenNeuRoute: typeof AppPortfolioRundenNeuRoute
   AppTermineMeetingIdDeckRoute: typeof AppTermineMeetingIdDeckRoute
   AppWarengruppenIdSegmentierungRoute: typeof AppWarengruppenIdSegmentierungRoute
+  AppWertBerichtMonatRoute: typeof AppWertBerichtMonatRoute
   AppBewertungenIdIndexRoute: typeof AppBewertungenIdIndexRoute
   AppEinstellungenBusinessUnitsIndexRoute: typeof AppEinstellungenBusinessUnitsIndexRoute
   AppEinstellungenFragebogenIndexRoute: typeof AppEinstellungenFragebogenIndexRoute
@@ -5705,6 +5725,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPortfolioRundenNeuRoute: AppPortfolioRundenNeuRoute,
   AppTermineMeetingIdDeckRoute: AppTermineMeetingIdDeckRoute,
   AppWarengruppenIdSegmentierungRoute: AppWarengruppenIdSegmentierungRoute,
+  AppWertBerichtMonatRoute: AppWertBerichtMonatRoute,
   AppBewertungenIdIndexRoute: AppBewertungenIdIndexRoute,
   AppEinstellungenBusinessUnitsIndexRoute:
     AppEinstellungenBusinessUnitsIndexRoute,

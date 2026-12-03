@@ -398,6 +398,8 @@ import {
   valueFolderSchema,
   valueOpportunitiesSchema,
   valuePotentialFolderSchema,
+  valueReportPageSchema,
+  valueReportSettingSchema,
   valueResultsSchema,
   type WorkerLevel,
   type WorkItemStatus,
@@ -5739,3 +5741,26 @@ export const adoptSegmentProposal = (accessToken: string, relationshipId: string
     supplierCategoriesSchema,
     accessToken,
   );
+
+/** WB-01 (K4-f.2): Wertbericht eines Monats (`2026-10`), Entwurf oder gesendete Fassung */
+export const valueReportQueryOptions = (accessToken: string, slug: string) =>
+  queryOptions({
+    queryKey: ['wert', 'bericht', slug],
+    queryFn: () => getJson(`/wert/bericht/${slug}`, valueReportPageSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** WB-01 (K4-f.2, E-K4-32): Senden, bindend für den gezeigten Stand (Token) */
+export const sendValueReport = (accessToken: string, slug: string, token: string) =>
+  sendJson('POST', `/wert/bericht/${slug}/senden`, { token }, valueReportPageSchema, accessToken);
+
+/** WB-01 (K4-f.2, E-K4-32): Empfänger des Wertberichts in den Einstellungen „Wert“ */
+export const valueReportSettingQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['einstellungen', 'wert', 'bericht'],
+    queryFn: () => getJson('/einstellungen/wert/bericht', valueReportSettingSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const saveValueReportRecipient = (accessToken: string, userId: string | null) =>
+  sendJson('PUT', '/einstellungen/wert/bericht', { userId }, valueReportSettingSchema, accessToken);

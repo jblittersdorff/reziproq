@@ -85,6 +85,8 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   value_potential: 'wert',
   // K4-e.2a: Gemeinsamen Plan intern freigeben (Sponsor)
   plan_release: 'freigabe',
+  // WB-01 (K4-f.2): Wertbericht senden ist eine Freigabe
+  value_report: 'freigabe',
 };
 
 /** Art aus der Frist des Moduls; ohne Frist aus der Art des Fokus-Themas */

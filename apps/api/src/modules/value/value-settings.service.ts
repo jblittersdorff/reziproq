@@ -8,6 +8,8 @@ import {
   type FrictionRates,
   frictionRatesSchema,
   type SetFrictionRate,
+  type ValueReportSetting,
+  valueReportSettingSchema,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import { actorOf } from '../audit/actor.js';
@@ -28,6 +30,68 @@ export class ValueSettingsService {
     const organization = auth.organization;
     if (!organization?.buyer || !can(auth, 'wirkung.sehen')) throw forbidden();
     return organization.id;
+  }
+
+  /**
+   * WB-01 (K4-f.2, E-K4-32): Empfänger des Wertberichts, eine Person der Organisation mit Mail.
+   * Ändern dürfen Admins, wie beim Empfänger Controlling.
+   */
+  reportRecipient(auth: AuthContext): Promise<ValueReportSetting> {
+    const orgId = this.orgOf(auth);
+    return this.tenant.run(
+      { userId: auth.userId, organizationId: orgId },
+      (tx) => this.readReportRecipient(tx, auth, orgId),
+      { readOnly: true },
+    );
+  }
+
+  private async readReportRecipient(
+    tx: TenantTransaction,
+    auth: AuthContext,
+    orgId: string,
+  ): Promise<ValueReportSetting> {
+    const people = (
+      await tx.execute<{ id: string; name: string }>(sql`select id, name from app_user
+        where organization_id = ${orgId} and email is not null and id not like 'system:%'
+        order by name, id`)
+    ).rows;
+    const [row] = (
+      await tx.execute<{ user_id: string | null }>(sql`select value->>'userId' as user_id
+        from org_setting where org_id = ${orgId} and key = 'value_report_recipient'`)
+    ).rows;
+    const recipient = people.find((person) => person.id === row?.user_id);
+    return valueReportSettingSchema.parse({
+      recipient: recipient ? { userId: recipient.id, name: recipient.name } : null,
+      people: people.map((person) => ({ userId: person.id, name: person.name })),
+      canEdit: can(auth, 'einstellungen.verwalten'),
+    });
+  }
+
+  async setReportRecipient(auth: AuthContext, userId: string | null): Promise<ValueReportSetting> {
+    const orgId = this.orgOf(auth);
+    if (!can(auth, 'einstellungen.verwalten')) throw forbidden();
+    return this.tenant.run({ userId: auth.userId, organizationId: orgId }, async (tx) => {
+      if (userId === null) {
+        await tx.execute(sql`delete from org_setting
+          where org_id = ${orgId} and key = 'value_report_recipient'`);
+        return this.readReportRecipient(tx, auth, orgId);
+      }
+      const [person] = (
+        await tx.execute<{ id: string }>(sql`select id from app_user
+          where id = ${userId} and organization_id = ${orgId} and email is not null`)
+      ).rows;
+      if (!person) {
+        throw new ForbiddenException({ statusCode: 403, code: 'person_unbekannt' });
+      }
+      await tx
+        .insert(schema.orgSetting)
+        .values({ orgId, key: 'value_report_recipient', value: { userId }, updatedBy: auth.userId })
+        .onConflictDoUpdate({
+          target: [schema.orgSetting.orgId, schema.orgSetting.key],
+          set: { value: { userId }, updatedBy: auth.userId, updatedAt: currentTime() },
+        });
+      return this.readReportRecipient(tx, auth, orgId);
+    });
   }
 
   controlling(auth: AuthContext): Promise<ControllingSetting> {

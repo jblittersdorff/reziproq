@@ -122,6 +122,16 @@ export const de = {
     // K4-e.2a (GP-01): „Gemeinsamer Plan 2027, Version 3 freigeben“
     duePlanRelease: (detail: string | null) =>
       detail ? `${detail} freigeben` : 'Gemeinsamen Plan freigeben',
+    // K4-f.2 (WB-01, Vorlage K4-Wertbericht): „Wertbericht Oktober prüfen und an Mara Weiß senden“
+    dueValueReport: (period: string | null, person: string | null) => {
+      // Berichtsmonat als Datum (`2026-10-01`); ohne gültiges Datum steht der Text, wie er kommt
+      const date = period ? new Date(`${period.slice(0, 10)}T12:00:00Z`) : null;
+      const month =
+        date && !Number.isNaN(date.getTime())
+          ? new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' }).format(date)
+          : (period ?? '');
+      return `Wertbericht${month ? ` ${month}` : ''} prüfen und ${person ? `an ${person} ` : ''}senden`;
+    },
     dueMention: (name: string | null) => (name ? `Erwähnung von ${name}` : 'Erwähnung'),
     dueFeedback: (counterpart: string) => `Feedback zu ${counterpart} geben`,
     dueConfirmDeclined: (name: string) => `${name}: Etwas stimmt nicht`,
@@ -207,6 +217,8 @@ export const de = {
       // K4-d.4 (E-K4-23): Mappe „Wertpotenzial fürs JBP“
       value_potential: 'Wertpotenzial fürs JBP',
       plan_release: 'Gemeinsamen Plan freigeben',
+      // K4-f.2 (WB-01)
+      value_report: 'Wertbericht senden',
       mention: 'Erwähnung',
       feedback: 'Feedback geben',
       strategy: 'Warengruppenstrategie',

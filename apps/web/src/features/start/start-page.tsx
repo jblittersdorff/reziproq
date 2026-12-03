@@ -230,9 +230,12 @@ function DueTile({ item }: { item: DueItem | undefined }) {
         }
         title={t.start.kind[item.kind]}
         text={
-          item.detail && item.kind !== 'approval'
-            ? `${item.supplier} · ${item.detail}`
-            : item.supplier
+          // WB-01 (K4-f.2): beim Wertbericht die Empfängerin statt des Monats als Datum
+          item.kind === 'value_report'
+            ? (item.person ?? '')
+            : item.detail && item.kind !== 'approval'
+              ? `${item.supplier} · ${item.detail}`
+              : item.supplier
         }
         secondary={
           <Button variant="dark" asChild>
