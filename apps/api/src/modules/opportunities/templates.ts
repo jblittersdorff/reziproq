@@ -1,4 +1,4 @@
-import type { OpportunityTemplateKey } from '@reziproq/shared';
+import type { EffectType, Lever, OpportunityTemplateKey } from '@reziproq/shared';
 
 /** Titel der Hebel-Vorlagen (KI-11, Startbestand) */
 export const templateTitles: Record<OpportunityTemplateKey, string> = {
@@ -112,3 +112,38 @@ export const templateBenefits: Record<OpportunityTemplateKey, { buyer: string; s
     capacity_shortage: { buyer: 'Gesicherte Versorgung', supplier: 'Planbare Auslastung' },
     tariffs: { buyer: 'Weniger Zollkosten', supplier: 'Klarheit über Herkunft und Zölle' },
   };
+
+/**
+ * WK-01 (K4-f.3, E-K4-34): Wirkung der Initiative, die aus einem Potenzial entsteht. Der Hebel ist
+ * die Rechenregel der Engine (PNL-01), mit der der Wertfinder rechnet oder die ihr am nächsten
+ * kommt; die Wirkungsart ist die des Potenzials, wo der Hebel sie erlaubt (Engpass: strategisch,
+ * zählt in keine Summe).
+ */
+export const templateImpact: Record<
+  OpportunityTemplateKey,
+  { lever: Lever; effectType: EffectType; pnlLineKey: string }
+> = {
+  forecast_sharing: { lever: 'price', effectType: 'ebit', pnlLineKey: 'material' },
+  market_standard: { lever: 'price', effectType: 'ebit', pnlLineKey: 'material' },
+  consignment: { lever: 'working_capital', effectType: 'cash', pnlLineKey: 'inventory' },
+  volume_bundling: { lever: 'price', effectType: 'ebit', pnlLineKey: 'material' },
+  quality_costs: { lever: 'quality', effectType: 'ebit', pnlLineKey: 'quality' },
+  logistics_bundling: { lever: 'logistics', effectType: 'ebit', pnlLineKey: 'logistics' },
+  index_clause: { lever: 'price', effectType: 'ebit', pnlLineKey: 'material' },
+  capacity_shortage: { lever: 'risk', effectType: 'strategic', pnlLineKey: 'other_opex' },
+  tariffs: { lever: 'cost_avoidance', effectType: 'cost_avoidance', pnlLineKey: 'material' },
+};
+
+/** Ziel der Initiative („erreicht, wenn …“), ohne Zahl: Es ist geteilt, sobald die Initiative es ist. */
+export const templateGoals: Record<OpportunityTemplateKey, string> = {
+  forecast_sharing:
+    'Rollierende Prognose über 12 Monate geteilt, Eilabrufe fallen weg, Preis und Lieferzeit neu vereinbart',
+  market_standard: 'Spezifikationen auf Marktstandard umgestellt und Preis je Teil neu vereinbart',
+  consignment: 'Konsignationslager eingerichtet, Bestand beim Lieferanten',
+  volume_bundling: 'Mengen gebündelt und Staffelpreise vereinbart',
+  quality_costs: 'Fehlerursachen abgestellt, weniger Reklamationen',
+  logistics_bundling: 'Lieferungen gebündelt, Transporte besser ausgelastet',
+  index_clause: 'Materialanteil im Preis an einen öffentlichen Index gekoppelt',
+  capacity_shortage: 'Kapazität für einen Engpass im Markt abgesichert',
+  tariffs: 'Herkunft und Zollfolgen geklärt, Zollkosten gesenkt',
+};

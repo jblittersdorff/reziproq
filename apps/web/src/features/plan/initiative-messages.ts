@@ -18,17 +18,29 @@ const de = {
   failed: 'Die Initiative ließ sich nicht laden.',
   retry: 'Erneut versuchen',
   documentTitle: (title: string) => `Initiative: ${title}`,
-  where: (from: string, to: string, supplier: string) => {
+  // K4-f.3 (E-K4-34): eine interne Initiative sieht nur die eigene Organisation; über ein
+  // Jahresende hinweg stehen beide Jahre im Zeitraum
+  where: (from: string, to: string, supplier: string, internal = false) => {
     const year = to.slice(0, 4);
     const span =
       from.slice(0, 7) === to.slice(0, 7)
         ? `${monthDe(from)} ${year}`
-        : `${monthDe(from)} bis ${monthDe(to)} ${year}`;
-    return `Initiative im Gemeinsamen Plan · ${span} · geteilt mit ${supplier}`;
+        : from.slice(0, 4) === year
+          ? `${monthDe(from)} bis ${monthDe(to)} ${year}`
+          : `${monthDe(from)} ${from.slice(0, 4)} bis ${monthDe(to)} ${year}`;
+    return internal
+      ? `Initiative · ${span} · nur für euch, ${supplier} sieht das Thema`
+      : `Initiative im Gemeinsamen Plan · ${span} · geteilt mit ${supplier}`;
   },
   nextKicker: (day: string) => `Als Nächstes · Meilenstein ${day}`,
-  nextText: (supplier: string) => `Meilenstein im Gemeinsamen Plan; ${supplier} sieht ihn auch.`,
-  goalLabel: 'Ziel und Nutzen · beide Seiten sehen das',
+  nextText: (supplier: string, internal = false) =>
+    internal
+      ? 'Meilenstein nur für euch, bis ihr die Initiative im Plan teilt.'
+      : `Meilenstein im Gemeinsamen Plan; ${supplier} sieht ihn auch.`,
+  goalLabel: (internal = false): string =>
+    internal
+      ? 'Ziel und Nutzen · nur für euch, bis ihr sie im Plan teilt'
+      : 'Ziel und Nutzen · beide Seiten sehen das',
   goal: 'Ziel',
   benefitOwn: 'Nutzen für euch',
   benefitSupplier: (supplier: string) => `Nutzen für ${supplier}`,
@@ -55,6 +67,7 @@ const de = {
       : `${monthDe(from)} bis ${monthDe(to)} in Prüfung`,
   rule: (rule: string) => `Rechenregel · ${rule}`,
   noValue: 'Noch keine Wirkung eingerichtet.',
+  noMonths: 'Wirkung eingerichtet; gebucht wird ab dem ersten Monat mit Werten.',
   toAccount: 'Im Wertkonto',
   historyLabel: 'Verlauf',
   editMilestones: 'Meilensteine und Status bearbeiten',
@@ -70,17 +83,27 @@ export const initiativeMessages = defineMessages({
     failed: 'The initiative could not be loaded.',
     retry: 'Try again',
     documentTitle: (title: string) => `Initiative: ${title}`,
-    where: (from: string, to: string, supplier: string) => {
+    where: (from: string, to: string, supplier: string, internal = false) => {
       const year = to.slice(0, 4);
       const span =
         from.slice(0, 7) === to.slice(0, 7)
           ? `${monthEn(from)} ${year}`
-          : `${monthEn(from)} to ${monthEn(to)} ${year}`;
-      return `Initiative in the joint plan · ${span} · shared with ${supplier}`;
+          : from.slice(0, 4) === year
+            ? `${monthEn(from)} to ${monthEn(to)} ${year}`
+            : `${monthEn(from)} ${from.slice(0, 4)} to ${monthEn(to)} ${year}`;
+      return internal
+        ? `Initiative · ${span} · only for you, ${supplier} sees the topic`
+        : `Initiative in the joint plan · ${span} · shared with ${supplier}`;
     },
     nextKicker: (day: string) => `Next · milestone ${day}`,
-    nextText: (supplier: string) => `Milestone in the joint plan; ${supplier} sees it too.`,
-    goalLabel: 'Goal and benefit · both sides see this',
+    nextText: (supplier: string, internal = false) =>
+      internal
+        ? 'Milestone only for you until you share the initiative in the plan.'
+        : `Milestone in the joint plan; ${supplier} sees it too.`,
+    goalLabel: (internal = false) =>
+      internal
+        ? 'Goal and benefit · only for you until you share it in the plan'
+        : 'Goal and benefit · both sides see this',
     goal: 'Goal',
     benefitOwn: 'Benefit for you',
     benefitSupplier: (supplier: string) => `Benefit for ${supplier}`,
@@ -107,6 +130,7 @@ export const initiativeMessages = defineMessages({
         : `${monthEn(from)} to ${monthEn(to)} in review`,
     rule: (rule: string) => `Rule · ${rule}`,
     noValue: 'No impact set up yet.',
+    noMonths: 'Impact set up; booking starts with the first month with values.',
     toAccount: 'In the value account',
     historyLabel: 'History',
     editMilestones: 'Edit milestones and status',

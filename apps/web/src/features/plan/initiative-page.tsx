@@ -110,6 +110,8 @@ function Initiative({
   const kilo = useKilo();
   const { locale } = useLocale();
   const { initiative } = data;
+  // K4-f.3 (E-K4-34): aus einem Potenzial angelegt, solange der Plan gilt; nur für euch
+  const internal = initiative.visibility === 'internal';
   const day = (iso: string) =>
     new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(
       new Date(`${iso}T12:00:00Z`),
@@ -134,7 +136,7 @@ function Initiative({
     <div className="flex flex-col gap-5.5">
       <PageTitle
         title={initiative.title}
-        where={text.where(initiative.startsOn, initiative.endsOn, supplier)}
+        where={text.where(initiative.startsOn, initiative.endsOn, supplier, internal)}
         back={back}
       />
       <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1fr)_19rem]">
@@ -143,10 +145,10 @@ function Initiative({
             <NextStep
               eyebrow={text.nextKicker(day(next.dueOn))}
               title={next.title}
-              text={text.nextText(supplier)}
+              text={text.nextText(supplier, internal)}
             />
           )}
-          <RowGroup label={text.goalLabel}>
+          <RowGroup label={text.goalLabel(internal)}>
             <Row title={text.goal} detail={initiative.goal} wrap />
             <Row title={text.benefitOwn} detail={initiative.benefitBuyer} wrap />
             <Row title={text.benefitSupplier(supplier)} detail={initiative.benefitSupplier} wrap />
@@ -208,8 +210,12 @@ function Initiative({
         <aside className="flex min-w-0 flex-col gap-5.5">
           {account && (
             <PrivateNote title={text.valueTitle} chip={text.valueChip}>
-              {value && (value.securedCents > 0 || reviews.length > 0) ? (
+              {/* K4-f.3: mit Rechenregel, aber noch ohne gebuchten Monat (frisch aus einem Potenzial) */}
+              {value && (value.securedCents > 0 || reviews.length > 0 || lever) ? (
                 <RowGroup>
+                  {value.securedCents === 0 && reviews.length === 0 && (
+                    <Row title={text.noMonths} wrap />
+                  )}
                   {value.confirmedFrom && value.confirmedTo && (
                     <Row
                       href={`/beziehungen/${relationshipId}/wert`}

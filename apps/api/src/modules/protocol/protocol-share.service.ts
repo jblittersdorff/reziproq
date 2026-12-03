@@ -339,7 +339,8 @@ export class ProtocolShareService {
       })
       .from(schema.confirmLink)
       .where(eq(schema.confirmLink.sourceMeetingId, meetingId))
-      .orderBy(asc(schema.confirmLink.createdAt));
+      // Links aus einem Teilen haben dieselbe Zeit (Uhr der Transaktion): uuidv7 hält die Reihenfolge
+      .orderBy(asc(schema.confirmLink.createdAt), asc(schema.confirmLink.id));
     return rows.map((row) => ({
       name: row.name,
       count: row.objectIds.length,

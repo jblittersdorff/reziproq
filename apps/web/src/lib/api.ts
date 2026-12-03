@@ -84,6 +84,7 @@ import {
   contributionSuggestionsResponseSchema,
   controllingSettingSchema,
   createdApiKeySchema,
+  createdPotentialInitiativeSchema,
   createSupplierResponseSchema,
   customerImpactSchema,
   customerListSchema,
@@ -240,6 +241,7 @@ import {
   portfolioMatrixSchema,
   portfolioOpenSchema,
   portfolioSchema,
+  potentialInitiativeSchema,
   preparedFeedbackWaveSchema,
   preparedInvitationSchema,
   preReadDraftSchema,
@@ -4520,6 +4522,40 @@ export const valueOpportunitiesQueryOptions = (accessToken: string, relationship
 
 const opportunityPath = (relationshipId: string, id?: string) =>
   `/suppliers/${relationshipId}/wertpotenziale${id ? `/${id}` : ''}`;
+
+/**
+ * WK-01 (K4-f.3, E-K4-34): Initiative aus einem Potenzial, von Reziproq vorbereitet (Hebel,
+ * GuV-Zeile, Baseline). Anlegen gilt nur für den gezeigten Stand (Token) und friert die Baseline ein.
+ */
+export const potentialInitiativeQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  id: string,
+) =>
+  queryOptions({
+    queryKey: ['suppliers', relationshipId, 'wertpotenziale', id, 'initiative'],
+    queryFn: () =>
+      getJson(
+        `${opportunityPath(relationshipId, id)}/initiative`,
+        potentialInitiativeSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
+
+export const createPotentialInitiative = (
+  accessToken: string,
+  relationshipId: string,
+  id: string,
+  token: string,
+) =>
+  sendJson(
+    'POST',
+    `${opportunityPath(relationshipId, id)}/initiative`,
+    { token },
+    createdPotentialInitiativeSchema,
+    accessToken,
+  );
 
 export const runValueFinder = (accessToken: string, relationshipId: string) =>
   sendJson(

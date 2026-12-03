@@ -203,7 +203,9 @@ export class JbpScorecardService {
       ? await tx
           .select({ id: schema.initiative.id, title: schema.initiative.title })
           .from(schema.initiative)
-          .where(eq(schema.initiative.jbpId, plan.id))
+          .where(
+            and(eq(schema.initiative.jbpId, plan.id), eq(schema.initiative.visibility, 'shared')),
+          )
           .orderBy(asc(schema.initiative.startsOn))
       : [];
     const signatures = card ? await this.signatures(tx, card) : [];
@@ -309,7 +311,11 @@ export class JbpScorecardService {
         .select({ id: schema.initiative.id })
         .from(schema.initiative)
         .where(
-          and(eq(schema.initiative.id, input.initiativeId), eq(schema.initiative.jbpId, planId)),
+          and(
+            eq(schema.initiative.id, input.initiativeId),
+            eq(schema.initiative.jbpId, planId),
+            eq(schema.initiative.visibility, 'shared'),
+          ),
         );
       if (!initiative) {
         throw new BadRequestException({ statusCode: 400, code: 'initiative_unbekannt' });

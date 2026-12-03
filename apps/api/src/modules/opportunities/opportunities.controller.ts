@@ -3,7 +3,9 @@ import {
   type AdoptOpportunity,
   adoptOpportunitySchema,
   type ChangeAssumptions,
+  type CreatePotentialInitiative,
   changeAssumptionsSchema,
+  createPotentialInitiativeSchema,
   dismissOpportunitySchema,
   type SendDataRequest,
   sendDataRequestSchema,
@@ -14,11 +16,15 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { OpportunitiesService } from './opportunities.service.js';
 import { OpportunityOverviewService } from './overview.service.js';
+import { PotentialInitiativeService } from './potential-initiative.service.js';
 
 /** KI-11: Wertpotenziale eines Lieferanten; sehen alle Käufer mit Zugriff, entscheiden SRO und Admin. */
 @Controller('suppliers/:id/wertpotenziale')
 export class OpportunitiesController {
-  constructor(@Inject(OpportunitiesService) private readonly opportunities: OpportunitiesService) {}
+  constructor(
+    @Inject(OpportunitiesService) private readonly opportunities: OpportunitiesService,
+    @Inject(PotentialInitiativeService) private readonly initiatives: PotentialInitiativeService,
+  ) {}
 
   @Get()
   @Requires('wirkung.sehen')
@@ -104,6 +110,29 @@ export class OpportunitiesController {
     @Body(new ZodValidationPipe(adoptOpportunitySchema)) body: AdoptOpportunity,
   ) {
     return this.opportunities.adopt(auth, id, opportunityId, body);
+  }
+
+  /** WK-01 (K4-f.3, E-K4-34): Initiative aus dem Potenzial, von Reziproq vorbereitet */
+  @Get(':opportunityId/initiative')
+  @Requires('wirkung.sehen')
+  initiativeProposal(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('opportunityId', ParseUUIDPipe) opportunityId: string,
+  ) {
+    return this.initiatives.proposal(auth, id, opportunityId);
+  }
+
+  /** Anlegen mit eingefrorener Baseline, bindend für den gezeigten Stand (Token) */
+  @Post(':opportunityId/initiative')
+  @Requires('wirkung.bearbeiten')
+  createInitiative(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('opportunityId', ParseUUIDPipe) opportunityId: string,
+    @Body(new ZodValidationPipe(createPotentialInitiativeSchema)) body: CreatePotentialInitiative,
+  ) {
+    return this.initiatives.create(auth, id, opportunityId, body.token);
   }
 }
 

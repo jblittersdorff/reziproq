@@ -33,6 +33,11 @@ export const initiativeSchema = z.object({
   status: z.enum(initiativeStatuses),
   /** PNL-01: Herkunft; vom Lieferanten angelegt ist sie eine Lieferantenidee */
   source: z.enum(initiativeSources),
+  /**
+   * WK-01 (K4-f.3, E-K4-34): intern, solange die Initiative nur der eigenen Organisation gehört
+   * (aus einem Potenzial angelegt, während der Plan gilt); sonst geteilt mit dem Gegenüber
+   */
+  visibility: z.enum(['internal', 'shared']),
   milestones: z.array(initiativeMilestoneSchema),
   /** Herkunfts-Themen aus dem Zusammenführen (JBP-02) */
   topics: z.array(z.object({ id: z.uuid(), title: z.string(), side: z.enum(meetingSides) })),

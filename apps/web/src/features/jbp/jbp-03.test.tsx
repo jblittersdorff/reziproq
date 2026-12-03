@@ -49,6 +49,7 @@ const initiative = (n: number, extra: Partial<Initiative> = {}): Initiative => (
   endsOn: '2027-12-31',
   status: 'planned',
   source: 'jbp',
+  visibility: 'shared',
   milestones: [],
   topics: [],
   ...extra,

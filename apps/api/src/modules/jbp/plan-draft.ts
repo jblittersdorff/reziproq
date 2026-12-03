@@ -1,4 +1,5 @@
 import {
+  and,
   auditedChange,
   currentTime,
   desc,
@@ -94,7 +95,9 @@ export async function draftPlanFromProtocol(
       await tx
         .select({ title: schema.initiative.title })
         .from(schema.initiative)
-        .where(eq(schema.initiative.jbpId, plan.id))
+        .where(
+          and(eq(schema.initiative.jbpId, plan.id), eq(schema.initiative.visibility, 'shared')),
+        )
     ).map((row) => row.title),
   );
   const label = `Entscheidung im JBP ${dayOf(meeting.startsAt)}`;

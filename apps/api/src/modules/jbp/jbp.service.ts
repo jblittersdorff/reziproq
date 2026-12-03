@@ -297,7 +297,7 @@ export class JbpService {
     const [initiative] = await tx
       .select({ id: schema.initiative.id })
       .from(schema.initiative)
-      .where(eq(schema.initiative.jbpId, plan.id))
+      .where(and(eq(schema.initiative.jbpId, plan.id), eq(schema.initiative.visibility, 'shared')))
       .limit(1);
     // JBP-05: Zusagen sind bereit, sobald es mindestens eine gibt.
     const [commitment] = await tx

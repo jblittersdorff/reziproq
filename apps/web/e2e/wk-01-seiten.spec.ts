@@ -537,3 +537,91 @@ test('Mappe Wirkung freigeben (1440): Rechenweg aus der Engine, Empfehlung, Opti
   await expect(main.locator('[data-slot="next-step"]')).toHaveCount(0);
   await shot(page, 'mappe-freigegeben-1440');
 });
+
+// K4-f.3 (E-K4-34, Drehbuch K4 Schritt 3, nach Regeln mit dem Text der Vorlage W-Initiative): im
+// Wertkonto Rheintal das Potenzial „Prognose gegen Preis“ als Initiative anlegen, Baseline 12,34 €
+// je Stück aus „Preis Leiterplatten“ einfrieren. Der Plan 2026 gilt: Die Initiative ist intern.
+// Ändert den Stand, deshalb ganz am Ende.
+async function openPotential(page: Page) {
+  await signIn(page);
+  await page.goto('/wert');
+  await page
+    .locator('#inhalt')
+    .getByRole('region', { name: 'Wertkonto je Beziehung' })
+    .getByRole('link', { name: /Rheintal Elektronik/ })
+    .click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Wertkonto Rheintal Elektronik' }),
+  ).toBeVisible();
+  await page
+    .getByRole('region', { name: /^Potenziale · Wertfinder vom/ })
+    .getByRole('link', { name: /Prognose gegen Preis und Lieferzeit/ })
+    .click();
+  const sheet = page.getByRole('dialog', { name: 'Prognose gegen Preis und Lieferzeit' });
+  await expect(
+    sheet.getByRole('heading', {
+      name: 'Prognose gegen Preis und Lieferzeit als Initiative anlegen und die Baseline einfrieren',
+    }),
+  ).toBeVisible();
+  return sheet;
+}
+
+test('Potenzial als Initiative (390): Als Nächstes und Entwurf im Blatt, ohne seitliches Scrollen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  const sheet = await openPotential(page);
+  await expect(sheet.locator('[data-slot="ai-draft"]')).toContainText('12,34 €');
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'potenzial-initiative-390');
+});
+
+test('Potenzial als Initiative (1440): anlegen, Baseline eingefroren, Initiative nur für euch', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  const sheet = await openPotential(page);
+  await expect(sheet.locator('[data-slot="next-card"]')).toContainText(
+    'Reziproq hat die Initiative mit Rechenregel und Baseline 12,34 € je Stück vorbereitet.',
+  );
+  const draft = sheet.locator('[data-slot="ai-draft"]');
+  await expect(draft).toContainText('(Preis alt − Preis neu) × Menge');
+  await expect(draft).toContainText('EBIT · GuV-Zeile Materialaufwand');
+  await expect(draft).toContainText(/aus „Preis Leiterplatten“, Version 1, eingefroren am/);
+  await expect(draft).toContainText('23.11.2026 bis 31.12.2027');
+  await expect(draft).toContainText(
+    'Nur ihr, bis ihr sie im nächsten Plan teilt. Der Plan 2026 bleibt, wie er freigegeben ist; Rheintal Elektronik sieht das Thema ohne Zahl.',
+  );
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'potenzial-initiative-1440');
+
+  await sheet.getByRole('button', { name: 'Als Initiative anlegen' }).click();
+  await expect(
+    sheet.getByRole('heading', { name: 'Initiative angelegt, Baseline eingefroren' }),
+  ).toBeVisible();
+  await expect(sheet.locator('[data-slot="next-card"]')).toContainText(
+    'Sie steht im Wertkonto, nur für euch. Rheintal Elektronik sieht das Thema ohne Zahl.',
+  );
+  await shot(page, 'potenzial-initiative-angelegt-1440');
+  await sheet.getByRole('link', { name: 'Initiative ansehen' }).click();
+  await expect(page).toHaveURL(/\/beziehungen\/[0-9a-f-]+\/initiativen\/[0-9a-f-]{36}$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Prognose gegen Preis und Lieferzeit' }),
+  ).toBeVisible();
+  const main = page.locator('#inhalt');
+  await expect(main).toContainText(
+    'Initiative · November 2026 bis Dezember 2027 · nur für euch, Rheintal Elektronik sieht das Thema',
+  );
+  await expect(
+    main.getByRole('region', { name: 'Ziel und Nutzen · nur für euch, bis ihr sie im Plan teilt' }),
+  ).toBeVisible();
+  await expect(main).toContainText('(Preis alt − Preis neu) × Menge');
+  await expect(main).toContainText(
+    'Wirkung eingerichtet; gebucht wird ab dem ersten Monat mit Werten.',
+  );
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'initiative-intern-1440');
+});

@@ -473,7 +473,7 @@ export class JbpApprovalService {
         endsOn: schema.initiative.endsOn,
       })
       .from(schema.initiative)
-      .where(eq(schema.initiative.jbpId, planId))
+      .where(and(eq(schema.initiative.jbpId, planId), eq(schema.initiative.visibility, 'shared')))
       .orderBy(asc(schema.initiative.startsOn), asc(schema.initiative.title));
     const commitments = await tx
       .select({

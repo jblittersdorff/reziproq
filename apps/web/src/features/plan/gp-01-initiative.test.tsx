@@ -44,6 +44,7 @@ const detail = {
     endsOn: '2026-12-31',
     status: 'running',
     source: 'jbp',
+    visibility: 'shared',
     milestones: [
       {
         id: '0190a0a0-0000-7000-8000-000000000011',
@@ -204,6 +205,37 @@ describe('GP-01 Initiative', () => {
     );
     expect(
       await screen.findByText(/Sara Ost/, { selector: '#initiative-verlauf ~ * *' }),
+    ).toBeDefined();
+  });
+
+  it('K4-f.3 (E-K4-34): interne Initiative aus einem Potenzial, nur für euch', async () => {
+    const shared = api.handle;
+    api.handle = (request) =>
+      request.url === `/api/suppliers/${rel}/jbp/initiativen/${id}`
+        ? Response.json({
+            ...detail,
+            initiative: {
+              ...detail.initiative,
+              visibility: 'internal',
+              startsOn: '2026-11-23',
+              endsOn: '2027-12-31',
+            },
+          })
+        : shared?.(request);
+    renderAt(`/beziehungen/${rel}/initiativen/${id}`);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Preis Leiterplatten' }),
+    ).toBeDefined();
+    const main = screen.getByRole('main');
+    expect(main.textContent).toMatch(
+      // Den Namen des Lieferanten liefert die Seite des Plans (hier 404)
+      /Initiative · November 2026 bis Dezember 2027 · nur für euch, .*sieht das Thema/,
+    );
+    expect(main.textContent).not.toMatch(/geteilt mit/);
+    expect(
+      screen.getByRole('region', {
+        name: 'Ziel und Nutzen · nur für euch, bis ihr sie im Plan teilt',
+      }),
     ).toBeDefined();
   });
 });

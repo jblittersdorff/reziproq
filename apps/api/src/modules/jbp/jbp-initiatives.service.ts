@@ -116,6 +116,7 @@ export class JbpInitiativesService {
       endsOn: row.endsOn,
       status: row.status,
       source: row.source,
+      visibility: row.visibility,
       milestones: milestones
         .filter((milestone) => milestone.initiativeId === row.id)
         .map(({ id, title, dueOn, doneOn }) => ({ id, title, dueOn, doneOn })),
@@ -125,6 +126,7 @@ export class JbpInitiativesService {
     }));
   }
 
+  /** Initiativen des Plans; interne (E-K4-34) gehören nicht zu seinem Inhalt. */
   async list(scope: JbpScope): Promise<Initiatives> {
     const { tx } = scope;
     const plan = await this.plan(tx, scope.relationshipId);
@@ -132,7 +134,9 @@ export class JbpInitiativesService {
       ? await tx
           .select()
           .from(schema.initiative)
-          .where(eq(schema.initiative.jbpId, plan.id))
+          .where(
+            and(eq(schema.initiative.jbpId, plan.id), eq(schema.initiative.visibility, 'shared')),
+          )
           .orderBy(asc(schema.initiative.startsOn), asc(schema.initiative.createdAt))
       : [];
     return initiativesSchema.parse({
@@ -240,12 +244,25 @@ export class JbpInitiativesService {
     }
   }
 
-  async create(scope: JbpScope, input: SaveInitiative): Promise<InitiativeDetail> {
+  /**
+   * Anlegen im Plan. `internal` (WK-01, K4-f.3, E-K4-34): eine Initiative nur für die eigene
+   * Organisation, auch wenn der Plan gilt oder zur Freigabe liegt; sie gehört nicht zum Inhalt des
+   * Plans (der bleibt, wie er freigegeben ist) und führt keine Themen zusammen.
+   */
+  async create(
+    scope: JbpScope,
+    input: SaveInitiative,
+    options: { internal?: boolean } = {},
+  ): Promise<InitiativeDetail> {
     if (!this.canEdit(scope)) throw forbidden();
     const { tx } = scope;
+    const internal = options.internal === true;
     const plan = await this.plan(tx, scope.relationshipId);
     if (!plan) throw notFound();
-    if (plan.status === 'approved') throw approvedConflict();
+    if (plan.status === 'approved' && !internal) throw approvedConflict();
+    if (internal && (input.topicIds ?? []).length > 0) {
+      throw new BadRequestException({ statusCode: 400, code: 'thema_nicht_offen' });
+    }
     const topicIds = [...new Set(input.topicIds ?? [])];
     if (topicIds.length > 0) {
       const topics = await tx
@@ -279,7 +296,7 @@ export class JbpInitiativesService {
         id,
         relationshipId: scope.relationshipId,
         ownerOrgId: scope.orgId,
-        visibility: 'shared',
+        visibility: internal ? 'internal' : 'shared',
         jbpId: plan.id,
         title: input.title,
         goal: input.goal,

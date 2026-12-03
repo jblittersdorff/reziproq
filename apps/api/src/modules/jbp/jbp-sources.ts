@@ -165,7 +165,7 @@ export class InitiativesLiveSource implements MeetingLiveSource {
         endsOn: schema.initiative.endsOn,
       })
       .from(schema.initiative)
-      .where(eq(schema.initiative.jbpId, plan.id))
+      .where(and(eq(schema.initiative.jbpId, plan.id), eq(schema.initiative.visibility, 'shared')))
       .orderBy(asc(schema.initiative.startsOn), asc(schema.initiative.title));
     if (rows.length === 0) return null;
     return {

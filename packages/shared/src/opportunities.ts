@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { insightStatementSchema } from './insights.js';
-import { leverValueSchema } from './levers.js';
+import { effectTypes, levers, leverValueSchema } from './levers.js';
 
 export const opportunityConfidences = ['low', 'medium', 'high'] as const;
 export type OpportunityConfidence = (typeof opportunityConfidences)[number];
@@ -245,6 +245,74 @@ export const adoptOpportunitySchema = z
   })
   .strict();
 export type AdoptOpportunity = z.infer<typeof adoptOpportunitySchema>;
+
+/**
+ * WK-01 (K4-f.3, E-K4-34, Drehbuch K4 Schritt 3, T4-06): ein Potenzial als Initiative, von
+ * Reziproq vorbereitet. Hebel, GuV-Zeile und Wirkungsart folgen der Vorlage des Potenzials; die
+ * Baseline kommt aus der jüngsten eingefrorenen Baseline desselben Hebels der Beziehung (sonst
+ * null: Die Initiative entsteht ohne Baseline, eingefroren wird dann auf der Seite der Wirkung).
+ * Gilt der Gemeinsame Plan oder liegt er zur Freigabe, entsteht sie intern (nur die eigene
+ * Organisation sieht sie, der Plan bleibt unverändert); im Entwurf geteilt mit dem Thema.
+ * Anlegen ist bindend für genau diesen Stand (Token).
+ */
+export const potentialInitiativeSchema = z.object({
+  potentialId: z.uuid(),
+  relationshipId: z.uuid(),
+  supplier: z.string(),
+  title: z.string(),
+  goal: z.string(),
+  benefitBuyer: z.string(),
+  benefitSupplier: z.string(),
+  lever: z.enum(levers),
+  effectType: z.enum(effectTypes),
+  pnlLine: z.object({ key: z.string(), name: z.string() }),
+  startsOn: z.iso.date(),
+  endsOn: z.iso.date(),
+  ownerBuyerName: z.string(),
+  ownerSupplierName: z.string(),
+  visibility: z.enum(['internal', 'shared']),
+  /** Ohne Gemeinsamen Plan lässt sich keine Initiative anlegen (sie gehört immer zu einem Plan) */
+  plan: z
+    .object({
+      year: z.number().int().nullable(),
+      version: z.number().int(),
+      status: z.enum(['draft', 'in_review', 'approved']),
+    })
+    .nullable(),
+  baseline: z
+    .object({
+      inputs: z.record(z.string(), leverValueSchema),
+      source: z.object({
+        initiativeId: z.uuid(),
+        initiativeTitle: z.string(),
+        version: z.number().int(),
+        frozenOn: z.iso.date(),
+        frozenByName: z.string(),
+      }),
+    })
+    .nullable(),
+  /** Neu oder als Thema übernommen und noch ohne Initiative */
+  open: z.boolean(),
+  /** Admin oder SRO der Beziehung, solange das Potenzial offen ist */
+  canCreate: z.boolean(),
+  token: z.string().nullable(),
+});
+export type PotentialInitiative = z.infer<typeof potentialInitiativeSchema>;
+/** Der Vorschlag selbst, ohne Rechte und Token: daraus rechnet der Server den Token */
+export type PotentialInitiativeProposal = Omit<PotentialInitiative, 'open' | 'canCreate' | 'token'>;
+
+export const createPotentialInitiativeSchema = z
+  .object({ token: z.string().min(1).max(200) })
+  .strict();
+export type CreatePotentialInitiative = z.infer<typeof createPotentialInitiativeSchema>;
+
+export const createdPotentialInitiativeSchema = z.object({
+  initiativeId: z.uuid(),
+  relationshipId: z.uuid(),
+  visibility: z.enum(['internal', 'shared']),
+  baselineFrozen: z.boolean(),
+});
+export type CreatedPotentialInitiative = z.infer<typeof createdPotentialInitiativeSchema>;
 
 /** KI-11, Ablauf 7: Wertpotenziale über alle Lieferanten der Organisation */
 export const valueOverviewSchema = z.object({

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ValueAccount } from '@reziproq/shared';
+import type { PotentialInitiative, ValueAccount, ValueOpportunities } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -355,6 +355,172 @@ describe('WK-01 Wertkonto', () => {
     expect(sheet.textContent).toMatch(/Eilabrufe in 12 Monaten/);
     expect(sheet.textContent).toMatch(/Für Nordwerk Guss, geschätzt/);
     expect(sheet.textContent).toMatch(/≈ 7\sT€ bis 37\sT€/);
+  });
+
+  describe('K4-f.3 (E-K4-34, Drehbuch K4 Schritt 3): Potenzial als Initiative anlegen', () => {
+    const potentialId = uuid(21);
+    const initiativeId = uuid(40);
+    const list: ValueOpportunities = {
+      researchEnabled: true,
+      canRun: true,
+      canDecide: true,
+      lastRun: null,
+      counts: { new: 1, adopted: 0, realized: 0 },
+      totals: [],
+      opportunities: [
+        {
+          id: potentialId,
+          templateKey: 'forecast_sharing',
+          title: 'Prognose gegen Preis und Lieferzeit',
+          reason: 'Eine rollierende Prognose ersetzt die Eilabrufe.',
+          impactType: 'ebit',
+          buyer: { low: 6_300_000, high: 6_300_000 },
+          supplier: { low: 701_200, high: 3_700_400 },
+          supplierEffect: null,
+          currency: 'EUR',
+          confidence: 'medium',
+          confidenceReason: 'template_assumption',
+          fromMarket: false,
+          steps: [],
+          status: 'new',
+          createdAt: '2026-11-23T05:10:00.000Z',
+        },
+      ],
+      checked: {
+        templates: 9,
+        checkable: 9,
+        withOpportunity: 1,
+        withoutOpportunity: [],
+        notCheckable: 0,
+        signals: 0,
+      },
+      signals: [],
+      dataGaps: [],
+      outbound: [],
+    } as unknown as ValueOpportunities;
+    const proposal: PotentialInitiative = {
+      potentialId,
+      relationshipId: rel,
+      supplier: 'Rheintal Elektronik',
+      title: 'Prognose gegen Preis und Lieferzeit',
+      goal: 'Rollierende Prognose über 12 Monate geteilt, Eilabrufe fallen weg',
+      benefitBuyer: 'Niedrigerer Preis und kürzere Lieferzeit',
+      benefitSupplier: 'Planungssicherheit und weniger Eilabrufe',
+      lever: 'price',
+      effectType: 'ebit',
+      pnlLine: { key: 'material', name: 'Materialaufwand' },
+      startsOn: '2026-11-23',
+      endsOn: '2027-12-31',
+      ownerBuyerName: 'Jan-Luka von Blittersdorff',
+      ownerSupplierName: 'Kim Kaiser',
+      visibility: 'internal',
+      plan: { year: 2026, version: 2, status: 'approved' },
+      baseline: {
+        inputs: { price_old: '1234' },
+        source: {
+          initiativeId: uuid(11),
+          initiativeTitle: 'Preis Leiterplatten',
+          version: 1,
+          frozenOn: '2026-01-09',
+          frozenByName: 'Jan-Luka von Blittersdorff',
+        },
+      },
+      open: true,
+      canCreate: true,
+      token: 'stand-1',
+    };
+    const posted: unknown[] = [];
+    const serve = (view: PotentialInitiative, post: () => Response) => {
+      const own = api.handle;
+      api.handle = (request) => {
+        const path = `/api/suppliers/${rel}/wertpotenziale`;
+        if (request.url === path) return Response.json(list);
+        if (request.url === `${path}/${potentialId}/initiative`) {
+          if (request.method === 'GET') return Response.json(view);
+          posted.push(request.body);
+          return post();
+        }
+        return own?.(request);
+      };
+    };
+    const open = async () => {
+      renderAt(`/beziehungen/${rel}/wert?potenzial=${potentialId}`);
+      return screen.findByRole('dialog', { name: 'Prognose gegen Preis und Lieferzeit' });
+    };
+
+    beforeEach(() => {
+      posted.length = 0;
+    });
+
+    it('vorbereitet mit Rechenregel und Baseline 12,34 € je Stück; Anlegen mit Token', async () => {
+      serve(proposal, () =>
+        Response.json(
+          { initiativeId, relationshipId: rel, visibility: 'internal', baselineFrozen: true },
+          { status: 201 },
+        ),
+      );
+      const sheet = await open();
+      const next = await within(sheet).findByRole('heading', {
+        name: 'Prognose gegen Preis und Lieferzeit als Initiative anlegen und die Baseline einfrieren',
+      });
+      expect(next.closest('[data-slot="next-card"]')?.textContent).toMatch(
+        /Reziproq hat die Initiative mit Rechenregel und Baseline 12,34\s€ je Stück vorbereitet\. Erst mit eingefrorener Baseline kann die Wert-Engine messen\./,
+      );
+      const draft = sheet.querySelector('[data-slot="ai-draft"]');
+      expect(draft?.textContent).toMatch(/Entwurf von Reziproq · Initiative/);
+      expect(draft?.textContent).toMatch(/\(Preis alt − Preis neu\) × Menge/);
+      expect(draft?.textContent).toMatch(/EBIT · GuV-Zeile Materialaufwand/);
+      expect(draft?.textContent).toMatch(/12,34\s€/);
+      expect(draft?.textContent).toMatch(
+        /aus „Preis Leiterplatten“, Version 1, eingefroren am 09\.01\.2026 von Jan-Luka von Blittersdorff/,
+      );
+      expect(draft?.textContent).toMatch(/23\.11\.2026 bis 31\.12\.2027/);
+      expect(draft?.textContent).toMatch(
+        /Nur ihr, bis ihr sie im nächsten Plan teilt\. Der Plan 2026 bleibt, wie er freigegeben ist; Rheintal Elektronik sieht das Thema ohne Zahl\./,
+      );
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Als Initiative anlegen' }));
+      const done = await within(sheet).findByRole('heading', {
+        name: 'Initiative angelegt, Baseline eingefroren',
+      });
+      expect(posted).toEqual([{ token: 'stand-1' }]);
+      expect(done.closest('[data-slot="next-card"]')?.textContent).toMatch(
+        /Sie steht im Wertkonto, nur für euch\. Rheintal Elektronik sieht das Thema ohne Zahl\./,
+      );
+      expect(
+        within(sheet).getByRole('link', { name: 'Initiative ansehen' }).getAttribute('href'),
+      ).toBe(`/beziehungen/${rel}/initiativen/${initiativeId}`);
+      expect(sheet.querySelector('[data-slot="ai-draft"]')).toBeNull();
+    });
+
+    it('anderer Stand: Hinweis statt Anlegen', async () => {
+      serve(proposal, () =>
+        Response.json({ statusCode: 409, code: 'stand_geaendert' }, { status: 409 }),
+      );
+      const sheet = await open();
+      fireEvent.click(await within(sheet).findByRole('button', { name: 'Als Initiative anlegen' }));
+      expect(
+        await within(sheet).findByText(
+          'Der Vorschlag hat sich inzwischen geändert. Bitte prüft ihn noch einmal.',
+        ),
+      ).toBeDefined();
+    });
+
+    it('ohne Recht nur der Entwurf, ohne Knopf; ohne Baseline „fehlt“', async () => {
+      serve({ ...proposal, canCreate: false, token: null, baseline: null }, () =>
+        Response.json({}, { status: 500 }),
+      );
+      const sheet = await open();
+      await waitFor(() =>
+        expect(sheet.querySelector('[data-slot="ai-draft"]')?.textContent).toMatch(
+          /Anlegen dürfen der SRO der Beziehung und Admins\./,
+        ),
+      );
+      expect(within(sheet).queryByRole('button', { name: 'Als Initiative anlegen' })).toBeNull();
+      expect(sheet.querySelector('[data-slot="next-card"]')).toBeNull();
+      expect(sheet.querySelector('[data-slot="ai-draft"]')?.textContent).toMatch(
+        /in dieser Beziehung noch keine passende; nach dem Anlegen einfrieren/,
+      );
+    });
   });
 
   it('ohne Recht ein Hinweis statt des Kontos', async () => {

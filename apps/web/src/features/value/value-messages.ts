@@ -136,6 +136,14 @@ const dateDe = (iso: string) =>
     month: '2-digit',
     year: 'numeric',
   }).format(new Date(iso));
+/** „23 Nov 2026“ in Berlin, für Zeiträume über ein Jahresende */
+const dateYearEn = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Berlin',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(iso));
 const dateEn = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Berlin',
@@ -358,6 +366,54 @@ const de = {
   potentialGapChip: 'fehlt',
   potentialPrivate: (name: string) =>
     `${name} sieht weder den Rechenweg noch die Spanne noch eure Schätzung.`,
+  // K4-f.3 (E-K4-34, Vorlage W-Initiative): Potenzial als Initiative anlegen, Baseline einfrieren
+  initiativeKicker: 'Als Nächstes · nur für euch',
+  initiativeTitle: (title: string, baseline: boolean) =>
+    baseline
+      ? `${title} als Initiative anlegen und die Baseline einfrieren`
+      : `${title} als Initiative anlegen`,
+  initiativeText: (baseline: string | null) =>
+    baseline
+      ? `Reziproq hat die Initiative mit Rechenregel und Baseline ${baseline} vorbereitet. Erst mit eingefrorener Baseline kann die Wert-Engine messen.`
+      : 'Reziproq hat die Initiative mit Rechenregel vorbereitet. Eine passende Baseline gibt es noch nicht; ihr friert sie nach dem Anlegen in der Wirkung ein.',
+  initiativeCreate: 'Als Initiative anlegen',
+  initiativeChanged: 'Der Vorschlag hat sich inzwischen geändert. Bitte prüft ihn noch einmal.',
+  initiativeFailed: 'Die Initiative ließ sich nicht anlegen. Bitte versucht es noch einmal.',
+  initiativeDraftHeading: 'Entwurf von Reziproq · Initiative',
+  initiativeSources: 'Quellen',
+  initiativeSourceFinder: 'Wertfinder',
+  initiativeRule: 'Rechenregel',
+  initiativeRuleDetail: (effect: string, line: string) => `${effect} · GuV-Zeile ${line}`,
+  initiativeBaselineSource: (title: string, version: number, day: string, by: string) =>
+    `aus „${title}“, Version ${version}, eingefroren am ${dateDe(day)} von ${by}`,
+  initiativeBaselineMissing: 'Baseline',
+  initiativeBaselineMissingDetail:
+    'in dieser Beziehung noch keine passende; nach dem Anlegen einfrieren',
+  initiativeBaselineMissingValue: 'fehlt',
+  initiativePeriod: 'Zeitraum',
+  initiativePeriodValue: (from: string, to: string) => `${dateDe(from)} bis ${dateDe(to)}`,
+  initiativeOwners: 'Verantwortlich',
+  initiativeWho: 'Wer sie sieht',
+  initiativeInternal: (name: string, year: number | null) =>
+    `Nur ihr, bis ihr sie im nächsten Plan teilt. Der Plan${year ? ` ${year}` : ''} bleibt, wie er freigegeben ist; ${name} sieht das Thema ohne Zahl.`,
+  initiativeShared: (name: string, year: number | null) =>
+    `Geteilt im Entwurf des Plans${year ? ` ${year}` : ''}: ${name} sieht Ziel und Nutzen, nie eure Zahlen.`,
+  initiativeWhoCreates: 'Anlegen dürfen der SRO der Beziehung und Admins.',
+  initiativeDoneKicker: 'Erledigt',
+  initiativeDoneTitle: (frozen: boolean): string =>
+    frozen ? 'Initiative angelegt, Baseline eingefroren' : 'Initiative angelegt',
+  initiativeDoneText: (name: string, internal: boolean) =>
+    internal
+      ? `Sie steht im Wertkonto, nur für euch. ${name} sieht das Thema ohne Zahl.`
+      : `Sie steht im Gemeinsamen Plan. ${name} sieht sie ohne eure Zahlen.`,
+  initiativeOpen: 'Initiative ansehen',
+  and: ' und ',
+  baselineUnits: {
+    price_old: 'je Stück',
+    price_requested: 'je Stück',
+    cost_per_defect: 'je Fehlerteil',
+    unit_cost_before: 'je Einheit',
+  } as Record<string, string>,
   close: 'Schließen',
   accountMirrorOwn: 'für euch',
   accountMirrorCounterpart: (name: string) => `für ${name}, geschätzt`,
@@ -730,6 +786,53 @@ export const valueMessages = defineMessages({
     potentialGapChip: 'missing',
     potentialPrivate: (name: string) =>
       `${name} never sees the calculation, the range or your estimate.`,
+    initiativeKicker: 'Next · only for you',
+    initiativeTitle: (title: string, baseline: boolean) =>
+      baseline
+        ? `Create ${title} as an initiative and freeze the baseline`
+        : `Create ${title} as an initiative`,
+    initiativeText: (baseline: string | null) =>
+      baseline
+        ? `Reziproq prepared the initiative with its rule and a baseline of ${baseline}. The value engine can only measure once the baseline is frozen.`
+        : 'Reziproq prepared the initiative with its rule. There is no matching baseline yet; freeze it in the impact after creating.',
+    initiativeCreate: 'Create initiative',
+    initiativeChanged: 'The proposal has changed in the meantime. Please check it again.',
+    initiativeFailed: 'The initiative could not be created. Please try again.',
+    initiativeDraftHeading: 'Draft by Reziproq · initiative',
+    initiativeSources: 'Sources',
+    initiativeSourceFinder: 'Value finder',
+    initiativeRule: 'Rule',
+    initiativeRuleDetail: (effect: string, line: string) => `${effect} · P&L line ${line}`,
+    initiativeBaselineSource: (title: string, version: number, day: string, by: string) =>
+      `from “${title}”, version ${version}, frozen on ${dateYearEn(day)} by ${by}`,
+    initiativeBaselineMissing: 'Baseline',
+    initiativeBaselineMissingDetail:
+      'none matching in this relationship yet; freeze it after creating',
+    initiativeBaselineMissingValue: 'missing',
+    initiativePeriod: 'Period',
+    initiativePeriodValue: (from: string, to: string) => `${dateYearEn(from)} to ${dateYearEn(to)}`,
+    initiativeOwners: 'Responsible',
+    initiativeWho: 'Who sees it',
+    initiativeInternal: (name: string, year: number | null) =>
+      `Only you, until you share it in the next plan. The plan${year ? ` ${year}` : ''} stays as approved; ${name} sees the topic without numbers.`,
+    initiativeShared: (name: string, year: number | null) =>
+      `Shared in the draft of the plan${year ? ` ${year}` : ''}: ${name} sees goal and benefit, never your numbers.`,
+    initiativeWhoCreates: 'The SRO of the relationship and admins can create it.',
+    initiativeDoneKicker: 'Done',
+    initiativeDoneTitle: (frozen: boolean) =>
+      frozen ? 'Initiative created, baseline frozen' : 'Initiative created',
+    initiativeDoneText: (name: string, internal: boolean) =>
+      internal
+        ? `It is in the value account, only for you. ${name} sees the topic without numbers.`
+        : `It is in the joint plan. ${name} sees it without your numbers.`,
+    initiativeOpen: 'View initiative',
+    and: ' and ',
+    baselineUnits: {
+      price_old: 'per piece',
+      price_requested: 'per piece',
+      cost_per_defect: 'per defective part',
+      unit_cost_before: 'per unit',
+    } as Record<string, string>,
     close: 'Close',
     accountMirrorOwn: 'for you',
     accountMirrorCounterpart: (name: string) => `for ${name}, estimated`,
