@@ -5640,7 +5640,6 @@ export const en: Messages = {
     } as Record<string, string>,
     missing: 'Your organization has not been activated yet. Contact your account manager.',
     supplierAccessSoon: 'Supplier access is coming soon.',
-    buyerOnly: 'This page is only for buyers. You can find your customers under Customers.',
   },
 
   feedback: {

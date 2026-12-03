@@ -5792,7 +5792,6 @@ export const de = {
       'Deine Organisation ist noch nicht freigeschaltet. Wende dich an deinen Ansprechpartner.',
     // PLT-02: Organisation ohne Feature buyer; die Lieferantenansicht kommt mit Release 0.2.
     supplierAccessSoon: 'Der Lieferantenzugang kommt bald.',
-    buyerOnly: 'Diese Seite gibt es nur für Käufer. Deine Kunden findest du unter Kunden.',
   },
 
   feedback: {

@@ -139,13 +139,20 @@ describe('LIF-02 Arbeitsbereich des Lieferanten', () => {
     );
   });
 
-  it('Adressen des Käufers zeigen einen Hinweis statt der Seite', async () => {
-    renderAt('/portfolio');
+  // LP-01 (K5-a.1, T5-LP1, E-K5-8): Adressen der Käuferseite gibt es beim Lieferanten nicht
+  it.each([
+    '/portfolio',
+    '/wert',
+    '/warengruppen',
+    '/beziehungen',
+    '/lieferanten/0190a0a0-0000-7000-8000-000000000001',
+    '/mappe/wert/0190a0a0-0000-7000-8000-000000000001',
+  ])('%s endet mit „nicht gefunden“', async (path) => {
+    renderAt(path);
     expect(
-      await screen.findByText(
-        'Diese Seite gibt es nur für Käufer. Deine Kunden findest du unter Kunden.',
-      ),
+      await screen.findByRole('heading', { level: 1, name: 'Diese Seite gibt es nicht' }),
     ).toBeDefined();
+    expect(screen.queryByText(/Kein Zugriff/)).toBeNull();
   });
 
   it('Heute nennt die Kunden und führt in ihren Arbeitsbereich, ohne Fragefeld', async () => {

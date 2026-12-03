@@ -16,6 +16,7 @@ import { ApiError, todayQueryOptions } from '@/lib/api';
 import { useLocale, useT } from '@/lib/i18n';
 import { LocalBarSlotProvider } from './local-bar-slot';
 import { type NavTarget, routerLink, useActiveNavKey, useNavTargets } from './navigation';
+import { NotFoundPage } from './not-found-page';
 import { StageSlotProvider } from './stage-slot';
 
 /** Alle Seiten des Rahmens brauchen einen Login; ohne ihn erscheint die Anmeldung. */
@@ -375,15 +376,13 @@ function ContentGate() {
   // IN-02: über die Firmen-Domain angelegt; bis zur Freigabe nur dieser Hinweis
   if (me.data.pendingApproval) return <Notice>{t.organization.pendingApproval}</Notice>;
   if (!me.data.permissions.viewBuyerAreas) {
-    // Lieferantenseite (LIF-02): Start und Kunden; Käuferadressen zeigen einen klaren Hinweis.
-    if (me.data.permissions.viewCustomers && within(supplierPaths)) return <Outlet />;
-    return (
-      <Notice>
-        {me.data.permissions.viewCustomers
-          ? t.organization.buyerOnly
-          : t.organization.supplierAccessSoon}
-      </Notice>
-    );
+    // LP-01 (K5-a.1, T5-LP1, E-K5-8): Die Lieferantenseite hat Heute, Kunden und Feedback; Adressen
+    // der Käuferseite (Warengruppen, Ergebnisse, Lieferanten, Mappen …) gibt es dort nicht. „Nicht
+    // gefunden“ statt „Kein Zugriff“, damit die Seite nicht verrät, dass es den Bereich gibt.
+    if (me.data.permissions.viewCustomers) {
+      return within(supplierPaths) ? <Outlet /> : <NotFoundPage />;
+    }
+    return <Notice>{t.organization.supplierAccessSoon}</Notice>;
   }
   return <Outlet />;
 }
