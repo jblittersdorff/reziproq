@@ -46,6 +46,31 @@ describe('E2E-Auswahl für pnpm check:commit', () => {
     expect(
       e2eSelection(['docs/specs/PR-01.md', 'apps/api/src/modules/protocol/x.test.ts'], specs),
     ).toEqual({ all: false, specs: [], reasons: [] });
+    // Prüfstand: Skripte der Prüfung ändern die Oberfläche nicht
+    expect(
+      e2eSelection(['scripts/pruefstand.mjs', 'scripts/pruefstand-server.mjs'], specs),
+    ).toEqual({ all: false, specs: [], reasons: [] });
+  });
+
+  // E-K0-38: Sammeldateien wählen keine Specs selbst; Shared-Schemas gehören zu ihrem Fachbereich
+  it('api.ts allein: nur die Rauchprobe; mit einer Wert-Seite: Wert und Rauchprobe', () => {
+    expect(e2eSelection(['apps/web/src/lib/api.ts'], specs)).toMatchObject({
+      all: false,
+      specs: ['he-01', 'plt-01', 'plt-09'],
+    });
+    const value = e2eSelection(
+      [
+        'apps/web/src/lib/api.ts',
+        'apps/web/src/features/value/report-page.tsx',
+        'packages/shared/src/value-report.ts',
+        'packages/shared/src/opportunities.ts',
+      ],
+      specs,
+    );
+    expect(value.all).toBe(false);
+    expect(value.specs).toContain('wk-01-seiten');
+    expect(value.specs).toContain('gp-01-plan');
+    expect(value.specs).not.toContain('wg-04');
   });
 
   it('eine geänderte Spec läuft selbst mit', () => {

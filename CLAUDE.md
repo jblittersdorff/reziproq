@@ -19,11 +19,16 @@ arbeiten in derselben App; Daten sind strikt nach Organisation und Beziehung get
   - pnpm check:commit: vor jedem Commit: Typen, Lint, Migration, Rollen, alle Unit-, RLS- und
     Cross-Tenant-Tests, E2E nur der betroffenen Bereiche (`scripts/pruefbereiche.mjs`) mit
     Rauchprobe; bei Übergreifendem (Migration, Schema, Seed, Rahmen, Bausteine, Routen, Texte,
-    Unbekanntes) alle E2E. `--ohne-website` lässt die Website aus, `--dateien <liste>` prüft nur
+    Unbekanntes) alle E2E. Sammeldateien (api.ts) wählen keine E2E selbst; Zeilenrechte und
+    Migrationen von vorn laufen nur, wenn sich Schema oder Migrationen ändern (E-K0-38). Immer erst
+    check:schnell, dann check:commit `--ohne-website` lässt die Website aus, `--dateien <liste>` prüft nur
     die eigenen Dateien, wenn jemand parallel arbeitet
   - pnpm check: alles, was die CI prüfte (dazu Zeitmessung LS-01 und alle E2E von Web und Website);
     am Ende jedes Pakets, vor dem Bericht an den Gründer und bei Änderungen an Prüfung oder Aufbau.
     Einzeln: pnpm typecheck, pnpm lint, pnpm test, pnpm test:e2e
+  - Prüfstand: http://localhost:5190 zeigt, was gerade geprüft wird, die letzten Läufe aller drei
+    Stufen mit Dauer, Testzahlen und roten Tests (`scripts/pruefstand.mjs`, Daten unter
+    node_modules/.cache). Jeder Prüflauf startet die Seite mit; von Hand: pnpm pruefstand
   - API und Web für die E2E-Tests werden nur gebaut, wenn sich ihre Eingaben geändert haben
     (`scripts/nur-wenn-geaendert.mjs`; REZIPROQ_IMMER_BAUEN=1 baut immer)
 - pnpm --filter @reziproq/db db:generate / db:migrate: Migrationen

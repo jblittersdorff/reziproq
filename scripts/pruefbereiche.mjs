@@ -24,6 +24,12 @@ const global = [
   /^biome\.json$/,
 ];
 
+/**
+ * Sammeldateien (E-K0-38): Sie bündeln nur Aufrufe und Exporte; ob die Aufrufer noch passen, prüft die
+ * Typprüfung. Sie wählen keine E2E-Specs selbst: Es laufen die Bereiche der übrigen geänderten
+ * Dateien, mindestens die Rauchprobe.
+ */
+const collectors = [/^apps\/web\/src\/lib\/api\.ts$/, /^packages\/db\/src\/index\.ts$/];
 /** Ohne Einfluss auf die Oberfläche: Doku, Tests der API und der Datenbank, Skripte der Prüfung */
 const ignored = [
   /^docs\//,
@@ -32,7 +38,7 @@ const ignored = [
   /^packages\/db\/src\/.*\.test\.ts$/,
   /^packages\/shared\/src\/.*\.test\.ts$/,
   /^apps\/web\/src\/.*\.test\.tsx?$/,
-  /^scripts\/(pruefen|pruefbereiche)(\.test)?\.mjs$/,
+  /^scripts\/(pruefen|pruefbereiche|pruefstand|pruefstand-server)(\.test)?\.mjs$/,
   /^apps\/website\//,
   /^\.claude\//,
   /^\.gitignore$/,
@@ -55,29 +61,29 @@ const areas = [
   },
   {
     name: 'Heute, Erledigt, Kurz prüfen, Mein Agent',
-    path: /(features|modules)\/(today|focus|review|agents|my-agent|start|ai-drafts|hints)\/|shared\/src\/(my-day|done|focus|my-agent|hints|ai-drafts)/,
+    path: /(features|modules)\/(today|focus|review|agents|my-agent|start|ai-drafts|hints)\/|shared\/src\/(my-day|done|focus|my-agent|hints|ai-drafts|start|today|why|sentence|review)/,
     specs: /^(he-01|ma-01|ki-16|dm-01-drehbuch-k1|dm-01|umb-02|ux-20-phase-1)$/,
   },
   {
     name: 'Akte, Beziehungen, Zusagen',
-    path: /(features|modules)\/(akte|relationships|commitments|comments|touchpoints|suppliers|customers|actions|activities)\/|shared\/src\/(akte|commitments|comments|touchpoints|customers|actions|activities)/,
+    path: /(features|modules)\/(akte|relationships|commitments|comments|touchpoints|suppliers|customers|actions|activities)\/|shared\/src\/(akte|commitments|comments|touchpoints|customers|actions|activities|relationships|suppliers|supplier-profile|supplier-name|call-points|spend)/,
     specs:
       /^(ak-01|zq-01|bz-01|nav-06|nav-12|plt-03a|plt-03b|dm-01-drehbuch-k2|ux-20-phase-2|ux-20-phase-3)$/,
   },
   {
     name: 'Postfach und Anbindungen',
-    path: /(features|modules)\/(postfach|mails|integrations|calendar|imports|master-data|notifications|email)\//,
+    path: /(features|modules)\/(postfach|mails|integrations|calendar|imports|master-data|notifications|email)\/|shared\/src\/(mails|integrations|calendar|import|import-api|import-batch|import-demo|master-data|notifications)\./,
     specs: /^(po-01|in-0[1-7]|dm-01-drehbuch-k2|ki-15|plt-05a|plt-05b|plt-07a)$/,
   },
   {
     name: 'Segmente, Bewertung, Feedback, Mandat',
-    path: /(features|modules)\/(ratings|rounds|segment-model|portfolio|feedback|mandates|invitations)\/|shared\/src\/(segment|rating|feedback|mandate|invitation)/,
+    path: /(features|modules)\/(ratings|rounds|segment-model|portfolio|feedback|mandates|invitations)\/|shared\/src\/(segment|rating|feedback|mandate|invitation|round|survey|portfolio)/,
     specs: /^(seg-.*|bz-01|fs-01|aw-01|feedback-in-app|dm-01-drehbuch-k2|ma-01)$/,
   },
   {
     name: 'Lieferantenplan, Gemeinsamer Plan, Spielregeln',
     // GP-01 (K4-e.3): Seite des Gemeinsamen Plans (features/plan, gp-*)
-    path: /(features|modules)\/(supplier-plan|supplier-plans|jbp|plan|playbook|impact|opportunities|insights|overview|workspace)\/|shared\/src\/plan\./,
+    path: /(features|modules)\/(supplier-plan|supplier-plans|jbp|plan|playbook|impact|opportunities|insights|overview|workspace)\/|shared\/src\/(plan|jbp|initiatives|impact|levers|opportunities|scorecard|playbook|rule-sets|rules-share|supplier-plan|account-plan|cycle|next-cycle|insights|workspace)\./,
     specs: /^(spl-.*|plb-.*|lif-.*|aw-01|zyk-.*|pul-08|qs-05|gp-.*)$/,
   },
   {
@@ -98,7 +104,7 @@ const areas = [
   },
   {
     name: 'Frag Reziproq',
-    path: /(features|modules)\/(prompt|search)\//,
+    path: /(features|modules)\/(prompt|search)\/|shared\/src\/(prompt|search)\./,
     specs: /^(ki-01|nav-05)$/,
   },
   {
@@ -127,8 +133,14 @@ export function quoted(file) {
 export function e2eSelection(changed, specs) {
   const reasons = [];
   const picked = new Set();
+  let collected = false;
   for (const file of changed) {
     if (ignored.some((pattern) => pattern.test(file))) continue;
+    if (collectors.some((pattern) => pattern.test(file))) {
+      collected = true;
+      reasons.push(`${file}: Sammeldatei, Typprüfung prüft die Aufrufer`);
+      continue;
+    }
     const spec = file.match(/^apps\/web\/e2e\/(.+)\.spec\.ts$/);
     if (spec) {
       picked.add(spec[1]);
@@ -152,7 +164,7 @@ export function e2eSelection(changed, specs) {
       reasons.push(`${file}: ${area.name} (${matched.length} Specs)`);
     }
   }
-  if (picked.size === 0) return { all: false, specs: [], reasons };
+  if (picked.size === 0 && !collected) return { all: false, specs: [], reasons };
   for (const name of smoke) if (specs.includes(name)) picked.add(name);
   return { all: false, specs: [...picked].sort(), reasons };
 }

@@ -10,6 +10,12 @@
 //                        geändert (Migrationen, Schema, Seed, Rahmen, Bausteine, Routen, Texte),
 //                        laufen alle E2E-Tests.
 //   pnpm check           Stufe 3, voll: am Ende jedes Pakets und vor dem Bericht an den Gründer.
+//                        Typen, Lint, Migrationen, Rollen, alle Unit- und Datenbanktests,
+//                        Zeitmessung (LS-01), alle E2E von Web und Website.
+//
+// Jeder Lauf steht auf dem Prüfstand (scripts/pruefstand.mjs): http://localhost:5190 zeigt, was
+// gerade läuft, die letzten Läufe mit Dauer, Testzahlen und roten Tests. Der Lauf startet die
+// Seite mit, falls sie noch nicht läuft.
 //
 // Geändert heißt: gegenüber dem letzten Commit (HEAD), mit Dateien, die Git noch nicht kennt.
 // `--ohne-website` lässt die Website aus, solange dort in einem anderen Fenster gearbeitet wird.
@@ -17,11 +23,12 @@
 // selben Verzeichnis noch jemand anderes arbeitet.
 // `--e2e <Muster>` setzt die E2E-Auswahl von Hand (Dateinamen ohne .spec.ts, mit Komma getrennt).
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { e2eSelection, quoted } from './pruefbereiche.mjs';
+import { defaultDir, startRun } from './pruefstand.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -39,22 +46,47 @@ const own = listFile
     )
   : null;
 
-if (stage !== 'schnell' && stage !== 'commit') {
-  console.error('Aufruf: node scripts/pruefen.mjs schnell|commit [--ohne-website] [--e2e a,b]');
+if (stage !== 'schnell' && stage !== 'commit' && stage !== 'voll') {
+  console.error(
+    'Aufruf: node scripts/pruefen.mjs schnell|commit|voll [--ohne-website] [--e2e a,b]',
+  );
   process.exit(2);
 }
 
-function run(label, command) {
+/** Wird während des Laufs gesetzt; jede Stufe steht damit auf dem Prüfstand */
+let stand = null;
+
+/** Eine Stufe; `report` (vitest oder playwright) liefert Testzahlen und rote Tests für die Seite */
+function run(label, command, report = null) {
   const started = Date.now();
   console.log(`\n▶ ${label}\n  ${command}`);
+  stand?.stepStart(label, command, report);
   const result = spawnSync(command, { cwd: root, stdio: 'inherit', shell: true });
   const seconds = Math.round((Date.now() - started) / 1000);
+  stand?.stepEnd(result.status === 0, seconds);
   if (result.status !== 0) {
     console.error(`\n✗ ${label} fehlgeschlagen (${seconds} s)`);
+    stand?.end(false);
     process.exit(result.status ?? 1);
   }
   console.log(`✓ ${label} (${seconds} s)`);
 }
+
+const vitestReport = () => {
+  const file = join(defaultDir, `vitest-${process.pid}.json`);
+  return {
+    report: { kind: 'vitest', file },
+    flags: ` --reporter=default --reporter=json --outputFile.json=${quoted(file)}`,
+  };
+};
+const playwrightReport = (name) => {
+  const file = join(defaultDir, `${name}-${process.pid}.json`);
+  return {
+    report: { kind: 'playwright', file },
+    env: `PLAYWRIGHT_JSON_OUTPUT_FILE=${quoted(file)} `,
+    flags: ' --reporter=list,json',
+  };
+};
 
 function git(command) {
   const result = spawnSync(`git ${command}`, { cwd: root, shell: true, encoding: 'utf8' });
@@ -66,11 +98,20 @@ const changed = [
   ...new Set([...git('diff --name-only HEAD'), ...git('ls-files --others --exclude-standard')]),
 ].filter((file) => !(ohneWebsite && website(file)) && (!own || own.has(file)));
 
+const stageName = { schnell: '1 (schnell)', commit: '2 (Commit)', voll: '3 (voll)' }[stage];
 console.log(
-  `Stufe ${stage === 'schnell' ? '1 (schnell)' : '2 (Commit)'}: ${changed.length} geänderte Dateien` +
+  `Stufe ${stageName}: ${changed.length} geänderte Dateien` +
     (ohneWebsite ? ', ohne Website' : '') +
     (own ? `, nur aus ${listFile}` : ''),
 );
+stand = startRun({ stage, changed, ownList: listFile, ohneWebsite });
+// Die Seite des Prüfstands mitstarten; läuft sie schon, beendet sich der zweite Server sofort
+spawn(process.execPath, [join(root, 'scripts/pruefstand-server.mjs')], {
+  cwd: root,
+  detached: true,
+  stdio: 'ignore',
+}).unref();
+console.log('Prüfstand: http://localhost:5190');
 
 // Pakete ohne die Website, wenn gewünscht
 const filter = ohneWebsite ? " --filter '!@reziproq/website'" : '';
@@ -81,6 +122,68 @@ const projects = ohneWebsite
   : '';
 
 run('Typen', `pnpm --recursive${filter} typecheck`);
+
+const lint = () =>
+  run(
+    'Lint',
+    ohneWebsite
+      ? "git ls-files -z --cached -- . ':!apps/website' ':!docs/Website' | xargs -0 npx biome lint --files-ignore-unknown=true --no-errors-on-unmatched"
+      : 'pnpm lint',
+  );
+// E-K0-38: Zeilenrechte aller Tabellen und alle Migrationen von vorn (zusammen über zwei Minuten)
+// prüfen nur Migrationen, Schema, Rollen und Ebenen. Ändert sich dort nichts, lässt Stufe 2 sie aus;
+// Stufe 3 prüft sie immer.
+const schemaChanged = changed.some((file) =>
+  /^packages\/db\/(drizzle\/|src\/(schema\/|layers|roles|migrate|tenant))/.test(file),
+);
+const unit = () => {
+  const vitest = vitestReport();
+  const skipSchema = stage === 'commit' && !schemaChanged;
+  if (skipSchema) {
+    console.log(
+      '  Ausgelassen: layers.test.ts, migrations.test.ts (Schema und Migrationen unverändert)',
+    );
+    stand.note('Zeilenrechte und Migrationen', 'ausgelassen, Schema und Migrationen unverändert');
+  }
+  const exclude = skipSchema
+    ? " --exclude '**/packages/db/src/layers.test.ts' --exclude '**/packages/db/src/migrations.test.ts'"
+    : '';
+  run(
+    'Unit- und Datenbanktests',
+    `npx vitest run${projects}${exclude}${vitest.flags}`,
+    vitest.report,
+  );
+};
+const e2eWeb = (label, files = '') => {
+  const playwright = playwrightReport('e2e-web');
+  run(
+    label,
+    `${playwright.env}pnpm --filter @reziproq/web test:e2e${playwright.flags}${files}`,
+    playwright.report,
+  );
+};
+const e2eWebsite = () => {
+  const playwright = playwrightReport('e2e-website');
+  run(
+    'E2E Website',
+    `${playwright.env}pnpm --filter @reziproq/website test:e2e${playwright.flags}`,
+    playwright.report,
+  );
+};
+
+// Stufe 3: dieselben Befehle wie bisher `pnpm check`, Zeitmessung LS-01 eingeschlossen
+if (stage === 'voll') {
+  lint();
+  run('Migrationen', 'pnpm db:migrate');
+  run('Rollen', 'pnpm db:roles');
+  unit();
+  run('Zeitmessung (LS-01)', 'pnpm test:perf');
+  e2eWeb('E2E Web (alle)');
+  if (!ohneWebsite) e2eWebsite();
+  stand.end(true);
+  console.log('\nStufe 3 grün: alles geprüft.');
+  process.exit(0);
+}
 
 const formattable = changed.filter(
   (file) =>
@@ -108,20 +211,16 @@ if (stage === 'schnell') {
       `npx vitest related --run --passWithNoTests${projects} ${sources.map(quoted).join(' ')}`,
     );
   }
+  stand.end(true);
   console.log('\nStufe 1 grün. Vor dem Commit: pnpm check:commit');
   process.exit(0);
 }
 
 // Stufe 2
-run(
-  'Lint',
-  ohneWebsite
-    ? "git ls-files -z --cached -- . ':!apps/website' ':!docs/Website' | xargs -0 npx biome lint --files-ignore-unknown=true --no-errors-on-unmatched"
-    : 'pnpm lint',
-);
+lint();
 run('Migrationen', 'pnpm db:migrate');
 run('Rollen', 'pnpm db:roles');
-run('Unit- und Datenbanktests', `npx vitest run${projects}`);
+unit();
 
 const specs = readdirSync(join(root, 'apps/web/e2e'))
   .filter((file) => file.endsWith('.spec.ts'))
@@ -131,18 +230,18 @@ const selection = manual
   : e2eSelection(changed, specs);
 for (const reason of selection.reasons) console.log(`  E2E: ${reason}`);
 if (selection.all) {
-  run('E2E Web (alle)', 'pnpm --filter @reziproq/web test:e2e');
+  e2eWeb('E2E Web (alle)');
 } else if (selection.specs.length > 0) {
-  run(
+  e2eWeb(
     `E2E Web (${selection.specs.length} Dateien)`,
-    `pnpm --filter @reziproq/web test:e2e ${selection.specs.map((spec) => `e2e/${spec}.spec.ts`).join(' ')}`,
+    ` ${selection.specs.map((spec) => `e2e/${spec}.spec.ts`).join(' ')}`,
   );
 } else {
   console.log('  E2E Web: nichts betroffen');
+  stand.note('E2E Web', 'nichts betroffen');
 }
-if (!ohneWebsite && changed.some(website)) {
-  run('E2E Website', 'pnpm --filter @reziproq/website test:e2e');
-}
+if (!ohneWebsite && changed.some(website)) e2eWebsite();
+stand.end(true);
 console.log(
   '\nStufe 2 grün: Commit erlaubt. Am Ende des Pakets und bei Zweifel: pnpm check (voll).',
 );
