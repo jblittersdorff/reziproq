@@ -48,6 +48,30 @@ export const hollmannLockKey = 41_011_123;
 
 /** DM-01: Start jeder Vorführung, Mo 23.11.2026, 07:30 in Berlin */
 export const hollmannStart = new Date('2026-11-23T06:30:00.000Z');
+
+/**
+ * K4-f.4 (E-K4-35, Drehbuch K4 Schritt 4): Monatsabschluss Oktober und November aus dem ERP, den die
+ * Regie bei „Monat vorspulen“ über die Anbindung einspielt (Elementart erp_month_close). Oktober ohne
+ * neue Werte; November mit den vollen Mengen der drei Preis-Initiativen (am 23.11. stehen nur die
+ * ersten Wochen im Seed, hollmann-wert.ts). Die Beträge rechnet die Engine.
+ */
+export const hollmannMonthClose = [
+  { month: '2026-10', lines: [] },
+  {
+    month: '2026-11',
+    lines: [
+      // Preis Leiterplatten (Rheintal): (12,34 − 12,03 €) × 24.000 = 7.440 €
+      { initiativeId: nid(1911), inputs: { price_new: '1203', quantity: '24000' } },
+      // Preis Gussteile 2026 (Nordwerk): (18,40 − 18,00 €) × 10.000 = 4.000 €
+      { initiativeId: nid(1914), inputs: { price_new: '1800', quantity: '10000' } },
+      // Preis Gussteile Silesia: (16,20 − 15,70 €) × 9.000 = 4.500 €
+      { initiativeId: nid(1917), inputs: { price_new: '1570', quantity: '9000' } },
+    ],
+  },
+] satisfies { month: string; lines: { initiativeId: string; inputs: Record<string, string> }[] }[];
+
+/** Die Initiative „Preis Leiterplatten“ (Rheintal), deren Q3 das Controlling bestätigt */
+export const hollmannPcbPriceInitiative = nid(1911);
 const actor = 'system:hollmann';
 
 export const hollmann = {

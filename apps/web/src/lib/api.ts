@@ -109,6 +109,7 @@ import {
   deckViewSchema,
   demoLinkSchema,
   demoMeetingEndedSchema,
+  demoMonthForwardSchema,
   demoRegieSchema,
   demoSessionSchema,
   demoSignalResultSchema,
@@ -2625,6 +2626,10 @@ export const advanceDemoClock = (accessToken: string, request: DemoTimeRequest) 
 /** K3-e.3 (DM-01): Regie „Termin beenden (Transkript)“ für den JBP Rheintal */
 export const endDemoMeeting = (accessToken: string) =>
   sendJson('POST', '/demo/regie/termin-beenden', {}, demoMeetingEndedSchema, accessToken);
+
+/** DM-01 Drehbuch K4 Schritt 4 (K4-f.4, E-K4-35): Monat vorspulen bis Mo 21.12., 07:30 */
+export const forwardDemoMonth = (accessToken: string) =>
+  sendJson('POST', '/demo/regie/monat-vorspulen', {}, demoMonthForwardSchema, accessToken);
 
 /** Zurücksetzen auf den Stand „start“ (Mo 23.11., 07:30) */
 export const resetDemo = (accessToken: string) =>

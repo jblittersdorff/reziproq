@@ -210,7 +210,8 @@ export const impactMonthEntrySchema = z.object({
   /** Berechnet in SQL; null ohne Baseline */
   amountCents: z.number().int().nullable(),
   enteredByName: z.string(),
-  source: z.enum(['manual', 'csv']),
+  /** K4-f.4 (E-K4-35): erp aus dem Monatsabschluss über die Anbindung */
+  source: z.enum(['manual', 'csv', 'erp']),
 });
 
 export const impactMonthSchema = z.object({

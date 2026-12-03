@@ -4,6 +4,7 @@ import {
   type DemoSignalKey,
   type DemoTimeRequest,
   demoMarks,
+  demoMonthForwardEnd,
   demoRoles,
   demoStations,
 } from '@reziproq/shared';
@@ -28,6 +29,7 @@ import {
   advanceDemoClock,
   demoRegieQueryOptions,
   endDemoMeeting,
+  forwardDemoMonth,
   openDemoLink,
   playDemoSignal,
   resetDemo,
@@ -105,6 +107,31 @@ export function DemoRegiePage() {
         message:
           error instanceof ApiError && error.status === 409
             ? text.time.endTooEarly
+            : text.time.failed,
+        tone: 'warning',
+      }),
+  });
+  // K4-f.4 (E-K4-35, Drehbuch K4 Schritt 4): Monat vorspulen bis Mo 21.12., 07:30
+  const monthForward = useMutation({
+    mutationFn: () => forwardDemoMonth(accessToken),
+    onMutate: () => setStatus({ message: text.time.monthForwardRunning, tone: 'success' }),
+    onSuccess: (next) => {
+      setStatus({
+        message: text.time.monthForwarded(
+          clockText(locale, next.demoNow),
+          next.monthForward.closedMonths.length,
+          next.monthForward.rushOrders,
+          next.monthForward.controlling,
+        ),
+        tone: next.monthForward.controlling === 'nicht_freigegeben' ? 'warning' : 'success',
+      });
+      refresh(next);
+    },
+    onError: (error) =>
+      setStatus({
+        message:
+          error instanceof ApiError && error.status === 409
+            ? text.time.monthForwardDone
             : text.time.failed,
         tone: 'warning',
       }),
@@ -218,7 +245,12 @@ export function DemoRegiePage() {
 
   const data = query.data;
   const busy =
-    time.isPending || signal.isPending || reset.isPending || mode.isPending || endMeeting.isPending;
+    time.isPending ||
+    signal.isPending ||
+    reset.isPending ||
+    mode.isPending ||
+    endMeeting.isPending ||
+    monthForward.isPending;
   const me = readDemoSession()?.person.id ?? auth.user?.profile.sub;
   return (
     <div className="flex flex-col gap-5.5">
@@ -301,6 +333,17 @@ export function DemoRegiePage() {
                 <Button variant="secondary" disabled={busy} onClick={() => endMeeting.mutate()}>
                   {text.time.endMeeting}
                 </Button>
+                {/* Nach Mo 21.12., 07:30 gibt es den Knopf nicht mehr (DM-01) */}
+                {new Date(data.demoNow) < new Date(demoMonthForwardEnd) && (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    loading={monthForward.isPending}
+                    onClick={() => monthForward.mutate()}
+                  >
+                    {text.time.monthForward}
+                  </Button>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">

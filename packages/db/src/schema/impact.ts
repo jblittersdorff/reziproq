@@ -152,14 +152,15 @@ export const initiativeInputMonth = pgTable(
     month: date().notNull(),
     kind: text({ enum: ['plan', 'actual'] }).notNull(),
     inputs: jsonb().notNull(),
-    source: text({ enum: ['manual', 'csv'] }).notNull(),
+    // K4-f.4 (E-K4-35): Ist-Werte aus dem Monatsabschluss des ERP über die Anbindung
+    source: text({ enum: ['manual', 'csv', 'erp'] }).notNull(),
     enteredBy: text().notNull(),
     enteredByName: text().notNull(),
     enteredAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
   },
   (table) => [
     check('initiative_input_month_kind', sql`${table.kind} in ('plan', 'actual')`),
-    check('initiative_input_month_source', sql`${table.source} in ('manual', 'csv')`),
+    check('initiative_input_month_source', sql`${table.source} in ('manual', 'csv', 'erp')`),
     check('initiative_input_month_first', sql`extract(day from ${table.month}) = 1`),
     index('initiative_input_month_initiative').on(table.initiativeId, table.month),
   ],

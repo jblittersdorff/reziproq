@@ -27,10 +27,14 @@ export const frictionStartRates = {
   wartezeit: { low: 8_000, high: 15_000, source: 'Branchenwerte Wartezeit an der Rampe 2025' },
 } as const;
 
-/** Tage vor dem 23.11.2026 und Vorlauf je Eilabruf; der letzte ist Baureihe X am 19.11. */
+/**
+ * Tage vor dem 23.11.2026 und Vorlauf je Eilabruf; der letzte ist Baureihe X am 19.11. Der älteste
+ * liegt nach dem 21.12.2025, damit nach „Monat vorspulen“ (Mo 21.12.2026) alle 23 im 12-Monats-
+ * Fenster bleiben und mit den zwei neuen 25 sind (DM-01 Drehbuch K4, E-K4-35)
+ */
 const rushOrders: { daysAgo: number; leadDays: number; reference: string | null }[] = [
-  { daysAgo: 360, leadDays: 7, reference: null },
-  { daysAgo: 345, leadDays: 5, reference: null },
+  { daysAgo: 335, leadDays: 7, reference: null },
+  { daysAgo: 333, leadDays: 5, reference: null },
   { daysAgo: 331, leadDays: 8, reference: null },
   { daysAgo: 316, leadDays: 6, reference: null },
   { daysAgo: 298, leadDays: 4, reference: null },

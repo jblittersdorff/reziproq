@@ -16,6 +16,8 @@ export {
   type HollmannResult,
   hollmann,
   hollmannLockKey,
+  hollmannMonthClose,
+  hollmannPcbPriceInitiative,
   hollmannPeople,
   hollmannStart,
   hollmannSuppliers,

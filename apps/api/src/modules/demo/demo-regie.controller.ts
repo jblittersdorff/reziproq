@@ -5,6 +5,7 @@ import {
   type DemoLinkRequest,
   type DemoMeetingEnded,
   type DemoModeRequest,
+  type DemoMonthForward,
   type DemoRegie,
   type DemoSignalRequest,
   type DemoSignalResult,
@@ -82,6 +83,19 @@ export class DemoRegieController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<DemoMeetingEnded> {
     const result = await this.regie.endMeeting(auth);
+    response.setHeader(businessTimeHeader, result.demoNow);
+    return result;
+  }
+
+  /** DM-01 Drehbuch K4 Schritt 4 (K4-f.4, E-K4-35): Monat vorspulen bis Mo 21.12., 07:30 */
+  @Post('monat-vorspulen')
+  @HttpCode(200)
+  @Requires('demo.regie')
+  async monthForward(
+    @CurrentUser() auth: AuthContext,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<DemoMonthForward> {
+    const result = await this.regie.monthForward(auth);
     response.setHeader(businessTimeHeader, result.demoNow);
     return result;
   }

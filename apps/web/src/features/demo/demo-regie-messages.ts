@@ -22,11 +22,12 @@ export type DemoScenarioKey = (typeof demoScenarioKeys)[number];
 /** Bereit ist, was die Pakete bis heute bauen; sonst das Paket, mit dem das Drehbuch kommt */
 export const demoScenarioPackage: Record<DemoScenarioKey, string | null> = {
   morgen: null,
-  warum: 'K4',
+  // K4-d.4: Mappe und Warum; K4-f.4: Monat vorspulen
+  warum: null,
   mail: null,
   // K3-f.1: JBP-Woche mit Sprungmarken
   jbp: null,
-  monat: 'K4',
+  monat: null,
   deal: 'K5',
   privat: 'K5',
   autonomie: 'K5',
@@ -116,7 +117,7 @@ export const demoRegieMessages = defineMessages({
       jump: 'Auf Datum springen',
       station: 'Station',
       go: 'Springen',
-      later: 'Monat vorspulen und Stand laden folgen mit K4.',
+      later: 'Stand laden (21.12.) folgt mit K4-f.5.',
       // K3-f.1: Sprungmarken der JBP-Woche (DM-01, Drehbuch K3)
       marks: 'Sprungmarken JBP-Woche',
       markNames: {
@@ -134,6 +135,24 @@ export const demoRegieMessages = defineMessages({
           ? `JBP Rheintal um 11:51 beendet, Uhr auf ${clock}. Kein Transkript: ${blocked === 'zustimmung_fehlt' ? 'Zustimmung fehlt' : blocked === 'betriebsvereinbarung_fehlt' ? 'Betriebsvereinbarung fehlt' : blocked}.`
           : `JBP Rheintal um 11:51 beendet, Uhr auf ${clock}. Transkript übernommen, das Protokoll wartet in Danach.`,
       endTooEarly: 'Erst auf Fr 04.12. springen: Der JBP beginnt um 10:00.',
+      // K4-f.4 (E-K4-35, Drehbuch K4 Schritt 4)
+      monthForward: 'Monat vorspulen (bis Mo 21.12.)',
+      monthForwarded: (
+        clock: string,
+        months: number,
+        rushOrders: number,
+        controlling: 'bestaetigt' | 'nicht_freigegeben' | 'schon_bestaetigt',
+      ) =>
+        `Uhr auf ${clock}. ${months} ${plural(months, 'Monat', 'Monate')} aus dem ERP abgeschlossen, ${rushOrders} ${plural(rushOrders, 'Eilabruf', 'Eilabrufe')} Rheintal, ${
+          controlling === 'bestaetigt'
+            ? 'das Controlling hat Q3 bestätigt.'
+            : controlling === 'schon_bestaetigt'
+              ? 'Q3 war schon bestätigt.'
+              : 'Q3 ist nicht freigegeben, das Controlling hat nichts bestätigt.'
+        }`,
+      monthForwardRunning:
+        'Reziproq spult vor: vier Wochen mit allen Läufen, das dauert etwa eine Minute.',
+      monthForwardDone: 'Monat vorspulen ist schon gelaufen: Die Uhr steht nach Mo 21.12., 07:30.',
       moved: (clock: string, runs: number) =>
         runs === 0
           ? `Uhr auf ${clock}, kein Lauf fällig.`
@@ -279,7 +298,7 @@ export const demoRegieMessages = defineMessages({
       jump: 'Jump to a date',
       station: 'Station',
       go: 'Jump',
-      later: 'Fast-forward a month and load state come with K4.',
+      later: 'Load state (21.12.) comes with K4-f.5.',
       marks: 'Jump marks JBP week',
       markNames: {
         beitraege: 'Contributions and reminders',
@@ -296,6 +315,23 @@ export const demoRegieMessages = defineMessages({
           ? `JBP Rheintal ended at 11:51, clock at ${clock}. No transcript: ${blocked === 'zustimmung_fehlt' ? 'consent missing' : blocked === 'betriebsvereinbarung_fehlt' ? 'works agreement missing' : blocked}.`
           : `JBP Rheintal ended at 11:51, clock at ${clock}. Transcript received, the minutes wait in After.`,
       endTooEarly: 'Jump to Fri 04.12. first: the JBP starts at 10:00.',
+      monthForward: 'Fast-forward a month (to Mon 21.12.)',
+      monthForwarded: (
+        clock: string,
+        months: number,
+        rushOrders: number,
+        controlling: 'bestaetigt' | 'nicht_freigegeben' | 'schon_bestaetigt',
+      ) =>
+        `Clock at ${clock}. ${months} ${months === 1 ? 'month' : 'months'} closed from the ERP, ${rushOrders} rush ${rushOrders === 1 ? 'order' : 'orders'} Rheintal, ${
+          controlling === 'bestaetigt'
+            ? 'controlling confirmed Q3.'
+            : controlling === 'schon_bestaetigt'
+              ? 'Q3 was already confirmed.'
+              : 'Q3 is not released, controlling confirmed nothing.'
+        }`,
+      monthForwardRunning:
+        'Reziproq is fast-forwarding: four weeks with all runs, this takes about a minute.',
+      monthForwardDone: 'Fast-forward has already run: the clock is past Mon 21.12., 07:30.',
       moved: (clock: string, runs: number) =>
         runs === 0
           ? `Clock at ${clock}, no run due.`

@@ -135,6 +135,21 @@ export const demoMeetingEndedSchema = demoRegieSchema.extend({
 export type DemoMeetingEnded = z.infer<typeof demoMeetingEndedSchema>;
 
 /**
+ * DM-01 Drehbuch K4 Schritt 4 (K4-f.4, E-K4-35): „Monat vorspulen“ bis Mo 21.12., 07:30. Was
+ * eingespielt wurde: abgeschlossene Monate aus dem ERP, Eilabrufe, und ob das Controlling Q3
+ * bestätigt hat (nur nach der Freigabe in Schritt 2).
+ */
+export const demoMonthForwardEnd = '2026-12-21T06:30:00.000Z';
+export const demoMonthForwardSchema = demoRegieSchema.extend({
+  monthForward: z.object({
+    closedMonths: z.array(z.string()),
+    rushOrders: z.number().int(),
+    controlling: z.enum(['bestaetigt', 'nicht_freigegeben', 'schon_bestaetigt']),
+  }),
+});
+export type DemoMonthForward = z.infer<typeof demoMonthForwardSchema>;
+
+/**
  * Signale der Regie (DM-01), die schon laufen; jedes geht durch dieselben Dienste wie das echte
  * Ereignis im Betrieb (T1-DM4). Die übrigen kommen mit den Kapiteln, die sie brauchen.
  */

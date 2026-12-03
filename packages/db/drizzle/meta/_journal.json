@@ -1310,6 +1310,13 @@
       "when": 1796191181450,
       "tag": "0186_k4f_wertbericht",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1796321199382,
+      "tag": "0187_k4f_erp_monatswerte",
+      "breakpoints": true
     }
   ]
 }

@@ -75,6 +75,19 @@ beforeEach(() => {
         ? Response.json({ href: `/b/${'k'.repeat(43)}`, name: 'Kim Kaiser', count: 2 })
         : Response.json({ statusCode: 404, code: 'kein_link' }, { status: 404 });
     }
+    if (request.url === '/api/demo/regie/monat-vorspulen') {
+      return Response.json({
+        demoNow: '2026-12-21T06:30:00.000Z',
+        mode: 'replay',
+        runs: [{ key: 'wertbericht', at: '2026-12-07T05:00:00.000Z' }],
+        links: [],
+        monthForward: {
+          closedMonths: ['2026-10', '2026-11'],
+          rushOrders: 2,
+          controlling: 'bestaetigt',
+        },
+      });
+    }
     if (request.url === '/api/demo/regie/modus') {
       return Response.json({ ...start, mode: (request.body as { mode: DemoRegie['mode'] }).mode });
     }
@@ -94,9 +107,9 @@ describe('DM-01 Demo-Regie', () => {
     expect(await screen.findByText('Mo 23.11., 07:30')).toBeTruthy();
     const scenario = screen.getByRole('region', { name: 'Szenario' });
     expect(within(scenario).getByText('Morgen mit Reziproq')).toBeTruthy();
-    // Morgen, Mail rein und seit K3-f die JBP-Woche
-    expect(within(scenario).getAllByText('bereit')).toHaveLength(3);
-    expect(within(scenario).getAllByText('folgt mit K4')).toHaveLength(2);
+    // Morgen, Warum (K4-d.4), Mail rein, JBP-Woche (K3-f) und seit K4-f.4 Monat vorspulen
+    expect(within(scenario).getAllByText('bereit')).toHaveLength(5);
+    expect(within(scenario).queryAllByText('folgt mit K4')).toHaveLength(0);
     const role = screen.getByRole('region', { name: 'Rolle' });
     expect(
       within(role).getByRole('link', { name: 'Jan-Luka · SRO' }).getAttribute('aria-current'),
@@ -121,6 +134,29 @@ describe('DM-01 Demo-Regie', () => {
       url: '/api/demo/regie/signal',
       body: { key: 'eilabruf_rheintal' },
     });
+  });
+
+  // K4-f.4 (E-K4-35, Drehbuch K4 Schritt 4)
+  it('Monat vorspulen geht an die API und meldet Abschluss, Eilabrufe und Controlling', async () => {
+    renderAt('/demo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Monat vorspulen (bis Mo 21.12.)' }));
+    expect(
+      await screen.findByText(
+        /Uhr auf Mo 21\.12\., 07:30\. 2 Monate aus dem ERP abgeschlossen, 2 Eilabrufe Rheintal, das Controlling hat Q3 bestätigt\./,
+      ),
+    ).toBeTruthy();
+    expect(requests).toContainEqual({
+      method: 'POST',
+      url: '/api/demo/regie/monat-vorspulen',
+      body: {},
+    });
+  });
+
+  it('nach Mo 21.12., 07:30 gibt es Monat vorspulen nicht mehr', async () => {
+    state = { ...start, demoNow: '2026-12-21T06:30:00.000Z' };
+    renderAt('/demo');
+    expect(await screen.findByText('Mo 21.12., 07:30')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Monat vorspulen (bis Mo 21.12.)' })).toBeNull();
   });
 
   it('Neuer Tag, Signal und Modus gehen an die API und melden, was geschah', async () => {

@@ -15,6 +15,7 @@ import {
 } from './value.controller.js';
 import { ValueService } from './value.service.js';
 import { ValueFolderService } from './value-folder.service.js';
+import { ValueMonthCloseService } from './value-month-close.js';
 import { ValueReportService } from './value-report.service.js';
 import { ValueReportWorker } from './value-report.worker.js';
 import { ValueSettingsService } from './value-settings.service.js';
@@ -42,6 +43,8 @@ import { ValueSettingsService } from './value-settings.service.js';
     ValueFolderService,
     ValueSettingsService,
     FrictionService,
+    // K4-f.4 (E-K4-35): Monatsabschluss aus dem ERP (Elementart erp_month_close)
+    ValueMonthCloseService,
     ValueReportService,
     ValueReportWorker,
   ],

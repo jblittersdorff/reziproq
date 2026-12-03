@@ -4,6 +4,7 @@ import { CommitmentsModule } from '../commitments/commitments.module.js';
 import { DecksModule } from '../decks/decks.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { HintsModule } from '../hints/hints.module.js';
+import { ImpactModule } from '../impact/impact.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
 import { InvitationsModule } from '../invitations/invitations.module.js';
 import { MandatesModule } from '../mandates/mandates.module.js';
@@ -27,6 +28,8 @@ import { DemoRegieService } from './demo-regie.service.js';
     AgentsModule,
     CommitmentsModule,
     HintsModule,
+    // K4-f.4 (E-K4-35): „Monat vorspulen“ bestätigt Q3 über denselben Dienst wie der Link
+    ImpactModule,
     IntegrationsModule,
     OpportunitiesModule,
     RatingsModule,

@@ -10,6 +10,8 @@ import {
 import {
   currentTime,
   hollmann,
+  hollmannMonthClose,
+  hollmannPcbPriceInitiative,
   hollmannSuppliers,
   jbpCapturedPoints,
   jbpTranscript,
@@ -19,6 +21,7 @@ import {
 import {
   type AiMode,
   type DemoLink,
+  type DemoMonthForward,
   type DemoOpenLink,
   type DemoRegie,
   type DemoRun,
@@ -28,6 +31,8 @@ import {
   type DemoTimeRequest,
   demoLinkSchema,
   demoMarks,
+  demoMonthForwardEnd,
+  demoMonthForwardSchema,
   demoRegieSchema,
   demoSignalResultSchema,
 } from '@reziproq/shared';
@@ -40,6 +45,7 @@ import { hashLinkSecret } from '../confirm-links/confirm-links.service.js';
 import { DeckService } from '../decks/deck.service.js';
 import { FeedbackPrepareService } from '../feedback/feedback-prepare.js';
 import { HintsWorker } from '../hints/hints.worker.js';
+import { ValidationService } from '../impact/validation.service.js';
 import type { ProviderItem } from '../integrations/fake-provider.js';
 import { ItemHandlers } from '../integrations/item-handlers.js';
 import { InvitationDraftsService } from '../invitations/invitation-drafts.js';
@@ -53,7 +59,7 @@ import { TriageWorker } from '../today/triage.worker.js';
 import { TranscriptsService } from '../transcripts/transcripts.service.js';
 import { ValueReportService } from '../value/value-report.service.js';
 import { dueRuns, nextMorningRun } from './demo-clock.js';
-import { callOffItem, demoSignals, forwardedItem } from './demo-signals.js';
+import { type CallOffSignal, callOffItem, demoSignals, forwardedItem } from './demo-signals.js';
 
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
 
@@ -98,6 +104,7 @@ export class DemoRegieService {
     @Inject(ProtocolService) private readonly protocol: ProtocolService,
     @Inject(TranscriptsService) private readonly transcripts: TranscriptsService,
     @Inject(ValueReportService) private readonly valueReports: ValueReportService,
+    @Inject(ValidationService) private readonly validations: ValidationService,
   ) {}
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
@@ -241,6 +248,164 @@ export class DemoRegieService {
     const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
     await this.log(session, 'termin_beenden', { termin: meetingId, transkript: blocked }, demoNow);
     return { ...(await this.state(auth, runs)), transcriptBlocked: blocked };
+  }
+
+  /**
+   * DM-01 Drehbuch K4 Schritt 4 (K4-f.4, E-K4-35): „Monat vorspulen“ bis Mo 21.12., 07:30. Die Uhr
+   * rückt in Abschnitten vor und führt unterwegs alle Läufe aus (Wertbericht November am Mo 07.12.).
+   * Unterwegs, je zu seiner Zeit und über dieselben Wege wie im Betrieb (T1-DM4): Monatsabschluss
+   * Oktober und November aus dem ERP (Di 01.12.), das Controlling bestätigt Q3 von „Preis
+   * Leiterplatten“, wenn die Mappe freigegeben ist (Mi 02.12.), zwei Eilabrufe Rheintal (Do 03.12.,
+   * Di 15.12.). Nach dem 21.12. gibt es den Knopf nicht mehr.
+   */
+  async monthForward(auth: AuthContext): Promise<DemoMonthForward> {
+    const session = await this.session(auth);
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+    if (session.organizationId !== hollmann.org.id || !rheintal) {
+      throw new ConflictException({ statusCode: 409, code: 'nur_hollmann' });
+    }
+    const end = new Date(demoMonthForwardEnd);
+    const start = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    if (start >= end) throw new ConflictException({ statusCode: 409, code: 'schon_vorgespult' });
+    const summary: DemoMonthForward['monthForward'] = {
+      closedMonths: [],
+      rushOrders: 0,
+      controlling: 'nicht_freigegeben',
+    };
+    const callOff = async (reference: string, leadDays: number) => {
+      const signal: CallOffSignal = {
+        kind: 'erp_call_off',
+        supplier: 'rheintal',
+        reference,
+        leadDays,
+      };
+      const now = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+      const item = callOffItem(
+        signal,
+        rheintal.relationshipId,
+        now,
+        `demo-eilabruf-${randomUUID()}`,
+      );
+      if ((await this.erp(session, item)).status === 'applied') summary.rushOrders += 1;
+    };
+    const steps: { at: Date; run: () => Promise<void> }[] = [
+      {
+        at: berlinTime('2026-12-01', 5, 30),
+        run: async () => {
+          for (const close of hollmannMonthClose) {
+            const outcome = await this.erp(session, {
+              externalId: `demo-abschluss-${close.month}-${randomUUID()}`,
+              kind: 'erp_month_close',
+              relationshipId: null,
+              text: `Monatsabschluss ${close.month}`,
+              data: close,
+            });
+            if (outcome.status === 'applied') summary.closedMonths.push(close.month);
+          }
+        },
+      },
+      {
+        at: berlinTime('2026-12-02', 10, 0),
+        run: async () => {
+          summary.controlling = await this.confirmPcbQ3(session);
+        },
+      },
+      { at: berlinTime('2026-12-03', 9, 0), run: () => callOff('Baureihe X', 5) },
+      { at: berlinTime('2026-12-15', 9, 0), run: () => callOff('Baureihe Y', 3) },
+    ];
+    const runs: DemoRun[] = [];
+    let now = start;
+    for (const step of steps) {
+      // Liegt ein Schritt schon hinter der Uhr, geschieht er sofort
+      if (step.at > now) {
+        runs.push(...(await this.advanceTo(session, now, step.at)));
+        now = step.at;
+      }
+      await step.run();
+    }
+    runs.push(...(await this.advanceTo(session, now, end)));
+    await this.log(
+      session,
+      'zeit.monat_vorspulen',
+      { von: start.toISOString(), bis: end.toISOString(), ...summary },
+      end,
+    );
+    return demoMonthForwardSchema.parse({
+      ...(await this.state(auth, runs)),
+      monthForward: summary,
+    });
+  }
+
+  /** Ein Element aus dem ERP über die Anbindung, wie ein Import (T1-DM4) */
+  private async erp(session: Session, item: ProviderItem) {
+    const handler = this.handlers.get(item.kind);
+    if (!handler) return { status: 'failed' as const };
+    const outcome = await handler(
+      {
+        orgId: session.organizationId,
+        connectionId: 'demo-regie',
+        connectorKey: 'demo',
+        scope: 'org',
+        userId: null,
+        settings: {},
+        actor: null,
+      },
+      item,
+    );
+    if (outcome.status !== 'applied') {
+      this.logger.warn(`Demo ERP ${item.kind}: ${outcome.status} ${outcome.reason ?? ''}`);
+    }
+    return outcome;
+  }
+
+  /**
+   * Das Controlling (Link „Wirkung bestätigen“ an Nina Graf) bestätigt Q3 von „Preis Leiterplatten“
+   * über denselben Dienst wie der Link (K4-c.4), nicht als realisiert; danach ist der Link genutzt.
+   * Ohne Freigabe in Schritt 2 gibt es keine Anfrage: Dann bleibt die Mappe offen.
+   */
+  private async confirmPcbQ3(
+    session: Session,
+  ): Promise<DemoMonthForward['monthForward']['controlling']> {
+    const [row] = await this.tenant.run(
+      session,
+      async (tx) =>
+        (
+          await tx.execute<{
+            validation_id: string;
+            status: string;
+            link_id: string | null;
+            name: string | null;
+          }>(sql`
+            select v.id as validation_id, v.status, l.id as link_id, l.name
+            from initiative_validation v
+            left join confirm_link l on l.purpose = 'value_confirmation'
+              and l.object_ids[1] = v.id and l.used_at is null
+            where v.initiative_id = ${hollmannPcbPriceInitiative}
+              -- Q3: die Freigabe nennt die Monate Juli bis September (Monatserste)
+              and v.period_from = '2026-07-01'
+            order by v.requested_at desc
+            limit 1`)
+        ).rows,
+      { readOnly: true },
+    );
+    if (!row || row.status === 'rejected') return 'nicht_freigegeben';
+    if (row.status === 'approved') return 'schon_bestaetigt';
+    await this.validations.decideByLink(
+      session.organizationId,
+      {
+        userId: row.link_id ? `link:${row.link_id}` : 'system:controlling',
+        name: row.name ?? 'Controlling',
+      },
+      row.validation_id,
+      { decision: 'approved', comment: null, realized: false },
+    );
+    if (row.link_id) {
+      await this.tenant.run(session, (tx) =>
+        tx.execute(sql`update confirm_link set used_at = app_now(), result = 'confirmed'
+          where id = ${row.link_id}`),
+      );
+    }
+    return 'bestaetigt';
   }
 
   /** Zurücksetzen: Stand „start“ für alle Organisationen der Demo (Mo 23.11., 07:30) */
