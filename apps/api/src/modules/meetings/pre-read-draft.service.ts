@@ -327,7 +327,7 @@ export class PreReadDraftService {
       };
     });
     const written = await this.model.write({
-      context: gatewayContext(auth, 'pre_read'),
+      context: gatewayContext(auth, 'pre_read', relationshipId),
       system,
       prompt: prepared.prompt,
       maxOutputTokens: 600,

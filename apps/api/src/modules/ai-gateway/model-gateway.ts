@@ -15,6 +15,7 @@ import { env } from '../../config/env.js';
 import { readAiSettings } from './ai-settings.js';
 import {
   BudgetExhaustedError,
+  ContextRejectedError,
   RegionRejectedError,
   WorkerDisabledError,
 } from './gateway-errors.js';
@@ -38,6 +39,11 @@ export interface GatewayContext {
   userId: string;
   feature: AiFeature;
   runId?: string;
+  /**
+   * LP-01 (K5-a.3): die Beziehung, aus der der Lauf seinen Kontext hat. Beim Lieferanten Pflicht
+   * (genau eine, die eigene); beim Käufer, wenn angegeben, ebenfalls eine eigene.
+   */
+  relationshipId?: string;
 }
 
 export interface GatewayUsage {
@@ -105,7 +111,7 @@ export class ModelGateway {
       provider: GatewayProvider;
       modelId: string;
       region: string;
-      outcome: 'ok' | 'failed' | 'rejected_region' | 'rejected_budget';
+      outcome: 'ok' | 'failed' | 'rejected_region' | 'rejected_budget' | 'rejected_context';
       usage?: GatewayUsage;
       latencyMs?: number;
     },
@@ -146,6 +152,13 @@ export class ModelGateway {
       );
       await this.record(context, { ...base, outcome: 'rejected_region' });
       throw new RegionRejectedError(region);
+    }
+
+    // LP-01 (K5-a.3): technisch, nicht per Anweisung. Zwischen Kundenakten fließt nichts.
+    if (!(await this.contextAllowed(context))) {
+      this.logger.warn(JSON.stringify({ abgelehnt: 'kontext', funktion: context.feature }));
+      await this.record(context, { ...base, outcome: 'rejected_context' });
+      throw new ContextRejectedError();
     }
 
     const settings = await this.tenant.run(
@@ -237,6 +250,30 @@ export class ModelGateway {
   testModel: LanguageModel | null = null;
 
   /** E-K3-39: Demo-Mandant außerhalb des Betriebs, nur über die Anthropic-API */
+  /**
+   * Ist die Organisation nur Lieferant, braucht der Aufruf genau eine Beziehung; eine angegebene
+   * Beziehung muss die Organisation als Käufer oder Lieferant haben (app_is_own_relationship).
+   */
+  private async contextAllowed(context: GatewayContext): Promise<boolean> {
+    const [row] = await this.tenant.run(
+      { userId: context.userId, organizationId: context.orgId },
+      async (tx) =>
+        (
+          await tx.execute<{ buyer: boolean; party: boolean | null }>(sql`select
+              exists (select 1 from organization_feature f
+                where f.organization_id = ${context.orgId} and f.feature = 'buyer') as buyer,
+              ${
+                context.relationshipId
+                  ? sql`app_is_own_relationship(${context.relationshipId}::uuid)`
+                  : sql`null::boolean`
+              } as party`)
+        ).rows,
+      { readOnly: true },
+    );
+    if (context.relationshipId) return row?.party === true;
+    return row?.buyer === true;
+  }
+
   private async demoOutsideEu(context: Pick<GatewayContext, 'orgId' | 'userId'>) {
     if (env.NODE_ENV === 'production' || gatewayProvider() !== 'anthropic') return false;
     return this.tenant.run(
@@ -337,9 +374,15 @@ export class ModelGateway {
 export function gatewayContext(
   auth: { userId: string; organization: { id: string } | null },
   feature: AiFeature,
+  relationshipId?: string,
 ): GatewayContext {
   if (!auth.organization) {
     throw new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
   }
-  return { orgId: auth.organization.id, userId: auth.userId, feature };
+  return {
+    orgId: auth.organization.id,
+    userId: auth.userId,
+    feature,
+    ...(relationshipId ? { relationshipId } : {}),
+  };
 }

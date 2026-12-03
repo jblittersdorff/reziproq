@@ -368,7 +368,7 @@ export class PlanSummaryDraftService {
       { readOnly: true },
     );
     const written = await this.model.write({
-      context: gatewayContext(auth, 'plan_summary'),
+      context: gatewayContext(auth, 'plan_summary', relationshipId),
       system,
       prompt: prepared.prompt,
       maxOutputTokens: 400,

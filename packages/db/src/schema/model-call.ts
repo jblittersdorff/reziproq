@@ -15,7 +15,14 @@ import { organization } from './organization.js';
 
 export const modelClasses = ['small', 'standard', 'synthesis'] as const;
 export const modelProviders = ['bedrock_eu', 'fake', 'anthropic'] as const;
-export const modelCallOutcomes = ['ok', 'failed', 'rejected_region', 'rejected_budget'] as const;
+// LP-01 (K5-a.3): rejected_context, wenn ein Lauf keinen oder einen fremden Kontext einer Beziehung hat
+export const modelCallOutcomes = [
+  'ok',
+  'failed',
+  'rejected_region',
+  'rejected_budget',
+  'rejected_context',
+] as const;
 
 /**
  * KI-01: eine Zeile je Modellaufruf über das Gateway, org_private. Kosten in Mikrocent (1/1.000.000
@@ -49,7 +56,7 @@ export const modelCall = pgTable(
     check('model_call_provider', sql`${table.provider} in ('bedrock_eu', 'fake', 'anthropic')`),
     check(
       'model_call_outcome',
-      sql`${table.outcome} in ('ok', 'failed', 'rejected_region', 'rejected_budget')`,
+      sql`${table.outcome} in ('ok', 'failed', 'rejected_region', 'rejected_budget', 'rejected_context')`,
     ),
     check(
       'model_call_amounts',

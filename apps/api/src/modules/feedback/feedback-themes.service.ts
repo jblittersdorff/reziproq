@@ -181,7 +181,7 @@ export class FeedbackThemesService {
     let content = '';
     for (const attempt of [0, 1]) {
       const written = await this.model.write({
-        context: gatewayContext(auth, 'feedback_themes'),
+        context: gatewayContext(auth, 'feedback_themes', relationshipId),
         system:
           attempt === 0
             ? system

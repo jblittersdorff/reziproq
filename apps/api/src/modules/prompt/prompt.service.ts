@@ -64,7 +64,10 @@ export class PromptService {
       const tools = createPromptTools((name, input) =>
         invokePromptTool(name, input, auth, this.suppliers, emit, this.activities, this.documents),
       );
-      const context = gatewayContext(auth, 'prompt');
+      // LP-01 (K5-a.3): die Beziehung der Seite als Kontext des Laufs, nur wenn die Person sie sieht
+      // (dann nennt die Anweisung den Lieferanten); eine fremde bleibt ohne Kontext und ohne Hinweis
+      const visible = system === systemPrompt ? undefined : request.context?.relationshipId;
+      const context = gatewayContext(auth, 'prompt', visible);
       const turnRequest: TurnRequest = {
         system,
         messages,

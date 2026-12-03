@@ -1324,6 +1324,20 @@
       "when": 1796325889729,
       "tag": "0188_k4f_stand_speichern",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1796330982453,
+      "tag": "0189_k5a_kontext_je_beziehung",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1796331043340,
+      "tag": "0190_k5a_eigene_beziehung",
+      "breakpoints": true
     }
   ]
 }

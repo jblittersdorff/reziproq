@@ -154,6 +154,9 @@ describe('KI-01 Modell-Gateway und Kontingent', () => {
     await db
       .insert(schema.organization)
       .values({ id: demo, name: `KI01-Demo ${run}`, isDemo: true, aiMode: 'live' });
+    // Ein Demo-Mandant wie Hollmann ist Käufer; ohne Merkmal wäre er Lieferant und bräuchte den
+    // Kontext einer Beziehung (LP-01, K5-a.3)
+    await db.insert(schema.organizationFeature).values({ organizationId: demo, feature: 'buyer' });
     const provider = env.AI_PROVIDER;
     (env as { AI_PROVIDER: string }).AI_PROVIDER = 'anthropic';
     try {

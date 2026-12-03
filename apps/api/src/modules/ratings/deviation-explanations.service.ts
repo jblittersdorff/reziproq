@@ -260,7 +260,7 @@ export class DeviationExplanationsService {
           : [
               this.model
                 .write({
-                  context: gatewayContext(auth, 'deviation_explanation'),
+                  context: gatewayContext(auth, 'deviation_explanation', relationshipId),
                   system,
                   prompt: deviation.prompt,
                   maxOutputTokens: 300,

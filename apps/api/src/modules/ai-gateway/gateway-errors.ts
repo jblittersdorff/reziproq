@@ -22,6 +22,20 @@ export class RegionRejectedError extends ForbiddenException {
   }
 }
 
+/**
+ * LP-01 (K5-a.3): Den Kontext eines Laufs liefert genau eine Beziehung. Beim Lieferanten fehlt sie,
+ * oder sie gehört nicht zur eigenen Organisation: kein Aufruf, in model_call protokolliert.
+ */
+export class ContextRejectedError extends ForbiddenException {
+  constructor() {
+    super({
+      statusCode: 403,
+      code: 'ki_kontext_je_beziehung',
+      message: 'Ein Lauf braucht den Kontext genau einer eigenen Beziehung.',
+    });
+  }
+}
+
 /** MA-01 (K1-f): Die Aufgabe ist in den KI-Einstellungen aus; kein Aufruf, kein Lauf (T1-MA4). */
 export class WorkerDisabledError extends ConflictException {
   constructor(worker: string) {
