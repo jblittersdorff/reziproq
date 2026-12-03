@@ -29,7 +29,7 @@ const global = [
  * Typprüfung. Sie wählen keine E2E-Specs selbst: Es laufen die Bereiche der übrigen geänderten
  * Dateien, mindestens die Rauchprobe.
  */
-const collectors = [/^apps\/web\/src\/lib\/api\.ts$/, /^packages\/db\/src\/index\.ts$/];
+export const collectors = [/^apps\/web\/src\/lib\/api\.ts$/, /^packages\/db\/src\/index\.ts$/];
 /** Ohne Einfluss auf die Oberfläche: Doku, Tests der API und der Datenbank, Skripte der Prüfung */
 const ignored = [
   /^docs\//,

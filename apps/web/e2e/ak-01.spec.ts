@@ -21,7 +21,7 @@ let apiEnv: { DEMO_SESSIONS: string } | undefined;
 let demoSessionsBefore = 'false';
 
 test.beforeAll(async () => {
-  // Vier Dateien mit Hollmann warten nacheinander auf dieselbe Sperre (hollmann-lock.ts)
+  // Eigene Kopie der Datenbank je Datei; nur das Anlegen wartet kurz auf eine Sperre (E-K0-38)
   test.setTimeout(600_000);
   process.env.NODE_ENV = 'test';
   process.env.ZITADEL_ISSUER = 'https://zitadel.test';
@@ -33,8 +33,8 @@ test.beforeAll(async () => {
   await db.ensureTestDatabase(db.databaseUrl());
   // Hollmann hat feste IDs: Dateien mit Hollmann laufen nacheinander, schon ab dem Einrichten der
   // Rolle (zwei gleichzeitige ALTER ROLE scheitern)
+  // E-K0-38: eigene Kopie der Datenbank je Datei, Rolle gesetzt (hollmann-lock.ts)
   unlock = await lockHollmann(db);
-  await db.ensureApiRole(db.databaseUrl(), db.apiDatabaseUrl());
   const { startTestApp } = (await import(
     new URL('../../api/dist/testing/test-app.js', import.meta.url).href
   )) as { startTestApp: () => Promise<BrowserTestApp> };
@@ -55,8 +55,9 @@ test.afterAll(async () => {
   try {
     await cleanUpHollmann(await import('../../../packages/db/src/index.js'), testApp.adminDb);
   } finally {
-    await unlock?.();
     await testApp.close();
+    // Erst nach dem Schließen der API die eigene Datenbank löschen
+    await unlock?.();
   }
 });
 

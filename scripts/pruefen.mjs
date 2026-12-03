@@ -27,7 +27,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { e2eSelection, quoted } from './pruefbereiche.mjs';
+import { collectors, e2eSelection, quoted } from './pruefbereiche.mjs';
 import { defaultDir, startRun } from './pruefstand.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -202,8 +202,14 @@ if (formattable.length > 0) {
 
 if (stage === 'schnell') {
   // Tests, die eine geänderte Datei importieren, und geänderte Tests selbst
+  // E-K0-38: Sammeldateien und Shared-Schemas importieren fast alle Tests; als Ausgangspunkt machten
+  // sie aus Stufe 1 einen vollen Lauf. Ihre Aufrufer prüft die Typprüfung, alles Weitere Stufe 2.
   const sources = changed.filter(
-    (file) => /\.(ts|tsx|mjs)$/.test(file) && existsSync(join(root, file)),
+    (file) =>
+      /\.(ts|tsx|mjs)$/.test(file) &&
+      existsSync(join(root, file)) &&
+      !collectors.some((pattern) => pattern.test(file)) &&
+      !/^packages\/shared\/src\/(?!.*\.test\.ts$)/.test(file),
   );
   if (sources.length > 0) {
     run(
