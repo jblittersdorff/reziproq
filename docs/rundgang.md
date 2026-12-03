@@ -1,81 +1,108 @@
 # Rundgang: Was ist gebaut und wo sehe ich es
 
-Stand 23.11.2026, nach Schritt 10 (KI-07), 11a (KI-15), 11b (KI-16) und 11c (KI-17) der Warteschlange ([umsetzungsplan.md](umsetzungsplan.md)).
-Diese Datei wird mit jedem Schritt fortgeschrieben.
+Stand 03.12.2026, nach K4-f (Kapitel 1 bis 4 des Umbaus KI-nativ, [umsetzungsplan.md](umsetzungsplan.md)).
+Diese Datei wird am Ende jedes Pakets fortgeschrieben.
 
 ## Vorbereitung
 
-1. `pnpm dev` läuft (App unter http://localhost:5173).
-2. Einmal `pnpm demo:setup`. Das richtet die Beispieldaten auf deine Konten ein und legt eine
-   Demo-Geschichte an: Der Test-Lieferant und der Lieferant mit dem größten Spend werden
-   Fokuslieferanten mit Gemeinsamem Plan, Initiativen, Zusagen, Scorecard, einem QBR in sieben Tagen,
-   Jahresziel 600.000 € und Ziel 400.000 € für den Test-Lieferanten. Danach laufen einmal der
-   Wertpotenzial-Finder, das Termin-Briefing, die Regeln der Hinweise mit Begründungen und die
-   Auswertung von Beispielnotizen zum Werksbesuch vor drei Tagen. Ein zweiter Aufruf ändert an der Geschichte nichts.
-3. Als **OEM 1** anmelden (Käufer, Admin). Für die Lieferantensicht als **Lieferant 1**.
+| Was | Wo |
+|---|---|
+| **Vorschau** (letzter grüner Commit, eigene Datenbank aus Seed und Hollmann) | http://localhost:5173, starten mit `pnpm vorschau` |
+| **Anmelden ohne Passwort** (Demo-Sitzung, nur lokal) | `http://localhost:5173/demo/als/<person>`, z. B. `hollmann-jan-luka` |
+| **Demo-Regie** (Uhr, Signale, Rolle, Links, Zurücksetzen, Stand laden) | in jeder Demo-Sitzung **⌥D** oder `/demo` |
+| **Prüfstand** (welche Tests laufen, letzte Läufe, rote Tests) | http://localhost:5190, startet mit jeder Prüfung; von Hand `pnpm pruefstand` |
+| **Mails** (Einmalcodes, Links, Benachrichtigungen) | Mailpit http://localhost:8025 |
+| **Echte Anmeldung** über Zitadel | Konten **OEM 1** (Käufer, Admin) und **Lieferant 1** mit `pnpm db:seed` und `pnpm demo:setup` |
 
-KI läuft lokal mit dem Testanbieter: feste Antworten, keine Kosten, kein Netzwerk. Marktsignale
-kommen aus festen Testquellen.
+KI läuft in der Demo mit aufgezeichneten Antworten („Abspielen“, keine Kosten). In der Regie unter
+„Antworten der KI“ lässt sich auf Live umstellen.
 
-## Als Käufer (OEM 1)
+### Personen der Demo (Hollmann Antriebe, Mo 23.11.2026, 07:30)
 
-| Wo                                                          | Was du siehst und tun kannst                                                                                                                                                                                                                                                                                                |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Übersicht** (`/uebersicht`)                               | Aussage von Reziproq („Gesichert sind … % des Jahresziels“) mit Quellen und „Stimmt nicht“. Ringpaar: außen gesichertes EBIT gegen das Jahresziel, innen Fokuslieferanten mit freigegebenem JBP. Drei Sätze: Was gut läuft, Was hakt (größtes blockiertes Potenzial, sonst der wichtigste Hinweis), Was ihr tun solltet. Zeilen In Umsetzung, Cash, Wertpotenziale. Drei Fragevorschläge. |
-| **Mein Tag** (`/mein-tag`)                                  | Die Aufgabe „QBR vorbereiten: Briefing prüfen“ aus dem Termin-Briefing. Rechts **Wo du handeln musst**: die vier wichtigsten offenen Hinweise deiner Beziehungen mit Schwere und nächstem Schritt, darunter „Alle Hinweise“.                                                                                              |
-| **Hinweise** (`/hinweise`)                                  | Nach Wirkung sortiert, Filter nach eigenen Beziehungen, Schwere, Regel, Warengruppe und Stand. Ein Klick öffnet rechts die Leiste: Beleg mit Werten (z. B. Liefertreue drei Monate unter Ziel), Begründung als Entwurf von Reziproq, nächster Schritt („Maßnahme vorausgefüllt öffnen“), In Arbeit, Nicht relevant, „War dieser Hinweis hilfreich?“. Beim Test-Lieferanten: Leistung kippt, Zusage überfällig, öffentliche Testmeldung Kurzarbeit. |
-| **Lieferanten** (`/lieferanten`)                            | Liste mit Detailleiste rechts. Test-Lieferant (Demo) öffnen.                                                                                                                                                                                                                                     |
-| Lieferant › **Überblick**                                   | Oben die offenen Hinweise des Lieferanten. Aussage, Ringpaar (gesichert gegen Ziel 400.000 €, Zusagen rechtzeitig eingehalten), Karten „Größte Chance“ und „Größtes Risiko“ (Hinweis mit dem höchsten Score).                                                                                                                                                                                                                 |
-| Lieferant › **Aktivitäten**                                 | Notizen (Team oder nur ich), Termine, Einträge von Reziproq.                                                                                                                                                                                                                                                                |
-| Lieferant › **Plan**                                        | Gemeinsamer Plan (freigegeben), Zusagen (eine überfällig), Scorecard (Liefertreue hinter Plan, Fortschritt von der Basis zum Ziel).                                                                                                                                                                                         |
-| Lieferant › Aktivitäten › **Termine** › Quartalsreview | Reiter **Vorbereitung** (Termin-Briefing): Lage, nächster Schritt, Ziele „nur für euch“ mit „Erreicht, wenn …“, Agenda mit Zeiten und wer führt (Bearbeiten rechnet neu), Fragen in drei Gruppen mit „An … senden“, Risiken, offene Punkte; rechts Teilnehmer, Quellen, wie aktuell. „Agenda übernehmen“ teilt sie, Reiter **Agenda** zeigt sie wie der Lieferant. Neue Termintypen Verhandlung, Werksbesuch, Eskalation mit Dauer. |
-| Lieferant › Aktivitäten › **Termine** › Werksbesuch | Reiter **Ergebnisse**: Beispielnotizen sind schon ausgewertet. Zusagen, Maßnahmen, Entscheidungen, offene Fragen und eine Änderung an einer Zusage als Entwürfe mit Fundstelle; „Verantwortlich unklar“ bei Personen, die nicht im Termin waren; die Preisgrenze bleibt privat. Schalter „Für den Lieferanten sichtbar“, Übernehmen, Ändern, Verwerfen, Alle geteilten übernehmen. Rechts das Protokoll, wie der Lieferant es sieht, „Protokoll teilen“ mit Bestätigung. |
-| Lieferant › **Ergebnisse** › P&L-Brücke                     | Bestätigte Ergebnisse der Initiativen.                                                                                                                                                                                                                                                                                      |
-| Lieferant › Ergebnisse › **Wertpotenziale**                 | Preisgleitklausel nach Index: Wert für euch, Wirkung für den Lieferanten, Sicherheit mit Grund, Rechenweg (aufklappen). Annahmen ändern, Als Thema ins JBP übernehmen, Verwerfen. Rechts: was geprüft wurde, Marktsignale mit Ergebnis, was nach außen ging, Datenlücken mit „Anfrage entwerfen“.                           |
-| **Wertpotenziale über alle** (`/uebersicht/wertpotenziale`) | Summen je Wirkungsart, größtes Potenzial, Spannen-Balken und Tabelle je Lieferant, häufigste Hebel, Signale und Datenlücken.                                                                                                                                                                                                |
-| Profil › Einstellungen › **KI und Agenten**                 | Verarbeitung nur in der EU, öffentliche Recherche, Budget je Monat und Lauf, Segmente für den monatlichen Wertpotenzial-Lauf, Annahmen der Hebel-Vorlagen, Verbrauch des Monats. Abschnitt **Hinweise**: Regeln an oder aus, Schwellen, Bewertung je Regel. Abschnitt **Termin-Briefing**: Vorlauf je Termintyp. Darunter die Agenten mit Läufen und Protokoll.                                                                                             |
-| Profil › Einstellungen › **Daten importieren** (`/einstellungen/daten/import`) | Spend oder Lieferantenstamm als CSV oder Excel hochladen, z. B. `docs/beispiele/ki-15-spend.csv`. Spalten bestätigen, dann Prüfen: sicher zugeordnet, zur Prüfung, Fehler (Fremdwährung, leerer Betrag). Vorschläge mit Ähnlichkeit und Begründung, Übernehmen, Anderer Lieferant, Neu anlegen, Warengruppe. Jede Entscheidung wird ein Alias oder eine Regel. Übernehmen, danach Datenqualität und Rückgängig (30 Tage). |
-| Profil › Einstellungen › **Anbindungen** (`/einstellungen/anbindungen`) | Arbeitsplatz (Microsoft 365, Eingangsadresse, Google Workspace; Slack und Zoom ausgegraut) und Daten aus dem Einkauf (Import-API, Dateien; SAP ausgegraut). Alles läuft mit einem Anbieter zum Testen, ohne echtes Konto. **Verbinden**, dann **Verwalten**: Teile an oder aus, Adresse für eingehende Daten, **Jetzt abgleichen** (legt zwei Beispiel-Notizen bei den ersten Lieferanten an, ein drittes Element ohne Lieferant zeigt einen Fehler, ohne den Abgleich zu stoppen), **Trennen** mit Bestätigung. Tinte-Karte nennt den wichtigsten offenen Punkt, rechts die letzten Ereignisse mit Grund zum Aufklappen. |
-| **Mein Tag** › **Neu eingegangen** (`/mein-tag/eingang`) | Rechts in Mein Tag die Kachel „Neu eingegangen“ mit der Zahl. Auf der Seite ein Beispiel-Eingang „Lieferantenrunde Gehäuse und Elektronik“ mit zwei Lieferanten: Vorschlag mit Grund, Termintyp, einen Lieferanten wählen oder **Bei beiden** (je Lieferant ein interner Termin, den der Lieferant nicht sieht), **Als Ereignis speichern**, **Ignorieren**. Darunter, was heute selbst zugeordnet wurde. Die Eingangsadresse und zugelassene Absender stehen unter Anbindungen › Eingangsadresse › Verwalten; das Outlook-Add-in als Vorschau unter `/addin/outlook`. |
-| Anbindungen › **Microsoft 365** bzw. **Google Workspace** › Verwalten | Abschnitt **Anmeldung über das Firmenkonto**: Mandanten-ID bzw. Google-Domain, Domains (je Zeile), Standardrolle, Schalter „Nur noch über Microsoft anmelden“, **Anmeldung speichern**. Je Domain der DNS-Eintrag und **Domain bestätigen** (im Testbetrieb klappt das sofort). Wer sich danach über die Firmen-Domain anmeldet, wird angelegt, sieht aber nur „Ein Admin prüft gerade deinen Zugang“, bis du sie unter **Profil › Einstellungen › Organisation** › Person mit **Freigeben** freigibst (Aufgabe „Neue Person prüfen“ unter Mein Tag). Echte Anmeldung über Microsoft braucht noch die Einrichtung in Zitadel. |
-| Anbindungen › **Import-API** › Verwalten | Abschnitt **API-Schlüssel**: Name und Objektarten wählen, **Schlüssel erzeugen** (steht nur einmal im Klartext), Liste mit letzter Nutzung, **Widerrufen**, letzte Lieferung. Ausprobieren: Lieferantennummer und ERP-Materialgruppe in `docs/beispiele/in-07-spend.json` eintragen, dann `curl -X POST http://localhost:5173/api/v1/batches -H 'Authorization: Bearer <Schlüssel>' -H 'Content-Type: application/json' -d @docs/beispiele/in-07-spend.json`. Die Lieferung steht danach unter **Daten importieren** mit Herkunft „API“. |
-| Lieferant › **Aktivitäten** (Filter **Mails**) | IN-04: abgelegte Mails, z. B. „Kapazitätsplanung 2028“ mit Zusammenfassung von Reziproq (gestrichelt) und **Text anzeigen**; eigene Mails mit **Löschen**. Abgelegt wird im Outlook-Add-in in einer gelesenen Mail (**In Reziproq ablegen**) oder per Weiterleitung an die Notizadresse. Mit den Demo-Daten beim ersten Lieferanten des Test-OEM. |
-| **Mein Tag › Neu eingegangen** | IN-04: weitergeleitete Mail „Einladung Fachmesse Kunststoffe“ ohne erkannten Lieferanten: Lieferant wählen, **Ablegen** oder **Ignorieren**. |
-| Lieferant › **Termine** › vergangener Termin › Reiter **Ergebnisse** | IN-05: Kasten **Transkript** (grau gestrichelt, nur eure Seite). Mit den Demo-Daten: „In der Besprechung lief keine Transkription.“ mit **Datei hochladen** (VTT, DOCX, TXT) und **Notizen erfassen**. Nach dem Hochladen: Dauer, Sprecher, Löschdatum, **Transkript ansehen** mit markierten Fundstellen. Im Reiter **Vorbereitung** der Schalter **Transkript übernehmen**. |
-| **Einstellungen › Anbindungen** (rechts **Transkripte**, Admin) | IN-05: Betriebsvereinbarung bestätigen (Vorlage zum Herunterladen), Transkripte einschalten, Aufbewahrung, Weg für Teams, Hinweis in der Einladung. |
-| Einstellungen › KI und Agenten › **Agenten** (Abschnitt **Eure Agenten**) | KI-09: Mit den Demo-Daten der aktive Agent **Verfehlte Zusagen** (montags 07:00). Sein letzter Lauf liegt unter **Letzte Läufe**: Ergebnis zum Test-Lieferanten als Entwurf mit **Übernehmen** oder **Verwerfen**. **Agent anlegen** führt durch fünf Abschnitte und startet danach den Testlauf. Auf der Seite des Agenten: Testlauf, dann **Agent aktivieren** oder **Zur Freigabe senden**; Admins geben frei oder geben mit Kommentar zurück. Auf der Seite **Fragen** legt **Als Agent anlegen** die Frage als Aufgabe an. |
-| Lieferant › Überblick › Ergebnisse › **P&L-Brücke** | AW-01: oben die Aussage von Reziproq und, wenn Ist-Monate noch auf das Controlling warten, die Tinte-Karte **Freigaben ansehen**. Darunter die Brücke nur aus bestätigten Monaten („Gesichert: … von Ziel …“) und darunter wie bisher **Plan und Ist nach Reifegrad**. Auf der Feedback-Welle und der Scorecard steht oben ebenfalls eine Aussage von Reziproq. |
-| Einstellungen › Warengruppen › **Kennzahlen** und Warengruppe › Strategie › Schritt 2 **Ziele** | WG-06: Knopf **Ist aus den Scorecards** je Kennzahl. Haben Lieferanten der Warengruppe in ihrer Scorecard eine gleichnamige Kennzahl mit Werten, zeigt das Ziel den Mittelwert mit „aus dem Portal, Stand …“; sonst trägt das Team den Ist-Wert ein. |
-| Warengruppe › Strategie › Schritt 3 oder 4 (rechts **Team und Kommentare**) | WG-07: Lead oder Commodity Manager weist eine Sicht Personen mit Funktion im Team zu; diese bekommen in Mein Tag „Sicht kommentieren“ und kommentieren dort. Die Kostensicht sieht die Funktion nicht. |
-| Warengruppe › Strategie › Schritt 5 **Marktanalyse** | KI-08: **Recherche starten** bzw. **Neu recherchieren** startet den Agenten. Aufklappbar „Was Reziproq gemacht hat“: sieben Schritte, eigene und öffentliche Quellen, verworfene Quellen und Aussagen, „Was nach außen ging“. Chancen, Risiken und Hebelvorschläge erscheinen als Entwurf in Schritt 6. Öffentliche Recherche schaltet ein Admin unter Einstellungen › KI und Agenten ein. |
-| Warengruppe › Strategie › Schritt 6 **Bewertung** und Einstellungen › Warengruppen › **Hebelkatalog** | WG-10: Vorschläge der Marktanalyse stehen gestrichelt mit **Vorschlag prüfen** und **Verwerfen**; der Katalog markiert vorgeschlagene Hebel. Admins pflegen Name, Beschreibung, Zieldimensionen und An/Aus jedes Hebels. |
-| Warengruppe › Strategie › Schritt 7 **Scorecard** und `/warengruppen/<id>/review/<id>` | WG-12: Initiativen je gewähltem Hebel mit Ziel, Effekt, Ist und Soll, Verantwortung, Termin, Lieferanten und Fortschritt, gruppiert nach kurz-, mittel- und langfristig. Hebel ohne Initiative werden genannt. Drei Monate nach der Freigabe entsteht ein Quartals-Review (Aufgabe für den Lead in Mein Tag) mit Fortschritt, Zusagen und Maßnahmen der Lieferanten der Warengruppe und einer Zusammenfassung zum Abschließen. |
-| Warengruppe › Strategie › Schritt 8 **Vergaben** und Einstellungen › Warengruppen › **Vergabefähigkeit** | WG-14: Vergaben als Zeitachse über mindestens sechs Monate mit Anfragezeitraum, Vergabedatum, möglichen Lieferanten, Volumen und „gebündelt“. Wählbar sind nur vergabefähige Lieferanten und Kandidaten; die übrigen stehen mit Grund im Formular. Soll „beenden“ aus der Supplier Map löst eine Warnung aus. Darunter die Prüffragen je Zieldimension. Admins schalten die Bedingungen für Vergabefähigkeit. Im Überblick eines Lieferanten steht in der Kachel Strategie die Zahl der Vergaben der nächsten sechs Monate. |
-| Warengruppe › Strategie › Schritt 9 **Supplier Map** | WG-15: je Lieferant Standort, Anteil Ist aus dem Spend und Anteil Soll mit Zieljahr, Segment Ist aus der Segmentierung, Soll-Typ (Segment aus SEG oder „beenden“) und die größte Lücke der letzten Feedback-Welle. Die obersten 80 % des Umsatzes einzeln, der Rest aufklappbar. Darunter die Umsatzverteilung heute und im Zieljahr und die Matrix von Ist zu Soll. Fertig führt „An das Lieferantenmanagement übergeben“ zum größten Lieferanten. |
-| Warengruppe › Strategie › Schritt 10 **Freigabe** und Einstellungen › Warengruppen › **Freigabeweg** | WG-16: Zusammenfassung in drei Teilen (Status quo, Zielzustand, Roadmap) mit „geändert“ seit der letzten Vorlage, Relevanz aus Wirkung und Risiko je Dimension, Umsatz und daraus der Freigabeweg. Der Lead legt vor, wenn alles fertig ist; Commodity Manager und Freigebende unterschreiben oder geben mit Kommentar zurück (Aufgabe in Mein Tag). Eine freigegebene Strategie ändert sich nicht: „Neue Version anlegen“ (auch „Strategie anpassen“ im Quartals-Review) beginnt Version 2 im Entwurf. Zum Jahreswechsel entsteht der Entwurf für das neue Jahr. Admins stellen Schwellen und Freigebende je Weg ein. |
-| Lieferant › Profil › **Warengruppen** | WG-20: je Warengruppe Lead, Umsatz, Anteil dort, Segment Ist, Soll-Typ und Stand der Strategie mit Summe. Widersprüche zwischen Warengruppen (vier Regeln) als nächster Schritt; lösen mit Notiz oder Begründung, Aufgabe „Botschaft abstimmen“ in Mein Tag. Vorschlag für das Gesamtsegment als Entwurf von Reziproq mit Rechenweg; übernehmen oder in der Segmentierung prüfen. Der Überblick und die JBP-Vorbereitung nennen offene Widersprüche. |
-| **Profil › Benachrichtigungen** | IN-06: je Anlass Teams und Mail (Sofort, Zusammenfassung, Aus), Ruhezeiten, **Speichern**. Als Admin darunter **Teams-App freigeschaltet** (danach **Teams verbinden**, mit Testanbieter) und Mail. Unter **Zuletzt** stehen mit den Demo-Daten zwei Benachrichtigungen. Mails gehen lokal an Mailpit (http://localhost:8025). |
-| **Profil** › Meine Verbindungen | Kalender (Microsoft 365, Google Workspace) für dich selbst verbinden und trennen. |
+| Adresse | Wer | Wozu |
+|---|---|---|
+| `hollmann-jan-luka` | Jan-Luka von Blittersdorff, Einkäufer Leiterplatten, SRO Rheintal | Hauptperson der Drehbücher |
+| `hollmann-sara-ost` | Sara Ost, Admin, Lead Leiterplatten | Wertbericht senden, Einstellungen |
+| `hollmann-mara-weiss` | Mara Weiß, Sponsorin Rheintal und Silesia | Gemeinsamen Plan intern freigeben |
+| `hollmann-nina-graf` | Nina Graf, Controlling | Wirkung bestätigen |
+| `hollmann-ida-roth` | Ida Roth, Mitglied im Team | sieht, darf nicht entscheiden |
+| `rheintal-kim-kaiser`, `rheintal-tom-weber`, `rheintal-lea-brandt`, `rheintal-mia-kuhn` | Rheintal Elektronik (Lieferant) | Zusagen bestätigen, Beiträge, Protokoll |
 
-## Als Lieferant (Lieferant 1)
+## So testest du am besten: die Drehbücher
 
-Der Lieferant sieht den Gemeinsamen Plan, geteilte Zusagen, Termine und Agendapunkte. Er sieht nie
-Wertpotenziale, Rechenweg, Marktsignale, Datenlücken, interne Vorbereitung, Aussagen, Ziele oder Hinweise.
-Nur was ihr ausdrücklich teilt, zum Beispiel ein übernommenes Thema oder eine gesendete
-Datenanfrage (als Maßnahme), erscheint bei ihm.
+Jeweils als Jan-Luka, vorher in der Regie **Zurücksetzen**. Alle vier laufen als E2E-Test zweimal
+hintereinander gleich (`apps/web/e2e/dm-01-drehbuch-k1.spec.ts` bis `…-k4.spec.ts`).
 
-## Website (öffentliche Seite)
+### K1 „Morgen mit Reziproq“
 
-Starten mit `pnpm website`, dann http://localhost:5180 öffnen (Englisch; Deutsch unter
-http://localhost:5180/de/). Elf Seiten: Start, So funktioniert es, Plattform, Für Lieferanten,
-Sicherheit, Preise (mit Rechner unten auf der Seite), Pilot, Unternehmen, Kontakt, Anmelden,
-Rechtliches. Oben rechts **EN / DE** wechselt zur gleichen Seite in der anderen Sprache.
-**Anmelden** führt zur App (http://localhost:5173). **Kontakt** öffnet dein Mailprogramm mit der
-ausgefüllten Anfrage. Die fertigen statischen Seiten baut `pnpm --filter @reziproq/website build`
-nach `apps/website/dist/client`.
+| Schritt | Wo | Was du siehst |
+|---|---|---|
+| 1 | **Heute** (`/heute`) | Fokus-Themen nach Punktzahl, sortiert von der Triage um 06:00; „Als Nächstes“ oben |
+| 2 | Heute › **Alles** | alle offenen Themen mit Grund |
+| 3 | Heute › **Kurz prüfen** | Entwürfe von Reziproq zum Übernehmen, Anpassen, Verwerfen |
+| 4 | Heute › **Erledigt** | was Reziproq selbst erledigt hat, mit **Zurücknehmen** |
+| 5–6 | Fokus-Thema „Wertpotenzial fürs JBP“ | Mappe mit Empfehlung, Spiegel für beide Seiten, „Als Thema übernehmen“; **Warum** mit Rechenweg (4,2 Mio. € × 1,5 % = 63 T€) |
+| 7 | Regie › Signal **Eilabruf Rheintal** | Reibung gebucht, „Prognose gegen Preis“ neu gerechnet (24 Eilabrufe) |
+| 8 | Regie › Signal **Mail von Kim Kaiser** | Mail zugeordnet, Zusagen erkannt |
 
-## Was die Demo noch nicht zeigt
+### K2 „Mail rein, Zusage raus“
 
-- Feedback-Umfrage und Hantel (keine Umfrage in den Demo-Daten)
-- Echte Anbindungen an Microsoft 365, Google und eure Systeme (ab Schritt 13; bis dahin Anbieter zum Testen)
-- Anpassungen der Warengruppen (Schritte 21 bis 33, nach dem Lieferantenmanagement)
+| Schritt | Wo | Was du siehst |
+|---|---|---|
+| 1–3 | Heute › Zusagen aus Mail (`/mappe/mail/…`) | Mail nur für dich, Zusagen für die Mitte, Antwort im Ton der Organisation; **Freigeben und senden** |
+| 4–5 | Regie › Gegenüber › **Link von Kim Kaiser öffnen** | zweites Fenster ohne Konto: Code (Mailpit), Passkey, Zusagen bestätigen oder „Etwas stimmt nicht“ |
+| 6–7 | Lieferanten › **Rheintal** (Akte) | „Ruf Nils Ott an“ mit Gesprächspunkten; Zusagequote im Spiegel |
+| Zusatz | Lieferanten › Linse Segmente, Kurz prüfen | Bewertung vorausgefüllt, Segment-Mappe „Kessler entscheiden“, Mandat Rheintal |
+
+### K3 „JBP-Woche“ (Termin mit Rheintal am Fr 04.12.)
+
+| Schritt | Wo | Was du siehst |
+|---|---|---|
+| 1–2 | Heute › „Agenda an Rheintal senden“ › Termin | Briefing, Ziele, Agenda; **Agenda freigeben** mit Token |
+| 3–4 | Regie › Link von Tom Weber; Sprungmarke „Beiträge“ | Beitrag per Link, Erinnerungen in Erledigt, Spiegel der Beiträge |
+| 5–7 | Sprungmarken „Frist erreicht“, „Deck teilen“ | Deck aus den Beiträgen, Prüfung vor dem Teilen, Präsentation |
+| 8–9 | Regie › **Termin beenden (Transkript)** | Protokoll mit Entscheidungen und Zusagen, teilen |
+| 10 | Regie › Link von Tom Weber | Rheintal bestätigt das Protokoll; Reziproq entwirft die nächste Version des Gemeinsamen Plans |
+
+### K4 „Monat vorspulen“
+
+| Schritt | Wo | Was du siehst |
+|---|---|---|
+| 1 | **Ergebnisse** (`/wert`) | 412 T€ EBIT gesichert, 69 % von 600; Wertarten nie addiert; Wertkonto je Lieferant |
+| 2 | Ergebnisse › **Mappe öffnen** | „Wirkung „Preis Leiterplatten“ Juli bis September freigeben“: Rechenweg der Engine (23.990 €), **An das Controlling geben** |
+| 3 | Ergebnisse › Wertkonto **Rheintal** › Potenzial „Prognose gegen Preis und Lieferzeit“ | **Als Initiative anlegen**: Rechenregel Preis, Baseline 12,34 € je Stück eingefroren; Rheintal sieht nur das Thema |
+| 4 | Regie › **Monat vorspulen (bis Mo 21.12.)** | etwa eine Minute: Monatsabschluss Oktober und November aus dem ERP, Controlling bestätigt Q3, zwei Eilabrufe |
+| 5 | Ergebnisse | 436 T€ gesichert (73 %); die Mappe Oktober bis November wartet |
+| 6 | `/wert/bericht/2026-11` | Wertbericht November als Entwurf; senden darf Sara Ost |
+| Notfall | Regie › Zurücksetzen › **Stand laden: Mo 21.12.** | Stand nach Schritt 4, beim ersten Mal in etwa einer Minute erzeugt, danach in Sekunden |
+
+## Was es sonst gibt (Käuferseite)
+
+| Bereich | Wo | Was |
+|---|---|---|
+| Rahmen | überall | Seitenleiste (mobil Tab-Leiste), **Frag Reziproq** mit ⌘K, Startseite je Rolle, alte Adressen leiten weiter |
+| Mein Agent | `/mein-agent` | Stufen je Aufgabe (Vorschlagen, Vorbereiten, Erledigen), Bindendes nur mit Token eines Menschen |
+| Lieferanten | `/beziehungen` | Liste nach Aufmerksamkeit mit Mini-Spiegel, Linse Segmente mit Matrix und Bewertungsrunde |
+| Akte | `/beziehungen/<id>` | drei Sichten (Gemeinsam, Nur für dich, Von Rheintal), Blätter Profil und Spielregeln, Aktionen „Wert finden“, „Briefing JBP“, „Schreiben“ |
+| Gemeinsamer Plan | Akte › Plan (`/beziehungen/<id>/plan`) | Versionen, Freigabe über Sponsorin und Lieferant, Initiativen mit Meilensteinen |
+| Wert | `/wert`, Wertkonto, Mappen, `/wert/bericht/<monat>` | Wert-Engine mit eingefrorenen Baselines, Freigabe und Controlling, Wertfinder, Reibung, Wert für Lieferanten (geschätzt), Wertbericht mit PDF |
+| Einstellungen | Profil › Einstellungen | Organisation und Rollen, Segmentmodell, **Wert** (Jahresziel, Controlling, Empfängerin, Kostensätze), KI, Anbindungen (Testanbieter), Datenimport |
+
+## Lieferantenseite
+
+Noch im bisherigen Stand; neu gebaut wird sie mit K5. Lieferanten sehen den Gemeinsamen Plan und geben
+Versionen frei, bestätigen Zusagen und Protokolle, liefern Beiträge und Unterlagen und geben Feedback.
+Sie sehen nie Werte, Rechenwege, Spannen, Schätzungen, interne Vorbereitung oder Hinweise des Käufers.
+
+## Was noch nicht gebaut ist
+
+- K5: Deal, Lieferanten-Agent, Verdiente Autonomie, Simulator „Zwei Fenster“, neue Lieferantenseite
+- K6: Warengruppen-Strategie neu (die ältere Strategie in zehn Schritten ist noch da)
+- K7: Kanäle (Outlook-Add-in echt, Teams, Sprache mobil)
+- K8: Vergabe und Verhandlung
+- Pilot mit echten Konten (Microsoft 365, Zitadel produktiv, AWS EU)
+
+## Website
+
+Die öffentliche Seite wird gerade auf Astro umgebaut (eigene Arbeit, nicht Teil dieses Rundgangs).
+Die Vorschau zeigt sie unter http://localhost:5180.
