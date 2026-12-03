@@ -48,6 +48,7 @@ import { ValueSettingsService } from './value-settings.service.js';
     ValueReportService,
     ValueReportWorker,
   ],
-  exports: [ValueService, ValueReportService],
+  // K4-f.5 (E-K4-36): „Stand laden“ gibt die Mappe Q3 über denselben Dienst frei
+  exports: [ValueService, ValueReportService, ValueFolderService],
 })
 export class ValueModule {}

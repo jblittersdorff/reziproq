@@ -150,6 +150,19 @@ export const demoMonthForwardSchema = demoRegieSchema.extend({
 export type DemoMonthForward = z.infer<typeof demoMonthForwardSchema>;
 
 /**
+ * DM-01 „Stand laden“ (K4-f.5, E-K4-36): Zwischenstände der Drehbücher. K4 „21.12.“ entsteht beim
+ * ersten Laden aus den Schritten 2 bis 4 und wird danach als Schnappschuss eingespielt.
+ */
+export const demoStands = ['k4_2112'] as const;
+export type DemoStandKey = (typeof demoStands)[number];
+export const demoStandRequestSchema = z.object({ stand: z.enum(demoStands) }).strict();
+export type DemoStandRequest = z.infer<typeof demoStandRequestSchema>;
+export const demoStandLoadedSchema = demoRegieSchema.extend({
+  stand: z.object({ key: z.enum(demoStands), built: z.boolean() }),
+});
+export type DemoStandLoaded = z.infer<typeof demoStandLoadedSchema>;
+
+/**
  * Signale der Regie (DM-01), die schon laufen; jedes geht durch dieselben Dienste wie das echte
  * Ereignis im Betrieb (T1-DM4). Die übrigen kommen mit den Kapiteln, die sie brauchen.
  */

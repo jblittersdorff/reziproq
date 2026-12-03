@@ -99,6 +99,7 @@ import {
   type DecideImportRows,
   type DecideJbp,
   type DemoSignalKey,
+  type DemoStandKey,
   type DemoTimeRequest,
   type DismissHint,
   type DueItem,
@@ -113,6 +114,7 @@ import {
   demoRegieSchema,
   demoSessionSchema,
   demoSignalResultSchema,
+  demoStandLoadedSchema,
   deviationExplanationsSchema,
   doneListSchema,
   dueListSchema,
@@ -2630,6 +2632,10 @@ export const endDemoMeeting = (accessToken: string) =>
 /** DM-01 Drehbuch K4 Schritt 4 (K4-f.4, E-K4-35): Monat vorspulen bis Mo 21.12., 07:30 */
 export const forwardDemoMonth = (accessToken: string) =>
   sendJson('POST', '/demo/regie/monat-vorspulen', {}, demoMonthForwardSchema, accessToken);
+
+/** DM-01 „Stand laden“ (K4-f.5, E-K4-36): K4 „21.12.“ */
+export const loadDemoStand = (accessToken: string, stand: DemoStandKey) =>
+  sendJson('POST', '/demo/regie/stand-laden', { stand }, demoStandLoadedSchema, accessToken);
 
 /** Zurücksetzen auf den Stand „start“ (Mo 23.11., 07:30) */
 export const resetDemo = (accessToken: string) =>

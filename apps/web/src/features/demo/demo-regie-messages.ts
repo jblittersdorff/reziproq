@@ -117,7 +117,6 @@ export const demoRegieMessages = defineMessages({
       jump: 'Auf Datum springen',
       station: 'Station',
       go: 'Springen',
-      later: 'Stand laden (21.12.) folgt mit K4-f.5.',
       // K3-f.1: Sprungmarken der JBP-Woche (DM-01, Drehbuch K3)
       marks: 'Sprungmarken JBP-Woche',
       markNames: {
@@ -219,6 +218,18 @@ export const demoRegieMessages = defineMessages({
       done: (clock: string) => `Zurückgesetzt auf ${clock}.`,
       missing: 'Es gibt noch keinen Stand. Erst pnpm demo:hollmann ausführen.',
       failed: 'Das Zurücksetzen ist fehlgeschlagen.',
+      // K4-f.5 (E-K4-36): Stand laden, DM-01
+      standText:
+        'Oder den Stand nach Schritt 4 des Drehbuchs K4 laden (Monat vorgespult, Mo 21.12.). Beim ersten Mal entsteht er aus den Schritten 2 bis 4, das dauert etwa eine Minute.',
+      standAction: 'Stand laden: Mo 21.12.',
+      standQuestion: 'Stand vom 21.12. laden?',
+      standConfirm: 'Ja, laden',
+      standRunning: 'Reziproq lädt den Stand vom 21.12. …',
+      standDone: (clock: string, built: boolean) =>
+        built
+          ? `Stand vom 21.12. aus den Schritten 2 bis 4 erzeugt und geladen, Uhr auf ${clock}.`
+          : `Stand vom 21.12. geladen, Uhr auf ${clock}.`,
+      standFailed: 'Der Stand ließ sich nicht laden.',
     },
   },
   en: {
@@ -298,7 +309,6 @@ export const demoRegieMessages = defineMessages({
       jump: 'Jump to a date',
       station: 'Station',
       go: 'Jump',
-      later: 'Load state (21.12.) comes with K4-f.5.',
       marks: 'Jump marks JBP week',
       markNames: {
         beitraege: 'Contributions and reminders',
@@ -395,6 +405,17 @@ export const demoRegieMessages = defineMessages({
       done: (clock: string) => `Reset to ${clock}.`,
       missing: 'There is no state yet. Run pnpm demo:hollmann first.',
       failed: 'The reset failed.',
+      standText:
+        'Or load the state after step 4 of script K4 (month fast-forwarded, Mon 21.12.). The first time it is built from steps 2 to 4, which takes about a minute.',
+      standAction: 'Load state: Mon 21.12.',
+      standQuestion: 'Load the state of 21.12.?',
+      standConfirm: 'Yes, load',
+      standRunning: 'Reziproq is loading the state of 21.12. …',
+      standDone: (clock: string, built: boolean) =>
+        built
+          ? `State of 21.12. built from steps 2 to 4 and loaded, clock at ${clock}.`
+          : `State of 21.12. loaded, clock at ${clock}.`,
+      standFailed: 'The state could not be loaded.',
     },
   },
 });

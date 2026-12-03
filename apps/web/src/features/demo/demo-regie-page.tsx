@@ -30,6 +30,7 @@ import {
   demoRegieQueryOptions,
   endDemoMeeting,
   forwardDemoMonth,
+  loadDemoStand,
   openDemoLink,
   playDemoSignal,
   resetDemo,
@@ -163,6 +164,19 @@ export function DemoRegiePage() {
     onSuccess: (next) => refresh(next),
     onError: () => setStatus({ message: text.ai.failed, tone: 'warning' }),
   });
+  // K4-f.5 (E-K4-36): Stand laden, K4 „21.12.“
+  const stand = useMutation({
+    mutationFn: () => loadDemoStand(accessToken, 'k4_2112'),
+    onMutate: () => setStatus({ message: text.reset.standRunning, tone: 'success' }),
+    onSuccess: (next) => {
+      setStatus({
+        message: text.reset.standDone(clockText(locale, next.demoNow), next.stand.built),
+        tone: 'success',
+      });
+      refresh(next);
+    },
+    onError: () => setStatus({ message: text.reset.standFailed, tone: 'warning' }),
+  });
   const reset = useMutation({
     mutationFn: () => resetDemo(accessToken),
     onSuccess: (next) => {
@@ -250,7 +264,8 @@ export function DemoRegiePage() {
     reset.isPending ||
     mode.isPending ||
     endMeeting.isPending ||
-    monthForward.isPending;
+    monthForward.isPending ||
+    stand.isPending;
   const me = readDemoSession()?.person.id ?? auth.user?.profile.sub;
   return (
     <div className="flex flex-col gap-5.5">
@@ -390,7 +405,6 @@ export function DemoRegiePage() {
               </div>
               <p className="text-detail text-muted-foreground">{text.time.marksNote}</p>
             </fieldset>
-            <p className="text-detail text-muted-foreground">{text.time.later}</p>
           </SectionCard>
         </div>
 
@@ -476,6 +490,17 @@ export function DemoRegiePage() {
                 onConfirm={() => reset.mutate()}
               >
                 {text.reset.action}
+              </ConfirmButton>
+            </div>
+            <p className="text-detail text-muted-foreground">{text.reset.standText}</p>
+            <div>
+              <ConfirmButton
+                question={text.reset.standQuestion}
+                confirmLabel={text.reset.standConfirm}
+                cancelLabel={text.reset.cancel}
+                onConfirm={() => stand.mutate()}
+              >
+                {text.reset.standAction}
               </ConfirmButton>
             </div>
           </SectionCard>

@@ -12,6 +12,7 @@ import {
   hollmann,
   hollmannMonthClose,
   hollmannPcbPriceInitiative,
+  hollmannPeople,
   hollmannSuppliers,
   jbpCapturedPoints,
   jbpTranscript,
@@ -28,6 +29,8 @@ import {
   type DemoRunKey,
   type DemoSignalKey,
   type DemoSignalResult,
+  type DemoStandKey,
+  type DemoStandLoaded,
   type DemoTimeRequest,
   demoLinkSchema,
   demoMarks,
@@ -35,6 +38,7 @@ import {
   demoMonthForwardSchema,
   demoRegieSchema,
   demoSignalResultSchema,
+  demoStandLoadedSchema,
 } from '@reziproq/shared';
 import { AccountStore, TenantDatabase } from '../../common/database.module.js';
 import { inOrgClock } from '../../common/org-clock.js';
@@ -52,11 +56,13 @@ import { InvitationDraftsService } from '../invitations/invitation-drafts.js';
 import { MandateDeriveService } from '../mandates/mandate-derive.js';
 import { ContributionReminderService } from '../meetings/contribution-reminders.js';
 import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
+import { PotentialInitiativeService } from '../opportunities/potential-initiative.service.js';
 import { ProtocolService } from '../protocol/protocol.service.js';
 import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
 import { berlinTime } from '../today/berlin.js';
 import { TriageWorker } from '../today/triage.worker.js';
 import { TranscriptsService } from '../transcripts/transcripts.service.js';
+import { ValueFolderService } from '../value/value-folder.service.js';
 import { ValueReportService } from '../value/value-report.service.js';
 import { dueRuns, nextMorningRun } from './demo-clock.js';
 import { type CallOffSignal, callOffItem, demoSignals, forwardedItem } from './demo-signals.js';
@@ -105,6 +111,9 @@ export class DemoRegieService {
     @Inject(TranscriptsService) private readonly transcripts: TranscriptsService,
     @Inject(ValueReportService) private readonly valueReports: ValueReportService,
     @Inject(ValidationService) private readonly validations: ValidationService,
+    @Inject(ValueFolderService) private readonly valueFolders: ValueFolderService,
+    @Inject(PotentialInitiativeService)
+    private readonly potentialInitiatives: PotentialInitiativeService,
   ) {}
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
@@ -406,6 +415,83 @@ export class DemoRegieService {
       );
     }
     return 'bestaetigt';
+  }
+
+  /**
+   * DM-01 „Stand laden“ (K4-f.5, E-K4-36): K4 „21.12.“. Ist der Schnappschuss gültig (aus dem heutigen
+   * Stand „start“), wird er eingespielt. Sonst entsteht er aus genau den Schritten des Drehbuchs:
+   * zurücksetzen, Jan-Luka gibt die Mappe Q3 frei (Schritt 2) und legt „Prognose gegen Preis“ als
+   * Initiative an (Schritt 3), beides über dieselben Dienste wie die Oberfläche, dann „Monat
+   * vorspulen“ (Schritt 4); danach wird er gespeichert.
+   */
+  async loadStand(auth: AuthContext, key: DemoStandKey): Promise<DemoStandLoaded> {
+    const session = await this.session(auth);
+    if (session.organizationId !== hollmann.org.id) {
+      throw new ConflictException({ statusCode: 409, code: 'nur_hollmann' });
+    }
+    const [valid] = await this.tenant.run(
+      session,
+      async (tx) =>
+        (await tx.execute<{ ok: boolean }>(sql`select app_demo_stand_gueltig(${key}) as ok`)).rows,
+      { readOnly: true },
+    );
+    const built = !valid?.ok;
+    if (built) {
+      await this.reset(auth);
+      await this.k4Steps(session);
+      await this.monthForward(auth);
+      await this.tenant.run(session, (tx) =>
+        tx.execute(sql`select app_demo_stand_speichern(${key})`),
+      );
+    } else {
+      await this.tenant.run(session, (tx) => tx.execute(sql`select app_demo_stand_laden(${key})`));
+    }
+    const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    await this.log(session, 'stand_laden', { stand: key, erzeugt: built }, demoNow);
+    return demoStandLoadedSchema.parse({ ...(await this.state(auth)), stand: { key, built } });
+  }
+
+  /** Drehbuch K4 Schritte 2 und 3 als Jan-Luka, über dieselben Dienste wie die Oberfläche */
+  private async k4Steps(session: Session) {
+    const janLuka = await this.personAuth(hollmannPeople.janLuka.id);
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal')?.relationshipId;
+    if (!rheintal) throw new ConflictException({ statusCode: 409, code: 'nur_hollmann' });
+    const [ids] = await this.tenant.run(
+      session,
+      async (tx) =>
+        (
+          await tx.execute<{ booking: string | null; potential: string | null }>(sql`
+            select
+              (select b.id from value_booking b where b.initiative_id = ${hollmannPcbPriceInitiative}
+                and b.month = '2026-07-01') as booking,
+              (select o.id from value_opportunity o where o.relationship_id = ${rheintal}
+                and o.template_key = 'forecast_sharing' and o.status = 'new') as potential`)
+        ).rows,
+      { readOnly: true },
+    );
+    if (!ids?.booking || !ids.potential) {
+      throw new ConflictException({ statusCode: 409, code: 'stand_fehlt' });
+    }
+    const folder = await this.valueFolders.folder(janLuka, ids.booking);
+    await this.valueFolders.release(janLuka, ids.booking, { token: folder.token ?? '' });
+    const proposal = await this.potentialInitiatives.proposal(janLuka, rheintal, ids.potential);
+    await this.potentialInitiatives.create(janLuka, rheintal, ids.potential, proposal.token ?? '');
+  }
+
+  /** Eine Person der Demo, wie mit ihrer Demo-Sitzung angemeldet (E-K0-05) */
+  private async personAuth(userId: string): Promise<AuthContext> {
+    const membership = await this.accounts.membershipOf(userId);
+    if (!membership) throw notFound();
+    return {
+      userId,
+      organization: membership.organization,
+      orgRole: membership.orgRole,
+      isControlling: membership.isControlling,
+      isOperator: false,
+      accessToken: '',
+      tokenRoles: [],
+      demoSession: true,
+    };
   }
 
   /** Zurücksetzen: Stand „start“ für alle Organisationen der Demo (Mo 23.11., 07:30) */

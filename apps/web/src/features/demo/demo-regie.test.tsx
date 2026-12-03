@@ -88,6 +88,15 @@ beforeEach(() => {
         },
       });
     }
+    if (request.url === '/api/demo/regie/stand-laden') {
+      return Response.json({
+        demoNow: '2026-12-21T06:30:00.000Z',
+        mode: 'replay',
+        runs: [],
+        links: [],
+        stand: { key: 'k4_2112', built: true },
+      });
+    }
     if (request.url === '/api/demo/regie/modus') {
       return Response.json({ ...start, mode: (request.body as { mode: DemoRegie['mode'] }).mode });
     }
@@ -149,6 +158,23 @@ describe('DM-01 Demo-Regie', () => {
       method: 'POST',
       url: '/api/demo/regie/monat-vorspulen',
       body: {},
+    });
+  });
+
+  // K4-f.5 (E-K4-36): Stand laden fragt nach wie Zurücksetzen und meldet, ob er neu entstand
+  it('Stand laden: Mo 21.12. fragt nach, geht an die API und meldet die Uhr', async () => {
+    renderAt('/demo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Stand laden: Mo 21.12.' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ja, laden' }));
+    expect(
+      await screen.findByText(
+        'Stand vom 21.12. aus den Schritten 2 bis 4 erzeugt und geladen, Uhr auf Mo 21.12., 07:30.',
+      ),
+    ).toBeTruthy();
+    expect(requests).toContainEqual({
+      method: 'POST',
+      url: '/api/demo/regie/stand-laden',
+      body: { stand: 'k4_2112' },
     });
   });
 

@@ -23,6 +23,7 @@ import { PotentialInitiativeService } from './potential-initiative.service.js';
     PotentialInitiativeService,
   ],
   // DM-01 (K1-g): Die Demo-Regie führt den Monatslauf beim Vorrücken der Uhr aus
-  exports: [OpportunitiesWorker],
+  // K4-f.5 (E-K4-36): „Stand laden“ legt das Potenzial über denselben Dienst als Initiative an
+  exports: [OpportunitiesWorker, PotentialInitiativeService],
 })
 export class OpportunitiesModule {}

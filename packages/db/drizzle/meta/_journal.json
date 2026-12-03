@@ -1317,6 +1317,13 @@
       "when": 1796321199382,
       "tag": "0187_k4f_erp_monatswerte",
       "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1796325889729,
+      "tag": "0188_k4f_stand_speichern",
+      "breakpoints": true
     }
   ]
 }

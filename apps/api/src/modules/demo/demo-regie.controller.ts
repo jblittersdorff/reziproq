@@ -9,10 +9,13 @@ import {
   type DemoRegie,
   type DemoSignalRequest,
   type DemoSignalResult,
+  type DemoStandLoaded,
+  type DemoStandRequest,
   type DemoTimeRequest,
   demoLinkRequestSchema,
   demoModeRequestSchema,
   demoSignalRequestSchema,
+  demoStandRequestSchema,
   demoTimeRequestSchema,
 } from '@reziproq/shared';
 import type { Response } from 'express';
@@ -96,6 +99,20 @@ export class DemoRegieController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<DemoMonthForward> {
     const result = await this.regie.monthForward(auth);
+    response.setHeader(businessTimeHeader, result.demoNow);
+    return result;
+  }
+
+  /** DM-01 „Stand laden“ (K4-f.5, E-K4-36): K4 „21.12.“ */
+  @Post('stand-laden')
+  @HttpCode(200)
+  @Requires('demo.regie')
+  async loadStand(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(demoStandRequestSchema)) body: DemoStandRequest,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<DemoStandLoaded> {
+    const result = await this.regie.loadStand(auth, body.stand);
     response.setHeader(businessTimeHeader, result.demoNow);
     return result;
   }
