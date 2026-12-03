@@ -5,6 +5,7 @@ export * from './agents.js';
 export * from './ai-drafts.js';
 export * from './ai-gateway.js';
 export * from './akte.js';
+export * from './akte-customer.js';
 export * from './areas.js';
 export * from './audit.js';
 export * from './calendar.js';

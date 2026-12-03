@@ -4,6 +4,7 @@ import { seedAkte, seedAktePrivate, seedAkteRules } from './hollmann-akte.js';
 import { seedRecordings } from './hollmann-aufzeichnungen.js';
 import { seedInvitations } from './hollmann-einladung.js';
 import { seedFeedback } from './hollmann-feedback.js';
+import { seedSupplierAkte } from './hollmann-lieferant.js';
 import { seedMandate } from './hollmann-mandat.js';
 import { seedMorning } from './hollmann-morgen.js';
 import { seedPlanVersions } from './hollmann-plan.js';
@@ -430,16 +431,21 @@ export async function seedHollmann(
 
     // Teams neu setzen: SRO je Beziehung, Sponsorin Mara Weiß bei den strategischen, Ida Roth
     // (Qualität) und Jonas Feld (Leiterplatten) als Mitglieder; beim Lieferanten Rheintal und Saar.
+    // K5-b.1 (E-K5-10): Mit Rheintal teilt Hollmann SRO und Sponsorin (wie die Regel aus PLT-05b);
+    // die Akte von Rheintal nennt den SRO als Ansprechpartner.
     const relationshipIds = relationships.map((entry) => entry.id);
     await tx
       .delete(relationshipMember)
       .where(inArray(relationshipMember.relationshipId, relationshipIds));
+    const sharedWith = (key: string) =>
+      key === 'rheintal' ? { visibility: 'shared' as const } : {};
     const hollmannTeam = hollmannSuppliers.flatMap((entry) => [
       {
         relationshipId: entry.relationshipId,
         orgId: hollmann.org.id,
         userId: entry.sro,
         teamRole: 'sro' as const,
+        ...sharedWith(entry.key),
       },
       ...(['rheintal', 'silesia'].includes(entry.key)
         ? [
@@ -448,6 +454,7 @@ export async function seedHollmann(
               orgId: hollmann.org.id,
               userId: hollmannPeople.maraWeiss.id,
               teamRole: 'sponsor' as const,
+              ...sharedWith(entry.key),
             },
           ]
         : []),
@@ -905,6 +912,16 @@ export async function seedHollmann(
       orgId: hollmann.org.id,
       janLuka: { id: janLuka.id },
       supplier: (key) => byKey(key),
+    });
+    // LP-01 (K5-b.1, E-K5-9): Nur für dich bei Rheintal, Kundenwert und Notizen je Kunde
+    await seedSupplierAkte(tx, {
+      nid,
+      hollmann: byKey('rheintal').relationshipId,
+      halder: halderRelationshipId,
+      kimKaiser: named(supplierPeople.kimKaiser),
+      tomWeber: named(supplierPeople.tomWeber),
+      leaBrandt: named(supplierPeople.leaBrandt),
+      miaKuhn: named(supplierPeople.miaKuhn),
     });
     // WB-01 (K4-f.1, E-K4-31, E-K0-34): Bericht September gesendet am 05.10. an Mara Weiß, Bericht
     // Oktober als Entwurf (Frist Mo 30.11.)

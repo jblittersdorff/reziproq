@@ -133,6 +133,13 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K4-c.4 Bestätigen per Link (`/b/<token>`, Controlling): Rechenweg und Nachweis, „Bestätigen“ mit „Initiative ist realisiert (R5)“, „Etwas stimmt nicht“ mit Grund.
   - K4-c.5 Heute: „Wirkung freigeben“ als Fokus-Thema (Drehbuch K1, Vorlage Main), „Wirkung bestätigen“ beim Controlling mit Konto, „Morgen erinnern“; Weiterleitungen `/wirkung/freigaben` (E-K4-15). Gebaut in zwei Commits: K4-c.5a (Fristen, Gründe an die verantwortliche Person, Mappe über die Anfrage, Regie mit Nina Graf; E-K4-16 bis E-K4-18) und K4-c.5b („Morgen erinnern“ in Ergebnisse und Wertkonto, alte Seiten aus PNL-06 entfernt).
   - K4-c.6 (ergänzt am 01.12.2026, E-K4-19): Einstellungen „Wert“ mit Jahresziel und Empfänger Controlling (E-K4-12 verlangt ihn in den Einstellungen; das Jahresziel hatte nur die entfernte Übersicht AW-01); Zielkarte (AW-01) im Wertkonto, die Akte führt dorthin. `/lieferanten/<id>` leitet erst mit K4-e weiter, weil die Adresse auch das Gerüst der Seiten darunter ist.
+- K5-b: Umfang am 04.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K5-9 ff.). Schritte:
+  - K5-b.1 Daten der Akte des Lieferanten: Gemeinsam, Nur für dich, Von <Kunde>; Seed Rheintal mit Kundenwert und interner Notiz (T5-08 bis T5-10).
+  - K5-b.2 Seite der Akte `/kunden/<id>` nach L5-Akte und L5-Akte-Privat; die alten Reiter leiten weiter (T5-06, T5-07).
+  - K5-b.3 Kunden (`/kunden`, L5-Kunden) und Heute des Lieferanten (L5-Heute) mit „Zwischen den Akten fließt nichts“ (T5-01, T5-02, T5-04, T5-05).
+  - K5-b.4 Termin aus Sicht des Lieferanten (L5-Termin) und Beitrag als Blatt (L5-Beitrag, T5-11, T5-12).
+  - K5-b.5 Einladung (`/einladung/<token>`, L5-Einladung) und „Person einladen“ als Blatt (T5-03, T5-13, T5-LP3).
+  - K5-b.6 Weiterleitungen, Inventar Kapitel 5 und der Kurzfall „Privat bleibt privat“ als E2E.
 - K5-a fertig am 04.12.2026 (drei Commits: K5-a.1 bis K5-a.3; Entscheidungen E-K5-7, E-K5-8):
   - Adressen der Käuferseite enden für Nutzer des Lieferanten mit „nicht gefunden“ (T5-LP1).
   - Getrennte Akten mit Rheintal, Hollmann und Halder nachgewiesen (T5-14, T5-15).

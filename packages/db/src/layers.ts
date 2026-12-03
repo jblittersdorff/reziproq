@@ -149,6 +149,15 @@ export const layerRegister: Record<string, LayerEntry> = {
     kind: 'supplier_private',
     testValues: { text: 'Probe', target_year: 2027 },
   },
+  // LP-01 (K5-b.1): Kundenwert und Notizen des Lieferanten je Kunde
+  customer_rating: {
+    kind: 'supplier_private',
+    testValues: { rating: 'A', updated_by: 'probe', updated_by_name: 'Probe' },
+  },
+  supplier_note: {
+    kind: 'supplier_private',
+    testValues: { author_user_id: 'probe', author_name: 'Probe', text: 'Probe' },
+  },
   // PUL-03: Ergebnis und Freitexte entstehen nur bei der Aufdeckung (app_survey_reveal).
   survey_result: {
     kind: 'shared',

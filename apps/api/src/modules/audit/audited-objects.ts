@@ -285,6 +285,20 @@ export const supplierFinancialAudit = auditedObject({
 });
 
 /** WB-01 (K4-f.1): Wertbericht senden, intern; der Verlauf nennt Status und Empfänger, nie Zahlen */
+/** Kundenwert des Lieferanten (LP-01, K5-b.1): lieferantenprivat, intern */
+export const customerRatingAudit = auditedObject({
+  type: 'customer_rating',
+  visibility: 'internal',
+  fields: ['rating', 'product_line', 'year', 'revenue_cents', 'share_percent'],
+});
+
+/** Notiz des Lieferanten zu einem Kunden (LP-01, K5-b.1): lieferantenprivat, intern */
+export const supplierNoteAudit = auditedObject({
+  type: 'supplier_note',
+  visibility: 'internal',
+  fields: ['text', 'context'],
+});
+
 export const valueReportAudit = auditedObject({
   type: 'value_report',
   visibility: 'internal',
@@ -484,6 +498,8 @@ export const auditedObjects: readonly AuditedObject[] = [
   scorecardSettingAudit,
   orgSettingAudit,
   valueReportAudit,
+  customerRatingAudit,
+  supplierNoteAudit,
   valueOpportunityAudit,
   initiativeShareAudit,
   savingsReferenceAudit,

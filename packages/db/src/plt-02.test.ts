@@ -115,6 +115,8 @@ describe('PLT-02 in der Datenbank', () => {
       'connection_secret',
       // BE-01 (K3-c): Beiträge je Agendapunkt
       'contribution',
+      // LP-01 (K5-b.1): Kundenwert des Lieferanten
+      'customer_rating',
       'cycle',
       'cycle_reminder_sent',
       'cycle_setting',
@@ -254,6 +256,7 @@ describe('PLT-02 in der Datenbank', () => {
       'supplier_domain',
       'supplier_executive',
       'supplier_financial',
+      'supplier_note',
       'supplier_plan',
       'supplier_profile',
       'support_access_log',
