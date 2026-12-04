@@ -106,6 +106,21 @@ export const undoPayloadSchema = z.discriminatedUnion('kind', [
     dealTitle: z.string(),
     relationshipId: z.uuid(),
     commitmentIds: z.array(z.uuid()).min(1),
+    /**
+     * K5-d.6 (T5-DL3): Initiative aus dem Potenzial, im Planentwurf, mit erreichter Reife.
+     * Zurücknehmen löscht sie und gibt das Potenzial frei; ein dabei übernommenes Thema bleibt.
+     */
+    initiative: z
+      .object({
+        id: z.uuid(),
+        title: z.string(),
+        level: z.number().int().min(1).max(5),
+        potentialId: z.uuid(),
+        potentialStatus: z.string(),
+        topicCreated: z.boolean(),
+      })
+      .nullable()
+      .optional(),
   }),
 ]);
 export type UndoPayload = z.infer<typeof undoPayloadSchema>;
@@ -173,6 +188,8 @@ export const doneRowSchema = z.object({
   gaps: z.number().int().nullable().optional(),
   /** K5-c.3: Zahl der Zusagen aus dem Deal */
   count: z.number().int().nullable().optional(),
+  /** K5-d.6: Initiative aus dem Deal und ihre Reife */
+  initiative: z.object({ title: z.string(), level: z.number().int() }).nullable().optional(),
   /** K2-d.7 (T2-09): wen Reziproq anzurufen vorschlug, und der neue Termin, der es erledigt hat */
   person: z.string().nullable().optional(),
   newDueOn: z.iso.date().nullable().optional(),

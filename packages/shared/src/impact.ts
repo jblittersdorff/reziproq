@@ -182,6 +182,8 @@ export const raiseMaturitySchema = z
     toLevel: z.number().int().min(2).max(5),
     /** R3: Beschluss aus einem Termin statt freigegebenem Plan */
     decisionId: z.uuid().nullable(),
+    /** R3 (K5-d.6, DL-01 Ablauf 7): ein geltender Deal der Beziehung als Nachweis */
+    dealId: z.uuid().nullable().optional(),
     /** R4: Datum der Umsetzung und kurzer Nachweis */
     implementedOn: z.iso.date().nullable(),
     evidence: z.string().trim().max(2000).nullable(),

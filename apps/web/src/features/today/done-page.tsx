@@ -48,7 +48,7 @@ function rowText(text: Text, row: DoneRow) {
   if (row.action === 'deck_built' && row.status !== 'failed')
     return text.text.deck_built(row.subject, row.slides ?? null, row.gaps ?? null);
   if (row.action === 'deal_commitments')
-    return text.text.deal_commitments(row.subject, row.count ?? null);
+    return text.text.deal_commitments(row.subject, row.count ?? null, row.initiative ?? null);
   if (row.action === 'call_resolved')
     return text.text.call_resolved(row.subject, row.person ?? null, row.newDueOn ?? null);
   const what = row.subject ?? taskName(text, row);

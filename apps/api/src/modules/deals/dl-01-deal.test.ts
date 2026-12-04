@@ -174,10 +174,40 @@ describe('DL-01 Deal zwischen Rheintal und Hollmann', () => {
     };
     const row = done.rows.find((entry) => entry.action === 'deal_commitments');
     expect(row).toMatchObject({ count: 4, undo: { possible: true } });
+
+    // K5-d.6 (T5-DL3): Initiative aus dem Potenzial „Prognose gegen Preis“, im Planentwurf, auf R3
+    // mit dem Deal als Nachweis; in derselben Zeile von Erledigt
+    expect((row as { initiative?: { level: number } | null }).initiative?.level).toBe(3);
+    const initiatives = async () =>
+      (
+        await app.adminDb.execute<{
+          id: string;
+          level: number;
+          evidence: string;
+          plan: boolean;
+          topics: number;
+        }>(sql`
+          select i.id, max(m.to_level)::int as level,
+            (array_agg(m.evidence order by m.to_level desc))[1] as evidence,
+            i.jbp_id is not null as plan,
+            (select count(*)::int from initiative_topic t where t.initiative_id = i.id) as topics
+          from initiative i
+          join value_opportunity v on v.initiative_id = i.id
+          join maturity_step m on m.initiative_id = i.id
+          where i.relationship_id = ${akte}
+          group by i.id`)
+      ).rows;
+    const [initiative] = await initiatives();
+    // Im Plan der Beziehung; ohne Planentwurf im Seed intern, das Thema bleibt im Plan (E-K4-34).
+    // Mit Entwurf stünde sie geteilt darin (wie „Potenzial als Initiative“, K4-f.3)
+    expect(initiative).toMatchObject({ level: 3, plan: true, topics: 0 });
+    expect(initiative?.evidence).toContain('Deal „Prognose gegen Preis“ gilt seit');
     expect((await call(`/erledigt/${row?.id}/zuruecknehmen`, janLuka, {})).status).toBe(200);
     expect((await call(`/erledigt/${row?.id}/zuruecknehmen`, janLuka, {})).status).toBe(409);
     const after = dealSchema.parse((await call(`/kunden/${akte}/deals/${deal.id}`, kim)).body);
     expect(after).toMatchObject({ status: 'gilt', commitments: [] });
+    // Die Initiative ist mit zurückgenommen, das Potenzial wieder frei
+    expect(await initiatives()).toEqual([]);
     const list = dealListSchema.parse((await call(`/beziehungen/${akte}/deals`, janLuka)).body);
     expect(list.deals.map((entry) => [entry.title, entry.status])).toEqual([
       ['Prognose gegen Preis', 'gilt'],

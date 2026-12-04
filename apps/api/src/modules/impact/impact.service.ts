@@ -15,6 +15,7 @@ import {
   eq,
   inArray,
   schema,
+  sql,
   type TenantTransaction,
 } from '@reziproq/db';
 import {
@@ -462,7 +463,12 @@ export class ImpactService {
       if (!baseline) throw conflict('nachweis_fehlt');
       evidence = `Baseline Version ${baseline.version} eingefroren`;
     } else if (input.toLevel === 3) {
-      if (input.decisionId) {
+      // K5-d.6 (DL-01 Ablauf 7): Ein geltender Deal der Beziehung ist der Beschluss beider Seiten
+      const deal = input.dealId ? await validDeal(tx, scope.relationshipId, input.dealId) : null;
+      if (input.dealId && !deal) throw conflict('nachweis_fehlt');
+      if (deal) {
+        evidence = `Deal „${deal.title}“ gilt seit ${deal.since}, von beiden Seiten bestätigt`;
+      } else if (input.decisionId) {
         const decision = (await this.decisions(scope)).find(
           (entry) => entry.id === input.decisionId,
         );
@@ -769,4 +775,28 @@ export class ImpactService {
       })
       .then(() => this.lines(auth));
   }
+}
+
+/**
+ * K5-d.6: Deal der Beziehung, der gilt (jüngste Fassung angenommen oder bestätigt, ohne offene
+ * zweite Person; E-K5-14), mit Titel und Datum; sonst null
+ */
+async function validDeal(
+  tx: TenantTransaction,
+  relationshipId: string,
+  dealId: string,
+): Promise<{ title: string; since: string } | null> {
+  const [row] = (
+    await tx.execute<{ title: string; kind: string; pending: boolean; since: string }>(sql`
+      select d.title, o.kind, (o.second_required and o.second_at is null) as pending,
+        to_char(coalesce(o.second_at, o.sent_at) at time zone 'Europe/Berlin', 'DD.MM.YYYY')
+          as since
+      from deal d
+      join lateral (select * from deal_offer x where x.deal_id = d.id and x.visibility = 'shared'
+        order by x.version desc limit 1) o on true
+      where d.id = ${dealId} and d.relationship_id = ${relationshipId}
+        and d.visibility = 'shared'`)
+  ).rows;
+  if (!row || row.pending || (row.kind !== 'annahme' && row.kind !== 'bestaetigung')) return null;
+  return { title: row.title, since: row.since };
 }

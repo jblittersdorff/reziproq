@@ -239,6 +239,9 @@ export class DoneService {
               action: 'deal_commitments',
               subject: followed.dealTitle,
               count: followed.commitmentIds.length,
+              initiative: followed.initiative
+                ? { title: followed.initiative.title, level: followed.initiative.level }
+                : null,
               counterpart: names.get(followed.relationshipId) ?? counterpart,
               href: row.undone_at
                 ? null
@@ -466,6 +469,16 @@ async function undoPayload(tx: TenantTransaction, payload: UndoPayload, userId: 
       delete from commitment
       where id = any(${sql`${`{${payload.commitmentIds.join(',')}}`}::uuid[]`})
         and source_type = 'deal' and source_ref = ${payload.dealId}`);
+    // K5-d.6: Die Initiative entfällt mit Wirkung, Baseline und Reife (kaskadierend); das Potenzial
+    // ist wieder offen, ein dabei übernommenes Thema bleibt im Planentwurf
+    const initiative = payload.initiative;
+    if (initiative) {
+      await tx.execute(sql`delete from initiative where id = ${initiative.id}`);
+      await tx.execute(sql`
+        update value_opportunity set initiative_id = null,
+          status = case when ${initiative.topicCreated} then 'adopted' else ${initiative.potentialStatus} end
+        where id = ${initiative.potentialId} and initiative_id = ${initiative.id}`);
+    }
     return;
   }
   if (payload.kind !== 'inbound_assign') return;
@@ -587,5 +600,17 @@ async function dealCommitmentsUnchanged(
           where e.object_type = 'commitment' and e.object_id = c.id::text
             and e.action <> 'created')`)
   ).rows;
-  return (row?.unchanged ?? 0) === payload.commitmentIds.length;
+  if ((row?.unchanged ?? 0) !== payload.commitmentIds.length) return false;
+  // K5-d.6: Die Initiative steht noch auf der erreichten Reife, ohne Monate und Buchungen
+  const initiative = payload.initiative;
+  if (!initiative) return true;
+  const [state] = (
+    await tx.execute<{ level: number | null; worked: number }>(sql`
+      select (select coalesce(max(m.to_level), 1) from maturity_step m
+          where m.initiative_id = i.id) as level,
+        ((select count(*) from initiative_input_month x where x.initiative_id = i.id)
+          + (select count(*) from value_booking b where b.initiative_id = i.id))::int as worked
+      from initiative i where i.id = ${initiative.id}`)
+  ).rows;
+  return state !== undefined && state.level === initiative.level && state.worked === 0;
 }

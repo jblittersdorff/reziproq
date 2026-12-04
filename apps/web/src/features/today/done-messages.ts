@@ -108,8 +108,14 @@ export const doneMessages = defineMessages({
           gaps ? `, ${gaps} ${plural(gaps, 'Lücke', 'Lücken')}` : ''
         }, als Entwurf`,
       // DL-01 (K5-c.3): je vereinbarter Bedingung eine Zusage, beide Seiten sehen sie
-      deal_commitments: (title: string | null, count: number | null) =>
-        `${count ?? 0} ${plural(count ?? 0, 'Zusage', 'Zusagen')} aus dem Deal „${title ?? ''}“ angelegt, für beide Seiten sichtbar`,
+      deal_commitments: (
+        title: string | null,
+        count: number | null,
+        initiative: { title: string; level: number } | null,
+      ) =>
+        `${count ?? 0} ${plural(count ?? 0, 'Zusage', 'Zusagen')} aus dem Deal „${title ?? ''}“ angelegt, für beide Seiten sichtbar${
+          initiative ? `; Initiative „${initiative.title}“ auf R${initiative.level}` : ''
+        }`,
       // T2-09 (K2-d.7): Der Vorschlag „Ruf … an“ ist mit dem neuen Termin erledigt
       call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
         `Anruf bei ${person ?? 'Lieferant'} nicht mehr nötig: „${title ?? ''}“ hat einen neuen Termin${
@@ -205,8 +211,14 @@ export const doneMessages = defineMessages({
         `Built the deck for ${meeting ?? 'the meeting'}: ${slides ?? 0} ${plural(slides ?? 0, 'slide', 'slides')}${
           gaps ? `, ${gaps} ${plural(gaps, 'gap', 'gaps')}` : ''
         }, as a draft`,
-      deal_commitments: (title: string | null, count: number | null) =>
-        `${count ?? 0} ${plural(count ?? 0, 'commitment', 'commitments')} created from the deal “${title ?? ''}”, visible to both sides`,
+      deal_commitments: (
+        title: string | null,
+        count: number | null,
+        initiative: { title: string; level: number } | null,
+      ) =>
+        `${count ?? 0} ${plural(count ?? 0, 'commitment', 'commitments')} created from the deal “${title ?? ''}”, visible to both sides${
+          initiative ? `; initiative “${initiative.title}” at R${initiative.level}` : ''
+        }`,
       call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
         `Call with ${person ?? 'supplier'} no longer needed: “${title ?? ''}” has a new due date${
           newDueOn ? ` (${newDueOn.slice(8, 10)}/${newDueOn.slice(5, 7)})` : ''
