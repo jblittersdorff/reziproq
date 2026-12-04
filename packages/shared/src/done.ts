@@ -98,6 +98,15 @@ export const undoPayloadSchema = z.discriminatedUnion('kind', [
     slides: z.number().int(),
     gaps: z.number().int(),
   }),
+  // DL-01 (K5-c.3, T5-DL3, E-K5-15): Zusagen aus einem geltenden Deal (Aufgabe „Folgen aus Deals“,
+  // Erledigen). Zurücknehmen löscht sie, solange niemand sie geändert hat.
+  z.object({
+    kind: z.literal('deal_commitments'),
+    dealId: z.uuid(),
+    dealTitle: z.string(),
+    relationshipId: z.uuid(),
+    commitmentIds: z.array(z.uuid()).min(1),
+  }),
 ]);
 export type UndoPayload = z.infer<typeof undoPayloadSchema>;
 
@@ -133,6 +142,8 @@ export const doneActions = [
   'contribution_remind',
   // DK-01 (K3-d.3): Deck nach der Frist gebaut
   'deck_built',
+  // DL-01 (K5-c.3): Zusagen aus einem geltenden Deal
+  'deal_commitments',
   'prepared',
   'run',
 ] as const;
@@ -160,6 +171,8 @@ export const doneRowSchema = z.object({
   /** K3-d.3: Folien und Lücken des gebauten Decks */
   slides: z.number().int().nullable().optional(),
   gaps: z.number().int().nullable().optional(),
+  /** K5-c.3: Zahl der Zusagen aus dem Deal */
+  count: z.number().int().nullable().optional(),
   /** K2-d.7 (T2-09): wen Reziproq anzurufen vorschlug, und der neue Termin, der es erledigt hat */
   person: z.string().nullable().optional(),
   newDueOn: z.iso.date().nullable().optional(),

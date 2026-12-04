@@ -4,8 +4,8 @@ import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 
 // DL-01 (K5-c.2) gegen die echte API mit Hollmann: Kim Kaiser schlägt den Deal „Prognose gegen
 // Preis“ vor (Vorlage L5-Deal-Mappe), Jan-Luka nimmt mit Bedingung an, Kim bestätigt; danach gilt
-// der Deal auf beiden Seiten gleich, mit Verlauf und Kennzeichnung (Vorlage K5-Deal). Bei 1440 und
-// 390 px ohne seitliches Scrollen; mit UX_SHOTS entstehen Bilder.
+// der Deal auf beiden Seiten gleich, mit Verlauf, Kennzeichnung und den Zusagen daraus (K5-c.3,
+// Vorlage K5-Deal). Bei 1440 und 390 px ohne seitliches Scrollen; mit UX_SHOTS entstehen Bilder.
 
 test.use({ locale: 'de-DE', colorScheme: 'light' });
 // Ein Worker für die ganze Datei: Hollmann hat feste IDs in der gemeinsamen Testdatenbank
@@ -144,6 +144,10 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   ).toContainText('Prognose 12 Monate, davon 3 verbindlich');
   await expect(main.getByRole('region', { name: 'Verlauf' })).toContainText(
     /Vorschlag[\s\S]*Annahme mit Bedingung[\s\S]*Bestätigt/,
+  );
+  // K5-c.3 (T5-DL3): je Bedingung eine Zusage, beim Käufer angelegt, auf beiden Seiten sichtbar
+  await expect(main.getByRole('region', { name: 'Zusagen aus dem Deal · 2' })).toContainText(
+    /Preis −1,5 % auf alle Teile[\s\S]*bis 01\.04\.[\s\S]*offen/,
   );
   await page.waitForLoadState('networkidle');
   expect(await sideScroll(page)).toBe(0);

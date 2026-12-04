@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CustomersModule } from '../customers/customers.module.js';
+import { DealFollowups } from './deal-followups.js';
 import { DealsController } from './deals.controller.js';
 import { DealsService } from './deals.service.js';
 
@@ -7,7 +8,7 @@ import { DealsService } from './deals.service.js';
 @Module({
   imports: [CustomersModule],
   controllers: [DealsController],
-  providers: [DealsService],
+  providers: [DealsService, DealFollowups],
   exports: [DealsService],
 })
 export class DealsModule {}

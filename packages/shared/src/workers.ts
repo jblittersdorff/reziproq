@@ -335,6 +335,18 @@ export const workers: readonly Worker[] = [
       bindsCounterpart('deal.confirm'),
     ],
   },
+  // DL-01 (K5-c.3, E-K5-15): Folgen eines geltenden Deals; je Bedingung eine Zusage, beim Käufer,
+  // rücknehmbar in Erledigt. Bindend war schon der Deal selbst (Token beider Seiten).
+  {
+    key: 'deal_followup',
+    chapter: 5,
+    allowedLevels: ['do'],
+    defaultLevel: 'do',
+    liveLevels: ['do'],
+    enabledByDefault: true,
+    reviewSeconds: 30,
+    tools: [free('deal.commitments')],
+  },
   {
     key: 'strategy_update',
     chapter: 6,

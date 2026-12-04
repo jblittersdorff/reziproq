@@ -47,6 +47,11 @@ const workerNames: Record<string, { name: string; description: string }> = {
     description:
       'Lädt Ansprechpartner mit erinnerten Zusagen als Entwurf ein und erinnert vor dem Ablauf.',
   },
+  // K5-c.3 (DL-01, E-K5-15): je Bedingung eines geltenden Deals eine Zusage
+  deal_followup: {
+    name: 'Folgen aus Deals',
+    description: 'Legt nach einem geltenden Deal je vereinbarter Bedingung eine Zusage an.',
+  },
   // K2-e.4b (E-K2-23): Qualität aus Zusagen, Wertbeitrag aus Spend, Rest aus der letzten Entscheidung
   segment_suggest: {
     name: 'Segment vorschlagen',

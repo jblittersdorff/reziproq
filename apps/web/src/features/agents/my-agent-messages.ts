@@ -44,6 +44,11 @@ export const myAgentMessages = defineMessages({
         name: 'Deck bauen',
         does: 'nach der Frist der Beiträge das Deck zum Termin als Entwurf',
       },
+      // K5-c.3 (DL-01, E-K5-15): Folgen eines geltenden Deals auf Erledigen
+      deal_followup: {
+        name: 'Folgen aus Deals',
+        does: 'nach einem geltenden Deal je vereinbarter Bedingung eine Zusage, rücknehmbar in Erledigt',
+      },
       meeting_brief: {
         name: 'Termin-Briefing',
         does: 'vor wichtigen Terminen, Vorlauf je Termintyp',
@@ -149,6 +154,10 @@ export const myAgentMessages = defineMessages({
       deck_build: {
         name: 'Build deck',
         does: 'after the contribution deadline, the deck for the meeting as a draft',
+      },
+      deal_followup: {
+        name: 'Deal follow-ups',
+        does: 'once a deal is in force, one commitment per agreed condition, reversible in Done',
       },
       meeting_brief: {
         name: 'Meeting briefing',

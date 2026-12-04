@@ -137,6 +137,35 @@ describe('DL-01 Deal zwischen Rheintal und Hollmann', () => {
       [3, 'bestaetigung', 'mensch'],
     ]);
     expect(final.offers[2]).toMatchObject({ secondByName: supplierPeople.miaKuhn.name });
+
+    // K5-c.3 (T5-DL3, E-K5-15): je vereinbarter Bedingung eine Zusage, beim Käufer angelegt für
+    // Jan-Luka (zuletzt für Hollmann gesendet), von beiden Seiten bestätigt und für beide sichtbar
+    expect(final.commitments.map((entry) => [entry.side, entry.title, entry.dueOn])).toEqual([
+      ['supplier', 'Preis −1,5 % auf alle Teile', '2027-04-01'],
+      ['supplier', 'Lieferzeit 6 statt 8 Wochen', '2027-04-01'],
+      ['buyer', 'Prognose 12 Monate, davon 3 verbindlich', '2027-01-01'],
+      ['buyer', 'Laminatbedarf 6 Monate als Vorschau', expect.any(String)],
+    ]);
+    expect(final.commitments.every((entry) => entry.status === 'open')).toBe(true);
+    expect(valid.commitments.map((entry) => entry.id)).toEqual(
+      final.commitments.map((entry) => entry.id),
+    );
+    const states = await app.adminDb.execute<{ confirm_state: string; owner_org_id: string }>(sql`
+      select confirm_state, owner_org_id from commitment
+      where source_type = 'deal' and source_ref = ${deal.id}`);
+    expect(states.rows.map((row) => row.confirm_state)).toEqual(Array(4).fill('both_confirmed'));
+    expect(new Set(states.rows.map((row) => row.owner_org_id)).size).toBe(1);
+
+    // In Erledigt von Jan-Luka zurücknehmbar; danach entstehen die Zusagen nicht erneut
+    const done = (await call('/erledigt', janLuka)).body as {
+      rows: { id: string; action: string; count?: number | null; undo: { possible: boolean } }[];
+    };
+    const row = done.rows.find((entry) => entry.action === 'deal_commitments');
+    expect(row).toMatchObject({ count: 4, undo: { possible: true } });
+    expect((await call(`/erledigt/${row?.id}/zuruecknehmen`, janLuka, {})).status).toBe(200);
+    expect((await call(`/erledigt/${row?.id}/zuruecknehmen`, janLuka, {})).status).toBe(409);
+    const after = dealSchema.parse((await call(`/kunden/${akte}/deals/${deal.id}`, kim)).body);
+    expect(after).toMatchObject({ status: 'gilt', commitments: [] });
     const list = dealListSchema.parse((await call(`/beziehungen/${akte}/deals`, janLuka)).body);
     expect(list.deals.map((entry) => [entry.title, entry.status])).toEqual([
       ['Prognose gegen Preis', 'gilt'],

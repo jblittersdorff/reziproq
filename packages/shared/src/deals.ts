@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { commitmentStatuses } from './commitments.js';
 import { moneySchema } from './money.js';
 
 // DL-01 (K5-c, E-K5-14): Deal zwischen beiden Seiten einer Akte. Jede Seite schreibt nur ihre eigenen
@@ -60,6 +61,20 @@ export const dealOfferSchema = z.object({
 });
 export type DealOffer = z.infer<typeof dealOfferSchema>;
 
+/**
+ * Zusage aus einem geltenden Deal (K5-c.3, T5-DL3): je vereinbarter Bedingung eine, angelegt von der
+ * Aufgabe „Folgen aus Deals“ beim Käufer, von beiden Seiten bestätigt (E-K5-15)
+ */
+export const dealCommitmentSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  side,
+  ownerName: z.string(),
+  dueOn: z.iso.date(),
+  status: z.enum(commitmentStatuses),
+});
+export type DealCommitment = z.infer<typeof dealCommitmentSchema>;
+
 export const dealSchema = z.object({
   id: z.uuid(),
   relationshipId: z.uuid(),
@@ -73,6 +88,8 @@ export const dealSchema = z.object({
   agreed: z.array(dealTermSchema),
   /** Alle Fassungen, älteste zuerst (T5-DL1) */
   offers: z.array(dealOfferSchema),
+  /** Zusagen aus dem Deal, sobald er gilt (K5-c.3) */
+  commitments: z.array(dealCommitmentSchema),
   /** Was die eigene Seite jetzt tun kann */
   next: z.object({
     canAnswer: z.boolean(),

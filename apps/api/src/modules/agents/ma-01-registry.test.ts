@@ -37,6 +37,8 @@ describe('MA-01 Registry der Aufgaben', () => {
       'value_report',
       'routine_replies',
       'deal_check',
+      // K5-c.3 (E-K5-15): Folgen aus Deals
+      'deal_followup',
       'strategy_update',
       'market_signals',
     ]);

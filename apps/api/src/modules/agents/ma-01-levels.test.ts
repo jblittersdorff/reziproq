@@ -50,6 +50,8 @@ describe('MA-01 Stufen je Aufgabe', () => {
       'segment_suggest',
       'early_warning',
       'value_finder',
+      // K5-c.3 (E-K5-15): Folgen aus Deals wirkt auf Erledigen
+      'deal_followup',
       'market_signals',
     ]);
     for (const worker of liveWorkers) {

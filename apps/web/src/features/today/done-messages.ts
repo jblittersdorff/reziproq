@@ -12,6 +12,7 @@ const tasksDe: Record<string, string> = {
   meeting_brief: 'Termin-Briefing',
   meeting_capture: 'Ergebnisse nach dem Termin',
   deck_build: 'Deck bauen',
+  deal_followup: 'Folgen aus Deals',
   import_assign: 'Import zuordnen',
   rating_prefill: 'Bewertung vorausfüllen',
   feedback: 'Feedback',
@@ -29,6 +30,7 @@ const tasksEn: Record<string, string> = {
   meeting_brief: 'Meeting briefing',
   meeting_capture: 'Meeting outcomes',
   deck_build: 'Build deck',
+  deal_followup: 'Deal follow-ups',
   import_assign: 'Import assignment',
   rating_prefill: 'Prefill ratings',
   feedback: 'Feedback',
@@ -66,6 +68,7 @@ export const doneMessages = defineMessages({
       contribution_remind: (n: number) =>
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Beiträge`,
       deck_built: (n: number) => `${n} ${plural(n, 'Deck', 'Decks')} gebaut`,
+      deal_commitments: (n: number) => `${n} ${plural(n, 'Deal', 'Deals')} in Zusagen übertragen`,
       prepared: (n: number) => `${n} ${plural(n, 'Entwurf', 'Entwürfe')} vorbereitet`,
       run: (n: number) => `${n} ${plural(n, 'Lauf', 'Läufe')}`,
       failed: (n: number) => `${n} fehlgeschlagen`,
@@ -104,6 +107,9 @@ export const doneMessages = defineMessages({
         `Deck zum ${meeting ?? 'Termin'} gebaut: ${slides ?? 0} ${plural(slides ?? 0, 'Folie', 'Folien')}${
           gaps ? `, ${gaps} ${plural(gaps, 'Lücke', 'Lücken')}` : ''
         }, als Entwurf`,
+      // DL-01 (K5-c.3): je vereinbarter Bedingung eine Zusage, beide Seiten sehen sie
+      deal_commitments: (title: string | null, count: number | null) =>
+        `${count ?? 0} ${plural(count ?? 0, 'Zusage', 'Zusagen')} aus dem Deal „${title ?? ''}“ angelegt, für beide Seiten sichtbar`,
       // T2-09 (K2-d.7): Der Vorschlag „Ruf … an“ ist mit dem neuen Termin erledigt
       call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
         `Anruf bei ${person ?? 'Lieferant'} nicht mehr nötig: „${title ?? ''}“ hat einen neuen Termin${
@@ -165,6 +171,7 @@ export const doneMessages = defineMessages({
       call_resolved: (n: number) => `${n} ${plural(n, 'call', 'calls')} no longer needed`,
       contribution_remind: (n: number) => `${n} contribution ${plural(n, 'reminder', 'reminders')}`,
       deck_built: (n: number) => `${n} ${plural(n, 'deck', 'decks')} built`,
+      deal_commitments: (n: number) => `${n} ${plural(n, 'deal', 'deals')} turned into commitments`,
       prepared: (n: number) => `${n} ${plural(n, 'draft', 'drafts')} prepared`,
       run: (n: number) => `${n} ${plural(n, 'run', 'runs')}`,
       failed: (n: number) => `${n} failed`,
@@ -198,6 +205,8 @@ export const doneMessages = defineMessages({
         `Built the deck for ${meeting ?? 'the meeting'}: ${slides ?? 0} ${plural(slides ?? 0, 'slide', 'slides')}${
           gaps ? `, ${gaps} ${plural(gaps, 'gap', 'gaps')}` : ''
         }, as a draft`,
+      deal_commitments: (title: string | null, count: number | null) =>
+        `${count ?? 0} ${plural(count ?? 0, 'commitment', 'commitments')} created from the deal “${title ?? ''}”, visible to both sides`,
       call_resolved: (title: string | null, person: string | null, newDueOn: string | null) =>
         `Call with ${person ?? 'supplier'} no longer needed: “${title ?? ''}” has a new due date${
           newDueOn ? ` (${newDueOn.slice(8, 10)}/${newDueOn.slice(5, 7)})` : ''

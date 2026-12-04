@@ -22,6 +22,18 @@ export const dealMessages = defineMessages({
     side: { buyer: (name: string) => name, supplier: (name: string) => name },
     own: 'ihr',
     history: 'Verlauf',
+    // K5-c.3 (T5-DL3): Zusagen aus dem Deal, angelegt von Reziproq beim Käufer
+    commitments: {
+      label: (n: number) => `Zusagen aus dem Deal · ${n}`,
+      due: (date: string) => `bis ${date}`,
+      status: {
+        open: 'offen',
+        kept: 'gehalten',
+        missed: 'verpasst',
+        replaced: 'ersetzt',
+        withdrawn: 'zurückgezogen',
+      } as Record<string, string>,
+    },
     kind: {
       vorschlag: 'Vorschlag',
       gegenvorschlag: 'Gegenvorschlag',
@@ -112,6 +124,17 @@ export const dealMessages = defineMessages({
     side: { buyer: (name: string) => name, supplier: (name: string) => name },
     own: 'you',
     history: 'History',
+    commitments: {
+      label: (n: number) => `Commitments from the deal · ${n}`,
+      due: (date: string) => `by ${date}`,
+      status: {
+        open: 'open',
+        kept: 'kept',
+        missed: 'missed',
+        replaced: 'replaced',
+        withdrawn: 'withdrawn',
+      } as Record<string, string>,
+    },
     kind: {
       vorschlag: 'Proposal',
       gegenvorschlag: 'Counterproposal',

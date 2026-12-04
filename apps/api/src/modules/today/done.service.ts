@@ -227,6 +227,27 @@ export class DoneService {
             });
             continue;
           }
+          // DL-01 (K5-c.3): Zusagen aus einem geltenden Deal; ansehen im Deal
+          if (payload.success && payload.data.kind === 'deal_commitments') {
+            const followed = payload.data;
+            result.push({
+              id: row.id,
+              at: at.toISOString(),
+              task: row.task,
+              taskName: row.task_name,
+              status: row.undone_at ? 'undone' : 'done',
+              action: 'deal_commitments',
+              subject: followed.dealTitle,
+              count: followed.commitmentIds.length,
+              counterpart: names.get(followed.relationshipId) ?? counterpart,
+              href: row.undone_at
+                ? null
+                : `/beziehungen/${followed.relationshipId}/deals/${followed.dealId}`,
+              openDrafts: 0,
+              undo: { possible: blocker === null, blocker },
+            });
+            continue;
+          }
           // T2-09 (K2-d.7): Vorschlag „Ruf <Person> an“ erledigt, weil die Zusage einen neuen
           // Termin hat; ansehen in der Akte, ohne Rücknahme
           if (payload.success && payload.data.kind === 'call_resolved') {
@@ -373,6 +394,8 @@ async function changedSince(
   }
   // K3-d.3: Ein geteiltes oder neu gebautes Deck ist nicht mehr der Entwurf von damals
   if (payload.kind === 'deck_built') return !(await deckUnchanged(tx, payload));
+  // K5-c.3: Eine Zusage aus dem Deal wurde seitdem geändert, gebucht oder entfernt
+  if (payload.kind === 'deal_commitments') return !(await dealCommitmentsUnchanged(tx, payload));
   if (payload.kind !== 'inbound_assign') return false;
   const ids = payload.meetings.map((meeting) => meeting.id);
   if (ids.length === 0) return false;
@@ -435,6 +458,14 @@ async function undoPayload(tx: TenantTransaction, payload: UndoPayload, userId: 
   }
   if (payload.kind === 'deck_built') {
     await undoDeckBuilt(tx, payload);
+    return;
+  }
+  // K5-c.3: Die Zusagen aus dem Deal entfallen; der Deal selbst bleibt, wie er gilt
+  if (payload.kind === 'deal_commitments') {
+    await tx.execute(sql`
+      delete from commitment
+      where id = any(${sql`${`{${payload.commitmentIds.join(',')}}`}::uuid[]`})
+        and source_type = 'deal' and source_ref = ${payload.dealId}`);
     return;
   }
   if (payload.kind !== 'inbound_assign') return;
@@ -536,4 +567,25 @@ async function undoMail(
       .where(and(eq(schema.aiDraft.id, mail.summaryDraftId), eq(schema.aiDraft.status, 'draft')));
   }
   await tx.delete(schema.filedMail).where(eq(schema.filedMail.id, payload.mailId));
+}
+
+/**
+ * K5-c.3: Alle Zusagen aus dem Deal sind noch da, offen und seit dem Anlegen unverändert (kein
+ * späterer Stand, kein Eintrag „geändert“ im Verlauf)
+ */
+async function dealCommitmentsUnchanged(
+  tx: TenantTransaction,
+  payload: Extract<UndoPayload, { kind: 'deal_commitments' }>,
+): Promise<boolean> {
+  const ids = `{${payload.commitmentIds.join(',')}}`;
+  const [row] = (
+    await tx.execute<{ unchanged: number }>(sql`
+      select count(*)::int as unchanged from commitment c
+      where c.id = any(${ids}::uuid[]) and c.status = 'open' and c.updated_at <= c.created_at
+        and not exists (
+          select 1 from audit_event e
+          where e.object_type = 'commitment' and e.object_id = c.id::text
+            and e.action <> 'created')`)
+  ).rows;
+  return (row?.unchanged ?? 0) === payload.commitmentIds.length;
 }

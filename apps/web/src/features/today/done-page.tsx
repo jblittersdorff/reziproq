@@ -47,6 +47,8 @@ function rowText(text: Text, row: DoneRow) {
     );
   if (row.action === 'deck_built' && row.status !== 'failed')
     return text.text.deck_built(row.subject, row.slides ?? null, row.gaps ?? null);
+  if (row.action === 'deal_commitments')
+    return text.text.deal_commitments(row.subject, row.count ?? null);
   if (row.action === 'call_resolved')
     return text.text.call_resolved(row.subject, row.person ?? null, row.newDueOn ?? null);
   const what = row.subject ?? taskName(text, row);
@@ -114,6 +116,7 @@ export function DonePage() {
     count('contribution_remind') > 0 &&
       text.chips.contribution_remind(count('contribution_remind')),
     count('deck_built') > 0 && text.chips.deck_built(count('deck_built')),
+    count('deal_commitments') > 0 && text.chips.deal_commitments(count('deal_commitments')),
     count('inbound_assign') > 0 && text.chips.inbound_assign(count('inbound_assign')),
     count('prepared') > 0 && text.chips.prepared(count('prepared')),
     count('run') > 0 && text.chips.run(count('run')),

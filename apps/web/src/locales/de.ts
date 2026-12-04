@@ -49,6 +49,9 @@ export const de = {
       // K3-d.3: Deck nach der Frist gebaut
       deck_built: (counterpart: string | null, _task: string, _person: string | null) =>
         counterpart ? `Deck für ${counterpart} gebaut` : 'Deck gebaut',
+      // K5-c.3 (DL-01): Zusagen aus einem geltenden Deal
+      deal_commitments: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Zusagen aus Deal mit ${counterpart} angelegt` : 'Zusagen aus Deal angelegt',
       call_resolved: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `Anruf bei ${person} nicht mehr nötig` : 'Anruf nicht mehr nötig',
       prepared: (_counterpart: string | null, task: string, _person: string | null) =>

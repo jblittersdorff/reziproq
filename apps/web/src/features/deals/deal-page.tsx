@@ -113,6 +113,28 @@ export function DealPage({
           />
         ))}
       </RowGroup>
+      {deal.commitments.length > 0 && (
+        <RowGroup tone="shared" label={text.commitments.label(deal.commitments.length)}>
+          {deal.commitments.map((commitment) => (
+            <Row
+              key={commitment.id}
+              lead={
+                <Monogram
+                  name={nameOf(commitment.side)}
+                  tone={commitment.side === side ? 'ink' : 'petrol'}
+                />
+              }
+              title={commitment.title}
+              detail={[
+                commitment.ownerName,
+                text.commitments.due(dayMonth(`${commitment.dueOn}T12:00:00Z`, locale)),
+                text.commitments.status[commitment.status] ?? commitment.status,
+              ].join(' · ')}
+              wrap
+            />
+          ))}
+        </RowGroup>
+      )}
       <History
         offers={deal.offers}
         side={side}

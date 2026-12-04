@@ -13,7 +13,6 @@ import {
   type DealList,
   type DealOffer,
   type DealOfferKind,
-  type DealStatus,
   type DealTerm,
   dealListSchema,
   dealSchema,
@@ -26,6 +25,8 @@ import { actorOf } from '../audit/actor.js';
 import { dealOfferAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CustomersService } from '../customers/customers.service.js';
+import { DealFollowups, type FollowupTarget } from './deal-followups.js';
+import { agreedTerms, dealStatus } from './deal-state.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -68,37 +69,6 @@ type OfferRow = {
   second_at: Date | string | null;
 };
 
-/** Stand eines Deals aus seinen Fassungen (E-K5-14): die jüngste entscheidet */
-export function dealStatus(offers: { kind: DealOfferKind; secondPending: boolean }[]): DealStatus {
-  const latest = offers.at(-1);
-  if (!latest) return 'vorgeschlagen';
-  if (latest.secondPending) return 'wartet_auf_zweite_person';
-  switch (latest.kind) {
-    case 'vorschlag':
-      return 'vorgeschlagen';
-    case 'gegenvorschlag':
-    case 'annahme_mit_bedingung':
-      return 'beantwortet';
-    case 'annahme':
-    case 'bestaetigung':
-      return 'gilt';
-    case 'ablehnung':
-      return 'abgelehnt';
-    case 'zurueckgezogen':
-      return 'zurueckgezogen';
-  }
-}
-
-/** Vereinbart: die Bedingungen der Fassung, die angenommen oder bestätigt wurde */
-export function agreedTerms(offers: { kind: DealOfferKind; terms: DealTerm[] }[]): DealTerm[] {
-  const latest = offers.at(-1);
-  if (!latest || (latest.kind !== 'annahme' && latest.kind !== 'bestaetigung')) return [];
-  const accepted = [...offers]
-    .reverse()
-    .find((offer) => offer.kind !== 'annahme' && offer.kind !== 'bestaetigung');
-  return accepted?.terms ?? [];
-}
-
 /**
  * DL-01 (K5-c.1, E-K5-14): Deal zwischen beiden Seiten einer Akte. Käufer arbeiten in ihrer Sitzung,
  * Lieferanten im Kontext genau eines Kunden. Jede Fassung ist geteilt und gehört der Seite, die sie
@@ -111,6 +81,7 @@ export class DealsService {
   constructor(
     @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
     @Inject(CustomersService) private readonly customers: CustomersService,
+    @Inject(DealFollowups) private readonly followups: DealFollowups,
   ) {}
 
   private scoped<T>(
@@ -202,6 +173,28 @@ export class DealsService {
       secondByName: offer.second_by_name,
       secondAt: offer.second_at ? new Date(offer.second_at).toISOString() : null,
     }));
+    // K5-c.3: Zusagen aus dem Deal (Aufgabe „Folgen aus Deals“ beim Käufer), beide Seiten sehen sie
+    const commitments = (
+      await scope.tx.execute<{
+        id: string;
+        title: string;
+        side: Side;
+        owner_name: string;
+        due_on: string;
+        status: string;
+      }>(sql`
+        select id, title, side, owner_name, due_on::text as due_on, status from commitment
+        where relationship_id = ${scope.relationshipId} and source_type = 'deal'
+          and source_ref = ${dealId} and visibility = 'shared'
+        order by created_at, id`)
+    ).rows.map((entry) => ({
+      id: entry.id,
+      title: entry.title,
+      side: entry.side,
+      ownerName: entry.owner_name,
+      dueOn: entry.due_on,
+      status: entry.status,
+    }));
     const pending = (offer: DealOffer) => offer.secondRequired && offer.secondAt === null;
     const status = dealStatus(
       offers.map((offer) => ({ kind: offer.kind, secondPending: pending(offer) })),
@@ -222,6 +215,7 @@ export class DealsService {
       validFrom,
       agreed: agreedTerms(offers),
       offers,
+      commitments,
       next: {
         canAnswer: open && theirs && may,
         canConfirm:
@@ -353,14 +347,14 @@ export class DealsService {
     });
   }
 
-  answer(
+  async answer(
     auth: AuthContext,
     relationshipId: string,
     dealId: string,
     input: AnswerDeal,
     side: Side,
   ): Promise<Deal> {
-    return this.scoped(auth, relationshipId, side, async (scope) => {
+    const result = await this.scoped(auth, relationshipId, side, async (scope) => {
       const current = await this.read(scope, dealId);
       if (current.token !== input.token) throw conflict('stand_geaendert');
       const allowed =
@@ -387,13 +381,19 @@ export class DealsService {
         value: input.value,
         authorKind: input.authorKind,
       });
-      return this.read(scope, dealId);
+      return this.settled(scope, dealId);
     });
+    return this.afterSettled(auth, relationshipId, side, result);
   }
 
   /** Zweite Person nach der Freigaberegel (T5-LP2): bestätigt die eigene, wartende Fassung */
-  second(auth: AuthContext, relationshipId: string, dealId: string, token: string): Promise<Deal> {
-    return this.scoped(auth, relationshipId, 'supplier', async (scope) => {
+  async second(
+    auth: AuthContext,
+    relationshipId: string,
+    dealId: string,
+    token: string,
+  ): Promise<Deal> {
+    const result = await this.scoped(auth, relationshipId, 'supplier', async (scope) => {
       const current = await this.read(scope, dealId);
       if (current.token !== token) throw conflict('stand_geaendert');
       if (!current.next.canSecond) throw forbidden();
@@ -414,8 +414,51 @@ export class DealsService {
           result: undefined,
         };
       });
-      return this.read(scope, dealId);
+      return this.settled(scope, dealId);
     });
+    return this.afterSettled(auth, relationshipId, 'supplier', result);
+  }
+
+  /**
+   * Stand nach dem Senden; gilt der Deal jetzt, dazu das Ziel der Folgen beim Käufer (K5-c.3): die
+   * Person, die zuletzt für den Käufer gesendet hat
+   */
+  private async settled(
+    scope: Scope,
+    dealId: string,
+  ): Promise<{ deal: Deal; target: FollowupTarget | null }> {
+    const deal = await this.read(scope, dealId);
+    if (deal.status !== 'gilt') return { deal, target: null };
+    const [row] = (
+      await scope.tx.execute<{ buyer_org_id: string; person: string | null }>(sql`
+        select r.buyer_org_id,
+          (select o.sent_by from deal_offer o
+            where o.deal_id = ${dealId} and o.side = 'buyer' and o.visibility = 'shared'
+            order by o.version desc limit 1) as person
+        from relationship r where r.id = ${scope.relationshipId}`)
+    ).rows;
+    if (!row?.person) return { deal, target: null };
+    return {
+      deal,
+      target: {
+        buyerOrgId: row.buyer_org_id,
+        person: row.person,
+        relationshipId: scope.relationshipId,
+        dealId,
+      },
+    };
+  }
+
+  /** Folgen nach dem Abschluss der Sitzung anlegen und den Deal mit seinen Zusagen neu lesen */
+  private async afterSettled(
+    auth: AuthContext,
+    relationshipId: string,
+    side: Side,
+    result: { deal: Deal; target: FollowupTarget | null },
+  ): Promise<Deal> {
+    if (!result.target) return result.deal;
+    const created = await this.followups.run(result.target);
+    return created > 0 ? this.get(auth, relationshipId, result.deal.id, side) : result.deal;
   }
 
   /** Freigaberegel des Lieferanten lesen (alle) und setzen (Admin) */

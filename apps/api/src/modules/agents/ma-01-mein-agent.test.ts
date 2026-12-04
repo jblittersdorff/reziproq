@@ -152,6 +152,8 @@ describe('MA-01 Mein Agent', () => {
       'segment_suggest',
       'early_warning',
       'value_finder',
+      // K5-c.3 (E-K5-15): Folgen aus Deals wirkt auf Erledigen
+      'deal_followup',
       'market_signals',
     ]);
     const byKey = new Map(agent.tasks.map((task) => [task.key, task]));
