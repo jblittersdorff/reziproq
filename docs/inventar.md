@@ -139,6 +139,8 @@ Navigation: In der Akte fallen „Themen“, „Initiativen“, „Freigabe“ z
 | T5-12 | K-Beitrag | Beitrag schreiben | L5-Beitrag als Blatt, mit Entwurf und Hilfen |
 | T5-13 | O-Einladung | Rolle wählen, Passkey | L5-Einladung: Rolle vorbelegt und änderbar, dann Passkey |
 
+**Stand K5-b (04.12.2026):** umgesetzt T5-01 (Heute, Zusagen bestätigen in der Karte), T5-03 (Person einladen als Blatt), T5-04 (eigene Akte je Kunde, Halder), T5-05 (Deine Kunden in Heute und Kunden), T5-06 bis T5-10 (Akte mit drei Sichten), T5-12 (Beitrag als Blatt, ohne Entwurf von Reziproq) und T5-13 (L5-Einladung seit E-K2-49). Offen: T5-02 (Liefertreue aus Lieferscheinen vorausgefüllt, mit dem Agenten in K5-e) und von T5-11 der Kopf des Termins mit Phasen nach L5-Termin (Agenda, Beiträge, Unterlagen, Teilnehmer und eigene Notizen stehen auf der bisherigen Seite des Termins). Nachweis: E2E `lp-01-akte.spec.ts`, API `lp-01-akte.test.ts`, `lp-01-heute.test.ts`.
+
 Nicht gezeichnet, in LP-01 beschrieben: Mein Agent und Einstellungen beim Lieferanten, Ansicht „Alles“ in Heute beim Lieferanten, Sicht „Von Hollmann“, Phasen „Im Termin“ und „Danach“ beim Lieferanten. Alle nutzen die Muster der Käuferseite. Die Claims-Boards bleiben unangetastet; das Modul ist aus (G-4).
 
 ## Kapitel 6 · Warengruppe und Strategie (ST-01, MV-01, MS-01, Tests T6-01 bis T6-14)
