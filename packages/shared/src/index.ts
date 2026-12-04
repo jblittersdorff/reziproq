@@ -101,6 +101,7 @@ export * from './supplier-friction.js';
 export * from './supplier-name.js';
 export * from './supplier-plan.js';
 export * from './supplier-profile.js';
+export * from './supplier-template.js';
 export * from './supplier-today.js';
 export * from './suppliers.js';
 export * from './support.js';

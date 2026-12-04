@@ -270,6 +270,8 @@ describe('PLT-02 in der Datenbank', () => {
       'supplier_note',
       'supplier_plan',
       'supplier_profile',
+      // LA-01 (K5-e.4): Vorlagen des Lieferanten
+      'supplier_template',
       'support_access_log',
       'survey_free_text',
       'survey_participant',

@@ -1,5 +1,10 @@
 import { hollmannPeople, hollmannSuppliers, sql, supplierPeople } from '@reziproq/db';
-import { dealListSchema, dealSchema } from '@reziproq/shared';
+import {
+  dealListSchema,
+  dealSchema,
+  supplierTemplateDraftSchema,
+  supplierTemplatesSchema,
+} from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -433,6 +438,52 @@ describe('DL-01 Deal zwischen Rheintal und Hollmann', () => {
     expect(after.valuation?.basis).toBe('branchenwerte');
     expect(after.valuation?.rangeWithdrawnAt).not.toBeNull();
     expect(await rangesInAkte()).toEqual([]);
+  });
+
+  it('Vorlagen (K5-e.4, T5-LA2): nur ohne Werte und Namen, je Organisation', async () => {
+    const proposal = {
+      title: 'Prognose gegen Preis für Hollmann',
+      terms: [
+        { side: 'supplier' as const, text: 'Preis −1,5 % auf alle Teile', from: 'ab 01.04.2027' },
+        { side: 'buyer' as const, text: 'Prognose 12 Monate, davon 6 verbindlich', from: null },
+      ],
+      reason: 'Eilabrufe von Hollmann Antriebe kosten uns 70 bis 100 T€.',
+    };
+    const path = '/einstellungen/vorlagen';
+    const rejected = await call(path, kim, proposal);
+    expect(rejected).toMatchObject({ status: 400, body: { code: 'werte_in_vorlage' } });
+    // Der Server bereitet die Vorlage mit den Namen aller eigenen Kunden vor und nennt das Entfernte
+    const draft = supplierTemplateDraftSchema.parse(
+      (await call(`${path}/entwurf`, kim, proposal)).body,
+    );
+    expect(draft.removed).toEqual(
+      expect.arrayContaining(['Hollmann', '−1,5 %', 'ab 01.04.2027', 'Hollmann Antriebe']),
+    );
+    const template = draft.template;
+    const savedResponse = await call(path, kim, template);
+    expect(savedResponse.status, JSON.stringify(savedResponse.body)).toBe(200);
+    const saved = supplierTemplatesSchema.parse(savedResponse.body);
+    expect(saved.templates.map((entry) => entry.title)).toEqual([
+      'Prognose gegen Preis für [Kunde]',
+    ]);
+    expect(JSON.stringify(saved)).not.toMatch(/Hollmann|1,5|01\.04/u);
+
+    // Ein anderer Lieferant sieht sie nicht, der Käufer erreicht die Adresse nicht
+    const other = supplierTemplatesSchema.parse(
+      (await call(path, supplierPeople.lenaSchuster.id)).body,
+    );
+    expect(other.templates).toEqual([]);
+    expect((await call(path, janLuka)).status).toBe(403);
+
+    // Löschen: wer sie angelegt hat (oder ein Admin)
+    const id = saved.templates[0]?.id ?? '';
+    expect(
+      (await call(`${path}/${id}`, supplierPeople.leaBrandt.id, undefined, 'DELETE')).status,
+    ).toBe(404);
+    const after = supplierTemplatesSchema.parse(
+      (await call(`${path}/${id}`, kim, undefined, 'DELETE')).body,
+    );
+    expect(after.templates).toEqual([]);
   });
 
   it('ein anderer Lieferant und ein Mitglied ohne Rolle erreichen den Deal nicht', async () => {

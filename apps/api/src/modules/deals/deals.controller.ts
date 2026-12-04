@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -14,10 +15,16 @@ import {
   answerDealSchema,
   type Deal,
   type DealList,
+  type DraftSupplierTemplate,
+  draftSupplierTemplateSchema,
   type ProposeDeal,
   proposeDealSchema,
+  type SaveSupplierTemplate,
   type ShareCostRange,
   type SupplierApprovalRule,
+  type SupplierTemplateDraft,
+  type SupplierTemplates,
+  saveSupplierTemplateSchema,
   shareCostRangeSchema,
 } from '@reziproq/shared';
 import { z } from 'zod';
@@ -26,6 +33,7 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { DealsService } from './deals.service.js';
+import { SupplierTemplatesService } from './supplier-templates.service.js';
 
 const tokenSchema = z.object({ token: z.string().min(1) }).strict();
 const ruleSchema = z
@@ -39,7 +47,46 @@ const ruleSchema = z
 /** DL-01 (K5-c.1): Deals in der Akte, beim Käufer unter /beziehungen, beim Lieferanten unter /kunden */
 @Controller()
 export class DealsController {
-  constructor(@Inject(DealsService) private readonly deals: DealsService) {}
+  constructor(
+    @Inject(DealsService) private readonly deals: DealsService,
+    @Inject(SupplierTemplatesService) private readonly templates: SupplierTemplatesService,
+  ) {}
+
+  /** K5-e.4 (LA-01 Vorlagen, E-K5-5): Vorlagen des Lieferanten, ohne Werte, je Organisation */
+  @Get('einstellungen/vorlagen')
+  @Requires('kunden.sehen')
+  templateList(@CurrentUser() auth: AuthContext): Promise<SupplierTemplates> {
+    return this.templates.list(auth);
+  }
+
+  @Post('einstellungen/vorlagen/entwurf')
+  @HttpCode(200)
+  @Requires('kunden.sehen')
+  draftTemplate(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(draftSupplierTemplateSchema)) body: DraftSupplierTemplate,
+  ): Promise<SupplierTemplateDraft> {
+    return this.templates.draft(auth, body);
+  }
+
+  @Post('einstellungen/vorlagen')
+  @HttpCode(200)
+  @Requires('kunden.sehen')
+  saveTemplate(
+    @CurrentUser() auth: AuthContext,
+    @Body(new ZodValidationPipe(saveSupplierTemplateSchema)) body: SaveSupplierTemplate,
+  ): Promise<SupplierTemplates> {
+    return this.templates.save(auth, body);
+  }
+
+  @Delete('einstellungen/vorlagen/:templateId')
+  @Requires('kunden.sehen')
+  removeTemplate(
+    @CurrentUser() auth: AuthContext,
+    @Param('templateId', ParseUUIDPipe) templateId: string,
+  ): Promise<SupplierTemplates> {
+    return this.templates.remove(auth, templateId);
+  }
 
   /** K5-d.3: Mappe „<Lieferant> Deal entscheiden“ (/mappe/deal/<id>) kennt nur den Deal */
   @Get('mappe/deal/:dealId')

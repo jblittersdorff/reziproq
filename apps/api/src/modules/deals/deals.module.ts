@@ -5,13 +5,14 @@ import { OpportunitiesModule } from '../opportunities/opportunities.module.js';
 import { DealFollowups } from './deal-followups.js';
 import { DealsController } from './deals.controller.js';
 import { DealsService } from './deals.service.js';
+import { SupplierTemplatesService } from './supplier-templates.service.js';
 
 /** DL-01 (K5-c): Deal zwischen beiden Seiten einer Akte */
 @Module({
   // K5-d.6: Initiative aus dem Potenzial und Reife als Folge eines geltenden Deals
   imports: [CustomersModule, ImpactModule, OpportunitiesModule],
   controllers: [DealsController],
-  providers: [DealsService, DealFollowups],
+  providers: [DealsService, DealFollowups, SupplierTemplatesService],
   exports: [DealsService],
 })
 export class DealsModule {}

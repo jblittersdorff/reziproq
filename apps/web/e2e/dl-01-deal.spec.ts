@@ -20,6 +20,8 @@ let apiEnv: { DEMO_SESSIONS: string } | undefined;
 let demoSessionsBefore = 'false';
 /** Beziehung Hollmann – Rheintal (dieselbe ID auf beiden Seiten) */
 const hollmann = '4e0a0000-0000-7000-8000-000000000301';
+/** Beziehung Halder – Rheintal, im beforeAll ermittelt */
+let halder = '';
 
 test.beforeAll(async () => {
   // Eigene Kopie der Datenbank je Datei; nur das Anlegen wartet kurz auf eine Sperre (E-K0-38)
@@ -45,6 +47,15 @@ test.beforeAll(async () => {
   apiEnv.DEMO_SESSIONS = 'true';
   testApp = await startTestApp();
   await db.seedHollmann(testApp.adminDb, { nodeEnv: 'test' });
+  // K5-e.4: die Akte Halder desselben Lieferanten, für die Vorlage in einer anderen Akte
+  const [halderRow] = (
+    await testApp.adminDb.execute<{ id: string }>(db.sql`
+      select h.id from relationship r
+      join relationship h on h.supplier_org_id = r.supplier_org_id
+        and h.buyer_org_id = ${db.hollmann.halder.id}
+      where r.id = ${hollmann}`)
+  ).rows;
+  halder = halderRow?.id ?? '';
   // K5-d.1: Das Mandat für Rheintal gilt (wie nach Drehbuch K2): verbindlich höchstens 3 Monate
   await testApp.adminDb.execute(db.sql`
     update mandate set status = 'confirmed', confirmed_at = now(),
@@ -126,6 +137,17 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   await expect(ownValue).toContainText('Liegt über eurer Untergrenze.');
   await expect(ownValue).toContainText('B · auf eurer Untergrenze');
   await shot(page, 'vorschlag-1440');
+  // K5-e.4 (T5-LA2): als Vorlage speichern; das Blatt zeigt vorher, was entfernt wird
+  await main.getByRole('button', { name: 'Als Vorlage speichern' }).click();
+  const templateSheet = page.getByRole('dialog', { name: 'Als Vorlage speichern' });
+  await expect(templateSheet.getByRole('region', { name: 'Das wird entfernt' })).toContainText(
+    '−1,5 %',
+  );
+  await expect(templateSheet.getByRole('region', { name: 'Das bleibt' })).toContainText(
+    'Preis [Wert] auf alle Teile',
+  );
+  await templateSheet.getByRole('button', { name: 'Vorlage speichern' }).click();
+  await expect(main.getByText('Vorlage gespeichert.', { exact: false })).toBeVisible();
   await main.getByRole('button', { name: 'Vorschlag an Hollmann Antriebe senden' }).click();
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('Deal: Prognose gegen Preis');
   await expect(main.getByRole('region', { name: 'Verlauf' })).toContainText(
@@ -248,4 +270,14 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   await page.waitForLoadState('networkidle');
   expect(await sideScroll(page)).toBe(0);
   await shot(page, 'gilt-390');
+
+  // K5-e.4 (T5-LA2): in der Akte Halder nur Aufbau und Text, keine Werte und nichts aus Hollmann
+  await signInAs(page, 'rheintal-kim-kaiser');
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await page.goto(`/kunden/${halder}/deals/neu`);
+  await main.getByLabel('Vorlage einsetzen').selectOption({ label: 'Prognose gegen Preis' });
+  await expect(main.getByLabel('Bedingung 1')).toHaveValue('Preis [Wert] auf alle Teile');
+  await expect(main.getByText('Bitte die Felder mit [Wert] oder [Datum]')).toBeVisible();
+  await expect(main.getByRole('button', { name: /Vorschlag an Halder/ })).toBeDisabled();
+  await expect(main.locator('form')).not.toContainText('Hollmann');
 });

@@ -108,6 +108,7 @@ import {
   type DemoStandKey,
   type DemoTimeRequest,
   type DismissHint,
+  type DraftSupplierTemplate,
   type DueItem,
   danachViewSchema,
   dataExportListSchema,
@@ -320,6 +321,7 @@ import {
   type SaveShare,
   type SaveSpendEntry,
   type SaveSso,
+  type SaveSupplierTemplate,
   type SaveSurveyQuestion,
   type SaveTouchpoint,
   type SaveTranscriptSettings,
@@ -384,6 +386,8 @@ import {
   supplierProtocolViewSchema,
   supplierRingsSchema,
   suppliersResponseSchema,
+  supplierTemplateDraftSchema,
+  supplierTemplatesSchema,
   supplierTodaySchema,
   supportHeader,
   surveyDetailSchema,
@@ -3192,6 +3196,26 @@ export const saveCustomerRating = (
   );
 
 /** Nur für dich: Notizen des Lieferanten zu diesem Kunden, neueste zuerst */
+/** K5-e.4 (LA-01 Vorlagen): Vorlagen des Lieferanten, vorbereiten, speichern, löschen */
+export const supplierTemplatesQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['vorlagen'],
+    queryFn: () => getJson('/einstellungen/vorlagen', supplierTemplatesSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const draftSupplierTemplate = (accessToken: string, request: DraftSupplierTemplate) =>
+  sendJson(
+    'POST',
+    '/einstellungen/vorlagen/entwurf',
+    request,
+    supplierTemplateDraftSchema,
+    accessToken,
+  );
+
+export const saveSupplierTemplate = (accessToken: string, request: SaveSupplierTemplate) =>
+  sendJson('POST', '/einstellungen/vorlagen', request, supplierTemplatesSchema, accessToken);
+
 /** K5-e.2 (LA-01 KN-48): Reibung eines Kunden aus den eigenen Daten, nur beim Lieferanten */
 export const supplierFrictionQueryOptions = (accessToken: string, relationshipId: string) =>
   queryOptions({

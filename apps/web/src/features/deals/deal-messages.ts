@@ -80,6 +80,24 @@ export const dealMessages = defineMessages({
       withdrawn: (name: string, date: string) =>
         `${name} hat die Kostenspanne am ${date} zurückgezogen; Reziproq rechnet wieder mit Branchenwerten.`,
     },
+    // K5-e.4 (LA-01 Vorlagen, E-K5-5): Aufbau und Text wiederverwenden, nie Werte
+    templates: {
+      use: 'Vorlage einsetzen',
+      none: 'Ohne Vorlage',
+      save: 'Als Vorlage speichern',
+      sheetTitle: 'Als Vorlage speichern',
+      sheetSubtitle: 'Nur Aufbau und Text. Werte, Daten und Namen kommen nicht mit.',
+      keep: 'Das bleibt',
+      removed: 'Das wird entfernt',
+      nothingRemoved: 'Nichts zu entfernen.',
+      confirm: 'Vorlage speichern',
+      close: 'Schließen',
+      saved: 'Vorlage gespeichert. Sie enthält keine Werte und keine Namen.',
+      failed: 'Die Vorlage enthält noch Werte oder Namen und wurde nicht gespeichert.',
+      placeholders: 'Bitte die Felder mit [Wert] oder [Datum] vor dem Senden ausfüllen.',
+      perAkte:
+        'Jeder Vorschlag geht einzeln an diese Akte; einen Versand an mehrere gibt es nicht.',
+    },
     // K5-e.3 (Vorlagen L5-Deal-Mappe, L5-Bestaetigen-Mobil): Rechnung des Lieferanten, nur für ihn
     supplierValue: {
       title: (own: string) => `Nur für ${own}`,
@@ -363,6 +381,22 @@ export const dealMessages = defineMessages({
       perYear: 'per year',
       withdrawn: (name: string, date: string) =>
         `${name} withdrew the cost range on ${date}; Reziproq calculates with industry values again.`,
+    },
+    templates: {
+      use: 'Use template',
+      none: 'No template',
+      save: 'Save as template',
+      sheetTitle: 'Save as template',
+      sheetSubtitle: 'Structure and text only. Values, dates and names are not included.',
+      keep: 'What stays',
+      removed: 'What is removed',
+      nothingRemoved: 'Nothing to remove.',
+      confirm: 'Save template',
+      close: 'Close',
+      saved: 'Template saved. It contains no values and no names.',
+      failed: 'The template still contains values or names and was not saved.',
+      placeholders: 'Please fill the fields with [Wert] or [Datum] before sending.',
+      perAkte: 'Each proposal goes to this file alone; there is no sending to several.',
     },
     supplierValue: {
       title: (own: string) => `Only for ${own}`,

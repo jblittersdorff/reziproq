@@ -211,6 +211,11 @@ export const layerRegister: Record<string, LayerEntry> = {
       computed_by: 'probe',
     },
   },
+  // LA-01 Vorlagen (K5-e.4, E-K5-23): Vorlagen des Lieferanten ohne Werte, je Organisation
+  supplier_template: {
+    kind: 'org_private',
+    testValues: { title: 'Probe', created_by: 'probe', created_by_name: 'Probe' },
+  },
   // PUL-03: Ergebnis und Freitexte entstehen nur bei der Aufdeckung (app_survey_reveal).
   survey_result: {
     kind: 'shared',

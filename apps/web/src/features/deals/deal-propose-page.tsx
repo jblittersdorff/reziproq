@@ -14,6 +14,7 @@ import { PageHeader, useDocumentTitle } from '@/features/shell/page-header';
 import { ApiError, proposeDeal } from '@/lib/api';
 import { useMessages } from '@/lib/i18n';
 import { dealMessages } from './deal-messages';
+import { hasPlaceholders, SaveTemplate, UseTemplate } from './deal-templates';
 import { SupplierProposalValue } from './supplier-value-note';
 import { editTerms, sendTerms, TermsEditor } from './terms-editor';
 
@@ -67,7 +68,9 @@ export function ProposeDealPage({
           : text.states.sendFailed,
       ),
   });
-  const ready = title.trim() !== '' && sendTerms(terms).length > 0;
+  // K5-e.4: Aus einer Vorlage stehen Werte als [Wert] da; gesendet wird erst, wenn sie ausgefüllt sind
+  const placeholders = hasPlaceholders([title, reason, ...terms.map((term) => term.text)]);
+  const ready = title.trim() !== '' && sendTerms(terms).length > 0 && !placeholders;
   return (
     <div className="flex flex-col gap-5.5">
       <BackLink label={customer} href={`/kunden/${relationshipId}`} renderLink={routerLink} />
@@ -79,6 +82,15 @@ export function ProposeDealPage({
           if (ready) send.mutate();
         }}
       >
+        <UseTemplate
+          customer={customer}
+          text={text}
+          onApply={(draft) => {
+            setTitle(draft.title);
+            setTerms(editTerms(draft.terms));
+            setReason(draft.reason ?? '');
+          }}
+        />
         <FormField label={propose.dealTitle} hint={propose.dealTitleHint}>
           {(field) => (
             <Input
@@ -131,6 +143,11 @@ export function ProposeDealPage({
             {error}
           </p>
         )}
+        {placeholders && (
+          <p role="status" className="text-sm">
+            {text.templates.placeholders}
+          </p>
+        )}
         {/* K5-e.3 (Vorlage L5-Deal-Mappe): eure Rechnung live zu den Bedingungen, nur für euch */}
         <SupplierProposalValue
           relationshipId={relationshipId}
@@ -151,6 +168,11 @@ export function ProposeDealPage({
           })}
         </div>
       </form>
+      <SaveTemplate
+        proposal={{ title: title.trim(), terms: sendTerms(terms), reason: reason.trim() || null }}
+        text={text}
+      />
+      <p className="max-w-3xl text-muted-foreground text-sm">{text.templates.perAkte}</p>
     </div>
   );
 }
