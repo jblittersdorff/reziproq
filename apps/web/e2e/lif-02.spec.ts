@@ -1,8 +1,9 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { fakeZitadel } from './fake-zitadel.js';
 
-// Browsertests zu docs/specs/LIF-02.md: Kunden, Arbeitsbereich und Kundenwechsel der
-// Lieferantenseite. Die API ist nachgebaut; Screenshots hell und dunkel, breit und schmal.
+// Browsertests zu docs/specs/LIF-02.md: Kunden, Akte und Wechsel zu einem anderen Kunden auf der
+// Lieferantenseite (seit LP-01, K5-b.2, die Akte mit drei Sichten statt der Reiter). Die API ist
+// nachgebaut; Screenshots breit und schmal.
 
 test.use({ locale: 'de-DE' });
 
@@ -57,6 +58,55 @@ async function mockSupplier(page: Page) {
         json: { relationshipId: id, name, relationshipType: null, nextMeeting: null },
       }),
     );
+    // LP-01 (K5-b.2): Kopf und Sicht Gemeinsam der Akte, ohne Plan und ohne Zusagen
+    await page.route(`**/api/kunden/${id}/kopf`, (route) =>
+      route.fulfill({
+        json: {
+          relationshipId: id,
+          name,
+          status: 'active',
+          relationshipType: null,
+          productLine: null,
+          rating: null,
+          contact: null,
+          nextMeeting: null,
+          lastMeeting: null,
+        },
+      }),
+    );
+    const none = { kept: 0, due: 0, percent: null };
+    await page.route(`**/api/kunden/${id}/gemeinsam`, (route) =>
+      route.fulfill({
+        json: {
+          year: 2026,
+          counterpart: name,
+          quota: { own: none, counterpart: none },
+          commitments: [],
+          kept: { count: 0, last: null },
+          scorecard: null,
+          weeks: [],
+          plan: null,
+          rules: null,
+          feedback: [],
+          team: { own: [], counterpart: [] },
+        },
+      }),
+    );
+    await page.route(`**/api/kunden/${id}/jbp/freigabe`, (route) =>
+      route.fulfill({
+        json: {
+          hasPlan: false,
+          ownSide: 'supplier',
+          status: 'draft',
+          version: 0,
+          decisions: [],
+          approvedAt: null,
+          canSubmit: false,
+          canDecide: false,
+          canNewVersion: false,
+        },
+      }),
+    );
   }
 }
 
@@ -83,7 +133,7 @@ async function shoot(page: Page, testInfo: TestInfo, name: string) {
   }
 }
 
-test('LIF-02 Kunden, Arbeitsbereich und Kundenwechsel', async ({ page }, testInfo) => {
+test('LIF-02 Kunden, Akte und Wechsel zu einem anderen Kunden', async ({ page }, testInfo) => {
   await mockSupplier(page);
   await page.goto('/kunden');
   await expect(page.locator('#inhalt h1')).toHaveText('Kunden');
@@ -92,20 +142,20 @@ test('LIF-02 Kunden, Arbeitsbereich und Kundenwechsel', async ({ page }, testInf
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('link', { name: 'Test-OEM (Demo)' }).click();
-  await expect(page.locator('#inhalt h1')).toHaveText('Test-OEM (Demo)');
-  await shoot(page, testInfo, 'lif-02-ueberblick');
+  // LP-01 (K5-b.2, T5-06): die Akte mit drei Sichten, keine lokale Leiste mehr
+  await expect(page.locator('#inhalt h1')).toHaveText('Test-OEM');
+  await expect(page.getByRole('navigation', { name: 'Sicht auf die Beziehung' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Arbeitsbereich des Kunden' })).toHaveCount(0);
+  await shoot(page, testInfo, 'lif-02-akte');
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  const bar = page.getByRole('navigation', { name: 'Arbeitsbereich des Kunden' });
-  // Nur gebaute Bereiche stehen in der Leiste (UMB-05); Ergebnisse (früher Wirkung) seit PNL-07.
-  await expect(bar.getByRole('link', { name: 'Ergebnisse' })).toHaveCount(1);
-  await bar.getByRole('link', { name: 'Gemeinsamer Plan' }).click();
+  await page.getByRole('link', { name: /Noch kein Gemeinsamer Plan/ }).click();
   await expect(page.locator('#inhalt h1')).toHaveText('Gemeinsamer Plan');
-  await expect(bar.getByRole('link', { name: 'Strategie' })).toHaveCount(0);
   await shoot(page, testInfo, 'lif-02-bereich');
 
+  // Andere Kunden stehen in der Akte als eigene Akten
   await page.setViewportSize({ width: 1440, height: 900 });
-  await bar.getByRole('link', { name: 'Test-OEM (Demo)' }).click();
-  await page.getByRole('link', { name: /Zweit-OEM/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/kunden/${idB}/plan$`));
+  await page.goto(`/kunden/${idA}`);
+  await page.getByRole('link', { name: /Zweit-OEM mit sehr langem Namen/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/kunden/${idB}$`));
 });

@@ -1,13 +1,14 @@
 import type { CustomerArea } from '@reziproq/shared';
 import type { ReactNode } from 'react';
 import { PagePath } from '@/features/shell/page-path';
-import { useT } from '@/lib/i18n';
+import { useMessages, useT } from '@/lib/i18n';
+import { customerAkteMessages } from './customer-akte-messages';
 import { customerPath } from './customer-areas';
 import { useCustomerWorkspace } from './customer-workspace';
 
 type Trail = { label: string; href: string }[];
 
-/** Pfad der Lieferantenseite: Kunden › Kunde › Bereich › weitere Ebenen (LIF-02). */
+/** Pfad der Lieferantenseite: Kunden › Kunde › Bereich › weitere Ebenen (LIF-02, LP-01). */
 export function CustomerFrame({
   relationshipId,
   area = 'relationship',
@@ -22,6 +23,7 @@ export function CustomerFrame({
   children: ReactNode;
 }) {
   const t = useT();
+  const akte = useMessages(customerAkteMessages);
   const workspace = useCustomerWorkspace(relationshipId);
   return (
     <>
@@ -31,10 +33,21 @@ export function CustomerFrame({
           ...(workspace.data
             ? [{ label: workspace.data.name, href: customerPath(relationshipId) }]
             : []),
-          // Ist der Bereich selbst die Seite, steht er nur einmal, als aktuelle Seite.
-          ...(current === t.customers.areas[area] && trail.length === 0
+          // Ist der Bereich selbst die Seite, steht er nur einmal, als aktuelle Seite. LP-01
+          // (K5-b.2): Beziehung und Umsetzung haben keine eigene Seite mehr, sie stehen in der Akte;
+          // die eigene Sicht steht dort unter Nur für dich.
+          ...(area === 'relationship' || area === 'execution'
             ? []
-            : [{ label: t.customers.areas[area], href: customerPath(relationshipId, area) }]),
+            : area === 'own'
+              ? [
+                  {
+                    label: akte.views.private,
+                    href: `${customerPath(relationshipId)}?sicht=privat`,
+                  },
+                ]
+              : current === t.customers.areas[area] && trail.length === 0
+                ? []
+                : [{ label: t.customers.areas[area], href: customerPath(relationshipId, area) }]),
           ...trail,
         ]}
         current={current}

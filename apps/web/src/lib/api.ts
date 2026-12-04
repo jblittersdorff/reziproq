@@ -59,6 +59,7 @@ import {
   type CreateJbp,
   type CreateMeeting,
   type CreateRound,
+  type CreateSupplierNote,
   type CreateSupplierRequest,
   type CustomLeverRequest,
   type CycleStatusQuery,
@@ -86,8 +87,10 @@ import {
   createdApiKeySchema,
   createdPotentialInitiativeSchema,
   createSupplierResponseSchema,
+  customerAkteHeadSchema,
   customerImpactSchema,
   customerListSchema,
+  customerRatingResponseSchema,
   customerRuleSetSchema,
   customersResponseSchema,
   customerWorkspaceSchema,
@@ -287,6 +290,7 @@ import {
   type SaveCapture,
   type SaveComment,
   type SaveCommitment,
+  type SaveCustomerRating,
   type SaveFinancial,
   type SaveFormatItem,
   type SaveImpactMonth,
@@ -362,6 +366,7 @@ import {
   supplierDetailSchema,
   supplierLookupResponseSchema,
   supplierMapSchema,
+  supplierNotesSchema,
   supplierOverviewSchema,
   supplierPlanResponseSchema,
   supplierProfileSchema,
@@ -2973,6 +2978,78 @@ export const customerWorkspaceQueryOptions = (accessToken: string, relationshipI
     queryFn: () => getJson(`/kunden/${relationshipId}`, customerWorkspaceSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+// LP-01 (K5-b.1, K5-b.2): Akte eines Kunden auf der Seite des Lieferanten
+
+/** Kopf der Akte beim Lieferanten, für alle drei Sichten */
+export const customerAkteHeadQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'kopf'],
+    queryFn: () => getJson(`/kunden/${relationshipId}/kopf`, customerAkteHeadSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** Sicht Gemeinsam beim Lieferanten: dieselben Zahlen wie beim Kunden, own ist die eigene Seite */
+export const customerAkteSharedQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'gemeinsam'],
+    queryFn: () => getJson(`/kunden/${relationshipId}/gemeinsam`, akteSharedSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** Sicht Von <Kunde>: was der Kunde aktiv geteilt hat */
+export const customerAkteCounterpartQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'geteilt'],
+    queryFn: () => getJson(`/kunden/${relationshipId}/geteilt`, akteCounterpartSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** Nur für dich: Kundenwert (lieferantenprivat, E-K5-9) */
+export const customerRatingQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'kundenwert'],
+    queryFn: () =>
+      getJson(`/kunden/${relationshipId}/kundenwert`, customerRatingResponseSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const saveCustomerRating = (
+  accessToken: string,
+  relationshipId: string,
+  request: SaveCustomerRating,
+) =>
+  sendJson(
+    'PUT',
+    `/kunden/${relationshipId}/kundenwert`,
+    request,
+    customerRatingResponseSchema,
+    accessToken,
+  );
+
+/** Nur für dich: Notizen des Lieferanten zu diesem Kunden, neueste zuerst */
+export const supplierNotesQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'notizen'],
+    queryFn: () => getJson(`/kunden/${relationshipId}/notizen`, supplierNotesSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const createSupplierNote = (
+  accessToken: string,
+  relationshipId: string,
+  request: CreateSupplierNote,
+) =>
+  sendJson('POST', `/kunden/${relationshipId}/notizen`, request, supplierNotesSchema, accessToken);
+
+export const deleteSupplierNote = (accessToken: string, relationshipId: string, noteId: string) =>
+  sendJson(
+    'DELETE',
+    `/kunden/${relationshipId}/notizen/${noteId}`,
+    {},
+    supplierNotesSchema,
+    accessToken,
+  );
 
 // PLB-01: Kataloge für Spielregeln und Formate.
 

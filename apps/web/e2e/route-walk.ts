@@ -212,6 +212,42 @@ export async function signIn(page: Page, stored: { locale: 'de' | 'en' }) {
       },
     }),
   );
+  // LP-01 (K5-b.2): Akte des Kunden mit Kopf und Sicht Gemeinsam
+  await page.route(`**/api/kunden/${id}/kopf`, (route) =>
+    route.fulfill({
+      json: {
+        relationshipId: id,
+        name: 'Test-OEM (Demo)',
+        status: 'active',
+        relationshipType: { name: 'Strategic', sharedAt: '2026-10-15T11:00:00.000Z' },
+        productLine: 'PCB',
+        rating: 'A',
+        contact: { name: 'Lena Berger', teamRole: 'sro' },
+        nextMeeting: null,
+        lastMeeting: null,
+      },
+    }),
+  );
+  await page.route(`**/api/kunden/${id}/gemeinsam`, (route) =>
+    route.fulfill({
+      json: {
+        year: 2026,
+        counterpart: 'Test-OEM (Demo)',
+        quota: {
+          own: { kept: 7, due: 9, percent: 78 },
+          counterpart: { kept: 9, due: 10, percent: 90 },
+        },
+        commitments: [],
+        kept: { count: 0, last: null },
+        scorecard: null,
+        weeks: [],
+        plan: null,
+        rules: null,
+        feedback: [],
+        team: { own: [{ name: 'Sven Ludwig', teamRole: 'sro' }], counterpart: [] },
+      },
+    }),
+  );
   await page.route('**/api/betreiber/kunden', (route) =>
     route.fulfill({
       json: { customers: [{ id: 'org-2', name: 'Zweit-OEM (Demo)', country: 'AT' }] },

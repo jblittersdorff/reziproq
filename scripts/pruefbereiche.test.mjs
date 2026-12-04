@@ -30,15 +30,34 @@ describe('E2E-Auswahl für pnpm check:commit', () => {
     expect(result.specs).not.toContain('wg-01');
   });
 
-  it('Migration, Bausteine oder Routen: alles', () => {
+  it('Migration, Bausteine, Texte oder Routen außerhalb der Bereiche: alles', () => {
     for (const file of [
       'packages/db/drizzle/0177_k3e_protokoll_teilen.sql',
       'apps/web/src/components/ui/row-group.tsx',
-      'apps/web/src/routes/_app/termine/$meetingId.tsx',
+      'apps/web/src/routes/__root.tsx',
+      'apps/web/src/routes/_app/heute.tsx',
       'apps/web/src/locales/de.ts',
     ]) {
       expect(e2eSelection([file], specs).all, file).toBe(true);
     }
+  });
+
+  // E-K0-39: Routen eines Bereichs wählen ihren Bereich; Routenbaum und Weiterleitungen nichts selbst
+  it('Routen unter /kunden: Akte des Lieferanten, Plan und Rauchprobe, nicht alles', () => {
+    const result = e2eSelection(
+      [
+        'apps/web/src/routes/_app/kunden/$id/index.tsx',
+        'apps/web/src/routeTree.gen.ts',
+        'packages/shared/src/route-moves.ts',
+      ],
+      specs,
+    );
+    expect(result.all).toBe(false);
+    expect(result.specs).toEqual(expect.arrayContaining(['lp-01-akte', 'lif-02', 'plt-09']));
+    expect(result.specs).not.toContain('wg-01');
+    expect(
+      e2eSelection(['apps/web/src/routes/_app/termine/$meetingId.tsx'], specs).specs,
+    ).toContain('dm-01-drehbuch-k3');
   });
 
   it('unbekannte Dateien lassen alles laufen; Doku und Tests der API nichts', () => {
@@ -71,6 +90,15 @@ describe('E2E-Auswahl für pnpm check:commit', () => {
     expect(value.specs).toContain('wk-01-seiten');
     expect(value.specs).toContain('gp-01-plan');
     expect(value.specs).not.toContain('wg-04');
+  });
+
+  // E-K0-39: Hilfsdateien wählen nur ihre Nutzer; ohne Wissen über die Nutzer läuft alles
+  it('eine Hilfsdatei der E2E-Tests wählt die Specs, die sie nutzen', () => {
+    const users = new Map([['route-walk', ['plt-09', 'qs-05']]]);
+    const result = e2eSelection(['apps/web/e2e/route-walk.ts'], specs, users);
+    expect(result.all).toBe(false);
+    expect(result.specs).toEqual(expect.arrayContaining(['plt-09', 'qs-05', 'plt-01']));
+    expect(e2eSelection(['apps/web/e2e/route-walk.ts'], specs).all).toBe(true);
   });
 
   it('eine geänderte Spec läuft selbst mit', () => {

@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
-import type { CustomerList, CustomerWorkspace, StartData } from '@reziproq/shared';
+import type {
+  CustomerAkteHead,
+  CustomerList,
+  CustomerWorkspace,
+  StartData,
+} from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { anna, api, renderAt, setUpApp, signedIn, tearDownApp } from '@/testing/app-harness';
@@ -29,6 +34,17 @@ const workspace = (relationshipId: string, name: string): CustomerWorkspace => (
   name,
   relationshipType: null,
   nextMeeting: null,
+});
+const head = (relationshipId: string, name: string): CustomerAkteHead => ({
+  relationshipId,
+  name,
+  status: 'active',
+  relationshipType: null,
+  productLine: null,
+  rating: null,
+  contact: null,
+  nextMeeting: null,
+  lastMeeting: null,
 });
 const start: StartData = {
   due: { items: [], total: 0 },
@@ -66,6 +82,8 @@ beforeEach(() => {
   api.handle = ({ url }) => {
     if (url === '/api/kunden') return Response.json(list);
     if (url === `/api/kunden/${idA}`) return Response.json(workspace(idA, 'Test-OEM (Demo)'));
+    // LP-01 (K5-b.2): Kopf der Akte; die Sichten selbst prüft lp-01-akte.test.tsx
+    if (url === `/api/kunden/${idA}/kopf`) return Response.json(head(idA, 'Test-OEM (Demo)'));
     if (url === `/api/kunden/${idB}`) return Response.json(workspace(idB, 'Zweit-OEM (Demo)'));
     if (url.startsWith('/api/kunden/')) return Response.json({}, { status: 404 });
     if (url === '/api/start') return Response.json(start);
@@ -86,50 +104,27 @@ describe('LIF-02 Arbeitsbereich des Lieferanten', () => {
     }
   });
 
-  it('Kunden zeigt Karten aller Kunden mit nächstem Termin; eine Karte öffnet den Arbeitsbereich', async () => {
+  it('Kunden zeigt Karten aller Kunden mit nächstem Termin; eine Karte öffnet die Akte', async () => {
     const router = renderAt('/kunden');
     expect(await screen.findByText('Noch kein gemeinsamer Termin')).toBeDefined();
     expect(screen.getByText(/Nächster Termin: /)).toBeDefined();
     fireEvent.click(screen.getByRole('link', { name: 'Test-OEM (Demo)' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/kunden/${idA}`));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Test-OEM (Demo)' })).toBeDefined();
+    // LP-01 (K5-b.2): die Akte mit drei Sichten, der Name ohne „(Demo)“ wie beim Käufer
+    expect(await screen.findByRole('heading', { level: 1, name: 'Test-OEM' })).toBeDefined();
+    expect(screen.getByRole('navigation', { name: 'Sicht auf die Beziehung' })).toBeDefined();
   });
 
-  it('die lokale Leiste hat nur gebaute Bereiche ohne Strategie (UMB-05); leere Bereiche erklären sich', async () => {
+  it('T5-06: keine lokale Leiste mehr; der Gemeinsame Plan behält seine Übersicht', async () => {
     renderAt(`/kunden/${idA}/plan`);
-    const bar = await screen.findByRole('navigation', { name: 'Arbeitsbereich des Kunden' });
-    const labels = within(bar)
-      .getAllByRole('link')
-      .map((link) => link.textContent);
-    expect(labels).toEqual([
-      'Test-OEM (Demo)',
-      'Überblick',
-      'Beziehung',
-      'Gemeinsamer Plan',
-      'Umsetzung',
-      // PNL-07: Ergebnisse sind für den Lieferanten gebaut (NAV-10: früher Wirkung).
-      'Ergebnisse',
-    ]);
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Gemeinsamer Plan' }),
     ).toBeDefined();
+    expect(screen.queryByRole('navigation', { name: 'Arbeitsbereich des Kunden' })).toBeNull();
     // Der Bereich führt zur Vorbereitung des Joint Business Planning (JBP-01).
     expect(screen.getByRole('link', { name: /Vorbereitung/ }).getAttribute('href')).toBe(
       `/kunden/${idA}/plan/vorbereitung`,
     );
-  });
-
-  it('der Kundenwechsel behält den Bereich', async () => {
-    const router = renderAt(`/kunden/${idA}/umsetzung`);
-    const bar = await screen.findByRole('navigation', { name: 'Arbeitsbereich des Kunden' });
-    fireEvent.click(within(bar).getByRole('link', { name: 'Test-OEM (Demo)' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe('/kunden'));
-    expect(router.state.location.search).toEqual({ bereich: 'umsetzung' });
-    expect(
-      await screen.findByText('Ein Klick öffnet bei diesem Kunden den Bereich Umsetzung.'),
-    ).toBeDefined();
-    fireEvent.click(await screen.findByRole('link', { name: 'Zweit-OEM (Demo)' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/kunden/${idB}/umsetzung`));
   });
 
   it('ein unbekannter Kunde zeigt einen Hinweis', async () => {

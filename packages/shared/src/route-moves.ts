@@ -406,8 +406,39 @@ export const routeMoves: readonly RouteMove[] = [
 
   // Lieferantenseite (LP-01): Kunden und Akte des Kunden bleiben, Unterseiten folgen mit K5-b.
   move('/kunden', '/kunden', 'LIF-02', 'bleibt'),
-  move('/kunden/$id', '/kunden/$id', 'LIF-02', 'bleibt'),
-  move('/kunden/$id/*', null, 'K5-b', 'geplant', 'gespiegelte Akte'),
+  move('/kunden/$id', '/kunden/$id', 'K5-b.2', 'bleibt', 'Akte mit drei Sichten (LP-01)'),
+  // LP-01 (K5-b.2, T5-06): Die Akte ersetzt den Überblick und die Reiter. Bereiche, deren Seiten die
+  // Akte zeigt oder verlinkt, leiten auf sie; die übrigen Seiten bleiben aus der Akte erreichbar, bis
+  // ihr Paket sie ersetzt (wie E-K2-12 beim Käufer). Der Plan behält seine Übersicht (Freigabe,
+  // Themen, Initiativen, Scorecard, Vorbereitung), bis der Gemeinsame Plan beim Lieferanten kommt.
+  move(
+    '/kunden/$id/beziehung',
+    '/kunden/$id',
+    'K5-b.2',
+    'aktiv',
+    'Spielregeln, Feedback und Team in der Akte',
+  ),
+  move(
+    '/kunden/$id/umsetzung',
+    '/kunden/$id',
+    'K5-b.2',
+    'aktiv',
+    'Termine und Zusagen in der Akte',
+  ),
+  move(
+    '/kunden/$id/eigene-sicht',
+    '/kunden/$id?sicht=privat#eigene-sicht',
+    'K5-b.2',
+    'aktiv',
+    'Eigene Sicht in Nur für dich',
+  ),
+  move(
+    '/kunden/$id/*',
+    null,
+    'K5-b',
+    'geplant',
+    'Seiten unter der Akte, bis ihr Paket sie ersetzt',
+  ),
 
   // Ohne Änderung
   move('/', '/', 'NAV-10', 'bleibt', 'Startseite der Person'),

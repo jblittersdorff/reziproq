@@ -131,15 +131,12 @@ import { Route as AppEinstellungenWarengruppenIdBearbeitenRouteImport } from './
 import { Route as AppEinstellungenWarengruppenIdTeilenRouteImport } from './routes/_app/einstellungen/warengruppen/$id/teilen'
 import { Route as AppEinstellungenWarengruppenIdZusammenlegenRouteImport } from './routes/_app/einstellungen/warengruppen/$id/zusammenlegen'
 import { Route as AppEinstellungenZielkategorienKeyBearbeitenRouteImport } from './routes/_app/einstellungen/zielkategorien/$key/bearbeiten'
-import { Route as AppKundenIdBeziehungIndexRouteImport } from './routes/_app/kunden/$id/beziehung/index'
 import { Route as AppKundenIdBeziehungSpielregelnRouteImport } from './routes/_app/kunden/$id/beziehung/spielregeln'
-import { Route as AppKundenIdEigeneSichtIndexRouteImport } from './routes/_app/kunden/$id/eigene-sicht/index'
 import { Route as AppKundenIdEigeneSichtSichtRouteImport } from './routes/_app/kunden/$id/eigene-sicht/sicht'
 import { Route as AppKundenIdEigeneSichtZusammenfassungRouteImport } from './routes/_app/kunden/$id/eigene-sicht/zusammenfassung'
 import { Route as AppKundenIdPlanIndexRouteImport } from './routes/_app/kunden/$id/plan/index'
 import { Route as AppKundenIdPlanFreigabeRouteImport } from './routes/_app/kunden/$id/plan/freigabe'
 import { Route as AppKundenIdPlanVersionenRouteImport } from './routes/_app/kunden/$id/plan/versionen'
-import { Route as AppKundenIdUmsetzungIndexRouteImport } from './routes/_app/kunden/$id/umsetzung/index'
 import { Route as AppKundenIdWirkungIndexRouteImport } from './routes/_app/kunden/$id/wirkung/index'
 import { Route as AppLieferantenIdBeziehungIndexRouteImport } from './routes/_app/lieferanten/$id/beziehung/index'
 import { Route as AppLieferantenIdPlanFreigabeRouteImport } from './routes/_app/lieferanten/$id/plan/freigabe'
@@ -936,22 +933,10 @@ const AppEinstellungenZielkategorienKeyBearbeitenRoute =
     path: '/einstellungen/zielkategorien/$key/bearbeiten',
     getParentRoute: () => AppRoute,
   } as any)
-const AppKundenIdBeziehungIndexRoute =
-  AppKundenIdBeziehungIndexRouteImport.update({
-    id: '/beziehung/',
-    path: '/beziehung/',
-    getParentRoute: () => AppKundenIdRouteRoute,
-  } as any)
 const AppKundenIdBeziehungSpielregelnRoute =
   AppKundenIdBeziehungSpielregelnRouteImport.update({
     id: '/beziehung/spielregeln',
     path: '/beziehung/spielregeln',
-    getParentRoute: () => AppKundenIdRouteRoute,
-  } as any)
-const AppKundenIdEigeneSichtIndexRoute =
-  AppKundenIdEigeneSichtIndexRouteImport.update({
-    id: '/eigene-sicht/',
-    path: '/eigene-sicht/',
     getParentRoute: () => AppKundenIdRouteRoute,
   } as any)
 const AppKundenIdEigeneSichtSichtRoute =
@@ -980,12 +965,6 @@ const AppKundenIdPlanVersionenRoute =
   AppKundenIdPlanVersionenRouteImport.update({
     id: '/plan/versionen',
     path: '/plan/versionen',
-    getParentRoute: () => AppKundenIdRouteRoute,
-  } as any)
-const AppKundenIdUmsetzungIndexRoute =
-  AppKundenIdUmsetzungIndexRouteImport.update({
-    id: '/umsetzung/',
-    path: '/umsetzung/',
     getParentRoute: () => AppKundenIdRouteRoute,
   } as any)
 const AppKundenIdWirkungIndexRoute = AppKundenIdWirkungIndexRouteImport.update({
@@ -1899,10 +1878,7 @@ export interface FileRoutesByFullPath {
   '/einstellungen/fragebogen/$kind/': typeof AppEinstellungenFragebogenKindIndexRoute
   '/einstellungen/spielregeln/formate/': typeof AppEinstellungenSpielregelnFormateIndexRoute
   '/einstellungen/spielregeln/rechte/': typeof AppEinstellungenSpielregelnRechteIndexRoute
-  '/kunden/$id/beziehung/': typeof AppKundenIdBeziehungIndexRoute
-  '/kunden/$id/eigene-sicht/': typeof AppKundenIdEigeneSichtIndexRoute
   '/kunden/$id/plan/': typeof AppKundenIdPlanIndexRoute
-  '/kunden/$id/umsetzung/': typeof AppKundenIdUmsetzungIndexRoute
   '/kunden/$id/wirkung/': typeof AppKundenIdWirkungIndexRoute
   '/lieferanten/$id/beziehung/': typeof AppLieferantenIdBeziehungIndexRoute
   '/lieferanten/$id/strategie/': typeof AppLieferantenIdStrategieIndexRoute
@@ -2154,10 +2130,7 @@ export interface FileRoutesByTo {
   '/einstellungen/fragebogen/$kind': typeof AppEinstellungenFragebogenKindIndexRoute
   '/einstellungen/spielregeln/formate': typeof AppEinstellungenSpielregelnFormateIndexRoute
   '/einstellungen/spielregeln/rechte': typeof AppEinstellungenSpielregelnRechteIndexRoute
-  '/kunden/$id/beziehung': typeof AppKundenIdBeziehungIndexRoute
-  '/kunden/$id/eigene-sicht': typeof AppKundenIdEigeneSichtIndexRoute
   '/kunden/$id/plan': typeof AppKundenIdPlanIndexRoute
-  '/kunden/$id/umsetzung': typeof AppKundenIdUmsetzungIndexRoute
   '/kunden/$id/wirkung': typeof AppKundenIdWirkungIndexRoute
   '/lieferanten/$id/beziehung': typeof AppLieferantenIdBeziehungIndexRoute
   '/lieferanten/$id/strategie': typeof AppLieferantenIdStrategieIndexRoute
@@ -2415,10 +2388,7 @@ export interface FileRoutesById {
   '/_app/einstellungen/fragebogen/$kind/': typeof AppEinstellungenFragebogenKindIndexRoute
   '/_app/einstellungen/spielregeln/formate/': typeof AppEinstellungenSpielregelnFormateIndexRoute
   '/_app/einstellungen/spielregeln/rechte/': typeof AppEinstellungenSpielregelnRechteIndexRoute
-  '/_app/kunden/$id/beziehung/': typeof AppKundenIdBeziehungIndexRoute
-  '/_app/kunden/$id/eigene-sicht/': typeof AppKundenIdEigeneSichtIndexRoute
   '/_app/kunden/$id/plan/': typeof AppKundenIdPlanIndexRoute
-  '/_app/kunden/$id/umsetzung/': typeof AppKundenIdUmsetzungIndexRoute
   '/_app/kunden/$id/wirkung/': typeof AppKundenIdWirkungIndexRoute
   '/_app/lieferanten/$id/beziehung/': typeof AppLieferantenIdBeziehungIndexRoute
   '/_app/lieferanten/$id/strategie/': typeof AppLieferantenIdStrategieIndexRoute
@@ -2676,10 +2646,7 @@ export interface FileRouteTypes {
     | '/einstellungen/fragebogen/$kind/'
     | '/einstellungen/spielregeln/formate/'
     | '/einstellungen/spielregeln/rechte/'
-    | '/kunden/$id/beziehung/'
-    | '/kunden/$id/eigene-sicht/'
     | '/kunden/$id/plan/'
-    | '/kunden/$id/umsetzung/'
     | '/kunden/$id/wirkung/'
     | '/lieferanten/$id/beziehung/'
     | '/lieferanten/$id/strategie/'
@@ -2931,10 +2898,7 @@ export interface FileRouteTypes {
     | '/einstellungen/fragebogen/$kind'
     | '/einstellungen/spielregeln/formate'
     | '/einstellungen/spielregeln/rechte'
-    | '/kunden/$id/beziehung'
-    | '/kunden/$id/eigene-sicht'
     | '/kunden/$id/plan'
-    | '/kunden/$id/umsetzung'
     | '/kunden/$id/wirkung'
     | '/lieferanten/$id/beziehung'
     | '/lieferanten/$id/strategie'
@@ -3191,10 +3155,7 @@ export interface FileRouteTypes {
     | '/_app/einstellungen/fragebogen/$kind/'
     | '/_app/einstellungen/spielregeln/formate/'
     | '/_app/einstellungen/spielregeln/rechte/'
-    | '/_app/kunden/$id/beziehung/'
-    | '/_app/kunden/$id/eigene-sicht/'
     | '/_app/kunden/$id/plan/'
-    | '/_app/kunden/$id/umsetzung/'
     | '/_app/kunden/$id/wirkung/'
     | '/_app/lieferanten/$id/beziehung/'
     | '/_app/lieferanten/$id/strategie/'
@@ -4182,25 +4143,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEinstellungenZielkategorienKeyBearbeitenRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/kunden/$id/beziehung/': {
-      id: '/_app/kunden/$id/beziehung/'
-      path: '/beziehung'
-      fullPath: '/kunden/$id/beziehung/'
-      preLoaderRoute: typeof AppKundenIdBeziehungIndexRouteImport
-      parentRoute: typeof AppKundenIdRouteRoute
-    }
     '/_app/kunden/$id/beziehung/spielregeln': {
       id: '/_app/kunden/$id/beziehung/spielregeln'
       path: '/beziehung/spielregeln'
       fullPath: '/kunden/$id/beziehung/spielregeln'
       preLoaderRoute: typeof AppKundenIdBeziehungSpielregelnRouteImport
-      parentRoute: typeof AppKundenIdRouteRoute
-    }
-    '/_app/kunden/$id/eigene-sicht/': {
-      id: '/_app/kunden/$id/eigene-sicht/'
-      path: '/eigene-sicht'
-      fullPath: '/kunden/$id/eigene-sicht/'
-      preLoaderRoute: typeof AppKundenIdEigeneSichtIndexRouteImport
       parentRoute: typeof AppKundenIdRouteRoute
     }
     '/_app/kunden/$id/eigene-sicht/sicht': {
@@ -4236,13 +4183,6 @@ declare module '@tanstack/react-router' {
       path: '/plan/versionen'
       fullPath: '/kunden/$id/plan/versionen'
       preLoaderRoute: typeof AppKundenIdPlanVersionenRouteImport
-      parentRoute: typeof AppKundenIdRouteRoute
-    }
-    '/_app/kunden/$id/umsetzung/': {
-      id: '/_app/kunden/$id/umsetzung/'
-      path: '/umsetzung'
-      fullPath: '/kunden/$id/umsetzung/'
-      preLoaderRoute: typeof AppKundenIdUmsetzungIndexRouteImport
       parentRoute: typeof AppKundenIdRouteRoute
     }
     '/_app/kunden/$id/wirkung/': {
@@ -5144,10 +5084,7 @@ interface AppKundenIdRouteRouteChildren {
   AppKundenIdEigeneSichtZusammenfassungRoute: typeof AppKundenIdEigeneSichtZusammenfassungRoute
   AppKundenIdPlanFreigabeRoute: typeof AppKundenIdPlanFreigabeRoute
   AppKundenIdPlanVersionenRoute: typeof AppKundenIdPlanVersionenRoute
-  AppKundenIdBeziehungIndexRoute: typeof AppKundenIdBeziehungIndexRoute
-  AppKundenIdEigeneSichtIndexRoute: typeof AppKundenIdEigeneSichtIndexRoute
   AppKundenIdPlanIndexRoute: typeof AppKundenIdPlanIndexRoute
-  AppKundenIdUmsetzungIndexRoute: typeof AppKundenIdUmsetzungIndexRoute
   AppKundenIdWirkungIndexRoute: typeof AppKundenIdWirkungIndexRoute
   AppKundenIdBeziehungTeamBearbeitenRoute: typeof AppKundenIdBeziehungTeamBearbeitenRoute
   AppKundenIdEigeneSichtZieleObjectiveIdRoute: typeof AppKundenIdEigeneSichtZieleObjectiveIdRoute
@@ -5198,10 +5135,7 @@ const AppKundenIdRouteRouteChildren: AppKundenIdRouteRouteChildren = {
     AppKundenIdEigeneSichtZusammenfassungRoute,
   AppKundenIdPlanFreigabeRoute: AppKundenIdPlanFreigabeRoute,
   AppKundenIdPlanVersionenRoute: AppKundenIdPlanVersionenRoute,
-  AppKundenIdBeziehungIndexRoute: AppKundenIdBeziehungIndexRoute,
-  AppKundenIdEigeneSichtIndexRoute: AppKundenIdEigeneSichtIndexRoute,
   AppKundenIdPlanIndexRoute: AppKundenIdPlanIndexRoute,
-  AppKundenIdUmsetzungIndexRoute: AppKundenIdUmsetzungIndexRoute,
   AppKundenIdWirkungIndexRoute: AppKundenIdWirkungIndexRoute,
   AppKundenIdBeziehungTeamBearbeitenRoute:
     AppKundenIdBeziehungTeamBearbeitenRoute,

@@ -222,6 +222,34 @@ if (stage === 'schnell') {
   process.exit(0);
 }
 
+/**
+ * E-K0-39: Welche Specs eine Hilfsdatei unter apps/web/e2e nutzen, auch über andere Hilfsdateien
+ * (route-walk.ts nutzt fake-zitadel.ts). Name der Hilfsdatei ohne .ts → Namen der Specs.
+ */
+function helperUsers(specs) {
+  const dir = join(root, 'apps/web/e2e');
+  const helpers = readdirSync(dir)
+    .filter((file) => file.endsWith('.ts') && !file.endsWith('.spec.ts'))
+    .map((file) => file.replace(/\.ts$/, ''));
+  const imports = (file) => {
+    const text = readFileSync(join(dir, file), 'utf8');
+    return helpers.filter((helper) => text.includes(`'./${helper}.js'`));
+  };
+  const usedBy = new Map(helpers.map((helper) => [helper, new Set()]));
+  for (const spec of specs) {
+    const seen = new Set();
+    const queue = imports(`${spec}.spec.ts`);
+    while (queue.length > 0) {
+      const helper = queue.shift();
+      if (seen.has(helper)) continue;
+      seen.add(helper);
+      usedBy.get(helper)?.add(spec);
+      queue.push(...imports(`${helper}.ts`));
+    }
+  }
+  return new Map([...usedBy].map(([helper, users]) => [helper, [...users].sort()]));
+}
+
 // Stufe 2
 lint();
 run('Migrationen', 'pnpm db:migrate');
@@ -233,7 +261,7 @@ const specs = readdirSync(join(root, 'apps/web/e2e'))
   .map((file) => file.replace(/\.spec\.ts$/, ''));
 const selection = manual
   ? { all: false, specs: manual.split(','), reasons: ['von Hand'] }
-  : e2eSelection(changed, specs);
+  : e2eSelection(changed, specs, helperUsers(specs));
 for (const reason of selection.reasons) console.log(`  E2E: ${reason}`);
 if (selection.all) {
   e2eWeb('E2E Web (alle)');

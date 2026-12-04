@@ -18,8 +18,9 @@ arbeiten in derselben App; Daten sind strikt nach Organisation und Beziehung get
     geänderten Dateien, Unit-Tests zu geänderten Dateien
   - pnpm check:commit: vor jedem Commit: Typen, Lint, Migration, Rollen, alle Unit-, RLS- und
     Cross-Tenant-Tests, E2E nur der betroffenen Bereiche (`scripts/pruefbereiche.mjs`) mit
-    Rauchprobe; bei Übergreifendem (Migration, Schema, Seed, Rahmen, Bausteine, Routen, Texte,
-    Unbekanntes) alle E2E. Sammeldateien (api.ts) wählen keine E2E selbst; Zeilenrechte und
+    Rauchprobe; bei Übergreifendem (Migration, Schema, Seed, Rahmen, Bausteine, Texte,
+    Unbekanntes) alle E2E. Routen eines Bereichs wählen nur ihren Bereich (E-K0-39). Sammeldateien
+    (api.ts, Routenbaum, Weiterleitungen) wählen keine E2E selbst; Zeilenrechte und
     Migrationen von vorn laufen nur, wenn sich Schema oder Migrationen ändern (E-K0-38). Immer erst
     check:schnell, dann check:commit `--ohne-website` lässt die Website aus, `--dateien <liste>` prüft nur
     die eigenen Dateien, wenn jemand parallel arbeitet
@@ -97,7 +98,8 @@ Sicherung (E-K0-36). Die Workflows bleiben abgeschaltet.
 - Keine Bewertung einzelner Personen, nur Organisationen, Funktionen und Beziehungen
 - Keine Zugangsdaten im Code, nur über Umgebungsvariablen
 - Neue Abhängigkeiten nur mit MIT-, Apache-, BSD- oder ISC-Lizenz, Version fest gepinnt
-- Jede Änderung mit Test; vor dem Bauen die Spec in docs/specs/ lesen
+- Jede Änderung mit Test; vor dem Bauen die Spec in docs/specs/ lesen. Ein Test je Kriterium auf
+  genau einer Ebene (Unit, API oder ein E2E je Seite), nichts doppelt (E-K0-39)
 - Für jede Arbeit an der Oberfläche gilt der Skill ui-design
 - Alles in AWS entsteht über infra/ mit OpenTofu, nie per Hand in der Konsole
 - Ein Ordner je Fachbereich: apps/api/src/modules/<bereich>, apps/web/src/features/<bereich>

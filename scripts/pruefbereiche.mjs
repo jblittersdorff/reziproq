@@ -1,7 +1,8 @@
 // Welche E2E-Specs eine Änderung betrifft (E-K0-37, Stufe 2 von `pnpm check:commit`).
 //
-// Übergreifendes (Migrationen, Schema, Seed, Rahmen, Bausteine, Routen, Texte, Gateway, Auth)
-// betrifft alle Specs. Sonst ordnet je Fachbereich ein Muster die geänderte Datei einer Gruppe von
+// Übergreifendes (Migrationen, Schema, Seed, Rahmen, Bausteine, Texte, Gateway, Auth) betrifft alle
+// Specs. Routen eines Bereichs (Kunden, Lieferanten-Akte, Termine, Wert, Warengruppen) wählen nur
+// ihren Bereich; den Rundgang über alle Routen macht die Rauchprobe (E-K0-39). Sonst ordnet je Fachbereich ein Muster die geänderte Datei einer Gruppe von
 // Specs zu; dazu kommen geänderte Specs selbst und eine kleine Rauchprobe. Eine Datei, die keine
 // Regel kennt, gilt als übergreifend: Im Zweifel läuft alles.
 
@@ -11,9 +12,11 @@ const global = [
   /^packages\/db\/src\/schema\//,
   /^packages\/db\/src\/(hollmann|demo-setup|demo-story|seed)/,
   /^packages\/db\/src\/(layers|roles|tenant|client|clock|env)\./,
-  /^packages\/shared\/src\/(route-moves|permissions|areas|me|workers|index)\./,
-  /^apps\/web\/src\/(components\/ui|features\/shell|features\/auth|routes|locales|styles|testing)\//,
-  /^apps\/web\/src\/(main|router|routeTree\.gen)\./,
+  /^packages\/shared\/src\/(permissions|areas|me|workers|index)\./,
+  /^apps\/web\/src\/(components\/ui|features\/shell|features\/auth|locales|styles|testing)\//,
+  /^apps\/web\/src\/(main|router)\./,
+  // E-K0-39: Routen außerhalb der Bereiche unten (Wurzel, Anmeldung, Rahmen) bleiben übergreifend
+  /^apps\/web\/src\/routes\/(?!_app\/(kunden|beziehungen|termine|wert|warengruppen)\/)/,
   /^apps\/web\/src\/lib\/(i18n|auth|clock|format|utils)\./,
   /^apps\/web\/(index\.html|vite\.config\.ts|playwright\.config\.ts|package\.json)$/,
   /^apps\/web\/e2e\/[^/]+\.ts$/,
@@ -29,7 +32,14 @@ const global = [
  * Typprüfung. Sie wählen keine E2E-Specs selbst: Es laufen die Bereiche der übrigen geänderten
  * Dateien, mindestens die Rauchprobe.
  */
-export const collectors = [/^apps\/web\/src\/lib\/api\.ts$/, /^packages\/db\/src\/index\.ts$/];
+export const collectors = [
+  /^apps\/web\/src\/lib\/api\.ts$/,
+  /^packages\/db\/src\/index\.ts$/,
+  // E-K0-39: Routenbaum und Weiterleitungen ändern sich mit jeder Route; ob jede Route einer Regel
+  // folgt, prüft route-moves.node.test.ts, den Rundgang über alle Routen die Rauchprobe (plt-09)
+  /^apps\/web\/src\/routeTree\.gen\.ts$/,
+  /^packages\/shared\/src\/route-moves\.ts$/,
+];
 /** Ohne Einfluss auf die Oberfläche: Doku, Tests der API und der Datenbank, Skripte der Prüfung */
 const ignored = [
   /^docs\//,
@@ -51,7 +61,7 @@ const ignored = [
 const areas = [
   {
     name: 'Termin (Vorbereiten, Beiträge, Deck, Im Termin, Danach)',
-    path: /(features|modules)\/(meetings|protocol|decks|documents|transcripts)\/|shared\/src\/(meeting|protocol|deck|documents|transcripts|contribution)/,
+    path: /(features|modules)\/(meetings|protocol|decks|documents|transcripts)\/|shared\/src\/(meeting|protocol|deck|documents|transcripts|contribution)|routes\/_app\/termine\//,
     specs: /^(dm-01-drehbuch-k3|pr-01-.*|dk-01-.*|ki-07|qbr-.*|in-05|in-03)$/,
   },
   {
@@ -66,9 +76,9 @@ const areas = [
   },
   {
     name: 'Akte, Beziehungen, Zusagen',
-    path: /(features|modules)\/(akte|relationships|commitments|comments|touchpoints|suppliers|customers|actions|activities)\/|shared\/src\/(akte|commitments|comments|touchpoints|customers|actions|activities|relationships|suppliers|supplier-profile|supplier-name|call-points|spend)/,
+    path: /(features|modules)\/(akte|relationships|commitments|comments|touchpoints|suppliers|customers|actions|activities)\/|shared\/src\/(akte|commitments|comments|touchpoints|customers|actions|activities|relationships|suppliers|supplier-profile|supplier-name|call-points|spend)|routes\/_app\/(beziehungen|kunden)\//,
     specs:
-      /^(ak-01|zq-01|bz-01|nav-06|nav-12|plt-03a|plt-03b|dm-01-drehbuch-k2|ux-20-phase-2|ux-20-phase-3)$/,
+      /^(ak-01|zq-01|bz-01|nav-06|nav-12|plt-03a|plt-03b|dm-01-drehbuch-k2|ux-20-phase-2|ux-20-phase-3|lp-01-.*)$/,
   },
   {
     name: 'Postfach und Anbindungen',
@@ -83,18 +93,18 @@ const areas = [
   {
     name: 'Lieferantenplan, Gemeinsamer Plan, Spielregeln',
     // GP-01 (K4-e.3): Seite des Gemeinsamen Plans (features/plan, gp-*)
-    path: /(features|modules)\/(supplier-plan|supplier-plans|jbp|plan|playbook|impact|opportunities|insights|overview|workspace)\/|shared\/src\/(plan|jbp|initiatives|impact|levers|opportunities|scorecard|playbook|rule-sets|rules-share|supplier-plan|account-plan|cycle|next-cycle|insights|workspace)\./,
+    path: /(features|modules)\/(supplier-plan|supplier-plans|jbp|plan|playbook|impact|opportunities|insights|overview|workspace)\/|shared\/src\/(plan|jbp|initiatives|impact|levers|opportunities|scorecard|playbook|rule-sets|rules-share|supplier-plan|account-plan|cycle|next-cycle|insights|workspace)\.|routes\/_app\/kunden\//,
     specs: /^(spl-.*|plb-.*|lif-.*|aw-01|zyk-.*|pul-08|qs-05|gp-.*)$/,
   },
   {
     // WK-01 (K4-b): Wert-Engine, Ergebnisse und Wertkonto
     name: 'Ergebnisse und Wertkonto',
-    path: /(features|modules)\/value\/|shared\/src\/value/,
+    path: /(features|modules)\/value\/|shared\/src\/value|routes\/_app\/wert\//,
     specs: /^wk-.*$/,
   },
   {
     name: 'Warengruppen',
-    path: /(features|modules)\/material-groups\/|shared\/src\/material-group/,
+    path: /(features|modules)\/material-groups\/|shared\/src\/material-group|routes\/_app\/warengruppen\//,
     specs: /^wg-.*$/,
   },
   {
@@ -120,6 +130,7 @@ const smoke = ['plt-01', 'he-01', 'plt-09'];
 /**
  * @param {string[]} changed geänderte Dateien (Pfade ab dem Projekt)
  * @param {string[]} specs alle E2E-Specs (Dateiname ohne .spec.ts)
+ * @param {Map<string, string[]>} [helperUsers] je Hilfsdatei unter apps/web/e2e die Specs, die sie nutzen
  * @returns {{ all: boolean, specs: string[], reasons: string[] }}
  */
 /**
@@ -130,12 +141,20 @@ export function quoted(file) {
   return `'${file.replaceAll("'", "'\\''")}'`;
 }
 
-export function e2eSelection(changed, specs) {
+export function e2eSelection(changed, specs, helperUsers = new Map()) {
   const reasons = [];
   const picked = new Set();
   let collected = false;
   for (const file of changed) {
     if (ignored.some((pattern) => pattern.test(file))) continue;
+    // E-K0-39: Eine Hilfsdatei der E2E-Tests wählt die Specs, die sie nutzen; unbekannt: alles
+    const helper = file.match(/^apps\/web\/e2e\/([^/]+)\.ts$/);
+    const users = helper && !file.endsWith('.spec.ts') ? helperUsers.get(helper[1]) : undefined;
+    if (users) {
+      for (const name of users) picked.add(name);
+      reasons.push(`${file}: Hilfsdatei von ${users.length} Specs`);
+      continue;
+    }
     if (collectors.some((pattern) => pattern.test(file))) {
       collected = true;
       reasons.push(`${file}: Sammeldatei, Typprüfung prüft die Aufrufer`);

@@ -224,6 +224,20 @@ describe('QBR-01a beim Lieferanten', () => {
           nextMeeting: null,
         });
       }
+      // LP-01 (K5-b.2): Kopf der Akte mit der Aktion „Termine“
+      if (request.url === `/api/kunden/${rel}/kopf`) {
+        return Response.json({
+          relationshipId: rel,
+          name: 'Test-OEM (Demo)',
+          status: 'active',
+          relationshipType: null,
+          productLine: null,
+          rating: null,
+          contact: null,
+          nextMeeting: null,
+          lastMeeting: null,
+        });
+      }
       if (request.url === `/api/kunden/${rel}/termine`) return Response.json(list);
       if (request.url.startsWith(`/api/kunden/${rel}/termine/${mid}`)) {
         if (request.method !== 'GET') sent.push(request);
@@ -233,9 +247,9 @@ describe('QBR-01a beim Lieferanten', () => {
     };
   });
 
-  it('Umsetzung führt zu den Terminen; ein Termin des Kunden ist als solcher erkennbar', async () => {
-    const router = renderAt(`/kunden/${rel}/umsetzung`);
-    fireEvent.click(await screen.findByRole('link', { name: /Termine/ }));
+  it('die Akte führt zu den Terminen; ein Termin des Kunden ist als solcher erkennbar', async () => {
+    const router = renderAt(`/kunden/${rel}`);
+    fireEvent.click(await screen.findByRole('link', { name: 'Termine' }));
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/kunden/${rel}/umsetzung/termine`),
     );

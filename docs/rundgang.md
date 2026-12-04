@@ -1,6 +1,6 @@
 # Rundgang: Was ist gebaut und wo sehe ich es
 
-Stand 03.12.2026, nach K4-f (Kapitel 1 bis 4 des Umbaus KI-nativ, [umsetzungsplan.md](umsetzungsplan.md)).
+Stand 04.12.2026, nach K5-b.2 (Kapitel 1 bis 4 des Umbaus KI-nativ und erste Pakete von Kapitel 5, [umsetzungsplan.md](umsetzungsplan.md)).
 Diese Datei wird am Ende jedes Pakets fortgeschrieben.
 
 ## Vorbereitung
@@ -90,13 +90,20 @@ hintereinander gleich (`apps/web/e2e/dm-01-drehbuch-k1.spec.ts` bis `…-k4.spec
 
 ## Lieferantenseite
 
-Noch im bisherigen Stand; neu gebaut wird sie mit K5. Lieferanten sehen den Gemeinsamen Plan und geben
-Versionen frei, bestätigen Zusagen und Protokolle, liefern Beiträge und Unterlagen und geben Feedback.
-Sie sehen nie Werte, Rechenwege, Spannen, Schätzungen, interne Vorbereitung oder Hinweise des Käufers.
+Wird mit K5 neu gebaut. Anmelden als `rheintal-kim-kaiser` (Kim Kaiser, Rheintal Elektronik).
+
+| Was | Wo |
+|---|---|
+| **Akte je Kunde** (seit K5-b.2) | Kunden › **Hollmann Antriebe** (`/kunden/<id>`): Gemeinsam (dieselben Zahlen wie bei Hollmann, Spiegel links ihr 78 %, rechts Hollmann 90 %), **Nur für dich** (Kundenwert A-Kunde, Notizen wie „Mehr als 1,5 % nur mit Mengenzusage 2028“), **Von Hollmann** (was Hollmann geteilt hat, eure Pflichten) |
+| Getrennte Akten | Kunden › **Halder Maschinenbau**: eigene Notizen und eigener Kundenwert, nichts aus der Akte Hollmann |
+| Seiten unter der Akte | Termine, Gemeinsamer Plan mit Freigabe, Scorecard, Spielregeln, Feedback, Team: aus der Akte erreichbar, bis ihre Pakete sie ersetzen |
+
+Lieferanten sehen nie Werte, Rechenwege, Spannen, Schätzungen, interne Vorbereitung oder Hinweise des
+Käufers, und der Käufer sieht nie die Seite Nur für dich des Lieferanten.
 
 ## Was noch nicht gebaut ist
 
-- K5: Deal, Lieferanten-Agent, Verdiente Autonomie, Simulator „Zwei Fenster“, neue Lieferantenseite
+- K5: Heute und Kunden beim Lieferanten, Einladung, Deal, Lieferanten-Agent, Verdiente Autonomie, Simulator „Zwei Fenster“
 - K6: Warengruppen-Strategie neu (die ältere Strategie in zehn Schritten ist noch da)
 - K7: Kanäle (Outlook-Add-in echt, Teams, Sprache mobil)
 - K8: Vergabe und Verhandlung

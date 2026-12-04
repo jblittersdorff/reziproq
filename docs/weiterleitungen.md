@@ -2,8 +2,8 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (34): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (132): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **aktiv** (37): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (129): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
 - **bleibt** (121): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
@@ -104,56 +104,56 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/hinweise` | `/heute?ansicht=alles` (Gruppe Hinweise) | K1-e.4 | aktiv |
 | `/hinweise/$id` | `/warum/$id` (Warum zum Hinweis) | K1-e.4 | aktiv |
 | `/kunden` | – | LIF-02 | bleibt |
-| `/kunden/$id` | – | LIF-02 | bleibt |
-| `/kunden/$id/beziehung` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/beziehung/feedback` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/beziehung/feedback/$waveId` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/beziehung/feedback/$waveId/einladen` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/beziehung/kontaktpunkte` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/beziehung/spielregeln` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/beziehung/team` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/beziehung/team/bearbeiten` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/eigene-sicht` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/eigene-sicht/sicht` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/eigene-sicht/ziele/$objectiveId` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/eigene-sicht/ziele/neu` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/eigene-sicht/zusammenfassung` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/freigabe` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/initiativen` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/initiativen/$initiativeId` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/initiativen/$initiativeId/bearbeiten` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/initiativen/neu` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/scorecard` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/scorecard/$kpiId` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/scorecard/$kpiId/bearbeiten` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/scorecard/$kpiId/wert` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/scorecard/import` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/scorecard/neu` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/scorecard/unterschreiben` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/themen` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/themen/$topicId` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/themen/neu` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/themen/zusammenfuehren` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/versionen` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/vorbereitung` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/vorbereitung/geschaeftsupdate` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/zusagen` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/zusagen/$commitmentId` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/plan/zusagen/neu` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/massnahmen` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/massnahmen/$actionId` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/massnahmen/neu` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/termine` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/termine/$meetingId` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/termine/$meetingId/agenda` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/termine/$meetingId/bearbeiten` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/termine/$meetingId/notiz` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/termine/$meetingId/protokoll` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/umsetzung/termine/neu` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/wirkung` | offen (gespiegelte Akte) | K5-b | geplant |
-| `/kunden/$id/wirkung/initiativen/$initiativeId/nutzen` | offen (gespiegelte Akte) | K5-b | geplant |
+| `/kunden/$id` | – (Akte mit drei Sichten (LP-01)) | K5-b.2 | bleibt |
+| `/kunden/$id/beziehung` | `/kunden/$id` (Spielregeln, Feedback und Team in der Akte) | K5-b.2 | aktiv |
+| `/kunden/$id/beziehung/feedback` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/beziehung/feedback/$waveId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/beziehung/feedback/$waveId/einladen` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/beziehung/kontaktpunkte` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/beziehung/spielregeln` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/beziehung/team` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/beziehung/team/bearbeiten` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/eigene-sicht` | `/kunden/$id?sicht=privat#eigene-sicht` (Eigene Sicht in Nur für dich) | K5-b.2 | aktiv |
+| `/kunden/$id/eigene-sicht/sicht` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/eigene-sicht/ziele/$objectiveId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/eigene-sicht/ziele/neu` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/eigene-sicht/zusammenfassung` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/freigabe` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/initiativen` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/initiativen/$initiativeId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/initiativen/$initiativeId/bearbeiten` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/initiativen/neu` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/scorecard` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/scorecard/$kpiId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/scorecard/$kpiId/bearbeiten` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/scorecard/$kpiId/wert` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/scorecard/import` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/scorecard/neu` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/scorecard/unterschreiben` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/themen` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/themen/$topicId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/themen/neu` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/themen/zusammenfuehren` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/versionen` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/vorbereitung` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/vorbereitung/geschaeftsupdate` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/zusagen` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/zusagen/$commitmentId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/plan/zusagen/neu` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung` | `/kunden/$id` (Termine und Zusagen in der Akte) | K5-b.2 | aktiv |
+| `/kunden/$id/umsetzung/massnahmen` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung/massnahmen/$actionId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung/massnahmen/neu` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung/termine` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung/termine/$meetingId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung/termine/$meetingId/agenda` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung/termine/$meetingId/bearbeiten` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung/termine/$meetingId/notiz` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung/termine/$meetingId/protokoll` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/umsetzung/termine/neu` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/wirkung` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/wirkung/initiativen/$initiativeId/nutzen` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
 | `/kurz-pruefen` | – (Kurz prüfen) | K1-e.2 | bleibt |
 | `/lieferanten` | `/beziehungen` | K1-d | aktiv |
 | `/lieferanten/$id` | `/beziehungen/$id` (Überblick mit Jahreszyklus, bis er in der Akte steht (E-K4-30)) | offen | geplant |
