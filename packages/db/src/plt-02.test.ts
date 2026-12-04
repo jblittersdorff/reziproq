@@ -251,6 +251,9 @@ describe('PLT-02 in der Datenbank', () => {
       'segment_model',
       'segment_type',
       'segmentation_round',
+      // LA-01 (K5-e.5): Selbstauskunft und Antworten
+      'self_assessment',
+      'self_assessment_response',
       'slide',
       'spend_period',
       'strategic_topic',

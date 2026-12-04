@@ -70,6 +70,24 @@ export const supplierTodayMessages = defineMessages({
       sources: 'Akten deiner Kunden',
     },
     focus: (n: number) => `${plural(n, 'Weiteres Thema', 'Weitere Themen')} · ${n}`,
+    // K5-e.5 (LA-01 KN-50, Vorlage L5-Heute): Entwürfe des Agenten und Erledigtes
+    review: {
+      label: (count: number, minutes: number) =>
+        `Kurz prüfen · ${count} ${plural(count, 'Entwurf', 'Entwürfe')} · ca. ${minutes} Min.`,
+      goThrough: 'Durchgehen',
+      chip: 'Entwurf',
+      selfAssessment: (customer: string, answered: number, total: number) =>
+        `${customer} · ${answered} von ${total} Fragen aus euren Unterlagen vorausgefüllt`,
+      phoneTitle: 'Kurz prüfen',
+      phoneDetail: (count: number, minutes: number) =>
+        `${count} ${plural(count, 'Entwurf', 'Entwürfe')} von Reziproq, ca. ${minutes} Min.`,
+    },
+    done: {
+      title: (count: number) => `Erledigt im Hintergrund · ${count}`,
+      some: (count: number) =>
+        `${count} ${plural(count, 'Vorgang', 'Vorgänge')} seit gestern 18:00`,
+      none: 'Seit gestern 18:00 hat Reziproq nichts für dich erledigt.',
+    },
     week: {
       label: 'Diese Woche',
       empty: 'In den nächsten sieben Tagen steht nichts an.',
@@ -146,6 +164,23 @@ export const supplierTodayMessages = defineMessages({
       sources: 'Files of your customers',
     },
     focus: (n: number) => `${plural(n, 'More topic', 'More topics')} · ${n}`,
+    review: {
+      label: (count: number, minutes: number) =>
+        `Quick review · ${count} ${plural(count, 'draft', 'drafts')} · about ${minutes} min`,
+      goThrough: 'Go through',
+      chip: 'Draft',
+      selfAssessment: (customer: string, answered: number, total: number) =>
+        `${customer} · ${answered} of ${total} questions prefilled from your documents`,
+      phoneTitle: 'Quick review',
+      phoneDetail: (count: number, minutes: number) =>
+        `${count} ${plural(count, 'draft', 'drafts')} by Reziproq, about ${minutes} min`,
+    },
+    done: {
+      title: (count: number) => `Done in the background · ${count}`,
+      some: (count: number) =>
+        `${count} ${plural(count, 'action', 'actions')} since 6 pm yesterday`,
+      none: 'Reziproq has not completed anything for you since 6 pm yesterday.',
+    },
     week: {
       label: 'This week',
       empty: 'Nothing is due in the next seven days.',

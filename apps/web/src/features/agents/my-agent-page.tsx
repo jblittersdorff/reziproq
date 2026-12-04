@@ -18,6 +18,7 @@ import { PrivateNote } from '@/components/ui/private-note';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SoWhat } from '@/components/ui/so-what';
+import { useMe } from '@/features/auth/use-me';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import { myAgentQueryOptions, setWorkerLevel } from '@/lib/api';
@@ -71,7 +72,16 @@ export function MyAgentPage() {
   const accessToken = auth.user?.access_token ?? '';
   const query = useQuery({ ...myAgentQueryOptions(accessToken), enabled: accessToken !== '' });
   const data = query.data;
-  const header = <PageTitle title={text.title} where={text.where} />;
+  // K5-e.5 (LA-01): beim Lieferanten seine Aufgaben und Leitplanken; die KI-Einstellungen der
+  // Organisation gehören zur Käuferseite, die Zeile bleibt dort ohne Link
+  const me = useMe();
+  const supplierSide = Boolean(
+    me.data?.permissions.viewCustomers && !me.data.permissions.viewBuyerAreas,
+  );
+  const never = supplierSide ? text.supplierNever : text.never;
+  const header = (
+    <PageTitle title={text.title} where={supplierSide ? text.supplierWhere : text.where} />
+  );
 
   if (query.isError) {
     return (
@@ -125,16 +135,16 @@ export function MyAgentPage() {
           )}
         </div>
         <aside className="flex min-w-0 flex-col gap-5.5">
-          <PrivateNote title={text.never.title}>
+          <PrivateNote title={never.title}>
             <ul className="list-disc pl-5">
-              {text.never.items.map((item) => (
+              {never.items.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </PrivateNote>
           <RowGroup label={text.whoLabel}>
             <Row title={text.who.own} detail={text.who.ownDetail} />
-            {data.canManage ? (
+            {data.canManage && !supplierSide ? (
               <Row
                 href="/einstellungen/ki"
                 title={text.who.admin}

@@ -22,6 +22,38 @@ export type ReviewAdjust = (typeof reviewAdjustKinds)[number];
 /** Herkunft eines Eintrags in Kurz prüfen: ein Entwurf (ai_draft) oder ein Eingang zum Zuordnen */
 export const reviewSources = ['ai_draft', 'inbound'] as const;
 
+/**
+ * Vorausgefüllte Selbstauskunft beim Lieferanten (LA-01 KN-50, K5-e.5, T5-LA4): je Frage die
+ * Antwort mit Fundstelle im eigenen Dokument; offene Fragen bleiben leer und markiert
+ */
+export const selfAssessmentPreviewSchema = z.object({
+  assessmentId: z.uuid(),
+  title: z.string(),
+  customer: z.string(),
+  requestedByName: z.string(),
+  dueOn: z.iso.date().nullable(),
+  answered: z.number().int().min(0),
+  total: z.number().int().min(0),
+  questions: z.array(
+    z.object({
+      key: z.string(),
+      section: z.string(),
+      text: z.string(),
+      answer: z.string().nullable(),
+      source: z.string().nullable(),
+    }),
+  ),
+});
+export type SelfAssessmentPreview = z.infer<typeof selfAssessmentPreviewSchema>;
+
+/** Inhalt des Entwurfs self_assessment (ai_draft.content als JSON) */
+export const selfAssessmentDraftContentSchema = z.object({
+  answers: z.array(
+    z.object({ key: z.string(), value: z.string().nullable(), source: z.string().nullable() }),
+  ),
+});
+export type SelfAssessmentDraftContent = z.infer<typeof selfAssessmentDraftContentSchema>;
+
 export const reviewItemSchema = z.object({
   /** Fokus-Thema der Stufe review */
   id: z.uuid(),
@@ -71,6 +103,8 @@ export const reviewItemSchema = z.object({
   wave: feedbackWavePreviewSchema.optional(),
   /** K2-f.4 (T2-I24): Einladung mit Rolle, Ablauf und Mail-Vorschau */
   invitation: invitationPreviewSchema.optional(),
+  /** K5-e.5 (T5-LA4): vorausgefüllte Selbstauskunft beim Lieferanten */
+  selfAssessment: selfAssessmentPreviewSchema.optional(),
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 

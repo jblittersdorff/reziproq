@@ -8,6 +8,7 @@ import {
 import { and, currentTime, eq, schema, sql, type TenantTransaction } from '@reziproq/db';
 import {
   type Adoption,
+  liveSupplierWorkers,
   liveWorkers,
   type MyAgent,
   type MyAgentTask,
@@ -15,14 +16,16 @@ import {
   orgWorkerState,
   resolveLevel,
   selectableLevels,
+  supplierWorkers,
   type Worker,
   type WorkerLevel,
-  workerByKey,
+  workers,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import { readAiSettings } from '../ai-gateway/ai-settings.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
+import { CustomersService } from '../customers/customers.service.js';
 import { berlinDate, berlinTime } from '../today/berlin.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
@@ -56,23 +59,28 @@ const sum = (values: Adoption[]): Adoption =>
  */
 @Injectable()
 export class MyAgentService {
-  constructor(@Inject(TenantDatabase) private readonly tenant: TenantDatabase) {}
+  constructor(
+    @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
+    @Inject(CustomersService) private readonly customers: CustomersService,
+  ) {}
 
   private session(auth: AuthContext) {
-    // Nur Käufer: Stufen für die Lieferantenseite kommen mit LP-01 (MA-01, Nicht Teil)
-    if (!auth.organization?.buyer) throw forbidden();
-    return { userId: auth.userId, organizationId: auth.organization.id };
+    // K5-e.5 (LA-01 Stufen): auch beim Lieferanten, mit seinen eigenen Aufgaben
+    const organization = auth.organization;
+    if (!organization || auth.supportOrganization) throw forbidden();
+    return { userId: auth.userId, organizationId: organization.id, buyer: organization.buyer };
   }
 
   async view(auth: AuthContext): Promise<MyAgent> {
     const session = this.session(auth);
+    const now = currentTime();
+    const since = weekStart(now);
+    const adoptionSince = new Date(now.getTime() - adoptionDays * 86_400_000);
+    const supplier = session.buyer ? null : await this.supplierDrafts(auth, since, adoptionSince);
     return this.tenant.run(
       session,
       async (tx) => {
-        const now = currentTime();
-        const since = weekStart(now);
-        const adoptionSince = new Date(now.getTime() - adoptionDays * 86_400_000);
-        const tasks = await this.tasks(tx, session, adoptionSince);
+        const tasks = await this.tasks(tx, session, adoptionSince, supplier?.decided);
         const [done] = (
           await tx.execute<{ count: number }>(sql`
             select count(*)::int as count from agent_run
@@ -96,7 +104,7 @@ export class MyAgentService {
           week: {
             since: since.toISOString(),
             done: Number(done?.count ?? 0),
-            prepared: Number(prepared?.count ?? 0),
+            prepared: Number(prepared?.count ?? 0) + (supplier?.prepared ?? 0),
           },
           adoption: sum(tasks.flatMap((task) => (task.adoption ? [task.adoption] : []))),
           tasks,
@@ -112,8 +120,12 @@ export class MyAgentService {
   async setLevel(auth: AuthContext, key: string, level: WorkerLevel): Promise<MyAgentTask> {
     const session = this.session(auth);
     if (!can(auth, 'mein_agent.einstellen')) throw forbidden();
-    const worker = workerByKey(key);
+    const worker = (session.buyer ? workers : supplierWorkers).find((entry) => entry.key === key);
     if (!worker || worker.liveLevels.length === 0) throw notFound();
+    const adoptionSince = new Date(currentTime().getTime() - adoptionDays * 86_400_000);
+    const supplier = session.buyer
+      ? null
+      : await this.supplierDrafts(auth, weekStart(), adoptionSince);
     return this.tenant.run(session, async (tx) => {
       const settings = await readAiSettings(tx, session.organizationId);
       const state = orgWorkerState(settings.workers, worker);
@@ -135,8 +147,7 @@ export class MyAgentService {
           ],
           set: { level, updatedAt: sql`app_now()` },
         });
-      const adoptionSince = new Date(currentTime().getTime() - adoptionDays * 86_400_000);
-      const [task] = (await this.tasks(tx, session, adoptionSince)).filter(
+      const [task] = (await this.tasks(tx, session, adoptionSince, supplier?.decided)).filter(
         (entry) => entry.key === key,
       );
       if (!task) throw notFound();
@@ -144,10 +155,62 @@ export class MyAgentService {
     });
   }
 
+  /**
+   * K5-e.5 (LA-01): Entwürfe des Lieferanten liegen je Akte; ohne Kundenkontext sieht die
+   * Datenbank sie nicht (PLT-04). Gezählt wird je Kunde in dessen Kontext, dann zusammen.
+   */
+  private async supplierDrafts(
+    auth: AuthContext,
+    since: Date,
+    adoptionSince: Date,
+  ): Promise<{ decided: Map<string, Adoption>; prepared: number }> {
+    const decided = new Map<string, Adoption>();
+    let prepared = 0;
+    for (const customer of await this.customers.customersOf(auth)) {
+      const rows = await this.customers.inCustomer(
+        auth,
+        customer.relationshipId,
+        async (tx) =>
+          (
+            await tx.execute<{
+              kind: string;
+              unchanged: number;
+              decided: number;
+              prepared: number;
+            }>(sql`
+              select kind,
+                count(*) filter (where status = 'accepted' and not edited
+                  and decided_by = ${auth.userId} and decided_at >= ${adoptionSince})::int
+                  as unchanged,
+                count(*) filter (where status in ('accepted', 'discarded')
+                  and decided_by = ${auth.userId} and decided_at >= ${adoptionSince})::int
+                  as decided,
+                count(*) filter (where created_by = ${auth.userId}
+                  and created_at >= ${since})::int as prepared
+              from ai_draft
+              where org_id = ${auth.organization?.id}
+                and relationship_id = ${customer.relationshipId}
+              group by kind`)
+          ).rows,
+      );
+      for (const row of rows) {
+        const before = decided.get(row.kind) ?? { unchanged: 0, decided: 0 };
+        decided.set(row.kind, {
+          unchanged: before.unchanged + Number(row.unchanged),
+          decided: before.decided + Number(row.decided),
+        });
+        prepared += Number(row.prepared);
+      }
+    }
+    return { decided, prepared };
+  }
+
   private async tasks(
     tx: TenantTransaction,
-    session: { userId: string; organizationId: string },
+    session: { userId: string; organizationId: string; buyer: boolean },
     adoptionSince: Date,
+    /** Beim Lieferanten: Entscheidungen je Art aus den Akten der Kunden (supplierDrafts) */
+    fromCustomers?: Map<string, Adoption>,
   ): Promise<MyAgentTask[]> {
     const settings = await readAiSettings(tx, session.organizationId);
     const chosen = new Map(
@@ -173,7 +236,19 @@ export class MyAgentService {
         and status in ('accepted', 'discarded') and decided_at >= ${adoptionSince}
       group by kind`)
     ).rows;
-    const byKind = new Map(drafts.map((row) => [row.kind, row]));
+    const byKind = new Map<string, Adoption>(
+      drafts.map((row) => [
+        row.kind,
+        { unchanged: Number(row.unchanged), decided: Number(row.decided) },
+      ]),
+    );
+    for (const [kind, entry] of fromCustomers ?? []) {
+      const before = byKind.get(kind) ?? { unchanged: 0, decided: 0 };
+      byKind.set(kind, {
+        unchanged: before.unchanged + entry.unchanged,
+        decided: before.decided + entry.decided,
+      });
+    }
     const inbox = await this.inboxAdoption(tx, session, adoptionSince);
 
     const adoptionOf = (worker: Worker): Adoption | null => {
@@ -187,7 +262,8 @@ export class MyAgentService {
       );
     };
 
-    return liveWorkers.map((worker) => {
+    // K5-e.5: beim Lieferanten die Aufgaben aus LA-01
+    return (session.buyer ? liveWorkers : liveSupplierWorkers).map((worker) => {
       const state = orgWorkerState(settings.workers, worker);
       const personal = chosen.get(worker.key) ?? null;
       return {

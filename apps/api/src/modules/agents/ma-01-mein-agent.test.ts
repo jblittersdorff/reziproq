@@ -262,14 +262,18 @@ describe('MA-01 Mein Agent', () => {
     }
   });
 
-  it('Leser sehen ihre Stufen, ändern aber nichts; Lieferanten sehen Mein Agent nicht', async () => {
+  it('Leser sehen ihre Stufen, ändern aber nichts; Lieferanten sehen nur ihre eigenen Aufgaben', async () => {
     const agent = await view(users.leser);
     expect(agent).toMatchObject({ canEdit: false, canManage: false });
     expect((await call(users.leser, 'PUT', '/mein-agent/inbox', { level: 'prepare' })).status).toBe(
       403,
     );
     expect((await view(users.admin)).canManage).toBe(true);
-    expect((await call(users.supplier, 'GET', '/mein-agent')).status).toBe(403);
+    // K5-e.5 (LA-01 Stufen): beim Lieferanten seine Aufgaben, keine des Käufers
+    expect((await view(users.supplier)).tasks.map((task) => task.key)).toEqual([
+      'supplier_deals',
+      'supplier_forms',
+    ]);
   });
 
   it('Admins legen in den KI-Einstellungen An oder Aus und die Obergrenze fest; Mein Agent zeigt es', async () => {

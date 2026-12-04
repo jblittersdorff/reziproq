@@ -124,8 +124,8 @@ export function useNavTargets(): {
       },
       actions: [questions, profile],
     };
-  // Lieferantenseite (LP-01): Heute und Kunden, Frag sucht im aktuellen Kunden (QS-05). Mein Agent
-  // kommt mit dem Lieferanten-Agenten (K5-e).
+  // Lieferantenseite (LP-01): Heute und Kunden, Frag sucht im aktuellen Kunden (QS-05), darunter
+  // Mein Agent mit den Aufgaben aus LA-01 (K5-e.5).
   if (me.data?.permissions.viewCustomers) {
     const customer = /^\/kunden\/([0-9a-f-]{36})(?:\/|$)/.exec(pathname)?.[1];
     const search = {
@@ -138,7 +138,16 @@ export function useNavTargets(): {
       href: '/kunden',
       icon: BuildingIcon,
     };
-    return { main: [today, customers], agent: undefined, actions: [search, profile] };
+    return {
+      main: [today, customers],
+      agent: {
+        key: 'myAgent',
+        label: t.nav.myAgent,
+        href: '/mein-agent',
+        icon: CircleDotDashedIcon,
+      },
+      actions: [search, profile],
+    };
   }
   return { main: [], agent: undefined, actions: [profile] };
 }

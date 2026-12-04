@@ -93,6 +93,27 @@ export const myAgentMessages = defineMessages({
         name: 'Marktsignale',
         does: 'Signale aus öffentlichen Quellen auf Beziehungen abbilden',
       },
+      // K5-e.5 (LA-01): Aufgaben des Agenten beim Lieferanten, je Kunde nur in dessen Akte
+      supplier_inbox: {
+        name: 'Mails des Kunden zuordnen',
+        does: 'Mails und Termine der Kunden der richtigen Akte zuordnen',
+      },
+      supplier_replies: {
+        name: 'Antworten entwerfen',
+        does: 'Antworten im Ton eurer Mails, als Entwurf in Kurz prüfen',
+      },
+      supplier_deals: {
+        name: 'Reibung und Deals',
+        does: 'Reibung bewerten und Deals vorschlagen, mit Begründung',
+      },
+      supplier_forms: {
+        name: 'Formulare und Selbstauskünfte',
+        does: 'aus euren Unterlagen vorausgefüllt, je Antwort mit Fundstelle',
+      },
+      supplier_negotiation: {
+        name: 'Verhandeln in Anfragen',
+        does: 'unverbindlich innerhalb eurer Untergrenze, höchstens 3 Runden',
+      },
     } as Record<string, TaskText>,
     detail: join,
     unchanged: (unchanged: number, decided: number) => `${unchanged} von ${decided} unverändert`,
@@ -115,6 +136,20 @@ export const myAgentMessages = defineMessages({
         'Privates in geteilte Bereiche',
         'Deal senden oder bestätigen',
         'Mandat ändern',
+      ],
+    },
+    // K5-e.5 (LA-01 Grundsätze): beim Lieferanten
+    supplierWhere:
+      'Was Reziproq für dich vorbereitet oder vorschlägt, je Kunde nur in dessen Akte.',
+    supplierNever: {
+      title: 'Nie automatisch, auf keiner Stufe',
+      items: [
+        'Zusagen im Namen eurer Seite',
+        'Preise und Konditionen',
+        'Freigaben',
+        'Senden an den Kunden',
+        'Kostenspanne teilen',
+        'Untergrenze, Marge und Herleitung in die Mitte',
       ],
     },
     whoLabel: 'Wer sieht was',
@@ -197,6 +232,26 @@ export const myAgentMessages = defineMessages({
         name: 'Market signals',
         does: 'Map signals from public sources to relationships',
       },
+      supplier_inbox: {
+        name: 'Assign customer mail',
+        does: 'Assign customers’ mail and meetings to the right file',
+      },
+      supplier_replies: {
+        name: 'Draft replies',
+        does: 'Replies in the tone of your mails, as a draft in quick review',
+      },
+      supplier_deals: {
+        name: 'Friction and deals',
+        does: 'Assess friction and suggest deals, with reasons',
+      },
+      supplier_forms: {
+        name: 'Forms and self-assessments',
+        does: 'prefilled from your documents, each answer with its source',
+      },
+      supplier_negotiation: {
+        name: 'Negotiate in requests',
+        does: 'non-binding within your floor, at most 3 rounds',
+      },
     } as Record<string, TaskText>,
     detail: join,
     unchanged: (unchanged: number, decided: number) => `${unchanged} of ${decided} unchanged`,
@@ -217,6 +272,19 @@ export const myAgentMessages = defineMessages({
         'Private content into shared areas',
         'Sending or confirming a deal',
         'Changing a mandate',
+      ],
+    },
+    supplierWhere:
+      'What Reziproq prepares or suggests for you, per customer only within that file.',
+    supplierNever: {
+      title: 'Never automatic, at no level',
+      items: [
+        'Commitments on behalf of your side',
+        'Prices and terms',
+        'Approvals',
+        'Sending to the customer',
+        'Sharing a cost range',
+        'Floor, margin and derivation into the shared space',
       ],
     },
     whoLabel: 'Who sees what',

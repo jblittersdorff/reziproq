@@ -22,6 +22,12 @@ const tasksDe: Record<string, string> = {
   early_warning: 'Frühwarnung',
   value_finder: 'Wertfinder',
   market_signals: 'Marktsignale',
+  // K5-e.5 (LA-01): Aufgaben beim Lieferanten
+  supplier_inbox: 'Mails des Kunden zuordnen',
+  supplier_replies: 'Antworten entwerfen',
+  supplier_deals: 'Reibung und Deals',
+  supplier_forms: 'Formulare und Selbstauskünfte',
+  supplier_negotiation: 'Verhandeln in Anfragen',
 };
 const tasksEn: Record<string, string> = {
   inbox: 'Inbox',
@@ -40,6 +46,11 @@ const tasksEn: Record<string, string> = {
   early_warning: 'Early warning',
   value_finder: 'Value finder',
   market_signals: 'Market signals',
+  supplier_inbox: 'Assign customer mail',
+  supplier_replies: 'Draft replies',
+  supplier_deals: 'Friction and deals',
+  supplier_forms: 'Forms and self-assessments',
+  supplier_negotiation: 'Negotiate in requests',
 };
 
 export const doneMessages = defineMessages({

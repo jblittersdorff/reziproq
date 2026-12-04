@@ -1,5 +1,5 @@
 import { and, currentTime, eq, schema, sql, type TenantTransaction } from '@reziproq/db';
-import { type UndoPayload, workers } from '@reziproq/shared';
+import { type UndoPayload, workerByKey } from '@reziproq/shared';
 
 // HE-01 Dienst 3 (K1-e.3): Jede Handlung von Reziproq auf Stufe Erledigen wird ein Lauf der Aufgabe
 // (MA-01) mit undo_payload, bevor sie wirkt. Die Aufgabe ist ein Systemagent je Organisation; er
@@ -47,6 +47,12 @@ const workerNames: Record<string, { name: string; description: string }> = {
     description:
       'Lädt Ansprechpartner mit erinnerten Zusagen als Entwurf ein und erinnert vor dem Ablauf.',
   },
+  // K5-e.5 (LA-01 KN-50): Selbstauskunft beim Lieferanten vorausfüllen; Senden bleibt Mensch
+  supplier_forms: {
+    name: 'Formulare und Selbstauskünfte',
+    description:
+      'Füllt Formulare und Selbstauskünfte eines Kunden aus euren Unterlagen vor, je Antwort mit Fundstelle.',
+  },
   // K5-c.3 (DL-01, E-K5-15): je Bedingung eines geltenden Deals eine Zusage
   deal_followup: {
     name: 'Folgen aus Deals',
@@ -66,7 +72,7 @@ export async function workerVersion(
   orgId: string,
   workerKey: string,
 ): Promise<string> {
-  const worker = workers.find((entry) => entry.key === workerKey);
+  const worker = workerByKey(workerKey);
   if (!worker) throw new Error(`Unbekannte Aufgabe ${workerKey}`);
   const names = workerNames[workerKey] ?? { name: workerKey, description: workerKey };
   await tx

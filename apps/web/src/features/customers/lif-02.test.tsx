@@ -97,14 +97,16 @@ beforeEach(() => {
 afterEach(tearDownApp);
 
 describe('LIF-02 Arbeitsbereich des Lieferanten', () => {
-  it('die Seitenleiste zeigt Heute, Kunden, Frag Reziproq (seit QS-05) und Profil, aber keine Käuferbereiche', async () => {
+  it('die Seitenleiste zeigt Heute, Kunden, Frag Reziproq (seit QS-05), Mein Agent (seit K5-e.5) und Profil, aber keine Käuferbereiche', async () => {
     renderAt('/kunden');
     const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
     await waitFor(() => expect(within(nav).getByRole('link', { name: 'Kunden' })).toBeDefined());
     expect(within(nav).getByRole('link', { name: 'Heute' })).toBeDefined();
-    for (const buyer of ['Lieferanten', 'Warengruppen', 'Ergebnisse', 'Mein Agent']) {
+    for (const buyer of ['Lieferanten', 'Warengruppen', 'Ergebnisse']) {
       expect(within(nav).queryByRole('link', { name: buyer })).toBeNull();
     }
+    // K5-e.5 (LA-01): Mein Agent mit den Aufgaben des Lieferanten
+    expect(within(nav).getByRole('link', { name: 'Mein Agent' })).toBeDefined();
   });
 
   it('Kunden zeigt je Kunde eine Zeile mit nächstem Termin; sie öffnet die Akte', async () => {

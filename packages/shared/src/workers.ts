@@ -381,8 +381,79 @@ export function toolByKey(key: string): WorkerTool | undefined {
   return [...workers.flatMap((worker) => worker.tools), shareTool].find((tool) => tool.key === key);
 }
 
+/**
+ * LA-01 Stufen (K5-e.5, E-K5-24): Aufgaben des Agenten beim Lieferanten. Er sieht immer nur eine
+ * Akte; Zusagen, Preise und Freigaben gibt immer ein Mensch. Wirksam sind heute „Reibung bewerten,
+ * Deals vorschlagen“ (Vorschlagen: Reibung, Spanne und eigene Rechnung, K5-e.2 und K5-e.3) und
+ * „Formulare und Selbstauskünfte“ (Vorbereiten); die übrigen kommen mit ihrem Paket.
+ */
+export const supplierWorkers: readonly Worker[] = [
+  {
+    key: 'supplier_inbox',
+    chapter: 5,
+    allowedLevels: all,
+    defaultLevel: 'do',
+    liveLevels: [],
+    enabledByDefault: true,
+    reviewSeconds: 10,
+    tools: [free('mail.assign')],
+  },
+  {
+    key: 'supplier_replies',
+    chapter: 5,
+    allowedLevels: ['suggest', 'prepare'],
+    defaultLevel: 'prepare',
+    liveLevels: [],
+    enabledByDefault: true,
+    reviewSeconds: 30,
+    tools: [free('reply.draft'), bindsCounterpart('reply.send')],
+  },
+  {
+    key: 'supplier_deals',
+    chapter: 5,
+    allowedLevels: ['suggest'],
+    defaultLevel: 'suggest',
+    liveLevels: ['suggest'],
+    enabledByDefault: true,
+    reviewSeconds: 120,
+    tools: [
+      free('supplier.friction_cost'),
+      free('deal.draft_offer'),
+      bindsCounterpart('cost_range.share'),
+    ],
+  },
+  {
+    key: 'supplier_forms',
+    chapter: 5,
+    allowedLevels: ['suggest', 'prepare'],
+    defaultLevel: 'prepare',
+    liveLevels: ['prepare'],
+    draftKinds: ['self_assessment'],
+    enabledByDefault: true,
+    reviewSeconds: 300,
+    tools: [free('help.draft'), bindsCounterpart('self_assessment.send')],
+  },
+  {
+    // Ab Kapitel 8 (VG-01): aus; zugelassen nur Erledigen, unverbindlich innerhalb der Untergrenze
+    key: 'supplier_negotiation',
+    chapter: 8,
+    allowedLevels: ['do'],
+    defaultLevel: 'do',
+    liveLevels: [],
+    enabledByDefault: false,
+    reviewSeconds: 60,
+    tools: [free('offer.negotiate')],
+  },
+];
+
+/** Aufgaben des Lieferanten, die es heute gibt (Mein Agent beim Lieferanten) */
+export const liveSupplierWorkers = supplierWorkers.filter((worker) => worker.liveLevels.length > 0);
+
 export function workerByKey(key: string): Worker | undefined {
-  return workers.find((worker) => worker.key === key);
+  return (
+    workers.find((worker) => worker.key === key) ??
+    supplierWorkers.find((worker) => worker.key === key)
+  );
 }
 
 /** MA-01: Stufe, die für eine Person gilt; ohne gültige Einstellung die Startstufe. */

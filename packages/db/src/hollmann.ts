@@ -10,6 +10,7 @@ import { seedMorning } from './hollmann-morgen.js';
 import { seedPlanVersions } from './hollmann-plan.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
 import { seedFriction } from './hollmann-reibung.js';
+import { seedSelfAssessment } from './hollmann-selbstauskunft.js';
 import { seedJbp } from './hollmann-termin.js';
 import { seedValue, valueKeys } from './hollmann-wert.js';
 import { seedValueReports } from './hollmann-wertbericht.js';
@@ -922,6 +923,15 @@ export async function seedHollmann(
       tomWeber: named(supplierPeople.tomWeber),
       leaBrandt: named(supplierPeople.leaBrandt),
       miaKuhn: named(supplierPeople.miaKuhn),
+    });
+    // K5-e.5 (LA-01 KN-50): Selbstauskunft von Halder, bei Rheintal vorausgefüllt in Kurz prüfen
+    await seedSelfAssessment(tx, {
+      nid,
+      halder: halderRelationshipId,
+      halderOrgId: hollmann.halder.id,
+      rheintalOrgId: rheintal.id,
+      henrikLang: named(supplierPeople.henrikLang),
+      kimKaiser: named(supplierPeople.kimKaiser),
     });
     // WB-01 (K4-f.1, E-K4-31, E-K0-34): Bericht September gesendet am 05.10. an Mara Weiß, Bericht
     // Oktober als Entwurf (Frist Mo 30.11.)

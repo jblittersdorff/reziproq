@@ -15,6 +15,7 @@ import { Row, RowGroup } from '@/components/ui/row-group';
 import { ScaleDots } from '@/components/ui/scale-dots';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Textarea } from '@/components/ui/textarea';
+import { useMe } from '@/features/auth/use-me';
 import { WavePreviewDetails } from '@/features/feedback/wave-preview';
 import { invitationMessages } from '@/features/invitations/invitation-messages';
 import { InvitationPreviewDetails } from '@/features/invitations/invitation-preview';
@@ -27,6 +28,7 @@ import { type Locale, useLocale, useMessages, useT } from '@/lib/i18n';
 import { formatMoney, localeTags } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { reviewMessages } from './review-messages';
+import { SelfAssessmentDetails } from './self-assessment-preview';
 
 type Text = (typeof reviewMessages)['de'];
 type Mode = 'view' | 'discard' | 'adjust' | 'assign';
@@ -89,6 +91,11 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
   const text = useMessages(reviewMessages);
   const invitation = useMessages(invitationMessages);
   useDocumentTitle(text.title);
+  // K5-e.5 (LA-01): Beim Lieferanten geht Gesendetes an den Kunden, nur durch den Menschen
+  const me = useMe();
+  const supplierSide = Boolean(
+    me.data?.permissions.viewCustomers && !me.data.permissions.viewBuyerAreas,
+  );
   const auth = useAuth();
   const accessToken = auth.user?.access_token ?? '';
   const query = useQuery({
@@ -151,7 +158,11 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
               <Row title={text.empty} href="/heute" renderLink={routerLink} />
             </RowGroup>
           ) : (
-            <Stack items={items} onCurrent={setCurrent} />
+            <Stack
+              items={items}
+              onCurrent={setCurrent}
+              doneText={supplierSide ? text.supplierDoneText : text.doneText}
+            />
           )}
         </div>
         <aside className="flex min-w-0 flex-col gap-5.5">
@@ -170,6 +181,13 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
                     <Row title={text.accept} detail={text.effects.waveAccept} wrap />
                     <Row title={text.adjustRound} detail={text.effects.waveAdjust} wrap />
                   </>
+                ) : current?.selfAssessment ? (
+                  // K5-e.5: Senden durch den Menschen; Anpassen kommt mit den Hilfen am Entwurf
+                  <Row
+                    title={text.selfAssessment.send(current.selfAssessment.customer)}
+                    detail={text.selfAssessment.effectSend(current.selfAssessment.customer)}
+                    wrap
+                  />
                 ) : current?.invitation ? (
                   // K2-f.4 (E-K2-48): Übernehmen legt bereit, gesendet wird im Profil-Blatt
                   <>
@@ -182,9 +200,19 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
                     <Row title={text.adjust} detail={text.effects.adjust} wrap />
                   </>
                 )}
-                <Row title={text.discard} detail={text.effects.discard} wrap />
+                <Row
+                  title={text.discard}
+                  detail={
+                    current?.selfAssessment
+                      ? text.selfAssessment.effectDiscard
+                      : text.effects.discard
+                  }
+                  wrap
+                />
               </RowGroup>
-              <PrivateNote title={text.never.title}>{text.never.text}</PrivateNote>
+              <PrivateNote title={(supplierSide ? text.supplierNever : text.never).title}>
+                {(supplierSide ? text.supplierNever : text.never).text}
+              </PrivateNote>
             </>
           )}
         </aside>
@@ -196,9 +224,11 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
 function Stack({
   items,
   onCurrent,
+  doneText,
 }: {
   items: ReviewItem[];
   onCurrent?: (item: ReviewItem | null) => void;
+  doneText: string;
 }) {
   const text = useMessages(reviewMessages);
   const [index, setIndex] = useState(0);
@@ -238,7 +268,7 @@ function Stack({
           <p role="status" className="font-display font-semibold text-lg tracking-section">
             {text.done(accepted, total)}
           </p>
-          <p className="text-base text-muted-strong">{text.doneText}</p>
+          <p className="text-base text-muted-strong">{doneText}</p>
           <Button variant="secondary" asChild>
             {routerLink({ href: '/heute', className: 'no-underline', children: text.backToToday })}
           </Button>
@@ -314,6 +344,9 @@ function DraftCard({
     if (!item.canAccept || decide.isPending) return;
     decide.mutate({ decision: 'uebernehmen' });
   };
+  // K5-e.5 (LA-01): Was an den Kunden geht, sendet nur der Knopf; Enter und Wischen nach rechts
+  // übernehmen hier nicht, damit nichts aus Versehen hinausgeht
+  const quickAccept = !item.selfAssessment;
   const rating = item.rating;
   // Vorlage K2-Bewertung: Übernehmen, Anpassen, Später; verwerfen gibt es bei der Bewertung nicht
   const openDiscard = () => {
@@ -321,14 +354,15 @@ function DraftCard({
   };
 
   // Tastatur (Vorlage): Enter übernimmt, V öffnet Verwerfen; nicht beim Schreiben in einem Feld.
-  const keys = useRef({ accept, openDiscard, mode });
-  keys.current = { accept, openDiscard, mode };
+  const keys = useRef({ accept, openDiscard, mode, quickAccept });
+  keys.current = { accept, openDiscard, mode, quickAccept };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       if (keys.current.mode !== 'view' || event.metaKey || event.ctrlKey || event.altKey) return;
       if (target?.closest('input, textarea, select, [contenteditable="true"], dialog')) return;
       if (event.key === 'Enter' && !target?.closest('a, button')) {
+        if (!keys.current.quickAccept) return;
         event.preventDefault();
         keys.current.accept();
       } else if (event.key === 'v' || event.key === 'V') {
@@ -366,15 +400,21 @@ function DraftCard({
         swipe.current = null;
         if (!start || start.id !== event.pointerId) return;
         const distance = event.clientX - start.x;
-        if (distance > 96) accept();
-        else if (distance < -96) openDiscard();
+        if (distance > 96) {
+          if (quickAccept) accept();
+        } else if (distance < -96) openDiscard();
       }}
       className="touch-pan-y"
     >
       <AiDraft
         heading={text.heading(whenText(text, locale, item.createdAt))}
         sourcesLabel={text.sources}
-        sources={item.sources.map((source) => ({ key: source, label: source }))}
+        sources={
+          item.selfAssessment
+            ? // K5-e.5: die Fundstelle steht je Antwort; oben nur, aus wie vielen Unterlagen
+              [{ key: 'unterlagen', label: text.selfAssessment.documents(item.sources.length) }]
+            : item.sources.map((source) => ({ key: source, label: source }))
+        }
         className="gap-4"
         actions={
           <div className="flex w-full flex-col gap-3">
@@ -528,12 +568,18 @@ function DraftCard({
                     </Button>
                   )}
                   <Button
-                    className="h-13 shell:order-first shell:h-11"
+                    className={cn(
+                      'h-13 shell:order-first shell:h-11',
+                      // Telefon: „An <Kunde> senden“ ist lang und steht über die ganze Breite
+                      item.selfAssessment && 'order-first col-span-2',
+                    )}
                     disabled={!item.canAccept}
                     loading={decide.isPending}
                     onClick={accept}
                   >
-                    {text.accept}
+                    {item.selfAssessment
+                      ? text.selfAssessment.send(item.selfAssessment.customer)
+                      : text.accept}
                   </Button>
                   {inbound ? (
                     <Button
@@ -578,11 +624,11 @@ function DraftCard({
                     {text.later}
                   </Button>
                   <span className="col-span-2 hidden text-muted-foreground text-sm shell:order-4 shell:ml-auto shell:inline">
-                    {rating ? text.keysAccept : text.keys}
+                    {rating ? text.keysAccept : quickAccept ? text.keys : text.keysSend}
                   </span>
                 </div>
                 <p className="text-center text-muted-foreground text-sm shell:hidden">
-                  {rating ? text.swipeAccept : text.swipe}
+                  {rating ? text.swipeAccept : quickAccept ? text.swipe : text.swipeSend}
                 </p>
               </>
             )}
@@ -619,6 +665,8 @@ function DraftCard({
           )}
           {/* K2-f.4 (T2-I24): Rolle, Ablauf des Links und die Mail */}
           {item.invitation && <InvitationPreviewDetails invitation={item.invitation} />}
+          {/* K5-e.5 (T5-LA4): je Antwort die Fundstelle, offene Fragen leer und markiert */}
+          {item.selfAssessment && <SelfAssessmentDetails assessment={item.selfAssessment} />}
         </div>
       </AiDraft>
     </div>

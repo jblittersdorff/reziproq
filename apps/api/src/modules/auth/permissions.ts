@@ -295,7 +295,7 @@ export const permissions: Record<Action, Permission> = {
   },
   'mein_agent.einstellen': {
     description:
-      'In Mein Agent festlegen, wie viel Reziproq je Aufgabe für einen selbst tut (nur Käufer, MA-01)',
+      'In Mein Agent festlegen, wie viel Reziproq je Aufgabe für einen selbst tut (MA-01; beim Lieferanten die Aufgaben aus LA-01)',
     roles: ['admin', 'member'],
   },
   'demo.regie': {

@@ -1,8 +1,9 @@
-import { displayNameOf, type SupplierFocusItem } from '@reziproq/shared';
+import { displayNameOf, type ReviewItem, type SupplierFocusItem } from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
+import { BrandMark } from '@/components/ui/brand-mark';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { DateList, type DateListItem } from '@/components/ui/date-list';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -21,6 +22,8 @@ import {
   ApiError,
   confirmCommitments,
   customerListQueryOptions,
+  doneQueryOptions,
+  reviewStackQueryOptions,
   supplierTodayQueryOptions,
 } from '@/lib/api';
 import { appNow } from '@/lib/clock';
@@ -35,7 +38,7 @@ type Text = (typeof supplierTodayMessages)['de'];
  * Heute beim Lieferanten (LP-01, K5-b.3b, nach Vorlage L5-Heute): genau eine Karte „Als Nächstes“,
  * Das Wichtigste, der übrige Fokus, Diese Woche und rechts die Kunden mit „Zwischen den Akten fließt
  * nichts“ (T5-05). Zusagen des Kunden bestätigt die Karte selbst, bindend mit Token (T5-01). Kurz
- * prüfen und Erledigt im Hintergrund kommen mit dem Agenten des Lieferanten (K5-e).
+ * prüfen und Erledigt im Hintergrund mit dem Agenten des Lieferanten (LA-01, K5-e.5).
  */
 export function SupplierTodayPage() {
   const text = useMessages(supplierTodayMessages);
@@ -47,6 +50,8 @@ export function SupplierTodayPage() {
   const enabled = accessToken !== '';
   const query = useQuery({ ...supplierTodayQueryOptions(accessToken), enabled });
   const customers = useQuery({ ...customerListQueryOptions(accessToken), enabled });
+  const review = useQuery({ ...reviewStackQueryOptions(accessToken), enabled });
+  const done = useQuery({ ...doneQueryOptions(accessToken), enabled });
   const greeting = {
     morning: t.start.greetingMorning,
     day: t.start.greetingDay,
@@ -92,6 +97,19 @@ export function SupplierTodayPage() {
                 {query.data.focus.slice(1).map((item) => (
                   <FocusRow key={keyOf(item)} item={item} text={text} locale={locale} />
                 ))}
+              </RowGroup>
+            )}
+            {review.data && review.data.items.length > 0 && (
+              <ReviewBlock items={review.data.items} minutes={review.data.minutes} text={text} />
+            )}
+            {done.data && (
+              <RowGroup>
+                <Row
+                  href="/erledigt"
+                  renderLink={routerLink}
+                  title={text.done.title(done.data.recent)}
+                  detail={done.data.recent > 0 ? text.done.some(done.data.recent) : text.done.none}
+                />
               </RowGroup>
             )}
             <RowGroup label={text.week.label}>
@@ -157,6 +175,71 @@ export function SupplierTodayPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Kurz prüfen beim Lieferanten (Vorlage L5-Heute): Zahl und Minuten mit „Durchgehen“, darunter die
+ * Entwürfe des Agenten als Zeilen; auf dem Telefon eine Zeile. Eine Zeile öffnet Kurz prüfen bei
+ * diesem Entwurf.
+ */
+function ReviewBlock({
+  items,
+  minutes,
+  text,
+}: {
+  items: ReviewItem[];
+  minutes: number;
+  text: Text;
+}) {
+  return (
+    <>
+      <div className="hidden shell:block">
+        <RowGroup
+          label={text.review.label(items.length, minutes)}
+          action={
+            <Button variant="secondary" asChild>
+              {routerLink({
+                href: '/kurz-pruefen',
+                className: 'no-underline',
+                children: text.review.goThrough,
+              })}
+            </Button>
+          }
+        >
+          {items.map((item) => (
+            <Row
+              key={item.id}
+              href={`/kurz-pruefen?entwurf=${item.id}`}
+              lead={<BrandMark />}
+              title={item.title}
+              detail={
+                item.selfAssessment
+                  ? text.review.selfAssessment(
+                      item.selfAssessment.customer,
+                      item.selfAssessment.answered,
+                      item.selfAssessment.total,
+                    )
+                  : item.counterpart
+              }
+              value={<Badge variant="shared">{text.review.chip}</Badge>}
+              renderLink={routerLink}
+            />
+          ))}
+        </RowGroup>
+      </div>
+      <div className="shell:hidden">
+        <RowGroup>
+          <Row
+            href="/kurz-pruefen"
+            title={text.review.phoneTitle}
+            detail={text.review.phoneDetail(items.length, minutes)}
+            value={<Badge variant="shared">{items.length}</Badge>}
+            renderLink={routerLink}
+          />
+        </RowGroup>
+      </div>
+    </>
   );
 }
 

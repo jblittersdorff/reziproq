@@ -17,6 +17,7 @@ import {
 } from '@reziproq/db';
 import {
   acceptPreReadSchema,
+  displayNameOf,
   editCaptureItemSchema,
   feedbackWaveDraftContentSchema,
   invitationDraftContentSchema,
@@ -28,10 +29,13 @@ import {
   type ReviewStack,
   reviewStackSchema,
   roundProposalContentSchema,
+  selfAssessmentDraftContentSchema,
 } from '@reziproq/shared';
 import { AccountStore, TenantDatabase } from '../../common/database.module.js';
+import { actorOf } from '../audit/actor.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CalendarIntakeService } from '../calendar/calendar.service.js';
+import { CustomersService } from '../customers/customers.service.js';
 import { wavePreview } from '../feedback/feedback-release.js';
 import { FeedbackThemesService } from '../feedback/feedback-themes.service.js';
 import { previewOf } from '../invitations/invitation-content.js';
@@ -67,6 +71,10 @@ const neverHere = new Set([
 
 /** Ohne Schätzung am Entwurf eine Minute je Entwurf (wie die Triage) */
 const defaultReviewSeconds = 60;
+
+/** „ISO-9001-Zertifikat, Seite 1“ → „ISO-9001-Zertifikat“ (K5-e.5, Quellen der Selbstauskunft) */
+const documentOf = (source: string) =>
+  source.replace(/,\s*(Seite|Abschnitt|Tabelle|Kapitel)\b.*$/u, '').trim();
 
 interface StackRow extends Record<string, unknown> {
   id: string;
@@ -162,6 +170,7 @@ export class ReviewService {
     @Inject(RoundsService) private readonly rounds: RoundsService,
     @Inject(AccountStore) private readonly accounts: AccountStore,
     @Inject(RuleSetsService) private readonly ruleSets: RuleSetsService,
+    @Inject(CustomersService) private readonly customers: CustomersService,
   ) {}
 
   private session(auth: AuthContext): TenantSession | null {
@@ -178,9 +187,12 @@ export class ReviewService {
     const session = this.session(auth);
     const organization = auth.organization;
     if (!session || !organization) return { items: [], minutes: 0 };
+    // K5-e.5 (LA-01): Beim Lieferanten liegen Entwürfe je Akte lieferantenprivat; der Stapel
+    // entsteht je Kunde in dessen Kontext, ohne die Triage des Käufers
+    if (!organization.buyer) return this.supplierStack(auth);
     await this.triage.refresh(auth);
     const locale = (await this.accounts.localeOf(auth.userId)) === 'en' ? 'en' : 'de';
-    return this.tenant.run(
+    const stack = await this.tenant.run(
       session,
       async (tx) => {
         const rows = await tx.execute<StackRow>(sql`
@@ -370,6 +382,175 @@ export class ReviewService {
       },
       { readOnly: true },
     );
+    return stack;
+  }
+
+  /**
+   * K5-e.5 (LA-01 KN-50, T5-LA4): Kurz prüfen beim Lieferanten. Je Kunde im Kontext genau dieses
+   * Kunden (zwischen den Akten fließt nichts, T5-15): offene Entwürfe der Person, heute die
+   * vorausgefüllte Selbstauskunft mit Fundstelle je Antwort; offene Fragen bleiben leer.
+   */
+  private async supplierStack(auth: AuthContext): Promise<ReviewStack> {
+    const items: ReviewItem[] = [];
+    let seconds = 0;
+    for (const customer of await this.customers.customersOf(auth)) {
+      const name = displayNameOf(customer.name).name;
+      const found = await this.customers.inCustomer(auth, customer.relationshipId, async (tx) => {
+        const rows = (
+          await tx.execute<{
+            id: string;
+            title: string;
+            source_id: string;
+            created_at: Date | string;
+            kind: string;
+            object_id: string;
+            content: string;
+            review_seconds: number | null;
+            assessment_title: string | null;
+            questions: { key: string; section: string; text: string }[] | null;
+            requested_by_name: string | null;
+            due_on: string | null;
+          }>(sql`
+            select f.id, f.title, f.source_id, f.created_at, d.kind, d.object_id, d.content,
+              d.review_seconds, a.title as assessment_title, a.questions, a.requested_by_name,
+              a.due_on::text as due_on
+            from focus_item f
+            join ai_draft d on f.source_type = 'ai_draft' and d.id = f.source_id
+              and d.status = 'draft'
+            left join self_assessment a on d.object_type = 'self_assessment' and a.id = d.object_id
+            where f.org_id = ${auth.organization?.id}
+              and f.user_id = ${auth.userId} and f.state = 'open' and f.level = 'review'
+              and f.relationship_id = ${customer.relationshipId}
+            order by d.review_order nulls last, d.created_at, f.id`)
+        ).rows;
+        return rows.flatMap((row): ReviewItem[] => {
+          if (row.kind !== 'self_assessment' || !row.assessment_title || !row.questions) return [];
+          const content = selfAssessmentDraftContentSchema.safeParse(JSON.parse(row.content));
+          if (!content.success) return [];
+          const answers = new Map(content.data.answers.map((answer) => [answer.key, answer]));
+          const questions = row.questions.map((question) => ({
+            ...question,
+            answer: answers.get(question.key)?.value ?? null,
+            source: answers.get(question.key)?.source ?? null,
+          }));
+          const answered = questions.filter((question) => question.answer !== null).length;
+          const reviewSeconds = row.review_seconds ?? defaultReviewSeconds;
+          seconds += reviewSeconds;
+          return [
+            {
+              id: row.id,
+              source: 'ai_draft',
+              sourceId: row.source_id,
+              kind: row.kind,
+              objectType: 'self_assessment',
+              subject: row.assessment_title,
+              counterpart: name,
+              relationshipId: customer.relationshipId,
+              title: row.title,
+              lines: [],
+              // Die Unterlagen; die Fundstelle im Dokument steht je Antwort
+              sources: [
+                ...new Set(
+                  questions.flatMap((question) =>
+                    question.source ? [documentOf(question.source)] : [],
+                  ),
+                ),
+              ],
+              createdAt: new Date(row.created_at).toISOString(),
+              reviewSeconds,
+              adjust: 'place',
+              text: null,
+              href: null,
+              canAccept: true,
+              inbound: null,
+              selfAssessment: {
+                assessmentId: row.object_id,
+                title: row.assessment_title,
+                customer: name,
+                requestedByName: row.requested_by_name ?? '',
+                dueOn: row.due_on,
+                answered,
+                total: questions.length,
+                questions,
+              },
+            },
+          ];
+        });
+      });
+      items.push(...found);
+    }
+    return reviewStackSchema.parse({ items, minutes: Math.ceil(seconds / 60) });
+  }
+
+  /**
+   * K5-e.5: Entscheiden beim Lieferanten, im Kontext des Kunden des Eintrags. Übernehmen sendet die
+   * Selbstauskunft an den Kunden (geteilte Zeile des Lieferanten, offene Fragen leer), nur durch den
+   * Menschen, dem der Entwurf gehört; Verwerfen schickt nichts; Später bis morgen früh.
+   */
+  private async supplierDecide(
+    auth: AuthContext,
+    id: string,
+    decision: ReviewDecision,
+  ): Promise<ReviewResult> {
+    const orgId = auth.organization?.id as string;
+    for (const customer of await this.customers.customersOf(auth)) {
+      const result = await this.customers.inCustomer(auth, customer.relationshipId, async (tx) => {
+        const [row] = (
+          await tx.execute<{
+            draft_id: string;
+            kind: string;
+            object_id: string;
+            content: string;
+            created_by: string;
+            status: string;
+          }>(sql`
+            select d.id as draft_id, d.kind, d.object_id, d.content, d.created_by, d.status
+            from focus_item f
+            join ai_draft d on f.source_type = 'ai_draft' and d.id = f.source_id
+            where f.id = ${id} and f.org_id = ${orgId} and f.user_id = ${auth.userId}
+              and f.relationship_id = ${customer.relationshipId} and f.state = 'open'`)
+        ).rows;
+        if (!row) return null;
+        if (row.status !== 'draft' || row.created_by !== auth.userId) {
+          throw new ConflictException({ statusCode: 409, code: 'nicht_offen' });
+        }
+        const now = currentTime();
+        if (decision.decision === 'spaeter') {
+          await tx
+            .update(schema.focusItem)
+            .set({ state: 'snoozed', snoozedUntil: nextMorning(now) })
+            .where(eq(schema.focusItem.id, id));
+          return { state: 'snoozed' as const };
+        }
+        const accepted = decision.decision === 'uebernehmen';
+        if (accepted && row.kind === 'self_assessment') {
+          const content = selfAssessmentDraftContentSchema.parse(JSON.parse(row.content));
+          const actor = await actorOf(tx, auth, orgId);
+          await tx.execute(sql`
+            insert into self_assessment_response (relationship_id, owner_org_id, visibility,
+              self_assessment_id, answers, sent_by, sent_by_name, sent_at)
+            values (${customer.relationshipId}, ${orgId}, 'shared', ${row.object_id},
+              ${JSON.stringify(content.answers)}::jsonb, ${auth.userId}, ${actor.name},
+              ${now.toISOString()}::timestamptz)`);
+        }
+        await tx
+          .update(schema.aiDraft)
+          .set({
+            status: accepted ? 'accepted' : 'discarded',
+            dismissReason: decision.decision === 'verwerfen' ? decision.reason : null,
+            decidedBy: auth.userId,
+            decidedAt: now,
+          })
+          .where(eq(schema.aiDraft.id, row.draft_id));
+        await tx
+          .update(schema.focusItem)
+          .set({ state: 'decided', snoozedUntil: null })
+          .where(eq(schema.focusItem.id, id));
+        return { state: accepted ? ('accepted' as const) : ('discarded' as const) };
+      });
+      if (result) return result;
+    }
+    throw notFound();
   }
 
   /**
@@ -379,6 +560,7 @@ export class ReviewService {
   async decide(auth: AuthContext, id: string, decision: ReviewDecision): Promise<ReviewResult> {
     const session = this.session(auth);
     if (!session || auth.supportOrganization) throw notFound();
+    if (!auth.organization?.buyer) return this.supplierDecide(auth, id, decision);
     const record = await this.tenant.run(session, (tx) => this.record(tx, auth, id), {
       readOnly: true,
     });

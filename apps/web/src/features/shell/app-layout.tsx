@@ -340,8 +340,19 @@ function useAskState() {
 /** Profil, Einstellungen, Menü und die Kundenwahl der Betreiber gehen auch ohne Organisation. */
 const alwaysOpen = ['/profil', '/einstellungen', '/menu', '/betreiber'];
 
-/** Was die Lieferantenseite sieht (LIF-02); alles andere gehört dem Käufer. */
-const supplierPaths = ['/heute', '/start', '/kunden', '/feedback'];
+/**
+ * Was die Lieferantenseite sieht (LIF-02); alles andere gehört dem Käufer. Kurz prüfen, Erledigt und
+ * Mein Agent mit dem Agenten des Lieferanten (LA-01, K5-e.5).
+ */
+const supplierPaths = [
+  '/heute',
+  '/start',
+  '/kunden',
+  '/feedback',
+  '/kurz-pruefen',
+  '/erledigt',
+  '/mein-agent',
+];
 
 /**
  * Zeigt die Seite nur, wenn die Organisation sie freigibt (PLT-02). Ohne Organisation erscheint nur

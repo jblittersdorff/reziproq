@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CalendarModule } from '../calendar/calendar.module.js';
+import { CustomersModule } from '../customers/customers.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { MeetingsModule } from '../meetings/meetings.module.js';
 import { PlaybookModule } from '../playbook/playbook.module.js';
@@ -23,6 +24,8 @@ import { ReviewService } from './review.service.js';
     CalendarModule,
     // K2-f.3: „Änderungen teilen“ übernehmen gibt die Spielregeln intern frei
     PlaybookModule,
+    // K5-e.5 (LA-01 KN-50): Selbstauskunft im Kontext genau eines Kunden lesen und senden
+    CustomersModule,
   ],
   controllers: [ReviewController],
   providers: [ReviewService],

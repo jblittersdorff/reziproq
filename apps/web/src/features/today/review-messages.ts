@@ -6,6 +6,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(' · ');
 
 const kindsDe: Record<string, string> = {
+  self_assessment: 'Selbstauskunft',
   brief_situation: 'Briefing · Lage',
   brief_goals: 'Briefing · Ziele',
   brief_internal_questions: 'Briefing · Interne Fragen',
@@ -32,6 +33,7 @@ const kindsDe: Record<string, string> = {
   inbound_mail: 'Postfach · Mail zuordnen',
 };
 const kindsEn: Record<string, string> = {
+  self_assessment: 'Self-assessment',
   brief_situation: 'Briefing · Situation',
   brief_goals: 'Briefing · Goals',
   brief_internal_questions: 'Briefing · Internal questions',
@@ -91,6 +93,9 @@ export const reviewMessages = defineMessages({
     // K2-e.1: Bei der Bewertung gibt es kein Verwerfen
     keysAccept: 'Enter übernimmt',
     swipeAccept: 'Nach rechts wischen übernimmt',
+    // K5-e.5: Was an den Kunden geht, sendet nur der Knopf
+    keysSend: 'Senden nur mit dem Knopf · V verwirft',
+    swipeSend: 'Senden nur mit dem Knopf; nach links wischen verwirft',
     reasonLabel: 'Warum passt der Entwurf nicht?',
     reasonHint: 'Mindestens drei Zeichen. Reziproq merkt sich, was nicht passt.',
     discardNow: 'Verwerfen',
@@ -174,6 +179,31 @@ export const reviewMessages = defineMessages({
       title: 'Nie aus Kurz prüfen',
       text: 'Zusagen im Namen deiner Seite, Freigaben, Wertbestätigungen und alles, was an das Gegenüber geht. Sie kommen als Fokus-Thema.',
     },
+    // K5-e.5 (LA-01 KN-50, T5-LA4): Selbstauskunft beim Lieferanten; gesendet wird nur durch den
+    // Menschen, dem der Entwurf gehört
+    selfAssessment: {
+      send: (customer: string) => `An ${customer} senden`,
+      summary: (answered: number, total: number) =>
+        `${answered} von ${total} Fragen aus euren Unterlagen vorausgefüllt, je mit Fundstelle.`,
+      requested: (name: string, due: string | null) =>
+        due ? `Erbeten von ${name}, bis ${due}` : `Erbeten von ${name}`,
+      openLabel: (count: number) =>
+        `${count} ${plural(count, 'Frage', 'Fragen')} offen: bleiben leer, bis du sie beantwortest`,
+      open: 'offen',
+      section: (section: string, answered: number, total: number) =>
+        `${section} · ${answered} von ${total}`,
+      source: (source: string) => `Quelle: ${source}`,
+      documents: (count: number) => `Eure Unterlagen (${count}), Fundstelle je Antwort`,
+      effectSend: (customer: string) =>
+        `${customer} bekommt die Antworten in eurer gemeinsamen Akte; offene Fragen bleiben leer.`,
+      effectDiscard: 'Mit Grund. An den Kunden geht nichts.',
+    },
+    supplierDoneText:
+      'Gesendetes sieht der Kunde in eurer gemeinsamen Akte. Alles andere bleibt bei euch.',
+    supplierNever: {
+      title: 'Nie aus Kurz prüfen',
+      text: 'Zusagen, Preise und Freigaben gibt immer ein Mensch. An den Kunden geht nur, was du hier selbst sendest; Untergrenze, Marge und Herleitung bleiben bei euch.',
+    },
   },
   en: {
     title: 'Quick review',
@@ -205,6 +235,8 @@ export const reviewMessages = defineMessages({
     swipe: 'Swipe right to accept, left to discard',
     keysAccept: 'Enter accepts',
     swipeAccept: 'Swipe right to accept',
+    keysSend: 'Send only with the button · V discards',
+    swipeSend: 'Send only with the button; swipe left to discard',
     reasonLabel: 'Why does the draft not fit?',
     reasonHint: 'At least three characters. Reziproq remembers what does not fit.',
     discardNow: 'Discard',
@@ -280,6 +312,29 @@ export const reviewMessages = defineMessages({
     never: {
       title: 'Never in quick review',
       text: 'Commitments on behalf of your side, approvals, value confirmations and anything that goes to the counterpart. They come as a focus topic.',
+    },
+    selfAssessment: {
+      send: (customer: string) => `Send to ${customer}`,
+      summary: (answered: number, total: number) =>
+        `${answered} of ${total} questions prefilled from your documents, each with its source.`,
+      requested: (name: string, due: string | null) =>
+        due ? `Requested by ${name}, due ${due}` : `Requested by ${name}`,
+      openLabel: (count: number) =>
+        `${count} ${plural(count, 'question', 'questions')} open: they stay empty until you answer them`,
+      open: 'open',
+      section: (section: string, answered: number, total: number) =>
+        `${section} · ${answered} of ${total}`,
+      source: (source: string) => `Source: ${source}`,
+      documents: (count: number) => `Your documents (${count}), source per answer`,
+      effectSend: (customer: string) =>
+        `${customer} receives the answers in your shared file; open questions stay empty.`,
+      effectDiscard: 'With a reason. Nothing goes to the customer.',
+    },
+    supplierDoneText:
+      'The customer sees what you sent in your shared file. Everything else stays with you.',
+    supplierNever: {
+      title: 'Never from quick review',
+      text: 'Commitments, prices and approvals always come from a person. Only what you send here yourself goes to the customer; floor, margin and derivation stay with you.',
     },
   },
 });

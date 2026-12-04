@@ -216,6 +216,19 @@ export const layerRegister: Record<string, LayerEntry> = {
     kind: 'org_private',
     testValues: { title: 'Probe', created_by: 'probe', created_by_name: 'Probe' },
   },
+  // LA-01 KN-50 (K5-e.5, E-K5-24): Selbstauskunft des Kunden und Antworten des Lieferanten, geteilt
+  self_assessment: {
+    kind: 'shared',
+    testValues: { title: 'Probe', requested_by_name: 'Probe' },
+  },
+  self_assessment_response: {
+    kind: 'shared',
+    testValues: ({ buyer, probe }) => ({
+      self_assessment_id: buyer && probe('self_assessment', buyer),
+      sent_by: 'probe',
+      sent_by_name: 'Probe',
+    }),
+  },
   // PUL-03: Ergebnis und Freitexte entstehen nur bei der Aufdeckung (app_survey_reveal).
   survey_result: {
     kind: 'shared',

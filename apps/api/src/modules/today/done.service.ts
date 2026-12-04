@@ -14,6 +14,7 @@ import {
   type DoneRow,
   doneListSchema,
   doneWithoutUndo,
+  liveSupplierWorkers,
   meetingHref,
   type UndoBlocker,
   type UndoPayload,
@@ -305,7 +306,8 @@ export class DoneService {
           recent: result.filter((row) => new Date(row.at) >= since && row.status !== 'undone')
             .length,
           rows: result,
-          tasks: shownWorkers.map((worker) => ({
+          // K5-e.5 (LA-01): beim Lieferanten seine eigenen Aufgaben
+          tasks: (organization.buyer ? shownWorkers : liveSupplierWorkers).map((worker) => ({
             key: worker.key,
             level: levels.get(worker.key) ?? worker.defaultLevel,
           })),
