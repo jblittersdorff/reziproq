@@ -259,6 +259,29 @@ export const customerAkteMessages = defineMessages({
       >,
       invite: 'Person einladen',
       inviteDetail: 'sieht danach Gemeinsam und eure Seite, je nach Rolle',
+      inviteAction: 'Einladen',
+      invited: (email: string, role: string, date: string) =>
+        [email, role, `Link gilt bis ${date}`].filter(Boolean).join(' · '),
+      invitedChip: 'eingeladen',
+      expiredChip: 'abgelaufen',
+      sheet: {
+        title: 'Person einladen',
+        subtitle: (name: string) => `in die Akte ${name}`,
+        close: 'Schließen',
+        firstName: 'Vorname (optional)',
+        email: 'E-Mail',
+        role: 'Rolle in dieser Akte',
+        roles: { member: 'Mitglied', sro: 'Key Account', sponsor: 'Sponsor' } as Record<
+          string,
+          string
+        >,
+        hint: 'Die Person bekommt einen Link, legt ihren Namen fest und meldet sich mit Passkey an. Die Rolle kann sie beim Annehmen ändern.',
+        send: 'Einladung senden',
+        cancel: 'Abbrechen',
+        sent: (email: string) => `Einladung an ${email} gesendet.`,
+        duplicate: 'Diese Person ist schon eingeladen.',
+        failed: 'Die Einladung hat nicht geklappt.',
+      },
     },
   },
   en: {
@@ -495,6 +518,29 @@ export const customerAkteMessages = defineMessages({
       >,
       invite: 'Invite a person',
       inviteDetail: 'then sees Shared and your side, depending on the role',
+      inviteAction: 'Invite',
+      invited: (email: string, role: string, date: string) =>
+        [email, role, `link valid until ${date}`].filter(Boolean).join(' · '),
+      invitedChip: 'invited',
+      expiredChip: 'expired',
+      sheet: {
+        title: 'Invite a person',
+        subtitle: (name: string) => `to the file ${name}`,
+        close: 'Close',
+        firstName: 'First name (optional)',
+        email: 'Email',
+        role: 'Role in this file',
+        roles: { member: 'member', sro: 'key account', sponsor: 'sponsor' } as Record<
+          string,
+          string
+        >,
+        hint: 'The person gets a link, sets their name and signs in with a passkey. They can change the role when accepting.',
+        send: 'Send invitation',
+        cancel: 'Cancel',
+        sent: (email: string) => `Invitation sent to ${email}.`,
+        duplicate: 'This person is already invited.',
+        failed: 'The invitation did not work.',
+      },
     },
   },
 });

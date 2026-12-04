@@ -1,6 +1,7 @@
 import { hollmann, hollmannPeople, hollmannSuppliers, sql, supplierPeople } from '@reziproq/db';
 import {
   akteSharedSchema,
+  colleagueInvitationsSchema,
   supplierContributionsSchema,
   supplierTodaySchema,
 } from '@reziproq/shared';
@@ -128,6 +129,23 @@ describe('LP-01 Heute beim Lieferanten (Rheintal)', () => {
       answer: { lieferzeit: '6 ab Q2 2027' },
     });
     expect((await call(path, tom, { answers: { lieferzeit: '7' } })).status).toBe(409);
+  });
+
+  // K5-b.5 (T5-03): Person einladen in die Akte; einladen dürfen Admin, Sponsor und Key Account
+  it('Person einladen: Kim lädt ein, doppelt geht nicht, Mitglied und Hollmann dürfen nicht', async () => {
+    const path = `/kunden/${akte}/einladungen`;
+    const body = { email: 'neu@rheintal.example', firstName: 'Nora', teamRole: 'member' };
+    const invited = await call(path, kim, body);
+    expect(invited.status).toBe(201);
+    expect(colleagueInvitationsSchema.parse(invited.body)).toMatchObject({
+      invitations: [{ email: 'neu@rheintal.example', teamRole: 'member', status: 'open' }],
+      canInvite: true,
+    });
+    expect((await call(path, kim, body)).status).toBe(409);
+    const lea = supplierPeople.leaBrandt.id;
+    expect(colleagueInvitationsSchema.parse((await call(path, lea)).body).canInvite).toBe(false);
+    expect((await call(path, lea, { ...body, email: 'zwei@rheintal.example' })).status).toBe(403);
+    expect((await call(path, hollmannPeople.janLuka.id)).status).toBe(403);
   });
 
   it('Hollmann erreicht Heute des Lieferanten nicht', async () => {

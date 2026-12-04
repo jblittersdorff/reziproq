@@ -69,6 +69,7 @@ import {
   categoryReviewSchema,
   categoryScorecardSchema,
   categorySegmentationSchema,
+  colleagueInvitationsSchema,
   commentListSchema,
   commitmentsSchema,
   composeDraftSchema,
@@ -163,6 +164,7 @@ import {
   type ImportType,
   type InitiativeRequest,
   type InitiativeStatus,
+  type InviteColleague,
   type InviteSupplierRequest,
   type InviteSurveyParticipants,
   impactDetailSchema,
@@ -3001,6 +3003,28 @@ export const confirmCommitments = (
     `/kunden/${relationshipId}/zusagen/bestaetigen`,
     request,
     z.object({ confirmed: z.number().int() }),
+    accessToken,
+  );
+
+// LP-01 (K5-b.5, T5-03): Person einladen in die Akte beim Lieferanten
+export const colleagueInvitationsQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'einladungen'],
+    queryFn: () =>
+      getJson(`/kunden/${relationshipId}/einladungen`, colleagueInvitationsSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const inviteColleague = (
+  accessToken: string,
+  relationshipId: string,
+  request: InviteColleague,
+) =>
+  sendJson(
+    'POST',
+    `/kunden/${relationshipId}/einladungen`,
+    request,
+    colleagueInvitationsSchema,
     accessToken,
   );
 

@@ -225,6 +225,27 @@ test('Akte Halder: eigene Notizen und eigener Kundenwert, nichts aus der Akte Ho
   await expect(main).not.toContainText('Mengenzusage');
 });
 
+// K5-b.5 (Vorlage L5-Akte, T5-03): Kim Kaiser lädt eine Kollegin in die Akte Hollmann ein
+test('Person einladen (1440): Blatt in der Akte, danach steht die Einladung im Team', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await signIn(page);
+  await page.goto(`/kunden/${hollmann}`);
+  const team = page.locator('#inhalt').getByRole('region', { name: 'Team in dieser Akte' });
+  await team.getByRole('button', { name: 'Einladen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Person einladen' });
+  await sheet.getByLabel('Vorname (optional)').fill('Nora');
+  await sheet.getByLabel('E-Mail').fill('nora.neu@rheintal.example');
+  await sheet.getByLabel('Rolle in dieser Akte').selectOption('member');
+  await shot(page, 'einladen-1440');
+  await sheet.getByRole('button', { name: 'Einladung senden' }).click();
+  await expect(page.locator('#inhalt').getByRole('status')).toContainText(
+    'Einladung an nora.neu@rheintal.example gesendet.',
+  );
+  await expect(team).toContainText(/nora\.neu@rheintal\.example[\s\S]*eingeladen/);
+});
+
 // K5-b.4 (nach Vorlage L5-Beitrag, T5-12): Tom Weber schreibt den angefragten Beitrag im Blatt über
 // dem Termin. Die Anfrage entsteht im Drehbuch mit der Freigabe der Agenda; hier legt der Test sie an.
 test('Beitrag im Termin (1440): Als Nächstes, Blatt, senden; danach liegt er vor', async ({

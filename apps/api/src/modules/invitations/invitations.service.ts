@@ -399,8 +399,12 @@ export class InvitationsService {
     });
   }
 
-  /** Legt die Einladung an und schickt die Mail mit dem Link (LIF-01a; K2-f.4 mit Rolle) */
-  private async createInvitation(
+  /**
+   * Legt die Einladung an und schickt die Mail mit dem Link (LIF-01a; K2-f.4 mit Rolle). Seit K5-b.5
+   * auch für Einladungen des Lieferanten in seine Akte (SupplierInvitationsService), dann in der
+   * Sitzung des Lieferanten mit dem Kunden im Kontext.
+   */
+  async createInvitation(
     tx: TenantTransaction,
     auth: AuthContext,
     organization: AccountOrganization,

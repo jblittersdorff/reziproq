@@ -5,15 +5,21 @@ import {
   displayNameOf,
   type JbpApprovalView,
 } from '@reziproq/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { DateList, type DateListItem } from '@/components/ui/date-list';
 import { ErrorState } from '@/components/ui/error-state';
+import { FormField } from '@/components/ui/form-field';
+import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Mirror } from '@/components/ui/mirror';
 import { Monogram } from '@/components/ui/monogram';
+import { NativeSelect } from '@/components/ui/native-select';
 import { NextCard } from '@/components/ui/next-card';
 import { Row, RowGroup } from '@/components/ui/row-group';
+import { Sheet } from '@/components/ui/sheet';
 import { SoWhat } from '@/components/ui/so-what';
 import { dayMonth, isNear, overdueOf } from '@/features/akte/akte-view';
 import { useMe } from '@/features/auth/use-me';
@@ -21,8 +27,11 @@ import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { localToday, shortDate, weekdayTime } from '@/features/start/next-action';
 import {
+  ApiError,
+  colleagueInvitationsQueryOptions,
   customerAkteSharedQueryOptions,
   customerListQueryOptions,
+  inviteColleague,
   jbpApprovalQueryOptions,
 } from '@/lib/api';
 import { type Locale, useLocale, useMessages } from '@/lib/i18n';
@@ -547,40 +556,202 @@ function Team({
 }) {
   const withRole = (member: { name: string; teamRole: string }, roles: Record<string, string>) =>
     roles[member.teamRole] ? `${member.name} (${roles[member.teamRole]})` : member.name;
+  const { locale } = useLocale();
+  const accessToken = useToken();
+  const invitations = useQuery({
+    ...colleagueInvitationsQueryOptions(accessToken, relationshipId),
+    enabled: accessToken !== '',
+  });
+  const [inviting, setInviting] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
   return (
-    <RowGroup label={text.team.label}>
-      <Row
-        href={customerPage(relationshipId, '/beziehung/team')}
-        lead={<Monogram name={ownName} tone="ink" />}
-        title={text.team.own(ownName, akte.team.own.length)}
-        detail={akte.team.own.map((member) => withRole(member, text.team.roles)).join(', ')}
-        wrap
-        renderLink={routerLink}
-      />
-      {/* „Person einladen“ wird mit K5-b.5 ein Blatt; bis dahin führt die Zeile ins Team */}
-      <Row
-        href={customerPage(relationshipId, '/beziehung/team')}
-        title={text.team.invite}
-        detail={text.team.inviteDetail}
-        wrap
-        renderLink={routerLink}
-      />
-      <Row
-        lead={<Monogram name={name} tone="petrol" />}
-        title={
-          akte.team.counterpart.length > 0
-            ? text.team.counterpart(name, akte.team.counterpart.length)
-            : text.team.counterpartNone(name)
-        }
-        detail={
-          akte.team.counterpart.length > 0
-            ? akte.team.counterpart
-                .map((member) => withRole(member, text.team.theirRoles))
-                .join(', ')
-            : undefined
-        }
-        wrap
-      />
-    </RowGroup>
+    <>
+      {sent && (
+        <p role="status" className="px-1 text-sm">
+          {text.team.sheet.sent(sent)}
+        </p>
+      )}
+      {inviting && (
+        <InviteSheet
+          relationshipId={relationshipId}
+          name={name}
+          text={text}
+          onClose={() => setInviting(false)}
+          onSent={(email) => {
+            setInviting(false);
+            setSent(email);
+          }}
+        />
+      )}
+      <RowGroup label={text.team.label}>
+        <Row
+          href={customerPage(relationshipId, '/beziehung/team')}
+          lead={<Monogram name={ownName} tone="ink" />}
+          title={text.team.own(ownName, akte.team.own.length)}
+          detail={akte.team.own.map((member) => withRole(member, text.team.roles)).join(', ')}
+          wrap
+          renderLink={routerLink}
+        />
+        {/* K5-b.5 (T5-03): Person einladen als Blatt; offene Einladungen stehen darunter */}
+        {(invitations.data?.invitations ?? [])
+          .filter((entry) => entry.status !== 'accepted')
+          .map((entry) => (
+            <Row
+              key={entry.id}
+              title={entry.email}
+              detail={text.team.invited(
+                '',
+                entry.teamRole ? (text.team.sheet.roles[entry.teamRole] ?? '') : '',
+                dayMonth(entry.expiresAt, locale),
+              )}
+              value={
+                <Badge variant={entry.status === 'open' ? 'warning' : 'neutral'}>
+                  {entry.status === 'open' ? text.team.invitedChip : text.team.expiredChip}
+                </Badge>
+              }
+              wrap
+            />
+          ))}
+        {invitations.data?.canInvite && (
+          <Row
+            title={text.team.invite}
+            detail={text.team.inviteDetail}
+            value={
+              <Button variant="secondary" onClick={() => setInviting(true)}>
+                {text.team.inviteAction}
+              </Button>
+            }
+            wrap
+          />
+        )}
+        <Row
+          lead={<Monogram name={name} tone="petrol" />}
+          title={
+            akte.team.counterpart.length > 0
+              ? text.team.counterpart(name, akte.team.counterpart.length)
+              : text.team.counterpartNone(name)
+          }
+          detail={
+            akte.team.counterpart.length > 0
+              ? akte.team.counterpart
+                  .map((member) => withRole(member, text.team.theirRoles))
+                  .join(', ')
+              : undefined
+          }
+          wrap
+        />
+      </RowGroup>
+    </>
+  );
+}
+
+/** Blatt „Person einladen“ (Vorlage L5-Akte, T5-03): Vorname, Adresse, Rolle in dieser Akte */
+function InviteSheet({
+  relationshipId,
+  name,
+  text,
+  onClose,
+  onSent,
+}: {
+  relationshipId: string;
+  name: string;
+  text: Text;
+  onClose: () => void;
+  onSent: (email: string) => void;
+}) {
+  const sheet = text.team.sheet;
+  const accessToken = useToken();
+  const queryClient = useQueryClient();
+  const [firstName, setFirstName] = useState('');
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<'member' | 'sro' | 'sponsor'>('member');
+  const [error, setError] = useState<string | null>(null);
+  const invite = useMutation({
+    mutationFn: () =>
+      inviteColleague(accessToken, relationshipId, {
+        email: email.trim(),
+        firstName: firstName.trim() || null,
+        teamRole: role,
+      }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(
+        colleagueInvitationsQueryOptions(accessToken, relationshipId).queryKey,
+        data,
+      );
+      onSent(email.trim());
+    },
+    onError: (failure) =>
+      setError(
+        failure instanceof ApiError && failure.status === 409 ? sheet.duplicate : sheet.failed,
+      ),
+  });
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={sheet.title}
+      subtitle={sheet.subtitle(name)}
+      closeLabel={sheet.close}
+    >
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setError(null);
+          invite.mutate();
+        }}
+      >
+        <FormField label={sheet.firstName}>
+          {(field) => (
+            <Input
+              {...field}
+              value={firstName}
+              maxLength={80}
+              onChange={(event) => setFirstName(event.target.value)}
+            />
+          )}
+        </FormField>
+        <FormField label={sheet.email}>
+          {(field) => (
+            <Input
+              {...field}
+              type="email"
+              required
+              value={email}
+              maxLength={254}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          )}
+        </FormField>
+        <FormField label={sheet.role} hint={sheet.hint}>
+          {(field) => (
+            <NativeSelect
+              {...field}
+              value={role}
+              onChange={(event) => setRole(event.target.value as 'member' | 'sro' | 'sponsor')}
+            >
+              {(['member', 'sro', 'sponsor'] as const).map((option) => (
+                <option key={option} value={option}>
+                  {sheet.roles[option]}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </FormField>
+        {error && (
+          <p role="alert" className="text-destructive text-sm">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" loading={invite.isPending} disabled={email.trim() === ''}>
+            {sheet.send}
+          </Button>
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {sheet.cancel}
+          </Button>
+        </div>
+      </form>
+    </Sheet>
   );
 }

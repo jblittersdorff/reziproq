@@ -123,3 +123,34 @@ export const sendSupplierContributionSchema = z
   .object({ answers: z.record(z.string().max(100), z.string().max(1000)) })
   .strict();
 export type SendSupplierContribution = z.infer<typeof sendSupplierContributionSchema>;
+
+// LP-01 (K5-b.5, T5-03): Person einladen in die Akte beim Lieferanten. Annehmen über
+// /einladung/<token> wie bei der Einladung des Käufers (E-K2-49); die Person kommt in die
+// Organisation des Lieferanten und in sein Team dieser Akte.
+export const colleagueTeamRoles = ['sro', 'sponsor', 'member'] as const;
+
+export const colleagueInvitationSchema = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  teamRole: z.enum(colleagueTeamRoles).nullable(),
+  status: z.enum(['open', 'accepted', 'expired']),
+  expiresAt: z.iso.datetime({ offset: true }),
+  acceptedAt: z.iso.datetime({ offset: true }).nullable(),
+});
+export type ColleagueInvitation = z.infer<typeof colleagueInvitationSchema>;
+
+export const colleagueInvitationsSchema = z.object({
+  invitations: z.array(colleagueInvitationSchema),
+  /** Admin, Sponsor oder Key Account der Akte */
+  canInvite: z.boolean(),
+});
+export type ColleagueInvitations = z.infer<typeof colleagueInvitationsSchema>;
+
+export const inviteColleagueSchema = z
+  .object({
+    email: z.email().max(254),
+    firstName: z.string().trim().min(1).max(80).nullable().default(null),
+    teamRole: z.enum(colleagueTeamRoles),
+  })
+  .strict();
+export type InviteColleague = z.infer<typeof inviteColleagueSchema>;

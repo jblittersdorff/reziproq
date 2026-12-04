@@ -9,18 +9,23 @@ import {
   Post,
 } from '@nestjs/common';
 import {
+  type ColleagueInvitations,
   type ConfirmCommitments,
   confirmCommitmentsSchema,
+  type InviteColleague,
+  inviteColleagueSchema,
   type SendSupplierContribution,
   type SupplierContributions,
   type SupplierToday,
   sendSupplierContributionSchema,
 } from '@reziproq/shared';
+import { AccountStore } from '../../common/database.module.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { SupplierContributionsService } from './supplier-contributions.service.js';
+import { SupplierInvitationsService } from './supplier-invitations.service.js';
 import { SupplierTodayService } from './supplier-today.service.js';
 
 /** LP-01 (K5-b.3b): Heute beim Lieferanten und Bestätigen von Zusagen in der App (T5-01) */
@@ -30,7 +35,29 @@ export class SupplierTodayController {
     @Inject(SupplierTodayService) private readonly service: SupplierTodayService,
     @Inject(SupplierContributionsService)
     private readonly contributions: SupplierContributionsService,
+    @Inject(SupplierInvitationsService) private readonly invitations: SupplierInvitationsService,
+    @Inject(AccountStore) private readonly accounts: AccountStore,
   ) {}
+
+  /** K5-b.5 (T5-03): Einladungen in diese Akte und ob die Person einladen darf */
+  @Get('kunden/:id/einladungen')
+  @Requires('kunden.sehen')
+  listInvitations(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ColleagueInvitations> {
+    return this.invitations.list(auth, id);
+  }
+
+  @Post('kunden/:id/einladungen')
+  @Requires('kunden.sehen')
+  async invite(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(inviteColleagueSchema)) body: InviteColleague,
+  ): Promise<ColleagueInvitations> {
+    return this.invitations.invite(auth, id, body, await this.accounts.localeOf(auth.userId));
+  }
 
   /** K5-b.4 (T5-12): Beiträge, die der Kunde zu diesem Termin bei euch angefragt hat */
   @Get('kunden/:id/termine/:meetingId/beitraege')
