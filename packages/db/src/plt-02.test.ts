@@ -121,6 +121,9 @@ describe('PLT-02 in der Datenbank', () => {
       'cycle_reminder_sent',
       'cycle_setting',
       'data_export',
+      // DL-01 (K5-c.1): Deal und Fassungen
+      'deal',
+      'deal_offer',
       // DK-01 (K3-d.3): Deck und Folien
       'deck',
       'demo_event',
@@ -251,6 +254,8 @@ describe('PLT-02 in der Datenbank', () => {
       'supplier_account_objective',
       'supplier_account_plan',
       'supplier_alias',
+      // LP-01 (K5-c.1): Freigaberegel des Lieferanten
+      'supplier_approval_rule',
       'supplier_benefit',
       'supplier_contact',
       'supplier_domain',

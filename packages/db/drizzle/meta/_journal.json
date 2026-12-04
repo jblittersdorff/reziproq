@@ -1359,6 +1359,13 @@
       "when": 1796409474769,
       "tag": "0193_k5b_beitrag_in_app",
       "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1796412032977,
+      "tag": "0194_k5c_deal",
+      "breakpoints": true
     }
   ]
 }

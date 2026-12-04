@@ -299,6 +299,13 @@ export const supplierNoteAudit = auditedObject({
   fields: ['text', 'context'],
 });
 
+/** Fassung eines Deals (DL-01, K5-c.1): geteilt, beide Seiten sehen den Verlauf gleich (T5-DL1) */
+export const dealOfferAudit = auditedObject({
+  type: 'deal',
+  visibility: 'shared',
+  fields: ['kind', 'version'],
+});
+
 export const valueReportAudit = auditedObject({
   type: 'value_report',
   visibility: 'internal',
@@ -500,6 +507,7 @@ export const auditedObjects: readonly AuditedObject[] = [
   valueReportAudit,
   customerRatingAudit,
   supplierNoteAudit,
+  dealOfferAudit,
   valueOpportunityAudit,
   initiativeShareAudit,
   savingsReferenceAudit,

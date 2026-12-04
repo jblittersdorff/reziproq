@@ -109,6 +109,7 @@ import { Route as AppWarengruppenIdSegmentierungRouteImport } from './routes/_ap
 import { Route as AppWertBerichtMonatRouteImport } from './routes/_app/wert/bericht/$monat'
 import { Route as AppBeziehungenIdGespraechCommitmentIdRouteImport } from './routes/_app/beziehungen/$id/gespraech/$commitmentId'
 import { Route as AppBeziehungenIdKennzahlenKpiIdRouteImport } from './routes/_app/beziehungen/$id/kennzahlen/$kpiId'
+import { Route as AppBeziehungenIdDealsDealIdRouteImport } from './routes/_app/beziehungen/$id_/deals/$dealId'
 import { Route as AppBeziehungenIdInitiativenInitiativeIdRouteImport } from './routes/_app/beziehungen/$id_/initiativen/$initiativeId'
 import { Route as AppEinstellungenBusinessUnitsIdBearbeitenRouteImport } from './routes/_app/einstellungen/business-units/$id/bearbeiten'
 import { Route as AppEinstellungenDatenImportIndexRouteImport } from './routes/_app/einstellungen/daten/import/index'
@@ -132,6 +133,8 @@ import { Route as AppEinstellungenWarengruppenIdTeilenRouteImport } from './rout
 import { Route as AppEinstellungenWarengruppenIdZusammenlegenRouteImport } from './routes/_app/einstellungen/warengruppen/$id/zusammenlegen'
 import { Route as AppEinstellungenZielkategorienKeyBearbeitenRouteImport } from './routes/_app/einstellungen/zielkategorien/$key/bearbeiten'
 import { Route as AppKundenIdBeziehungSpielregelnRouteImport } from './routes/_app/kunden/$id/beziehung/spielregeln'
+import { Route as AppKundenIdDealsDealIdRouteImport } from './routes/_app/kunden/$id/deals/$dealId'
+import { Route as AppKundenIdDealsNeuRouteImport } from './routes/_app/kunden/$id/deals/neu'
 import { Route as AppKundenIdEigeneSichtSichtRouteImport } from './routes/_app/kunden/$id/eigene-sicht/sicht'
 import { Route as AppKundenIdEigeneSichtZusammenfassungRouteImport } from './routes/_app/kunden/$id/eigene-sicht/zusammenfassung'
 import { Route as AppKundenIdPlanIndexRouteImport } from './routes/_app/kunden/$id/plan/index'
@@ -801,6 +804,12 @@ const AppBeziehungenIdKennzahlenKpiIdRoute =
     path: '/kennzahlen/$kpiId',
     getParentRoute: () => AppBeziehungenIdRoute,
   } as any)
+const AppBeziehungenIdDealsDealIdRoute =
+  AppBeziehungenIdDealsDealIdRouteImport.update({
+    id: '/beziehungen/$id_/deals/$dealId',
+    path: '/beziehungen/$id/deals/$dealId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppBeziehungenIdInitiativenInitiativeIdRoute =
   AppBeziehungenIdInitiativenInitiativeIdRouteImport.update({
     id: '/beziehungen/$id_/initiativen/$initiativeId',
@@ -939,6 +948,16 @@ const AppKundenIdBeziehungSpielregelnRoute =
     path: '/beziehung/spielregeln',
     getParentRoute: () => AppKundenIdRouteRoute,
   } as any)
+const AppKundenIdDealsDealIdRoute = AppKundenIdDealsDealIdRouteImport.update({
+  id: '/deals/$dealId',
+  path: '/deals/$dealId',
+  getParentRoute: () => AppKundenIdRouteRoute,
+} as any)
+const AppKundenIdDealsNeuRoute = AppKundenIdDealsNeuRouteImport.update({
+  id: '/deals/neu',
+  path: '/deals/neu',
+  getParentRoute: () => AppKundenIdRouteRoute,
+} as any)
 const AppKundenIdEigeneSichtSichtRoute =
   AppKundenIdEigeneSichtSichtRouteImport.update({
     id: '/eigene-sicht/sicht',
@@ -1838,6 +1857,7 @@ export interface FileRoutesByFullPath {
   '/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
   '/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
+  '/beziehungen/$id/deals/$dealId': typeof AppBeziehungenIdDealsDealIdRoute
   '/beziehungen/$id/initiativen/$initiativeId': typeof AppBeziehungenIdInitiativenInitiativeIdRoute
   '/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   '/einstellungen/daten/import/$batchId': typeof AppEinstellungenDatenImportBatchIdRoute
@@ -1857,6 +1877,8 @@ export interface FileRoutesByFullPath {
   '/einstellungen/warengruppen/$id/zusammenlegen': typeof AppEinstellungenWarengruppenIdZusammenlegenRoute
   '/einstellungen/zielkategorien/$key/bearbeiten': typeof AppEinstellungenZielkategorienKeyBearbeitenRoute
   '/kunden/$id/beziehung/spielregeln': typeof AppKundenIdBeziehungSpielregelnRoute
+  '/kunden/$id/deals/$dealId': typeof AppKundenIdDealsDealIdRoute
+  '/kunden/$id/deals/neu': typeof AppKundenIdDealsNeuRoute
   '/kunden/$id/eigene-sicht/sicht': typeof AppKundenIdEigeneSichtSichtRoute
   '/kunden/$id/eigene-sicht/zusammenfassung': typeof AppKundenIdEigeneSichtZusammenfassungRoute
   '/kunden/$id/plan/freigabe': typeof AppKundenIdPlanFreigabeRoute
@@ -2090,6 +2112,7 @@ export interface FileRoutesByTo {
   '/warengruppen/$id': typeof AppWarengruppenIdIndexRoute
   '/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
+  '/beziehungen/$id/deals/$dealId': typeof AppBeziehungenIdDealsDealIdRoute
   '/beziehungen/$id/initiativen/$initiativeId': typeof AppBeziehungenIdInitiativenInitiativeIdRoute
   '/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   '/einstellungen/daten/import/$batchId': typeof AppEinstellungenDatenImportBatchIdRoute
@@ -2109,6 +2132,8 @@ export interface FileRoutesByTo {
   '/einstellungen/warengruppen/$id/zusammenlegen': typeof AppEinstellungenWarengruppenIdZusammenlegenRoute
   '/einstellungen/zielkategorien/$key/bearbeiten': typeof AppEinstellungenZielkategorienKeyBearbeitenRoute
   '/kunden/$id/beziehung/spielregeln': typeof AppKundenIdBeziehungSpielregelnRoute
+  '/kunden/$id/deals/$dealId': typeof AppKundenIdDealsDealIdRoute
+  '/kunden/$id/deals/neu': typeof AppKundenIdDealsNeuRoute
   '/kunden/$id/eigene-sicht/sicht': typeof AppKundenIdEigeneSichtSichtRoute
   '/kunden/$id/eigene-sicht/zusammenfassung': typeof AppKundenIdEigeneSichtZusammenfassungRoute
   '/kunden/$id/plan/freigabe': typeof AppKundenIdPlanFreigabeRoute
@@ -2348,6 +2373,7 @@ export interface FileRoutesById {
   '/_app/lieferanten/$id/strategie/lieferantenplan': typeof AppLieferantenIdStrategieLieferantenplanRouteRouteWithChildren
   '/_app/beziehungen/$id/gespraech/$commitmentId': typeof AppBeziehungenIdGespraechCommitmentIdRoute
   '/_app/beziehungen/$id/kennzahlen/$kpiId': typeof AppBeziehungenIdKennzahlenKpiIdRoute
+  '/_app/beziehungen/$id_/deals/$dealId': typeof AppBeziehungenIdDealsDealIdRoute
   '/_app/beziehungen/$id_/initiativen/$initiativeId': typeof AppBeziehungenIdInitiativenInitiativeIdRoute
   '/_app/einstellungen/business-units/$id/bearbeiten': typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   '/_app/einstellungen/daten/import/$batchId': typeof AppEinstellungenDatenImportBatchIdRoute
@@ -2367,6 +2393,8 @@ export interface FileRoutesById {
   '/_app/einstellungen/warengruppen/$id/zusammenlegen': typeof AppEinstellungenWarengruppenIdZusammenlegenRoute
   '/_app/einstellungen/zielkategorien/$key/bearbeiten': typeof AppEinstellungenZielkategorienKeyBearbeitenRoute
   '/_app/kunden/$id/beziehung/spielregeln': typeof AppKundenIdBeziehungSpielregelnRoute
+  '/_app/kunden/$id/deals/$dealId': typeof AppKundenIdDealsDealIdRoute
+  '/_app/kunden/$id/deals/neu': typeof AppKundenIdDealsNeuRoute
   '/_app/kunden/$id/eigene-sicht/sicht': typeof AppKundenIdEigeneSichtSichtRoute
   '/_app/kunden/$id/eigene-sicht/zusammenfassung': typeof AppKundenIdEigeneSichtZusammenfassungRoute
   '/_app/kunden/$id/plan/freigabe': typeof AppKundenIdPlanFreigabeRoute
@@ -2606,6 +2634,7 @@ export interface FileRouteTypes {
     | '/lieferanten/$id/strategie/lieferantenplan'
     | '/beziehungen/$id/gespraech/$commitmentId'
     | '/beziehungen/$id/kennzahlen/$kpiId'
+    | '/beziehungen/$id/deals/$dealId'
     | '/beziehungen/$id/initiativen/$initiativeId'
     | '/einstellungen/business-units/$id/bearbeiten'
     | '/einstellungen/daten/import/$batchId'
@@ -2625,6 +2654,8 @@ export interface FileRouteTypes {
     | '/einstellungen/warengruppen/$id/zusammenlegen'
     | '/einstellungen/zielkategorien/$key/bearbeiten'
     | '/kunden/$id/beziehung/spielregeln'
+    | '/kunden/$id/deals/$dealId'
+    | '/kunden/$id/deals/neu'
     | '/kunden/$id/eigene-sicht/sicht'
     | '/kunden/$id/eigene-sicht/zusammenfassung'
     | '/kunden/$id/plan/freigabe'
@@ -2858,6 +2889,7 @@ export interface FileRouteTypes {
     | '/warengruppen/$id'
     | '/beziehungen/$id/gespraech/$commitmentId'
     | '/beziehungen/$id/kennzahlen/$kpiId'
+    | '/beziehungen/$id/deals/$dealId'
     | '/beziehungen/$id/initiativen/$initiativeId'
     | '/einstellungen/business-units/$id/bearbeiten'
     | '/einstellungen/daten/import/$batchId'
@@ -2877,6 +2909,8 @@ export interface FileRouteTypes {
     | '/einstellungen/warengruppen/$id/zusammenlegen'
     | '/einstellungen/zielkategorien/$key/bearbeiten'
     | '/kunden/$id/beziehung/spielregeln'
+    | '/kunden/$id/deals/$dealId'
+    | '/kunden/$id/deals/neu'
     | '/kunden/$id/eigene-sicht/sicht'
     | '/kunden/$id/eigene-sicht/zusammenfassung'
     | '/kunden/$id/plan/freigabe'
@@ -3115,6 +3149,7 @@ export interface FileRouteTypes {
     | '/_app/lieferanten/$id/strategie/lieferantenplan'
     | '/_app/beziehungen/$id/gespraech/$commitmentId'
     | '/_app/beziehungen/$id/kennzahlen/$kpiId'
+    | '/_app/beziehungen/$id_/deals/$dealId'
     | '/_app/beziehungen/$id_/initiativen/$initiativeId'
     | '/_app/einstellungen/business-units/$id/bearbeiten'
     | '/_app/einstellungen/daten/import/$batchId'
@@ -3134,6 +3169,8 @@ export interface FileRouteTypes {
     | '/_app/einstellungen/warengruppen/$id/zusammenlegen'
     | '/_app/einstellungen/zielkategorien/$key/bearbeiten'
     | '/_app/kunden/$id/beziehung/spielregeln'
+    | '/_app/kunden/$id/deals/$dealId'
+    | '/_app/kunden/$id/deals/neu'
     | '/_app/kunden/$id/eigene-sicht/sicht'
     | '/_app/kunden/$id/eigene-sicht/zusammenfassung'
     | '/_app/kunden/$id/plan/freigabe'
@@ -3989,6 +4026,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBeziehungenIdKennzahlenKpiIdRouteImport
       parentRoute: typeof AppBeziehungenIdRoute
     }
+    '/_app/beziehungen/$id_/deals/$dealId': {
+      id: '/_app/beziehungen/$id_/deals/$dealId'
+      path: '/beziehungen/$id/deals/$dealId'
+      fullPath: '/beziehungen/$id/deals/$dealId'
+      preLoaderRoute: typeof AppBeziehungenIdDealsDealIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/beziehungen/$id_/initiativen/$initiativeId': {
       id: '/_app/beziehungen/$id_/initiativen/$initiativeId'
       path: '/beziehungen/$id/initiativen/$initiativeId'
@@ -4148,6 +4192,20 @@ declare module '@tanstack/react-router' {
       path: '/beziehung/spielregeln'
       fullPath: '/kunden/$id/beziehung/spielregeln'
       preLoaderRoute: typeof AppKundenIdBeziehungSpielregelnRouteImport
+      parentRoute: typeof AppKundenIdRouteRoute
+    }
+    '/_app/kunden/$id/deals/$dealId': {
+      id: '/_app/kunden/$id/deals/$dealId'
+      path: '/deals/$dealId'
+      fullPath: '/kunden/$id/deals/$dealId'
+      preLoaderRoute: typeof AppKundenIdDealsDealIdRouteImport
+      parentRoute: typeof AppKundenIdRouteRoute
+    }
+    '/_app/kunden/$id/deals/neu': {
+      id: '/_app/kunden/$id/deals/neu'
+      path: '/deals/neu'
+      fullPath: '/kunden/$id/deals/neu'
+      preLoaderRoute: typeof AppKundenIdDealsNeuRouteImport
       parentRoute: typeof AppKundenIdRouteRoute
     }
     '/_app/kunden/$id/eigene-sicht/sicht': {
@@ -5080,6 +5138,8 @@ declare module '@tanstack/react-router' {
 interface AppKundenIdRouteRouteChildren {
   AppKundenIdIndexRoute: typeof AppKundenIdIndexRoute
   AppKundenIdBeziehungSpielregelnRoute: typeof AppKundenIdBeziehungSpielregelnRoute
+  AppKundenIdDealsDealIdRoute: typeof AppKundenIdDealsDealIdRoute
+  AppKundenIdDealsNeuRoute: typeof AppKundenIdDealsNeuRoute
   AppKundenIdEigeneSichtSichtRoute: typeof AppKundenIdEigeneSichtSichtRoute
   AppKundenIdEigeneSichtZusammenfassungRoute: typeof AppKundenIdEigeneSichtZusammenfassungRoute
   AppKundenIdPlanFreigabeRoute: typeof AppKundenIdPlanFreigabeRoute
@@ -5130,6 +5190,8 @@ interface AppKundenIdRouteRouteChildren {
 const AppKundenIdRouteRouteChildren: AppKundenIdRouteRouteChildren = {
   AppKundenIdIndexRoute: AppKundenIdIndexRoute,
   AppKundenIdBeziehungSpielregelnRoute: AppKundenIdBeziehungSpielregelnRoute,
+  AppKundenIdDealsDealIdRoute: AppKundenIdDealsDealIdRoute,
+  AppKundenIdDealsNeuRoute: AppKundenIdDealsNeuRoute,
   AppKundenIdEigeneSichtSichtRoute: AppKundenIdEigeneSichtSichtRoute,
   AppKundenIdEigeneSichtZusammenfassungRoute:
     AppKundenIdEigeneSichtZusammenfassungRoute,
@@ -5548,6 +5610,7 @@ interface AppRouteChildren {
   AppEinstellungenZielkategorienIndexRoute: typeof AppEinstellungenZielkategorienIndexRoute
   AppPortfolioFokusIndexRoute: typeof AppPortfolioFokusIndexRoute
   AppWarengruppenIdIndexRoute: typeof AppWarengruppenIdIndexRoute
+  AppBeziehungenIdDealsDealIdRoute: typeof AppBeziehungenIdDealsDealIdRoute
   AppBeziehungenIdInitiativenInitiativeIdRoute: typeof AppBeziehungenIdInitiativenInitiativeIdRoute
   AppEinstellungenBusinessUnitsIdBearbeitenRoute: typeof AppEinstellungenBusinessUnitsIdBearbeitenRoute
   AppEinstellungenDatenImportBatchIdRoute: typeof AppEinstellungenDatenImportBatchIdRoute
@@ -5676,6 +5739,7 @@ const AppRouteChildren: AppRouteChildren = {
     AppEinstellungenZielkategorienIndexRoute,
   AppPortfolioFokusIndexRoute: AppPortfolioFokusIndexRoute,
   AppWarengruppenIdIndexRoute: AppWarengruppenIdIndexRoute,
+  AppBeziehungenIdDealsDealIdRoute: AppBeziehungenIdDealsDealIdRoute,
   AppBeziehungenIdInitiativenInitiativeIdRoute:
     AppBeziehungenIdInitiativenInitiativeIdRoute,
   AppEinstellungenBusinessUnitsIdBearbeitenRoute:

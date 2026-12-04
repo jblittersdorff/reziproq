@@ -40,7 +40,7 @@ export const customerAkteMessages = defineMessages({
       privateShort: 'Für dich',
       counterpart: (name: string) => `Von ${name}`,
     },
-    actions: { label: 'Aktionen', meetings: 'Termine' },
+    actions: { label: 'Aktionen', meetings: 'Termine', deal: 'Deal vorschlagen' },
     states: {
       loading: 'Akte wird geladen',
       failed: 'Die Akte konnte nicht geladen werden.',
@@ -100,6 +100,13 @@ export const customerAkteMessages = defineMessages({
       scorecard: (year: number | null) => (year ? `Scorecard ${year}` : 'Scorecard'),
       scorecardWaiting: (name: string) => `${name} hat unterschrieben · eure Unterschrift fehlt`,
       scorecardChip: 'Unterschrift',
+      deal: (title: string) => `Deal: ${title}`,
+      dealStatus: {
+        vorgeschlagen: 'wartet auf den Kunden',
+        beantwortet: 'Antwort liegt vor',
+        wartet_auf_zweite_person: 'zweite Person fehlt',
+      } as Record<string, string>,
+      dealChip: 'Deal',
     },
     commitments: {
       label: (n: number) => `Zusagen · ${n} offen`,
@@ -300,7 +307,7 @@ export const customerAkteMessages = defineMessages({
       privateShort: 'For you',
       counterpart: (name: string) => `From ${name}`,
     },
-    actions: { label: 'Actions', meetings: 'Meetings' },
+    actions: { label: 'Actions', meetings: 'Meetings', deal: 'Propose a deal' },
     states: {
       loading: 'Loading file',
       failed: 'The file could not be loaded.',
@@ -355,6 +362,13 @@ export const customerAkteMessages = defineMessages({
       scorecard: (year: number | null) => (year ? `Scorecard ${year}` : 'Scorecard'),
       scorecardWaiting: (name: string) => `${name} signed · your signature is missing`,
       scorecardChip: 'Signature',
+      deal: (title: string) => `Deal: ${title}`,
+      dealStatus: {
+        vorgeschlagen: 'waits for the customer',
+        beantwortet: 'answer available',
+        wartet_auf_zweite_person: 'second person missing',
+      } as Record<string, string>,
+      dealChip: 'Deal',
     },
     commitments: {
       label: (n: number) => `Commitments · ${n} open`,

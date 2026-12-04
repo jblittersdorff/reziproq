@@ -31,6 +31,7 @@ import {
   colleagueInvitationsQueryOptions,
   customerAkteSharedQueryOptions,
   customerListQueryOptions,
+  dealListQueryOptions,
   inviteColleague,
   jbpApprovalQueryOptions,
 } from '@/lib/api';
@@ -273,12 +274,37 @@ function Open({
   ownName: string;
   text: Text;
 }) {
+  const accessToken = useToken();
+  const deals = useQuery({
+    ...dealListQueryOptions(accessToken, `/kunden/${relationshipId}`),
+    enabled: accessToken !== '',
+  });
   const planWaiting = approval?.hasPlan === true && approval.step === 'supplier';
   const card = akte.scorecard;
   const signWaiting = card?.signed.counterpart === true && !card.signed.own;
-  if (!planWaiting && !signWaiting) return null;
+  const openDeals = (deals.data?.deals ?? []).filter((entry) =>
+    ['vorgeschlagen', 'beantwortet', 'wartet_auf_zweite_person'].includes(entry.status),
+  );
+  if (!planWaiting && !signWaiting && openDeals.length === 0) return null;
   return (
     <RowGroup tone="shared" label={text.open.label(name)}>
+      {openDeals.map((entry) => (
+        <Row
+          key={entry.id}
+          href={customerPage(relationshipId, `/deals/${entry.id}`)}
+          lead={
+            <Monogram
+              name={entry.proposedBySide === 'supplier' ? ownName : name}
+              tone={entry.proposedBySide === 'supplier' ? 'ink' : 'petrol'}
+            />
+          }
+          title={text.open.deal(entry.title)}
+          detail={text.open.dealStatus[entry.status] ?? entry.status}
+          value={<Badge variant="warning">{text.open.dealChip}</Badge>}
+          wrap
+          renderLink={routerLink}
+        />
+      ))}
       {planWaiting && approval && (
         <Row
           href={customerPage(relationshipId, '/plan/freigabe')}

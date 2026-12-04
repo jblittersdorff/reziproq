@@ -1,0 +1,155 @@
+import { expect, type Page, test } from '@playwright/test';
+import { fakeZitadel } from './fake-zitadel.js';
+import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
+
+// DL-01 (K5-c.2) gegen die echte API mit Hollmann: Kim Kaiser schlägt den Deal „Prognose gegen
+// Preis“ vor (Vorlage L5-Deal-Mappe), Jan-Luka nimmt mit Bedingung an, Kim bestätigt; danach gilt
+// der Deal auf beiden Seiten gleich, mit Verlauf und Kennzeichnung (Vorlage K5-Deal). Bei 1440 und
+// 390 px ohne seitliches Scrollen; mit UX_SHOTS entstehen Bilder.
+
+test.use({ locale: 'de-DE', colorScheme: 'light' });
+// Ein Worker für die ganze Datei: Hollmann hat feste IDs in der gemeinsamen Testdatenbank
+test.describe.configure({ mode: 'serial' });
+
+type Database = import('../../../packages/db/src/client.js').Database;
+type BrowserTestApp = { adminDb: Database; baseUrl: string; close: () => Promise<void> };
+
+let testApp: BrowserTestApp | undefined;
+let unlock: (() => Promise<void>) | undefined;
+let apiEnv: { DEMO_SESSIONS: string } | undefined;
+let demoSessionsBefore = 'false';
+/** Beziehung Hollmann – Rheintal (dieselbe ID auf beiden Seiten) */
+const hollmann = '4e0a0000-0000-7000-8000-000000000301';
+
+test.beforeAll(async () => {
+  // Eigene Kopie der Datenbank je Datei; nur das Anlegen wartet kurz auf eine Sperre (E-K0-38)
+  test.setTimeout(600_000);
+  process.env.NODE_ENV = 'test';
+  process.env.ZITADEL_ISSUER = 'https://zitadel.test';
+  process.env.ZITADEL_PROJECT_ID = 'test-project';
+  const db = await import('../../../packages/db/src/index.js');
+  // In die Testdatenbank, nie in die lokale Entwicklungsdatenbank (wie die API-Tests)
+  process.env.DATABASE_URL = db.testDatabaseUrl(db.databaseUrl());
+  process.env.API_DATABASE_URL = db.testDatabaseUrl(db.apiDatabaseUrl());
+  await db.ensureTestDatabase(db.databaseUrl());
+  unlock = await lockHollmann(db);
+  const { startTestApp } = (await import(
+    new URL('../../api/dist/testing/test-app.js', import.meta.url).href
+  )) as { startTestApp: () => Promise<BrowserTestApp> };
+  apiEnv = (
+    (await import(new URL('../../api/dist/config/env.js', import.meta.url).href)) as {
+      env: { DEMO_SESSIONS: string };
+    }
+  ).env;
+  demoSessionsBefore = apiEnv.DEMO_SESSIONS;
+  apiEnv.DEMO_SESSIONS = 'true';
+  testApp = await startTestApp();
+  await db.seedHollmann(testApp.adminDb, { nodeEnv: 'test' });
+});
+
+test.afterAll(async () => {
+  if (apiEnv) apiEnv.DEMO_SESSIONS = demoSessionsBefore;
+  if (!testApp) return;
+  try {
+    await cleanUpHollmann(await import('../../../packages/db/src/index.js'), testApp.adminDb);
+  } finally {
+    await testApp.close();
+    // Erst nach dem Schließen der API die eigene Datenbank löschen
+    await unlock?.();
+  }
+});
+
+// Anfragen, die beim Ende eines Tests noch laufen, nicht als Fehler werten
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+/** Jede Anfrage der App geht an die echte API, mit dem Token der Demo-Sitzung aus dem Browser */
+async function routeToRealApi(page: Page) {
+  await fakeZitadel(page);
+  await page.route('**/api/**', async (route) => {
+    if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+    const url = new URL(route.request().url());
+    const postData = route.request().postDataBuffer();
+    const response = await route.fetch({
+      url: `${testApp.baseUrl}${url.pathname}${url.search}`,
+      ...(postData ? { postData } : {}),
+      headers: await route.request().allHeaders(),
+    });
+    await route.fulfill({ response });
+  });
+}
+
+const sideScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+const shot = async (page: Page, name: string) => {
+  if (process.env.UX_SHOTS) {
+    await page.screenshot({ path: `${process.env.UX_SHOTS}/dl-01-${name}.png`, fullPage: true });
+  }
+};
+
+/** Demo-Sitzung als Person der Demo, z. B. rheintal-kim-kaiser oder hollmann-jan-luka */
+async function signInAs(page: Page, person: string) {
+  await page.goto(`/demo/als/${person}`);
+  await expect(page).not.toHaveURL(/\/demo\/als\//);
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+}
+
+test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; der Deal gilt', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await routeToRealApi(page);
+  await signInAs(page, 'rheintal-kim-kaiser');
+  await page.goto(`/kunden/${hollmann}`);
+  const main = page.locator('#inhalt');
+  await main.getByRole('link', { name: 'Deal vorschlagen' }).click();
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(
+    'Deal für Hollmann Antriebe vorschlagen',
+  );
+  await main.getByLabel('Worum geht es?').fill('Prognose gegen Preis');
+  await main.getByLabel('Bedingung 1').fill('Preis −1,5 % auf alle Teile');
+  await main.getByLabel('ab (optional) 1').fill('ab 01.04.2027');
+  await main.getByRole('button', { name: 'Bedingung hinzufügen' }).click();
+  await main.getByLabel('Wer leistet 2').selectOption('buyer');
+  await main.getByLabel('Bedingung 2').fill('Prognose 12 Monate, davon 6 verbindlich');
+  await shot(page, 'vorschlag-1440');
+  await main.getByRole('button', { name: 'Vorschlag an Hollmann Antriebe senden' }).click();
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('Deal: Prognose gegen Preis');
+  await expect(main.getByRole('region', { name: 'Verlauf' })).toContainText(
+    /Vorschlag[\s\S]*Mensch/,
+  );
+  const dealUrl = new URL(page.url()).pathname;
+  const dealId = dealUrl.split('/').at(-1) ?? '';
+
+  // Hollmann: Deal in der Akte, Annahme mit Bedingung
+  await signInAs(page, 'hollmann-jan-luka');
+  await page.goto(`/beziehungen/${hollmann}`);
+  await main.getByRole('region', { name: 'Deals · 1' }).getByRole('link').first().click();
+  await expect(page).toHaveURL(new RegExp(`/beziehungen/${hollmann}/deals/${dealId}$`));
+  await main.getByRole('button', { name: 'Antwort' }).click();
+  await main.getByLabel('Was antwortet ihr?').selectOption('annahme_mit_bedingung');
+  await main.getByLabel('Bedingung 2').fill('Prognose 12 Monate, davon 3 verbindlich');
+  await main.getByRole('button', { name: 'Antwort senden' }).click();
+  await expect(main.getByText('beantwortet').first()).toBeVisible();
+
+  // Rheintal: Bedingungen bestätigen, danach gilt der Deal
+  await signInAs(page, 'rheintal-kim-kaiser');
+  await page.goto(dealUrl);
+  await main.getByRole('button', { name: 'Bestätigen' }).click();
+  await expect(
+    main.getByRole('region', { name: 'Vereinbart · Hollmann Antriebe sieht dasselbe' }),
+  ).toContainText('Prognose 12 Monate, davon 3 verbindlich');
+  await expect(main.getByRole('region', { name: 'Verlauf' })).toContainText(
+    /Vorschlag[\s\S]*Annahme mit Bedingung[\s\S]*Bestätigt/,
+  );
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'gilt-1440');
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'gilt-390');
+});

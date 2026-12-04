@@ -1,0 +1,142 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { organization } from './organization.js';
+import { relationship } from './relationship.js';
+
+// DL-01 (K5-c.1, E-K5-14): Deal zwischen beiden Seiten einer Akte. Der Deal gehört der Seite, die
+// ihn vorschlägt; jede Fassung gehört der Seite, die sie sendet. Beide sind geteilt (shared) und
+// werden nie überschrieben; der Stand des Deals folgt aus der jüngsten Fassung (im Dienst). So
+// braucht keine Seite Schreibrechte auf Zeilen der anderen. Mandat-Prüfung und Bewertung je Seite
+// liegen privat und kommen mit K5-d.
+
+const sharedColumns = () => ({
+  relationshipId: uuid()
+    .notNull()
+    .references(() => relationship.id),
+  ownerOrgId: uuid()
+    .notNull()
+    .references(() => organization.id),
+  visibility: text({ enum: ['internal', 'shared'] })
+    .notNull()
+    .default('shared'),
+});
+
+export const deal = pgTable(
+  'deal',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    ...sharedColumns(),
+    title: text().notNull(),
+    proposedBySide: text({ enum: ['buyer', 'supplier'] }).notNull(),
+    answerDue: date(),
+    createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+  },
+  (table) => [
+    check('deal_titel', sql`length(trim(${table.title})) between 1 and 120`),
+    check('deal_seite', sql`${table.proposedBySide} in ('buyer', 'supplier')`),
+    index('deal_relationship').on(table.relationshipId, table.createdAt),
+  ],
+);
+
+export const dealOfferKinds = [
+  'vorschlag',
+  'gegenvorschlag',
+  'annahme_mit_bedingung',
+  'annahme',
+  'bestaetigung',
+  'ablehnung',
+  'zurueckgezogen',
+] as const;
+
+/** Bedingung einer Fassung (gleich mit DealTerm in packages/shared) */
+export interface DealTermJson {
+  side: 'buyer' | 'supplier';
+  text: string;
+  from: string | null;
+}
+
+export const dealOffer = pgTable(
+  'deal_offer',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    ...sharedColumns(),
+    dealId: uuid()
+      .notNull()
+      .references(() => deal.id),
+    version: integer().notNull(),
+    side: text({ enum: ['buyer', 'supplier'] }).notNull(),
+    kind: text({ enum: dealOfferKinds }).notNull(),
+    terms: jsonb().$type<DealTermJson[]>().notNull().default(sql`'[]'::jsonb`),
+    reason: text(),
+    valueCents: bigint({ mode: 'number' }),
+    currency: text().notNull().default('EUR'),
+    authorKind: text({ enum: ['mensch', 'mit_reziproq', 'reziproq'] }).notNull(),
+    sentBy: text().notNull(),
+    sentByName: text().notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+    // Freigaberegel des Lieferanten (E-K5-3, E-K5-7): ab dem Wert bestätigt eine zweite Person
+    secondRequired: boolean().notNull().default(false),
+    secondBy: text(),
+    secondByName: text(),
+    secondAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    unique('deal_offer_fassung').on(table.dealId, table.version),
+    check(
+      'deal_offer_art',
+      sql`${table.kind} in ('vorschlag', 'gegenvorschlag', 'annahme_mit_bedingung', 'annahme', 'bestaetigung', 'ablehnung', 'zurueckgezogen')`,
+    ),
+    check('deal_offer_seite', sql`${table.side} in ('buyer', 'supplier')`),
+    check(
+      'deal_offer_kennzeichnung',
+      sql`${table.authorKind} in ('mensch', 'mit_reziproq', 'reziproq')`,
+    ),
+    check('deal_offer_wert', sql`${table.valueCents} is null or ${table.valueCents} >= 0`),
+    check('deal_offer_waehrung_iso', sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check('deal_offer_bedingungen', sql`jsonb_typeof(${table.terms}) = 'array'`),
+    index('deal_offer_deal').on(table.dealId, table.version),
+  ],
+);
+
+/**
+ * Freigaberegel des Lieferanten (LP-01, E-K5-3): Bindendes im Deal sendet eine Person mit Rolle
+ * Sponsor oder ein Admin; ab dem Wert bestätigt eine zweite solche Person. Je Organisation, privat
+ * (org_private).
+ */
+export const supplierApprovalRule = pgTable(
+  'supplier_approval_rule',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    orgId: uuid()
+      .notNull()
+      .references(() => organization.id),
+    secondPersonFromCents: bigint({ mode: 'number' }),
+    currency: text().notNull().default('EUR'),
+    updatedBy: text().notNull(),
+    updatedByName: text().notNull(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+  },
+  (table) => [
+    // Keine Eindeutigkeit je Organisation (die Tests der Datenebenen legen mehrere Zeilen an); der
+    // Dienst liest die jüngste, wie beim Plan aus LIF-03
+    index('supplier_approval_rule_org').on(table.orgId, table.updatedAt),
+    check(
+      'supplier_approval_rule_wert',
+      sql`${table.secondPersonFromCents} is null or ${table.secondPersonFromCents} >= 0`,
+    ),
+    check('supplier_approval_rule_waehrung_iso', sql`${table.currency} ~ '^[A-Z]{3}$'`),
+  ],
+);

@@ -18,6 +18,7 @@ import { CommitmentsModule } from './modules/commitments/commitments.module.js';
 import { ConfirmLinksModule } from './modules/confirm-links/confirm-links.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { DataExportModule } from './modules/data-export/data-export.module.js';
+import { DealsModule } from './modules/deals/deals.module.js';
 import { DecksModule } from './modules/decks/decks.module.js';
 import { DemoModule } from './modules/demo/demo.module.js';
 import { DocumentsModule } from './modules/documents/documents.module.js';
@@ -98,6 +99,7 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     StartModule,
     TodayModule,
     SupplierTodayModule,
+    DealsModule,
     ReviewModule,
     SupplierPlansModule,
     InvitationsModule,

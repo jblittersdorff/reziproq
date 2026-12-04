@@ -157,6 +157,13 @@ export const routeMoves: readonly RouteMove[] = [
 
   // Beziehungen (BZ-01) und Akte (AK-01)
   move('/lieferanten/neu', null, 'K2-b', 'geplant'),
+  move(
+    '/beziehungen/$id/deals/$dealId',
+    '/beziehungen/$id/deals/$dealId',
+    'K5-c.2',
+    'bleibt',
+    'Deal (DL-01)',
+  ),
   move('/lieferanten/importieren', null, 'K2-b', 'geplant'),
   // E-K2-12 (K2-c.7): Alte Seiten, deren Inhalt samt Funktionen in der Akte steht, leiten weiter.
   move(

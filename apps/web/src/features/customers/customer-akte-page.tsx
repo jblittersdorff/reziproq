@@ -12,7 +12,7 @@ import { dayMonth, viewOf } from '@/features/akte/akte-view';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
-import { ApiError, customerAkteHeadQueryOptions } from '@/lib/api';
+import { ApiError, customerAkteHeadQueryOptions, dealListQueryOptions } from '@/lib/api';
 import { useLocale, useMessages } from '@/lib/i18n';
 import { customerPage } from './customer-akte';
 import { CustomerCounterpartView } from './customer-akte-counterpart';
@@ -35,6 +35,10 @@ export function CustomerAktePage({ relationshipId }: { relationshipId: string })
   const view = viewOf(search);
   const head = useQuery({
     ...customerAkteHeadQueryOptions(accessToken, relationshipId),
+    enabled: accessToken !== '',
+  });
+  const deals = useQuery({
+    ...dealListQueryOptions(accessToken, `/kunden/${relationshipId}`),
     enabled: accessToken !== '',
   });
   const name = head.data ? displayNameOf(head.data.name).name : '';
@@ -87,6 +91,16 @@ export function CustomerAktePage({ relationshipId }: { relationshipId: string })
         actionsLabel={text.actions.label}
         // Deal vorschlagen kommt mit K5-c, Schreiben mit dem Agenten des Lieferanten (K5-e)
         actions={[
+          // DL-01 (K5-c.2): Deal vorschlagen, wer bei euch Bindendes senden darf (E-K5-3)
+          ...(deals.data?.canPropose
+            ? [
+                {
+                  key: 'deal',
+                  label: text.actions.deal,
+                  href: customerPage(relationshipId, '/deals/neu'),
+                },
+              ]
+            : []),
           {
             key: 'termine',
             label: text.actions.meetings,

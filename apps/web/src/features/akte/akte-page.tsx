@@ -15,6 +15,7 @@ import { Monogram } from '@/components/ui/monogram';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SoWhat } from '@/components/ui/so-what';
 import { useMe } from '@/features/auth/use-me';
+import { DealListGroup } from '@/features/deals/deal-list-group';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
@@ -202,6 +203,8 @@ function SharedView({
         {/* K2-d.7b: „Gespräch statt Mail“ nach Vorlage L-Ueberblick */}
         <AkteNextCard next={next.data?.next} relationshipId={relationshipId} view="gemeinsam" />
         <Summary akte={akte} name={name} text={text} />
+        {/* DL-01 (K5-c.2): Deals mit dem Lieferanten */}
+        <DealListGroup relationshipId={relationshipId} counterpart={name} />
         <Commitments
           akte={akte}
           relationshipId={relationshipId}

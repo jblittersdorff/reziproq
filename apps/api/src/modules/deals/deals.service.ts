@@ -1,0 +1,464 @@
+import { createHash } from 'node:crypto';
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { auditedChange, currentTime, sql, type TenantTransaction } from '@reziproq/db';
+import {
+  type AnswerDeal,
+  type Deal,
+  type DealList,
+  type DealOffer,
+  type DealOfferKind,
+  type DealStatus,
+  type DealTerm,
+  dealListSchema,
+  dealSchema,
+  type ProposeDeal,
+  type SupplierApprovalRule,
+  supplierApprovalRuleSchema,
+} from '@reziproq/shared';
+import { TenantDatabase } from '../../common/database.module.js';
+import { actorOf } from '../audit/actor.js';
+import { dealOfferAudit } from '../audit/audited-objects.js';
+import type { AuthContext } from '../auth/auth.guard.js';
+import { CustomersService } from '../customers/customers.service.js';
+
+const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
+const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
+const conflict = (code: string) => new ConflictException({ statusCode: 409, code });
+
+type Side = 'buyer' | 'supplier';
+
+interface Scope {
+  tx: TenantTransaction;
+  auth: AuthContext;
+  side: Side;
+  orgId: string;
+  relationshipId: string;
+}
+
+/** Bindende Arten: senden oder bestätigen etwas für die eigene Seite (T5-19) */
+const binding: readonly DealOfferKind[] = [
+  'vorschlag',
+  'gegenvorschlag',
+  'annahme_mit_bedingung',
+  'annahme',
+  'bestaetigung',
+];
+
+type OfferRow = {
+  id: string;
+  version: number;
+  side: Side;
+  kind: DealOfferKind;
+  terms: DealTerm[];
+  reason: string | null;
+  value_cents: number | string | null;
+  currency: string;
+  author_kind: 'mensch' | 'mit_reziproq' | 'reziproq';
+  sent_by: string;
+  sent_by_name: string;
+  sent_at: Date | string;
+  second_required: boolean;
+  second_by_name: string | null;
+  second_at: Date | string | null;
+};
+
+/** Stand eines Deals aus seinen Fassungen (E-K5-14): die jüngste entscheidet */
+export function dealStatus(offers: { kind: DealOfferKind; secondPending: boolean }[]): DealStatus {
+  const latest = offers.at(-1);
+  if (!latest) return 'vorgeschlagen';
+  if (latest.secondPending) return 'wartet_auf_zweite_person';
+  switch (latest.kind) {
+    case 'vorschlag':
+      return 'vorgeschlagen';
+    case 'gegenvorschlag':
+    case 'annahme_mit_bedingung':
+      return 'beantwortet';
+    case 'annahme':
+    case 'bestaetigung':
+      return 'gilt';
+    case 'ablehnung':
+      return 'abgelehnt';
+    case 'zurueckgezogen':
+      return 'zurueckgezogen';
+  }
+}
+
+/** Vereinbart: die Bedingungen der Fassung, die angenommen oder bestätigt wurde */
+export function agreedTerms(offers: { kind: DealOfferKind; terms: DealTerm[] }[]): DealTerm[] {
+  const latest = offers.at(-1);
+  if (!latest || (latest.kind !== 'annahme' && latest.kind !== 'bestaetigung')) return [];
+  const accepted = [...offers]
+    .reverse()
+    .find((offer) => offer.kind !== 'annahme' && offer.kind !== 'bestaetigung');
+  return accepted?.terms ?? [];
+}
+
+/**
+ * DL-01 (K5-c.1, E-K5-14): Deal zwischen beiden Seiten einer Akte. Käufer arbeiten in ihrer Sitzung,
+ * Lieferanten im Kontext genau eines Kunden. Jede Fassung ist geteilt und gehört der Seite, die sie
+ * sendet; der Stand folgt aus der jüngsten Fassung. Senden ist bindend: nur ein Mensch mit dem Token
+ * des gezeigten Stands (T5-19); beim Lieferanten Sponsor oder Admin, ab dem Wert aus der
+ * Freigaberegel zusätzlich eine zweite Person (E-K5-3, T5-LP2).
+ */
+@Injectable()
+export class DealsService {
+  constructor(
+    @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
+    @Inject(CustomersService) private readonly customers: CustomersService,
+  ) {}
+
+  private scoped<T>(
+    auth: AuthContext,
+    relationshipId: string,
+    side: Side,
+    work: (scope: Scope) => Promise<T>,
+  ): Promise<T> {
+    if (side === 'supplier') {
+      return this.customers.inCustomer(auth, relationshipId, (tx) =>
+        work({ tx, auth, side, orgId: auth.organization?.id as string, relationshipId }),
+      );
+    }
+    const organization = auth.organization;
+    if (!organization?.buyer) throw forbidden();
+    return this.tenant.run({ userId: auth.userId, organizationId: organization.id }, async (tx) => {
+      const [row] = (
+        await tx.execute<{ id: string }>(sql`
+          select id from relationship where id = ${relationshipId}
+            and buyer_org_id = ${organization.id} and status = 'active'`)
+      ).rows;
+      if (!row) throw notFound();
+      return work({ tx, auth, side, orgId: organization.id, relationshipId });
+    });
+  }
+
+  /** Wer für die eigene Seite Bindendes senden darf: Admin, beim Käufer SRO oder Sponsor, beim Lieferanten Sponsor */
+  private async mayBind(scope: Scope): Promise<boolean> {
+    if (scope.auth.orgRole === 'admin') return true;
+    const [row] = (
+      await scope.tx.execute<{ team_role: string }>(sql`
+        select team_role from relationship_member
+        where relationship_id = ${scope.relationshipId} and org_id = ${scope.orgId}
+          and user_id = ${scope.auth.userId}`)
+    ).rows;
+    return scope.side === 'supplier'
+      ? row?.team_role === 'sponsor'
+      : row?.team_role === 'sro' || row?.team_role === 'sponsor';
+  }
+
+  private async rule(scope: Scope): Promise<number | null> {
+    if (scope.side !== 'supplier') return null;
+    const [row] = (
+      await scope.tx.execute<{ cents: number | string | null }>(sql`
+        select second_person_from_cents as cents from supplier_approval_rule
+        where org_id = ${scope.orgId} order by updated_at desc, id desc limit 1`)
+    ).rows;
+    return row?.cents === null || row?.cents === undefined ? null : Number(row.cents);
+  }
+
+  private async offers(scope: Scope, dealId: string): Promise<OfferRow[]> {
+    return (
+      await scope.tx.execute<OfferRow>(sql`
+        select id, version, side, kind, terms, reason, value_cents, currency, author_kind, sent_by,
+          sent_by_name, sent_at, second_required, second_by_name, second_at
+        from deal_offer where deal_id = ${dealId} and visibility = 'shared'
+        order by version`)
+    ).rows;
+  }
+
+  private async read(scope: Scope, dealId: string): Promise<Deal> {
+    const [row] = (
+      await scope.tx.execute<{
+        id: string;
+        title: string;
+        proposed_by_side: Side;
+        answer_due: string | null;
+      }>(sql`
+        select id, title, proposed_by_side, answer_due::text as answer_due from deal
+        where id = ${dealId} and relationship_id = ${scope.relationshipId} and visibility = 'shared'`)
+    ).rows;
+    if (!row) throw notFound();
+    const rows = await this.offers(scope, dealId);
+    const offers: DealOffer[] = rows.map((offer) => ({
+      id: offer.id,
+      version: offer.version,
+      side: offer.side,
+      kind: offer.kind,
+      terms: offer.terms,
+      reason: offer.reason,
+      value:
+        offer.value_cents === null
+          ? null
+          : { amountCents: Number(offer.value_cents), currency: offer.currency },
+      authorKind: offer.author_kind,
+      sentByName: offer.sent_by_name,
+      sentAt: new Date(offer.sent_at).toISOString(),
+      secondRequired: offer.second_required,
+      secondByName: offer.second_by_name,
+      secondAt: offer.second_at ? new Date(offer.second_at).toISOString() : null,
+    }));
+    const pending = (offer: DealOffer) => offer.secondRequired && offer.secondAt === null;
+    const status = dealStatus(
+      offers.map((offer) => ({ kind: offer.kind, secondPending: pending(offer) })),
+    );
+    const latest = offers.at(-1);
+    const latestRow = rows.at(-1);
+    const may = await this.mayBind(scope);
+    const open = status === 'vorgeschlagen' || status === 'beantwortet';
+    const theirs = latest !== undefined && latest.side !== scope.side;
+    const validFrom = status === 'gilt' && latest ? (latest.secondAt ?? latest.sentAt) : null;
+    return dealSchema.parse({
+      id: row.id,
+      relationshipId: scope.relationshipId,
+      title: row.title,
+      status,
+      proposedBySide: row.proposed_by_side,
+      answerDue: row.answer_due,
+      validFrom,
+      agreed: agreedTerms(offers),
+      offers,
+      next: {
+        canAnswer: open && theirs && may,
+        canConfirm:
+          open &&
+          theirs &&
+          may &&
+          (latest?.kind === 'annahme_mit_bedingung' || latest?.kind === 'gegenvorschlag'),
+        canSecond:
+          status === 'wartet_auf_zweite_person' &&
+          latest?.side === scope.side &&
+          latestRow?.sent_by !== scope.auth.userId &&
+          may,
+        canWithdraw: open && row.proposed_by_side === scope.side && may,
+      },
+      token: stand(offers),
+    });
+  }
+
+  list(auth: AuthContext, relationshipId: string, side: Side): Promise<DealList> {
+    return this.scoped(auth, relationshipId, side, async (scope) => {
+      const deals = (
+        await scope.tx.execute<{
+          id: string;
+          title: string;
+          proposed_by_side: Side;
+          answer_due: string | null;
+          updated_at: Date | string;
+        }>(sql`
+          select d.id, d.title, d.proposed_by_side, d.answer_due::text as answer_due,
+            coalesce((select max(o.sent_at) from deal_offer o where o.deal_id = d.id), d.created_at)
+              as updated_at
+          from deal d
+          where d.relationship_id = ${relationshipId} and d.visibility = 'shared'
+          order by updated_at desc, d.id desc`)
+      ).rows;
+      const items = [];
+      for (const entry of deals) {
+        const rows = await this.offers(scope, entry.id);
+        items.push({
+          id: entry.id,
+          title: entry.title,
+          status: dealStatus(
+            rows.map((offer) => ({
+              kind: offer.kind,
+              secondPending: offer.second_required && offer.second_at === null,
+            })),
+          ),
+          proposedBySide: entry.proposed_by_side,
+          answerDue: entry.answer_due,
+          updatedAt: new Date(entry.updated_at).toISOString(),
+        });
+      }
+      return dealListSchema.parse({ deals: items, canPropose: await this.mayBind(scope) });
+    });
+  }
+
+  get(auth: AuthContext, relationshipId: string, dealId: string, side: Side): Promise<Deal> {
+    return this.scoped(auth, relationshipId, side, (scope) => this.read(scope, dealId));
+  }
+
+  /** Neue Fassung einer Seite; prüft Recht, Freigaberegel und schreibt den Verlauf */
+  private async insertOffer(
+    scope: Scope,
+    dealId: string,
+    version: number,
+    input: {
+      kind: DealOfferKind;
+      terms: DealTerm[];
+      reason: string | null;
+      value: { amountCents: number; currency: string } | null;
+      authorKind: 'mensch' | 'mit_reziproq';
+    },
+  ) {
+    if (binding.includes(input.kind) && !(await this.mayBind(scope))) throw forbidden();
+    const threshold = binding.includes(input.kind) ? await this.rule(scope) : null;
+    const secondRequired =
+      threshold !== null && input.value !== null && input.value.amountCents >= threshold;
+    const actor = await actorOf(scope.tx, scope.auth, scope.orgId);
+    await auditedChange(scope.tx, actor, dealOfferAudit, async () => {
+      const [row] = (
+        await scope.tx.execute<{ id: string }>(sql`
+          insert into deal_offer (deal_id, relationship_id, owner_org_id, visibility, version, side,
+            kind, terms, reason, value_cents, currency, author_kind, sent_by, sent_by_name, sent_at,
+            second_required)
+          values (${dealId}, ${scope.relationshipId}, ${scope.orgId}, 'shared', ${version},
+            ${scope.side}, ${input.kind}, ${JSON.stringify(input.terms)}::jsonb, ${input.reason},
+            ${input.value?.amountCents ?? null}, ${input.value?.currency ?? 'EUR'}, ${input.authorKind},
+            ${scope.auth.userId}, ${actor.name}, ${currentTime().toISOString()}::timestamptz,
+            ${secondRequired})
+          returning id`)
+      ).rows;
+      if (!row) throw new Error('Fassung nicht angelegt');
+      return {
+        objectId: dealId,
+        relationshipId: scope.relationshipId,
+        action: 'created' as const,
+        before: null,
+        after: { kind: input.kind, version },
+        result: undefined,
+      };
+    });
+  }
+
+  propose(
+    auth: AuthContext,
+    relationshipId: string,
+    input: ProposeDeal,
+    side: Side,
+  ): Promise<Deal> {
+    return this.scoped(auth, relationshipId, side, async (scope) => {
+      if (!(await this.mayBind(scope))) throw forbidden();
+      const [deal] = (
+        await scope.tx.execute<{ id: string }>(sql`
+          insert into deal (relationship_id, owner_org_id, visibility, title, proposed_by_side,
+            answer_due, created_at)
+          values (${relationshipId}, ${scope.orgId}, 'shared', ${input.title}, ${side},
+            ${input.answerDue}::date, ${currentTime().toISOString()}::timestamptz)
+          returning id`)
+      ).rows;
+      if (!deal) throw new Error('Deal nicht angelegt');
+      await this.insertOffer(scope, deal.id, 1, {
+        kind: 'vorschlag',
+        terms: input.terms,
+        reason: input.reason,
+        value: input.value,
+        authorKind: input.authorKind,
+      });
+      return this.read(scope, deal.id);
+    });
+  }
+
+  answer(
+    auth: AuthContext,
+    relationshipId: string,
+    dealId: string,
+    input: AnswerDeal,
+    side: Side,
+  ): Promise<Deal> {
+    return this.scoped(auth, relationshipId, side, async (scope) => {
+      const current = await this.read(scope, dealId);
+      if (current.token !== input.token) throw conflict('stand_geaendert');
+      const allowed =
+        input.kind === 'zurueckgezogen'
+          ? current.next.canWithdraw
+          : input.kind === 'bestaetigung'
+            ? current.next.canConfirm
+            : current.next.canAnswer;
+      if (!allowed) throw conflict('nicht_moeglich');
+      const terms =
+        input.kind === 'gegenvorschlag' || input.kind === 'annahme_mit_bedingung'
+          ? input.terms
+          : (current.offers.at(-1)?.terms ?? []);
+      if (
+        (input.kind === 'gegenvorschlag' || input.kind === 'annahme_mit_bedingung') &&
+        terms.length === 0
+      ) {
+        throw conflict('bedingungen_fehlen');
+      }
+      await this.insertOffer(scope, dealId, (current.offers.at(-1)?.version ?? 0) + 1, {
+        kind: input.kind,
+        terms,
+        reason: input.reason,
+        value: input.value,
+        authorKind: input.authorKind,
+      });
+      return this.read(scope, dealId);
+    });
+  }
+
+  /** Zweite Person nach der Freigaberegel (T5-LP2): bestätigt die eigene, wartende Fassung */
+  second(auth: AuthContext, relationshipId: string, dealId: string, token: string): Promise<Deal> {
+    return this.scoped(auth, relationshipId, 'supplier', async (scope) => {
+      const current = await this.read(scope, dealId);
+      if (current.token !== token) throw conflict('stand_geaendert');
+      if (!current.next.canSecond) throw forbidden();
+      const latest = current.offers.at(-1);
+      if (!latest) throw notFound();
+      const actor = await actorOf(scope.tx, auth, scope.orgId);
+      await auditedChange(scope.tx, actor, dealOfferAudit, async () => {
+        await scope.tx.execute(sql`
+          update deal_offer set second_by = ${auth.userId}, second_by_name = ${actor.name},
+            second_at = ${currentTime().toISOString()}::timestamptz
+          where id = ${latest.id} and second_at is null`);
+        return {
+          objectId: dealId,
+          relationshipId,
+          action: 'approved' as const,
+          before: { kind: latest.kind, version: latest.version },
+          after: { kind: latest.kind, version: latest.version },
+          result: undefined,
+        };
+      });
+      return this.read(scope, dealId);
+    });
+  }
+
+  /** Freigaberegel des Lieferanten lesen (alle) und setzen (Admin) */
+  async approvalRule(auth: AuthContext): Promise<SupplierApprovalRule> {
+    const organization = auth.organization;
+    if (!organization || organization.buyer) throw forbidden();
+    return this.tenant.run({ userId: auth.userId, organizationId: organization.id }, async (tx) => {
+      const [row] = (
+        await tx.execute<{ cents: number | string | null; currency: string }>(sql`
+          select second_person_from_cents as cents, currency from supplier_approval_rule
+          where org_id = ${organization.id} order by updated_at desc, id desc limit 1`)
+      ).rows;
+      return supplierApprovalRuleSchema.parse({
+        secondPersonFrom:
+          row?.cents === null || row?.cents === undefined
+            ? null
+            : { amountCents: Number(row.cents), currency: row.currency },
+        canEdit: auth.orgRole === 'admin',
+      });
+    });
+  }
+
+  async setApprovalRule(
+    auth: AuthContext,
+    secondPersonFrom: { amountCents: number; currency: string } | null,
+  ): Promise<SupplierApprovalRule> {
+    const organization = auth.organization;
+    if (!organization || organization.buyer || auth.orgRole !== 'admin') throw forbidden();
+    await this.tenant.run({ userId: auth.userId, organizationId: organization.id }, async (tx) => {
+      const actor = await actorOf(tx, auth, organization.id);
+      await tx.execute(sql`
+        insert into supplier_approval_rule (org_id, second_person_from_cents, currency, updated_by,
+          updated_by_name, updated_at)
+        values (${organization.id}, ${secondPersonFrom?.amountCents ?? null},
+          ${secondPersonFrom?.currency ?? 'EUR'}, ${auth.userId}, ${actor.name},
+          ${currentTime().toISOString()}::timestamptz)`);
+    });
+    return this.approvalRule(auth);
+  }
+}
+
+/** Stand eines Deals für das Token: Fassungen mit Art und zweiter Person */
+function stand(offers: DealOffer[]): string {
+  const text = offers.map((offer) => `${offer.id}:${offer.kind}:${offer.secondAt ?? ''}`).join('|');
+  return createHash('sha256').update(text).digest('base64url').slice(0, 24);
+}

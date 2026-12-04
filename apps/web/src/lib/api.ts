@@ -10,6 +10,7 @@ import {
   type AiMode,
   type AiSettings,
   type AnalysisStep,
+  type AnswerDeal,
   type ApprovalSettings,
   type AssignDocument,
   type AssignmentRequest,
@@ -110,6 +111,8 @@ import {
   type DueItem,
   danachViewSchema,
   dataExportListSchema,
+  dealListSchema,
+  dealSchema,
   decisionHistorySchema,
   deckSharePreviewSchema,
   deckViewSchema,
@@ -240,6 +243,7 @@ import {
   type ProductGroupRequest,
   type PromptEvent,
   type PromptRequest,
+  type ProposeDeal,
   permissionsResponseSchema,
   planPageSchema,
   planSummaryDraftSchema,
@@ -3003,6 +3007,47 @@ export const confirmCommitments = (
     `/kunden/${relationshipId}/zusagen/bestaetigen`,
     request,
     z.object({ confirmed: z.number().int() }),
+    accessToken,
+  );
+
+// DL-01 (K5-c): Deals in der Akte; base ist /beziehungen/<id> beim Käufer, /kunden/<id> beim Lieferanten
+export type DealBase = `/beziehungen/${string}` | `/kunden/${string}`;
+
+export const dealListQueryOptions = (accessToken: string, base: DealBase) =>
+  queryOptions({
+    queryKey: ['deals', base],
+    queryFn: () => getJson(`${base}/deals`, dealListSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const dealQueryOptions = (accessToken: string, base: DealBase, dealId: string) =>
+  queryOptions({
+    queryKey: ['deals', base, dealId],
+    queryFn: () => getJson(`${base}/deals/${dealId}`, dealSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const proposeDeal = (accessToken: string, base: DealBase, request: ProposeDeal) =>
+  sendJson('POST', `${base}/deals`, request, dealSchema, accessToken);
+
+export const answerDeal = (
+  accessToken: string,
+  base: DealBase,
+  dealId: string,
+  request: AnswerDeal,
+) => sendJson('POST', `${base}/deals/${dealId}/antwort`, request, dealSchema, accessToken);
+
+export const secondDeal = (
+  accessToken: string,
+  relationshipId: string,
+  dealId: string,
+  token: string,
+) =>
+  sendJson(
+    'POST',
+    `/kunden/${relationshipId}/deals/${dealId}/zweite-freigabe`,
+    { token },
+    dealSchema,
     accessToken,
   );
 

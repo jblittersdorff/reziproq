@@ -158,6 +158,29 @@ export const layerRegister: Record<string, LayerEntry> = {
     kind: 'supplier_private',
     testValues: { author_user_id: 'probe', author_name: 'Probe', text: 'Probe' },
   },
+  // DL-01 (K5-c.1, E-K5-14): Deal und seine Fassungen, geteilt; jede Seite schreibt nur ihre Zeilen
+  deal: {
+    kind: 'shared',
+    testValues: { title: 'Probe', proposed_by_side: 'buyer' },
+  },
+  deal_offer: {
+    kind: 'shared',
+    testValues: ({ buyer, probe }) => ({
+      deal_id: buyer && probe('deal', buyer),
+      // Je Zeile eine eigene Fassung (eindeutig je Deal und Fassung)
+      version: randomInt(1, 1_000_000_000),
+      side: 'buyer',
+      kind: 'vorschlag',
+      author_kind: 'mensch',
+      sent_by: 'probe',
+      sent_by_name: 'Probe',
+    }),
+  },
+  // LP-01 (K5-c.1, E-K5-3): Freigaberegel des Lieferanten, je Organisation privat
+  supplier_approval_rule: {
+    kind: 'org_private',
+    testValues: { updated_by: 'probe', updated_by_name: 'Probe' },
+  },
   // PUL-03: Ergebnis und Freitexte entstehen nur bei der Aufdeckung (app_survey_reveal).
   survey_result: {
     kind: 'shared',

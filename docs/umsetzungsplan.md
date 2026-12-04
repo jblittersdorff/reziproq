@@ -133,6 +133,15 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K4-c.4 Bestätigen per Link (`/b/<token>`, Controlling): Rechenweg und Nachweis, „Bestätigen“ mit „Initiative ist realisiert (R5)“, „Etwas stimmt nicht“ mit Grund.
   - K4-c.5 Heute: „Wirkung freigeben“ als Fokus-Thema (Drehbuch K1, Vorlage Main), „Wirkung bestätigen“ beim Controlling mit Konto, „Morgen erinnern“; Weiterleitungen `/wirkung/freigaben` (E-K4-15). Gebaut in zwei Commits: K4-c.5a (Fristen, Gründe an die verantwortliche Person, Mappe über die Anfrage, Regie mit Nina Graf; E-K4-16 bis E-K4-18) und K4-c.5b („Morgen erinnern“ in Ergebnisse und Wertkonto, alte Seiten aus PNL-06 entfernt).
   - K4-c.6 (ergänzt am 01.12.2026, E-K4-19): Einstellungen „Wert“ mit Jahresziel und Empfänger Controlling (E-K4-12 verlangt ihn in den Einstellungen; das Jahresziel hatte nur die entfernte Übersicht AW-01); Zielkarte (AW-01) im Wertkonto, die Akte führt dorthin. `/lieferanten/<id>` leitet erst mit K4-e weiter, weil die Adresse auch das Gerüst der Seiten darunter ist.
+- K5-c: Umfang am 04.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K5-14 ff.). Schritte:
+  - K5-c.1 Daten und API: Deal, Fassungen (nie überschrieben), Nachrichten mit Kennzeichnung (Mensch, mit Reziproq, Reziproq; AU-01), Status; Senden und Bestätigen nur mit Token (T5-19, T5-DL1); Freigaberegel des Lieferanten, zweite Person ab einem Wert (E-K5-3, E-K5-7, T5-LP2).
+  - K5-c.2 Seiten: Deal als Objekt auf beiden Seiten nach K5-Deal (Vereinbartes, Verlauf mit Kennzeichnung); Vorschlagen beim Lieferanten nach L5-Deal-Mappe, Antworten beim Käufer.
+  - K5-c.3 Folgen: bei „gilt“ je Bedingung eine Zusage (ZQ-01), in Erledigt zurücknehmbar (T5-DL3, Teil Zusagen).
+  - Mandat-Prüfung, Bewertung je Seite und die Demo-Zahlen folgen mit K5-d, die Kostenspanne mit K5-e.
+- K5-b fertig am 04.12.2026 (sieben Commits: K5-b.1, K5-b.2, K5-b.3a, K5-b.3b, K5-b.4, K5-b.5, K5-b.6; Entscheidungen E-K5-9 bis E-K5-13; dazu die Teststrategie E-K0-39 bis E-K0-41):
+  - Akte des Lieferanten `/kunden/<id>` mit Gemeinsam, Nur für dich und Von <Kunde>; Kunden und Heute des Lieferanten mit Bestätigen von Zusagen in der App.
+  - Termin aus Sicht des Lieferanten mit Beiträgen; Einladung und „Person einladen“; alte Reiter leiten weiter.
+  - Voller Lauf: 290 grün, 10 E2E rot wegen Zeitgrenzen unter Last; einzeln und mit zwei Prozessen wiederholt alle grün.
 - K5-b: Umfang am 04.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K5-9 ff.). Schritte:
   - K5-b.1 Daten der Akte des Lieferanten: Gemeinsam, Nur für dich, Von <Kunde>; Seed Rheintal mit Kundenwert und interner Notiz (T5-08 bis T5-10).
   - K5-b.2 Seite der Akte `/kunden/<id>` nach L5-Akte und L5-Akte-Privat; die alten Reiter leiten weiter (T5-06, T5-07).

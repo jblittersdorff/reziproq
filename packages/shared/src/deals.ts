@@ -1,0 +1,148 @@
+import { z } from 'zod';
+import { moneySchema } from './money.js';
+
+// DL-01 (K5-c, E-K5-14): Deal zwischen beiden Seiten einer Akte. Jede Seite schreibt nur ihre eigenen
+// Fassungen (deal_offer, geteilt, nie überschrieben); der Stand des Deals folgt aus der jüngsten
+// Fassung. Jede Fassung trägt ihre Kennzeichnung (AU-01): Mensch, mit Reziproq oder Reziproq.
+// Senden ist bindend: nur durch einen Menschen mit dem Token des gezeigten Stands (T5-19).
+
+export const dealOfferKinds = [
+  'vorschlag',
+  'gegenvorschlag',
+  'annahme_mit_bedingung',
+  'annahme',
+  'bestaetigung',
+  'ablehnung',
+  'zurueckgezogen',
+] as const;
+export type DealOfferKind = (typeof dealOfferKinds)[number];
+
+export const dealStatuses = [
+  'vorgeschlagen',
+  'beantwortet',
+  'wartet_auf_zweite_person',
+  'gilt',
+  'abgelehnt',
+  'zurueckgezogen',
+] as const;
+export type DealStatus = (typeof dealStatuses)[number];
+
+export const authorKinds = ['mensch', 'mit_reziproq', 'reziproq'] as const;
+export type AuthorKind = (typeof authorKinds)[number];
+
+const side = z.enum(['buyer', 'supplier']);
+
+/** Eine Bedingung eines Deals: wer was leistet, ab wann */
+export const dealTermSchema = z.object({
+  side,
+  text: z.string().trim().min(1).max(200),
+  /** z. B. „ab 01.04.2027“ */
+  from: z.string().trim().max(60).nullable().default(null),
+});
+export type DealTerm = z.infer<typeof dealTermSchema>;
+
+export const dealOfferSchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().positive(),
+  side,
+  kind: z.enum(dealOfferKinds),
+  terms: z.array(dealTermSchema),
+  reason: z.string().nullable(),
+  /** Wert des Angebots für die Freigaberegel des Lieferanten (E-K5-3); sonst null */
+  value: moneySchema.nullable(),
+  authorKind: z.enum(authorKinds),
+  sentByName: z.string(),
+  sentAt: z.iso.datetime({ offset: true }),
+  /** Freigaberegel des Lieferanten: zweite Person nötig und wer sie war */
+  secondRequired: z.boolean(),
+  secondByName: z.string().nullable(),
+  secondAt: z.iso.datetime({ offset: true }).nullable(),
+});
+export type DealOffer = z.infer<typeof dealOfferSchema>;
+
+export const dealSchema = z.object({
+  id: z.uuid(),
+  relationshipId: z.uuid(),
+  title: z.string(),
+  status: z.enum(dealStatuses),
+  proposedBySide: side,
+  answerDue: z.iso.date().nullable(),
+  /** Seit wann der Deal gilt (beide Seiten bestätigt) */
+  validFrom: z.iso.datetime({ offset: true }).nullable(),
+  /** Vereinbart: Bedingungen der zuletzt bestätigten oder angenommenen Fassung */
+  agreed: z.array(dealTermSchema),
+  /** Alle Fassungen, älteste zuerst (T5-DL1) */
+  offers: z.array(dealOfferSchema),
+  /** Was die eigene Seite jetzt tun kann */
+  next: z.object({
+    canAnswer: z.boolean(),
+    canConfirm: z.boolean(),
+    canSecond: z.boolean(),
+    canWithdraw: z.boolean(),
+  }),
+  /** Stand für das Token beim Senden (T5-19): gilt nur für den gezeigten Stand */
+  token: z.string(),
+});
+export type Deal = z.infer<typeof dealSchema>;
+
+export const dealListSchema = z.object({
+  deals: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      status: z.enum(dealStatuses),
+      proposedBySide: side,
+      answerDue: z.iso.date().nullable(),
+      updatedAt: z.iso.datetime({ offset: true }),
+    }),
+  ),
+  /** Darf die Person Deals vorschlagen (Lieferant: Sponsor oder Admin, E-K5-3) */
+  canPropose: z.boolean(),
+});
+export type DealList = z.infer<typeof dealListSchema>;
+
+/** Neuer Deal mit erster Fassung (Vorschlag) */
+export const proposeDealSchema = z
+  .object({
+    title: z.string().trim().min(1).max(120),
+    terms: z.array(dealTermSchema).min(1).max(12),
+    reason: z.string().trim().max(2000).nullable().default(null),
+    answerDue: z.iso.date().nullable().default(null),
+    value: moneySchema
+      .extend({ amountCents: z.number().int().min(0) })
+      .nullable()
+      .default(null),
+    authorKind: z.enum(['mensch', 'mit_reziproq']).default('mensch'),
+  })
+  .strict();
+export type ProposeDeal = z.infer<typeof proposeDealSchema>;
+
+/** Antwort oder Bestätigung auf einen Deal; Token über den gezeigten Stand */
+export const answerDealSchema = z
+  .object({
+    kind: z.enum([
+      'gegenvorschlag',
+      'annahme_mit_bedingung',
+      'annahme',
+      'bestaetigung',
+      'ablehnung',
+      'zurueckgezogen',
+    ]),
+    terms: z.array(dealTermSchema).max(12).default([]),
+    reason: z.string().trim().max(2000).nullable().default(null),
+    value: moneySchema
+      .extend({ amountCents: z.number().int().min(0) })
+      .nullable()
+      .default(null),
+    authorKind: z.enum(['mensch', 'mit_reziproq']).default('mensch'),
+    token: z.string().min(1),
+  })
+  .strict();
+export type AnswerDeal = z.infer<typeof answerDealSchema>;
+
+/** Freigaberegel des Lieferanten (E-K5-3): ab einem Wert bestätigt eine zweite Person */
+export const supplierApprovalRuleSchema = z.object({
+  secondPersonFrom: moneySchema.nullable(),
+  canEdit: z.boolean(),
+});
+export type SupplierApprovalRule = z.infer<typeof supplierApprovalRuleSchema>;
