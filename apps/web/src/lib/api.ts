@@ -331,6 +331,7 @@ import {
   type SetFrictionRate,
   type SetRoundSuppliers,
   type SetupImpact,
+  type ShareCostRange,
   type ShareDeck,
   type SpendRequest,
   type SplitMaterialGroup,
@@ -3044,6 +3045,35 @@ export const answerDeal = (
   dealId: string,
   request: AnswerDeal,
 ) => sendJson('POST', `${base}/deals/${dealId}/antwort`, request, dealSchema, accessToken);
+
+/** K5-e.1: Kostenspanne teilen und zurückziehen, nur beim Lieferanten */
+export const shareCostRange = (
+  accessToken: string,
+  relationshipId: string,
+  dealId: string,
+  request: ShareCostRange,
+) =>
+  sendJson(
+    'POST',
+    `/kunden/${relationshipId}/deals/${dealId}/kostenspanne`,
+    request,
+    dealSchema,
+    accessToken,
+  );
+
+export const withdrawCostRange = (
+  accessToken: string,
+  relationshipId: string,
+  dealId: string,
+  token: string,
+) =>
+  sendJson(
+    'POST',
+    `/kunden/${relationshipId}/deals/${dealId}/kostenspanne/zurueckziehen`,
+    { token },
+    dealSchema,
+    accessToken,
+  );
 
 export const secondDeal = (
   accessToken: string,

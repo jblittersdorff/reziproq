@@ -31,6 +31,8 @@ export const akteCounterpartMessages = defineMessages({
         comment: (n: number) => `${n} ${plural(n, 'Kommentar', 'Kommentare')}`,
         signature: (n: number) => `${n} ${plural(n, 'Unterschrift', 'Unterschriften')}`,
         business_update: (n: number) => `${n} ${plural(n, 'Lagebericht', 'Lageberichte')}`,
+        // K5-e.1 (LA-01 KN-49)
+        cost_range: (n: number) => `${n} ${plural(n, 'Kostenspanne', 'Kostenspannen')}`,
       },
       shared: (name: string, kinds: string[], date: string) =>
         `${name} hat ${listDe(kinds)} mit euch geteilt, zuletzt am ${date}${date.endsWith('.') ? '' : '.'}`,
@@ -58,6 +60,9 @@ export const akteCounterpartMessages = defineMessages({
       signature: (year: number | null) =>
         year ? `Scorecard ${year} unterschrieben` : 'Scorecard unterschrieben',
       update: (year: number | null) => (year ? `Lage fürs JBP ${year}` : 'Lage fürs JBP'),
+      // K5-e.1: nur die Spanne, nie Herleitung oder Untergrenze
+      costRange: (low: string, high: string) =>
+        `Kostenspanne der Eilabrufe: ≈ ${low} bis ${high} T€ im Jahr`,
       detail: (person: string | null, date: string) => (person ? `${person} · ${date}` : date),
       chips: {
         awaiting: 'Bestätigung fehlt',
@@ -126,6 +131,7 @@ export const akteCounterpartMessages = defineMessages({
         comment: (n: number) => `${n} ${plural(n, 'comment', 'comments')}`,
         signature: (n: number) => `${n} ${plural(n, 'signature', 'signatures')}`,
         business_update: (n: number) => `${n} ${plural(n, 'business update', 'business updates')}`,
+        cost_range: (n: number) => `${n} ${plural(n, 'cost range', 'cost ranges')}`,
       },
       shared: (name: string, kinds: string[], date: string) =>
         `${name} shared ${listEn(kinds)} with you, most recently on ${date}.`,
@@ -154,6 +160,8 @@ export const akteCounterpartMessages = defineMessages({
         year ? `Signed scorecard ${year}` : 'Signed the scorecard',
       update: (year: number | null) =>
         year ? `Business update for JBP ${year}` : 'Business update for the JBP',
+      costRange: (low: string, high: string) =>
+        `Cost range of rush orders: ≈ ${low} to ${high} k€ per year`,
       detail: (person: string | null, date: string) => (person ? `${person} · ${date}` : date),
       chips: {
         awaiting: 'confirmation missing',

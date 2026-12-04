@@ -115,6 +115,8 @@ describe('PLT-02 in der Datenbank', () => {
       'connection_secret',
       // BE-01 (K3-c): Beiträge je Agendapunkt
       'contribution',
+      // LA-01 (K5-e.1): Kostenspanne des Lieferanten
+      'cost_range',
       // LP-01 (K5-b.1): Kundenwert des Lieferanten
       'customer_rating',
       'cycle',

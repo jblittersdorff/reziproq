@@ -306,6 +306,13 @@ export const dealOfferAudit = auditedObject({
   fields: ['kind', 'version'],
 });
 
+/** Kostenspanne des Lieferanten (LA-01, K5-e.1): Teilen und Zurückziehen stehen im Verlauf */
+export const costRangeAudit = auditedObject({
+  type: 'cost_range',
+  visibility: 'shared',
+  fields: ['low_cents', 'high_cents', 'withdrawn_at'],
+});
+
 export const valueReportAudit = auditedObject({
   type: 'value_report',
   visibility: 'internal',
@@ -508,6 +515,7 @@ export const auditedObjects: readonly AuditedObject[] = [
   customerRatingAudit,
   supplierNoteAudit,
   dealOfferAudit,
+  costRangeAudit,
   valueOpportunityAudit,
   initiativeShareAudit,
   savingsReferenceAudit,

@@ -77,6 +77,26 @@ export const dealMessages = defineMessages({
       } as Record<string, (name: string) => string>,
       calc: 'Herleitung',
       perYear: 'pro Jahr',
+      withdrawn: (name: string, date: string) =>
+        `${name} hat die Kostenspanne am ${date} zurückgezogen; Reziproq rechnet wieder mit Branchenwerten.`,
+    },
+    // K5-e.1 (LA-01 KN-49): Kostenspanne des Lieferanten, freiwillig geteilt
+    costRange: {
+      label: 'Kostenspanne',
+      heading: (supplier: string) => `Kostenspanne von ${supplier}`,
+      own: 'Eure Kostenspanne',
+      value: (low: string, high: string) => `≈ ${low} bis ${high} T€ im Jahr`,
+      what: 'Kosten der Eilabrufe',
+      sharedBy: (name: string, date: string) => `geteilt von ${name} am ${date}`,
+      withdrawnBy: (name: string, date: string) => `zurückgezogen von ${name} am ${date}`,
+      back: 'Reziproq rechnet wieder mit Branchenwerten.',
+      hint: (customer: string) =>
+        `Freiwillig. ${customer} sieht nur die Spanne, nie Herleitung, Marge oder Untergrenze. Ihr könnt sie jederzeit zurückziehen.`,
+      low: 'Kosten im Jahr von (T€)',
+      high: 'bis (T€)',
+      share: 'Kostenspanne teilen',
+      withdraw: 'Kostenspanne zurückziehen',
+      invalid: 'Bitte eine Spanne in ganzen T€ angeben, „bis“ mindestens so hoch wie „von“.',
     },
     // K5-d.5 (Vorlage L5-Bestaetigen-Mobil): was die Antwort gegenüber eurer Fassung ändert
     changes: {
@@ -313,6 +333,25 @@ export const dealMessages = defineMessages({
       } as Record<string, (name: string) => string>,
       calc: 'Derivation',
       perYear: 'per year',
+      withdrawn: (name: string, date: string) =>
+        `${name} withdrew the cost range on ${date}; Reziproq calculates with industry values again.`,
+    },
+    costRange: {
+      label: 'Cost range',
+      heading: (supplier: string) => `Cost range from ${supplier}`,
+      own: 'Your cost range',
+      value: (low: string, high: string) => `≈ ${low} to ${high} k€ per year`,
+      what: 'Cost of rush orders',
+      sharedBy: (name: string, date: string) => `shared by ${name} on ${date}`,
+      withdrawnBy: (name: string, date: string) => `withdrawn by ${name} on ${date}`,
+      back: 'Reziproq calculates with industry values again.',
+      hint: (customer: string) =>
+        `Voluntary. ${customer} only sees the range, never derivation, margin or floor. You can withdraw it at any time.`,
+      low: 'Cost per year from (k€)',
+      high: 'to (k€)',
+      share: 'Share cost range',
+      withdraw: 'Withdraw cost range',
+      invalid: 'Please enter a range in whole k€, “to” at least as high as “from”.',
     },
     changes: {
       annahme_mit_bedingung: (name: string) => `${name} accepts, with conditions`,

@@ -23,20 +23,21 @@ import {
   dealVariants,
   type ProposeDeal,
   previewLabelOf,
+  type ShareCostRange,
   type SupplierApprovalRule,
   supplierApprovalRuleSchema,
   valueDealVariant,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import { actorOf } from '../audit/actor.js';
-import { dealOfferAudit } from '../audit/audited-objects.js';
+import { costRangeAudit, dealOfferAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CustomersService } from '../customers/customers.service.js';
 import { mandateForCheck } from '../mandates/mandates.service.js';
 import { DealFollowups, type FollowupTarget } from './deal-followups.js';
 import { checkAgainstMandate, recordCheck, relationshipLead, storedCheck } from './deal-mandate.js';
 import { agreedTerms, dealStatus } from './deal-state.js';
-import { dealValueInputs } from './deal-value.js';
+import { costRangeOf, dealValueInputs } from './deal-value.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -207,6 +208,33 @@ export class DealsService {
       dueOn: entry.due_on,
       status: entry.status,
     }));
+    // K5-e.1: jüngste Kostenspanne des Lieferanten zu diesem Deal, beide Seiten sehen sie
+    const [range] = (
+      await scope.tx.execute<{
+        low_cents: string | number;
+        high_cents: string | number;
+        shared_by_name: string;
+        shared_at: Date | string;
+        withdrawn_by_name: string | null;
+        withdrawn_at: Date | string | null;
+      }>(sql`
+        select low_cents, high_cents, shared_by_name, shared_at, withdrawn_by_name, withdrawn_at
+        from cost_range
+        where deal_id = ${dealId} and relationship_id = ${scope.relationshipId}
+          and visibility = 'shared'
+        order by shared_at desc, id desc
+        limit 1`)
+    ).rows;
+    const costRange = range
+      ? {
+          lowCents: Number(range.low_cents),
+          highCents: Number(range.high_cents),
+          sharedByName: range.shared_by_name,
+          sharedAt: new Date(range.shared_at).toISOString(),
+          withdrawnByName: range.withdrawn_by_name,
+          withdrawnAt: range.withdrawn_at ? new Date(range.withdrawn_at).toISOString() : null,
+        }
+      : null;
     const pending = (offer: DealOffer) => offer.secondRequired && offer.secondAt === null;
     const status = dealStatus(
       offers.map((offer) => ({ kind: offer.kind, secondPending: pending(offer) })),
@@ -250,6 +278,7 @@ export class DealsService {
       agreed: agreedTerms(offers),
       offers,
       commitments,
+      costRange,
       mandate,
       valuation,
       worth,
@@ -266,6 +295,9 @@ export class DealsService {
           latestRow?.sent_by !== scope.auth.userId &&
           may,
         canWithdraw: open && row.proposed_by_side === scope.side && may,
+        // K5-e.1: Kostenspanne teilen oder zurückziehen, beim Lieferanten mit Recht auf Bindendes
+        canShareRange:
+          scope.side === 'supplier' && may && status !== 'abgelehnt' && status !== 'zurueckgezogen',
         onlyLead,
       },
       token: stand(offers),
@@ -320,6 +352,7 @@ export class DealsService {
           }
         : null,
       previewLabel: previewLabelOf(offer.reason),
+      rangeWithdrawnAt: (await costRangeOf(scope.tx, scope.relationshipId)).withdrawnAt,
     };
   }
 
@@ -496,6 +529,86 @@ export class DealsService {
       return this.settled(scope, dealId);
     });
     return this.afterSettled(auth, relationshipId, side, result);
+  }
+
+  /**
+   * K5-e.1 (LA-01 KN-49, E-K5-20): Kostenspanne teilen, freiwillig und nur durch einen Menschen mit
+   * dem Token des gezeigten Stands; der Kunde sieht nur die Spanne. Eine aktive Spanne je Deal.
+   */
+  shareRange(
+    auth: AuthContext,
+    relationshipId: string,
+    dealId: string,
+    input: ShareCostRange,
+  ): Promise<Deal> {
+    return this.scoped(auth, relationshipId, 'supplier', async (scope) => {
+      const current = await this.read(scope, dealId);
+      if (current.token !== input.token) throw conflict('stand_geaendert');
+      if (!current.next.canShareRange) throw forbidden();
+      if (current.costRange && current.costRange.withdrawnAt === null) {
+        throw conflict('schon_geteilt');
+      }
+      const actor = await actorOf(scope.tx, auth, scope.orgId);
+      await auditedChange(scope.tx, actor, costRangeAudit, async () => {
+        const [row] = (
+          await scope.tx.execute<{ id: string }>(sql`
+            insert into cost_range (relationship_id, owner_org_id, visibility, deal_id, low_cents,
+              high_cents, shared_by, shared_by_name, shared_at)
+            values (${relationshipId}, ${scope.orgId}, 'shared', ${dealId}, ${input.lowCents},
+              ${input.highCents}, ${auth.userId}, ${actor.name},
+              ${currentTime().toISOString()}::timestamptz)
+            returning id`)
+        ).rows;
+        if (!row) throw new Error('Spanne nicht angelegt');
+        return {
+          objectId: row.id,
+          relationshipId,
+          action: 'created' as const,
+          before: null,
+          after: { low_cents: input.lowCents, high_cents: input.highCents, withdrawn_at: null },
+          result: undefined,
+        };
+      });
+      return this.read(scope, dealId);
+    });
+  }
+
+  /** K5-e.1 (E-K5-4): Kostenspanne zurückziehen; die Zeile bleibt mit Datum für den Verlauf */
+  withdrawRange(
+    auth: AuthContext,
+    relationshipId: string,
+    dealId: string,
+    token: string,
+  ): Promise<Deal> {
+    return this.scoped(auth, relationshipId, 'supplier', async (scope) => {
+      const current = await this.read(scope, dealId);
+      if (current.token !== token) throw conflict('stand_geaendert');
+      if (!current.next.canShareRange) throw forbidden();
+      if (!current.costRange || current.costRange.withdrawnAt !== null) {
+        throw conflict('nicht_geteilt');
+      }
+      const actor = await actorOf(scope.tx, auth, scope.orgId);
+      const now = currentTime().toISOString();
+      await auditedChange(scope.tx, actor, costRangeAudit, async () => {
+        const [row] = (
+          await scope.tx.execute<{ id: string; low_cents: string; high_cents: string }>(sql`
+            update cost_range set withdrawn_by = ${auth.userId}, withdrawn_by_name = ${actor.name},
+              withdrawn_at = ${now}::timestamptz
+            where deal_id = ${dealId} and owner_org_id = ${scope.orgId} and withdrawn_at is null
+            returning id, low_cents, high_cents`)
+        ).rows;
+        if (!row) throw conflict('nicht_geteilt');
+        return {
+          objectId: row.id,
+          relationshipId,
+          action: 'updated' as const,
+          before: { withdrawn_at: null },
+          after: { withdrawn_at: now },
+          result: undefined,
+        };
+      });
+      return this.read(scope, dealId);
+    });
   }
 
   /** Zweite Person nach der Freigaberegel (T5-LP2): bestätigt die eigene, wartende Fassung */

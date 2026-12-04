@@ -19,6 +19,7 @@ import { PageHeader, useDocumentTitle } from '@/features/shell/page-header';
 import { ApiError, answerDeal, type DealBase, dealQueryOptions, secondDeal } from '@/lib/api';
 import { useLocale, useMessages } from '@/lib/i18n';
 import { DealChanges } from './deal-changes';
+import { DealCostRange } from './deal-cost-range';
 import { DealMandateNote } from './deal-mandate';
 import { dealMessages } from './deal-messages';
 import { DealOptionsNote, DealWorthNote } from './deal-options';
@@ -118,6 +119,15 @@ export function DealPage({
           />
         ))}
       </RowGroup>
+      {/* K5-e.1: Kostenspanne des Lieferanten in der Mitte; beim Lieferanten Teilen und Zurückziehen */}
+      <DealCostRange
+        deal={deal}
+        side={side}
+        supplier={side === 'supplier' ? ownName : counterpart}
+        customer={side === 'supplier' ? counterpart : ownName}
+        text={text}
+        locale={locale}
+      />
       {/* K5-d.4: Nur für euch am geltenden Deal: Wert und Schätzung für das Gegenüber */}
       {side === 'buyer' && deal.worth && (
         <DealWorthNote worth={deal.worth} counterpart={counterpart} text={text} locale={locale} />

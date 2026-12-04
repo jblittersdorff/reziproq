@@ -184,6 +184,16 @@ export const layerRegister: Record<string, LayerEntry> = {
       deal_offer_id: buyer && probe('deal_offer', buyer),
     }),
   },
+  // LA-01 (K5-e.1, E-K5-20): Kostenspanne des Lieferanten, geteilt, nur Spanne
+  cost_range: {
+    kind: 'shared',
+    testValues: {
+      low_cents: 7_000_000,
+      high_cents: 10_000_000,
+      shared_by: 'probe',
+      shared_by_name: 'Probe',
+    },
+  },
   // LP-01 (K5-c.1, E-K5-3): Freigaberegel des Lieferanten, je Organisation privat
   supplier_approval_rule: {
     kind: 'org_private',

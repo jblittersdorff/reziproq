@@ -252,6 +252,14 @@ export const akteCounterpartItemSchema = z.discriminatedUnion('kind', [
     planYear: z.number().int().nullable(),
     text: z.string(),
   }),
+  // LA-01 KN-49 (K5-e.1): Kostenspanne des Lieferanten, nur die Spanne, solange sie gilt
+  z.object({
+    kind: z.literal('cost_range'),
+    ...counterpartBase,
+    dealId: z.uuid().nullable(),
+    lowCents: z.number().int(),
+    highCents: z.number().int(),
+  }),
 ]);
 export type AkteCounterpartItem = z.infer<typeof akteCounterpartItemSchema>;
 

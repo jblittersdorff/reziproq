@@ -98,6 +98,31 @@ export const dealMandateSchema = z.object({
 });
 export type DealMandate = z.infer<typeof dealMandateSchema>;
 
+/**
+ * Kostenspanne des Lieferanten am Deal (LA-01 KN-49, K5-e.1): nur die Spanne, beide Seiten sehen
+ * sie; zurückgezogen bleibt sie mit Datum stehen (E-K5-4)
+ */
+export const dealCostRangeSchema = z.object({
+  lowCents: z.number().int(),
+  highCents: z.number().int(),
+  sharedByName: z.string(),
+  sharedAt: z.iso.datetime({ offset: true }),
+  withdrawnByName: z.string().nullable(),
+  withdrawnAt: z.iso.datetime({ offset: true }).nullable(),
+});
+export type DealCostRange = z.infer<typeof dealCostRangeSchema>;
+
+/** Kostenspanne teilen (Lieferant, nur durch einen Menschen mit dem Token des Stands) */
+export const shareCostRangeSchema = z
+  .object({
+    lowCents: z.number().int().min(0),
+    highCents: z.number().int().min(0),
+    token: z.string().min(1),
+  })
+  .strict()
+  .refine((value) => value.highCents >= value.lowCents, { message: 'Spanne verkehrt' });
+export type ShareCostRange = z.infer<typeof shareCostRangeSchema>;
+
 export const dealSchema = z.object({
   id: z.uuid(),
   relationshipId: z.uuid(),
@@ -130,6 +155,8 @@ export const dealSchema = z.object({
       calc: z.array(z.string()),
     })
     .nullable(),
+  /** Jüngste Kostenspanne des Lieferanten zu diesem Deal; null, wenn keine geteilt wurde */
+  costRange: dealCostRangeSchema.nullable(),
   /** Mandat-Prüfung der jüngsten Fassung; nur beim Käufer, beim Lieferanten immer null (K5-d.1) */
   mandate: dealMandateSchema.nullable(),
   /**
@@ -154,6 +181,8 @@ export const dealSchema = z.object({
         .nullable(),
       /** Name der Vorschau für den Schalter, z. B. „Laminatbedarf“ */
       previewLabel: z.string().nullable(),
+      /** Die Spanne des Lieferanten wurde zurückgezogen: gerechnet wird wieder mit Branchenwerten */
+      rangeWithdrawnAt: z.iso.datetime({ offset: true }).nullable(),
     })
     .nullable(),
   /** Was die eigene Seite jetzt tun kann */
@@ -162,6 +191,8 @@ export const dealSchema = z.object({
     canConfirm: z.boolean(),
     canSecond: z.boolean(),
     canWithdraw: z.boolean(),
+    /** K5-e.1: Lieferant darf eine Kostenspanne teilen oder zurückziehen */
+    canShareRange: z.boolean(),
     /**
      * Annehmen liegt außerhalb des Mandats: Name des Leads, der allein senden darf; null, wenn die
      * Person es selbst darf oder nichts außerhalb liegt (E-K5-2, T5-16)

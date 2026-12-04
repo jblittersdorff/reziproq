@@ -195,6 +195,12 @@ function Items({
         return shared.items.signature(item.planYear);
       case 'business_update':
         return shared.items.update(item.planYear);
+      // Kostenspannen gehören dem Lieferanten; „Von <Kunde>“ zeigt sie nie, der Typ kennt sie trotzdem
+      case 'cost_range':
+        return shared.items.costRange(
+          String(Math.round(item.lowCents / 100_000)),
+          String(Math.round(item.highCents / 100_000)),
+        );
     }
   };
   const chip = (item: AkteCounterpartItem) =>

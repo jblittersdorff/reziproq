@@ -16,7 +16,9 @@ import {
   type DealList,
   type ProposeDeal,
   proposeDealSchema,
+  type ShareCostRange,
   type SupplierApprovalRule,
+  shareCostRangeSchema,
 } from '@reziproq/shared';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -142,6 +144,31 @@ export class DealsController {
     @Body(new ZodValidationPipe(tokenSchema)) body: { token: string },
   ): Promise<Deal> {
     return this.deals.second(auth, id, dealId, body.token);
+  }
+
+  /** K5-e.1 (LA-01 KN-49): Kostenspanne teilen, nur Lieferant, Token des Stands */
+  @Post('kunden/:id/deals/:dealId/kostenspanne')
+  @HttpCode(200)
+  @Requires('kunden.sehen')
+  shareRange(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('dealId', ParseUUIDPipe) dealId: string,
+    @Body(new ZodValidationPipe(shareCostRangeSchema)) body: ShareCostRange,
+  ): Promise<Deal> {
+    return this.deals.shareRange(auth, id, dealId, body);
+  }
+
+  @Post('kunden/:id/deals/:dealId/kostenspanne/zurueckziehen')
+  @HttpCode(200)
+  @Requires('kunden.sehen')
+  withdrawRange(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('dealId', ParseUUIDPipe) dealId: string,
+    @Body(new ZodValidationPipe(tokenSchema)) body: { token: string },
+  ): Promise<Deal> {
+    return this.deals.withdrawRange(auth, id, dealId, body.token);
   }
 
   @Get('einstellungen/freigaberegel')

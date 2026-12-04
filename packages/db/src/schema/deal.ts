@@ -178,3 +178,40 @@ export const mandateCheck = pgTable(
     ),
   ],
 );
+
+/**
+ * Kostenspanne des Lieferanten (LA-01 KN-49, K5-e.1, E-K5-20): freiwillig geteilt, nur durch einen
+ * Menschen; geteilt (shared) und im Besitz des Lieferanten. Der Kunde sieht nur die Spanne, nie
+ * Herleitung, Marge oder Untergrenze (die liegen in `supplier_friction`, K5-e.2). Zurückziehen setzt
+ * withdrawn_*; die Zeile bleibt für den Verlauf, die Bewertung des Kunden rechnet dann wieder mit
+ * Branchenwerten (E-K5-4).
+ */
+export const costRange = pgTable(
+  'cost_range',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    ...sharedColumns(),
+    dealId: uuid().references(() => deal.id),
+    lowCents: bigint({ mode: 'number' }).notNull(),
+    highCents: bigint({ mode: 'number' }).notNull(),
+    currency: text().notNull().default('EUR'),
+    sharedBy: text().notNull(),
+    sharedByName: text().notNull(),
+    sharedAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+    withdrawnBy: text(),
+    withdrawnByName: text(),
+    withdrawnAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    check(
+      'cost_range_spanne',
+      sql`${table.lowCents} >= 0 and ${table.highCents} >= ${table.lowCents}`,
+    ),
+    check('cost_range_waehrung_iso', sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check(
+      'cost_range_zurueckgezogen',
+      sql`(${table.withdrawnAt} is null) = (${table.withdrawnBy} is null)`,
+    ),
+    index('cost_range_relationship').on(table.relationshipId, table.sharedAt),
+  ],
+);

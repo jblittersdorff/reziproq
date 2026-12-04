@@ -623,6 +623,20 @@ export class AkteService {
             where u.relationship_id = ${relationshipId} and u.owner_org_id = ${other}
               and u.visibility = 'shared' and length(trim(u.text)) > 0`)
       ).rows;
+      // K5-e.1 (LA-01 KN-49): aktive Kostenspannen des Lieferanten, nur die Spanne
+      const ranges = (
+        await tx.execute<{
+          id: string;
+          deal_id: string | null;
+          low_cents: string | number;
+          high_cents: string | number;
+          shared_by_name: string;
+          shared_at: Date | string;
+        }>(sql`
+            select id, deal_id, low_cents, high_cents, shared_by_name, shared_at from cost_range
+            where relationship_id = ${relationshipId} and owner_org_id = ${other}
+              and visibility = 'shared' and withdrawn_at is null`)
+      ).rows;
       const items: AkteCounterpartItem[] = [
         ...values.map((row) => ({
           kind: 'kpi_value' as const,
@@ -669,6 +683,15 @@ export class AkteService {
           personName: null,
           planYear: yearOfPlan(row.plan_created),
           text: row.text,
+        })),
+        ...ranges.map((row) => ({
+          kind: 'cost_range' as const,
+          id: row.id,
+          at: iso(row.shared_at),
+          personName: row.shared_by_name,
+          dealId: row.deal_id,
+          lowCents: Number(row.low_cents),
+          highCents: Number(row.high_cents),
         })),
       ].sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id));
 

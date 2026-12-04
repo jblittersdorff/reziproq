@@ -1,6 +1,7 @@
 import type { Deal, DealOption } from '@reziproq/shared';
 import { Badge } from '@/components/ui/badge';
 import { PrivateNote } from '@/components/ui/private-note';
+import { dayMonth } from '@/features/akte/akte-view';
 import type { Locale } from '@/lib/i18n';
 import { localeTags } from '@/lib/money';
 import type { dealMessages } from './deal-messages';
@@ -85,6 +86,10 @@ export function DealOptionsNote({
       <div className="flex flex-col gap-3">
         <p className="text-muted-foreground text-sm">
           {text.options.basis[valuation.basis]?.(counterpart)}
+          {/* K5-e.1 (E-K5-4): Spanne zurückgezogen, gerechnet wird wieder mit Branchenwerten */}
+          {valuation.rangeWithdrawnAt
+            ? ` ${text.options.withdrawn(counterpart, dayMonth(valuation.rangeWithdrawnAt, locale))}`
+            : ''}
         </p>
         <ul className="flex flex-col gap-3">
           {valuation.options.map((option) => {

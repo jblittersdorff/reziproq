@@ -129,6 +129,15 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   const dealUrl = new URL(page.url()).pathname;
   const dealId = dealUrl.split('/').at(-1) ?? '';
 
+  // K5-e.1 (LA-01 KN-49): Kim teilt freiwillig die Kostenspanne der Eilabrufe
+  await main.getByLabel('Kosten im Jahr von (T€)').fill('70');
+  await main.getByLabel('bis (T€)').fill('100');
+  await main.getByRole('button', { name: 'Kostenspanne teilen' }).click();
+  await expect(main.getByRole('region', { name: 'Eure Kostenspanne' })).toContainText(
+    '≈ 70 bis 100 T€ im Jahr',
+  );
+  await expect(main.getByRole('button', { name: 'Kostenspanne zurückziehen' })).toBeVisible();
+
   // Hollmann: Deal in der Akte, Annahme mit Bedingung
   await signInAs(page, 'hollmann-jan-luka');
   await page.goto(`/beziehungen/${hollmann}`);
@@ -138,8 +147,15 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   const mandate = main.getByRole('region', { name: 'Mandat' });
   await expect(mandate).toContainText('Prognose 6 Monate verbindlich');
   await expect(mandate).toContainText('außerhalb · +3 Monate');
+  // K5-e.1: Hollmann sieht nur die Spanne, die Wert-Engine rechnet mit ihr
+  await expect(
+    main.getByRole('region', { name: /Kostenspanne von Rheintal Elektronik/ }),
+  ).toContainText('≈ 70 bis 100 T€ im Jahr');
   // K5-d.2: Optionen mit Wert für Hollmann und Spanne für Rheintal, A empfohlen
   const options = main.getByRole('region', { name: 'Optionen' });
+  await expect(options).toContainText(
+    /Reziproq rechnet mit der Spanne, die Rheintal Elektronik.* geteilt hat/,
+  );
   await expect(options).toContainText('A · Annehmen mit Bedingung');
   await expect(options).toContainText('Empfohlen');
   await expect(options).toContainText('≈ +5 bis 35 T€');

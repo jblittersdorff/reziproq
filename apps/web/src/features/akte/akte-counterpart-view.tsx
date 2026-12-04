@@ -166,6 +166,9 @@ function hrefOf(item: AkteCounterpartItem, relationshipId: string): string | und
       return oldPage(relationshipId, '/plan/themen');
     case 'signature':
       return oldPage(relationshipId, '/plan/scorecard');
+    // K5-e.1: die Spanne steht am Deal, zu dem sie geteilt wurde
+    case 'cost_range':
+      return item.dealId ? `/beziehungen/${relationshipId}/deals/${item.dealId}` : undefined;
     case 'comment':
       return item.objectType === 'meeting'
         ? meetingHref(item.objectId)
@@ -209,6 +212,11 @@ function Items({
         return text.items.signature(item.planYear);
       case 'business_update':
         return text.items.update(item.planYear);
+      case 'cost_range':
+        return text.items.costRange(
+          String(Math.round(item.lowCents / 100_000)),
+          String(Math.round(item.highCents / 100_000)),
+        );
     }
   };
   const chip = (item: AkteCounterpartItem) =>

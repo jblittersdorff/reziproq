@@ -371,6 +371,70 @@ describe('DL-01 Deal zwischen Rheintal und Hollmann', () => {
     expect(dealSchema.parse(accepted.body).status).toBe('gilt');
   });
 
+  it('Kostenspanne (K5-e.1): teilen nur mit Token, Hollmann rechnet mit ihr; zurückziehen (T5-20, T5-LA1)', async () => {
+    const created = dealSchema.parse(
+      (
+        await call(`/kunden/${akte}/deals`, kim, {
+          title: 'Prognose gegen Preis, mit Spanne',
+          terms: [
+            { side: 'supplier', text: 'Preis −1,5 % auf alle Teile', from: 'ab 01.04.2027' },
+            { side: 'buyer', text: 'Prognose 12 Monate, davon 3 verbindlich', from: null },
+          ],
+          reason: null,
+          answerDue: null,
+          value: null,
+          authorKind: 'mensch',
+        })
+      ).body,
+    );
+    expect(created.next.canShareRange).toBe(true);
+    const lea = dealSchema.parse(
+      (await call(`/kunden/${akte}/deals/${created.id}`, supplierPeople.leaBrandt.id)).body,
+    );
+    expect(lea.next.canShareRange).toBe(false);
+    const path = `/kunden/${akte}/deals/${created.id}/kostenspanne`;
+    const range = { lowCents: 8_000_000, highCents: 11_000_000 };
+    expect((await call(path, kim, { ...range, token: 'alt' })).status).toBe(409);
+    expect(
+      (await call(path, supplierPeople.leaBrandt.id, { ...range, token: lea.token })).status,
+    ).toBe(403);
+    const shared = dealSchema.parse(
+      (await call(path, kim, { ...range, token: created.token })).body,
+    );
+    expect(shared.costRange).toMatchObject({ ...range, withdrawnAt: null });
+    expect((await call(path, kim, { ...range, token: shared.token })).status).toBe(409);
+
+    // Hollmann sieht nur die Spanne; die Wert-Engine rechnet mit ihr statt mit Branchenwerten
+    const seen = dealSchema.parse(
+      (await call(`/beziehungen/${akte}/deals/${created.id}`, janLuka)).body,
+    );
+    expect(seen.costRange).toMatchObject(range);
+    expect(seen.valuation).toMatchObject({ basis: 'spanne', rangeWithdrawnAt: null });
+    expect(seen.valuation?.options[0]?.calc[1]).toBe(
+      'Spanne des Lieferanten: 80 T€ bis 110 T€ Kosten der Eilabrufe im Jahr',
+    );
+    // In der Akte unter „Von Rheintal“, nur die Spanne
+    const rangesInAkte = async () =>
+      (
+        (await call(`/beziehungen/${akte}/geteilt`, janLuka)).body as {
+          items: { kind: string; lowCents?: number; highCents?: number }[];
+        }
+      ).items.filter((item) => item.kind === 'cost_range');
+    expect(await rangesInAkte()).toMatchObject([range]);
+
+    // Zurückziehen: Die Zeile bleibt mit Datum, gerechnet wird wieder mit Branchenwerten (E-K5-4)
+    const withdrawn = dealSchema.parse(
+      (await call(`${path}/zurueckziehen`, kim, { token: shared.token })).body,
+    );
+    expect(withdrawn.costRange?.withdrawnAt).not.toBeNull();
+    const after = dealSchema.parse(
+      (await call(`/beziehungen/${akte}/deals/${created.id}`, janLuka)).body,
+    );
+    expect(after.valuation?.basis).toBe('branchenwerte');
+    expect(after.valuation?.rangeWithdrawnAt).not.toBeNull();
+    expect(await rangesInAkte()).toEqual([]);
+  });
+
   it('ein anderer Lieferant und ein Mitglied ohne Rolle erreichen den Deal nicht', async () => {
     const lena = supplierPeople.lenaSchuster.id;
     expect((await call(`/kunden/${akte}/deals`, lena)).status).toBe(404);

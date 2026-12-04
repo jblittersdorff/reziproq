@@ -1373,6 +1373,13 @@
       "when": 1796413241595,
       "tag": "0195_k5d_mandat_pruefung",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1796416508908,
+      "tag": "0196_k5e_kostenspanne",
+      "breakpoints": true
     }
   ]
 }
