@@ -94,6 +94,7 @@ Wird mit K5 neu gebaut. Anmelden als `rheintal-kim-kaiser` (Kim Kaiser, Rheintal
 
 | Was | Wo |
 |---|---|
+| **Beitrag** (seit K5-b.4) | als `rheintal-tom-weber` im Termin JBP (`/kunden/<id>/umsetzung/termine/<id>`): „Beitrag … senden“, im Blatt schreiben und senden; die Anfrage entsteht, wenn Hollmann die Agenda freigibt (Drehbuch K3, Schritt 1–2) |
 | **Heute** (seit K5-b.3b) | `/heute`: Als Nächstes „Zusage „Musterteile Starrflex liefern“ bestätigen“, **Bestätigen** direkt in der Karte (bindend); danach steht sie in der Akte von Hollmann als bestätigt |
 | **Kunden** (seit K5-b.3a) | `/kunden`: je Kunde Typ, Umsatz und eure Einordnung (A-, B-Kunde, nur für euch); **Frag in deinen Akten** „Zielpreis Hollmann“ findet nichts, „Leiterplatten“ findet das Geteilte von Hollmann |
 | **Akte je Kunde** (seit K5-b.2) | Kunden › **Hollmann Antriebe** (`/kunden/<id>`): Gemeinsam (dieselben Zahlen wie bei Hollmann, Spiegel links ihr 78 %, rechts Hollmann 90 %), **Nur für dich** (Kundenwert A-Kunde, Notizen wie „Mehr als 1,5 % nur mit Mengenzusage 2028“), **Von Hollmann** (was Hollmann geteilt hat, eure Pflichten) |

@@ -1,21 +1,22 @@
 #!/usr/bin/env node
-// Prüfstufen vor dem Commit (E-K0-37). Der volle Lauf bleibt `pnpm check`.
+// Prüfstufen nach der Teststrategie (docs/teststrategie.md, E-K0-41).
 //
-//   pnpm check:schnell   Stufe 1, während der Arbeit (1 bis 2 Minuten): Typen aller Pakete,
-//                        Format und Lint der geänderten Dateien, Unit-Tests zu geänderten Dateien
-//                        (vitest --changed).
-//   pnpm check:commit    Stufe 2, vor jedem Commit (etwa 6 bis 8 Minuten): Typen, Lint,
-//                        Migrationen und Rollen, alle Unit- und Datenbanktests, E2E nur für die
-//                        betroffenen Bereiche und eine Rauchprobe. Ist etwas Übergreifendes
-//                        geändert (Migrationen, Schema, Seed, Rahmen, Bausteine, Routen, Texte),
-//                        laufen alle E2E-Tests.
-//   pnpm check           Stufe 3, voll: am Ende jedes Pakets und vor dem Bericht an den Gründer.
+//   pnpm check:schnell   während der Arbeit, nach Bedarf (1 bis 2 Minuten): Typen aller Pakete,
+//                        Format und Lint der geänderten Dateien, Unit-Tests zu geänderten Dateien.
+//   pnpm check:commit    das Tor vor jedem Commit (etwa 1 bis 2 Minuten): Typen, Format und Lint
+//                        der geänderten Dateien, die geänderten Testdateien selbst, die geänderten
+//                        E2E-Specs (und die Specs, die eine geänderte Hilfsdatei nutzen) und eine
+//                        Rauchprobe. Bei Schema oder Migrationen dazu Migrationen, Rollen und die
+//                        Zeilenrechte aller Tabellen (layers, migrations), denn Datengrenzen sind
+//                        das Versprechen des Produkts.
+//   pnpm check           voll, einmal am Ende jedes Pakets und vor dem Bericht, im Hintergrund:
 //                        Typen, Lint, Migrationen, Rollen, alle Unit- und Datenbanktests,
-//                        Zeitmessung (LS-01), alle E2E von Web und Website.
+//                        Zeitmessung (LS-01), alle E2E von Web und Website. Was hier rot wird,
+//                        behebt der nächste Commit.
 //
 // Jeder Lauf steht auf dem Prüfstand (scripts/pruefstand.mjs): http://localhost:5190 zeigt, was
-// gerade läuft, die letzten Läufe mit Dauer, Testzahlen und roten Tests. Der Lauf startet die
-// Seite mit, falls sie noch nicht läuft.
+// gerade läuft, die letzten Läufe mit Dauer, Testzahlen und roten Tests, und unter /umsetzung den
+// Stand der Umsetzung. Der Lauf startet die Seite mit, falls sie noch nicht läuft.
 //
 // Geändert heißt: gegenüber dem letzten Commit (HEAD), mit Dateien, die Git noch nicht kennt.
 // `--ohne-website` lässt die Website aus, solange dort in einem anderen Fenster gearbeitet wird.
@@ -27,7 +28,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectors, e2eSelection, quoted } from './pruefbereiche.mjs';
+import { collectors, quoted } from './pruefbereiche.mjs';
 import { defaultDir, startRun } from './pruefstand.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -98,7 +99,7 @@ const changed = [
   ...new Set([...git('diff --name-only HEAD'), ...git('ls-files --others --exclude-standard')]),
 ].filter((file) => !(ohneWebsite && website(file)) && (!own || own.has(file)));
 
-const stageName = { schnell: '1 (schnell)', commit: '2 (Commit)', voll: '3 (voll)' }[stage];
+const stageName = { schnell: '1 (schnell)', commit: '2 (Commit-Tor)', voll: '3 (voll)' }[stage];
 console.log(
   `Stufe ${stageName}: ${changed.length} geänderte Dateien` +
     (ohneWebsite ? ', ohne Website' : '') +
@@ -250,32 +251,62 @@ function helperUsers(specs) {
   return new Map([...usedBy].map(([helper, users]) => [helper, [...users].sort()]));
 }
 
-// Stufe 2
-lint();
-run('Migrationen', 'pnpm db:migrate');
-run('Rollen', 'pnpm db:roles');
-unit();
-
+// Stufe 2 (E-K0-41): das schlanke Tor vor jedem Commit
 const specs = readdirSync(join(root, 'apps/web/e2e'))
   .filter((file) => file.endsWith('.spec.ts'))
   .map((file) => file.replace(/\.spec\.ts$/, ''));
-const selection = manual
-  ? { all: false, specs: manual.split(','), reasons: ['von Hand'] }
-  : e2eSelection(changed, specs, helperUsers(specs));
-for (const reason of selection.reasons) console.log(`  E2E: ${reason}`);
-if (selection.all) {
-  e2eWeb('E2E Web (alle)');
-} else if (selection.specs.length > 0) {
+if (schemaChanged) {
+  run('Migrationen', 'pnpm db:migrate');
+  run('Rollen', 'pnpm db:roles');
+}
+// Die geänderten Testdateien selbst; bei Schema oder Migrationen die Zeilenrechte aller Tabellen
+const changedTests = changed.filter(
+  (file) => /\.test\.(ts|tsx|mjs)$/.test(file) && existsSync(join(root, file)),
+);
+const schemaTests = schemaChanged
+  ? ['packages/db/src/layers.test.ts', 'packages/db/src/migrations.test.ts']
+  : [];
+const tests = [...new Set([...changedTests, ...schemaTests])];
+if (tests.length > 0) {
+  const vitest = vitestReport();
+  run(
+    'Geänderte Tests',
+    `npx vitest run${projects}${vitest.flags} ${tests.map(quoted).join(' ')}`,
+    vitest.report,
+  );
+} else {
+  stand.note('Geänderte Tests', 'keine Testdatei geändert');
+}
+// E2E: geänderte Specs, Specs geänderter Hilfsdateien, dazu die Rauchprobe (Anmeldung, Heute).
+// Alle Specs und alle Unit-Tests laufen erst im vollen Lauf am Paketende.
+const users = helperUsers(specs);
+const picked = new Set(manual ? manual.split(',') : []);
+if (!manual) {
+  for (const file of changed) {
+    if (!existsSync(join(root, file))) continue;
+    const spec = file.match(/^apps\/web\/e2e\/(.+)\.spec\.ts$/);
+    if (spec?.[1]) picked.add(spec[1]);
+    const helper = file.match(/^apps\/web\/e2e\/([^/]+)\.ts$/);
+    if (helper?.[1] && !file.endsWith('.spec.ts')) {
+      for (const name of users.get(helper[1]) ?? []) picked.add(name);
+    }
+  }
+}
+const ui = changed.some((file) =>
+  /^(apps\/(web|api)\/src|packages\/(shared|db)\/src)\//.test(file),
+);
+if (picked.size > 0 || ui) for (const name of ['plt-01', 'he-01']) picked.add(name);
+const chosen = [...picked].filter((name) => specs.includes(name)).sort();
+if (chosen.length > 0) {
   e2eWeb(
-    `E2E Web (${selection.specs.length} Dateien)`,
-    ` ${selection.specs.map((spec) => `e2e/${spec}.spec.ts`).join(' ')}`,
+    `E2E Web (${chosen.length} Dateien)`,
+    ` ${chosen.map((spec) => `e2e/${spec}.spec.ts`).join(' ')}`,
   );
 } else {
   console.log('  E2E Web: nichts betroffen');
   stand.note('E2E Web', 'nichts betroffen');
 }
-if (!ohneWebsite && changed.some(website)) e2eWebsite();
 stand.end(true);
 console.log(
-  '\nStufe 2 grün: Commit erlaubt. Am Ende des Pakets und bei Zweifel: pnpm check (voll).',
+  '\nCommit-Tor grün: Commit erlaubt. Am Ende des Pakets: pnpm check (voll, im Hintergrund).',
 );

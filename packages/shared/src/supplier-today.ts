@@ -81,3 +81,45 @@ export const confirmCommitmentsSchema = z
   .object({ ids: z.array(z.uuid()).min(1).max(50), token: z.string().min(1) })
   .strict();
 export type ConfirmCommitments = z.infer<typeof confirmCommitmentsSchema>;
+
+// LP-01 (K5-b.4, BE-01, T5-12): Beiträge, die der Kunde beim Lieferanten angefragt hat; der
+// Lieferant schreibt sie im Blatt über dem Termin.
+export const supplierContributionStatuses = [
+  'automatisch',
+  'liegt_vor',
+  'offen',
+  'angefragt',
+  'fehlt',
+] as const;
+
+export const supplierContributionSchema = z.object({
+  id: z.uuid(),
+  meetingId: z.uuid(),
+  agendaTitle: z.string(),
+  title: z.string(),
+  question: z.string().nullable(),
+  fields: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      unit: z.string().nullable(),
+      hint: z.string().nullable(),
+    }),
+  ),
+  answer: z.record(z.string(), z.string()).nullable(),
+  status: z.enum(supplierContributionStatuses),
+  personName: z.string().nullable(),
+  dueAt: z.iso.datetime({ offset: true }).nullable(),
+  answeredAt: z.iso.datetime({ offset: true }).nullable(),
+});
+export type SupplierContribution = z.infer<typeof supplierContributionSchema>;
+
+export const supplierContributionsSchema = z.object({
+  contributions: z.array(supplierContributionSchema),
+});
+export type SupplierContributions = z.infer<typeof supplierContributionsSchema>;
+
+export const sendSupplierContributionSchema = z
+  .object({ answers: z.record(z.string().max(100), z.string().max(1000)) })
+  .strict();
+export type SendSupplierContribution = z.infer<typeof sendSupplierContributionSchema>;

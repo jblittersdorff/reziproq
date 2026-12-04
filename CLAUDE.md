@@ -12,24 +12,19 @@ arbeiten in derselben App; Daten sind strikt nach Organisation und Beziehung get
   Demo-Setup und Hollmann, gebaut statt im Watch-Modus; Demo-Sitzungen überstehen Neustarts. Der
   Gründer schaut nur dort; nach jedem grünen Commit neu starten. Sie belegt die Ports von pnpm dev.
   pnpm vorschau:stop beendet sie, pnpm vorschau:status zeigt den Stand
-- Prüfen in drei Stufen (E-K0-37, `scripts/pruefen.mjs`); „geändert“ heißt gegenüber dem letzten
-  Commit, mit neuen Dateien:
-  - pnpm check:schnell: während der Arbeit (Sekunden bis 2 Minuten): Typen, Format und Lint der
-    geänderten Dateien, Unit-Tests zu geänderten Dateien
-  - pnpm check:commit: vor jedem Commit: Typen, Lint, Migration, Rollen, alle Unit-, RLS- und
-    Cross-Tenant-Tests, E2E nur der betroffenen Bereiche (`scripts/pruefbereiche.mjs`) mit
-    Rauchprobe; bei Übergreifendem (Migration, Schema, Seed, Rahmen, Bausteine, Texte,
-    Unbekanntes) alle E2E. Routen eines Bereichs wählen nur ihren Bereich (E-K0-39). Sammeldateien
-    (api.ts, Routenbaum, Weiterleitungen) wählen keine E2E selbst; Zeilenrechte und
-    Migrationen von vorn laufen nur, wenn sich Schema oder Migrationen ändern (E-K0-38). Immer erst
-    check:schnell, dann check:commit `--ohne-website` lässt die Website aus, `--dateien <liste>` prüft nur
-    die eigenen Dateien, wenn jemand parallel arbeitet
-  - pnpm check: alles, was die CI prüfte (dazu Zeitmessung LS-01 und alle E2E von Web und Website);
-    am Ende jedes Pakets, vor dem Bericht an den Gründer und bei Änderungen an Prüfung oder Aufbau.
-    Einzeln: pnpm typecheck, pnpm lint, pnpm test, pnpm test:e2e
-  - Prüfstand: http://localhost:5190 zeigt, was gerade geprüft wird, die letzten Läufe aller drei
-    Stufen mit Dauer, Testzahlen und roten Tests (`scripts/pruefstand.mjs`, Daten unter
-    node_modules/.cache). Jeder Prüflauf startet die Seite mit; von Hand: pnpm pruefstand
+- Prüfen nach der Teststrategie (`docs/teststrategie.md`, E-K0-41, `scripts/pruefen.mjs`); „geändert“
+  heißt gegenüber dem letzten Commit, mit neuen Dateien:
+  - pnpm check:schnell: während der Arbeit nach Bedarf: Typen, Format und Lint der geänderten
+    Dateien, Unit-Tests zu geänderten Dateien
+  - pnpm check:commit: das Commit-Tor vor jedem Commit (1 bis 2 Minuten): Typen, Format und Lint der
+    geänderten Dateien, die geänderten Testdateien, die geänderten E2E-Specs und die Rauchprobe; bei
+    Schema oder Migrationen dazu Migrationen, Rollen und die Zeilenrechte aller Tabellen.
+    `--ohne-website` lässt die Website aus, `--dateien <liste>` prüft nur die eigenen Dateien
+  - pnpm check: voll, einmal am Ende jedes Pakets und vor dem Bericht, im Hintergrund: alle Unit-,
+    RLS- und Cross-Tenant-Tests, alle E2E von Web und Website, Zeitmessung LS-01. Rotes behebt der
+    nächste Commit; ein Paket ist erst fertig, wenn der volle Lauf grün ist
+  - Prüfstand: http://localhost:5190 zeigt die Prüfungen, http://localhost:5190/umsetzung den Stand
+    der Umsetzung aus Plan und Git. Jeder Prüflauf startet die Seite mit; von Hand: pnpm pruefstand
   - API und Web für die E2E-Tests werden nur gebaut, wenn sich ihre Eingaben geändert haben
     (`scripts/nur-wenn-geaendert.mjs`; REZIPROQ_IMMER_BAUEN=1 baut immer)
 - pnpm --filter @reziproq/db db:generate / db:migrate: Migrationen
@@ -65,9 +60,9 @@ Sicherung (E-K0-36). Die Workflows bleiben abgeschaltet.
 - Kein `git pull` und kein `git fetch`, außer der Gründer bittet darum.
 - Remotes nicht ändern und nicht entfernen.
 - Commits nur lokal, klein und mit klarer Nachricht, auf dem aktuellen Branch.
-- Vor jedem Commit läuft lokal `pnpm check:commit` (Typprüfung, Lint, alle Unit-, RLS- und
-  Cross-Tenant-Tests, E2E der betroffenen Bereiche); ein Commit entsteht nur, wenn alles grün ist.
-  Am Ende jedes Pakets und vor dem Bericht an den Gründer läuft der volle `pnpm check` (E-K0-37).
+- Vor jedem Commit läuft `pnpm check:commit` (Commit-Tor nach `docs/teststrategie.md`, E-K0-41); ein
+  Commit entsteht nur, wenn es grün ist. Am Ende jedes Pakets und vor dem Bericht an den Gründer
+  läuft der volle `pnpm check`.
 - Wenn ein Schritt GitHub darüber hinaus bräuchte: anhalten und den Gründer fragen.
 
 ## Aufbau
@@ -98,8 +93,8 @@ Sicherung (E-K0-36). Die Workflows bleiben abgeschaltet.
 - Keine Bewertung einzelner Personen, nur Organisationen, Funktionen und Beziehungen
 - Keine Zugangsdaten im Code, nur über Umgebungsvariablen
 - Neue Abhängigkeiten nur mit MIT-, Apache-, BSD- oder ISC-Lizenz, Version fest gepinnt
-- Jede Änderung mit Test; vor dem Bauen die Spec in docs/specs/ lesen. Ein Test je Kriterium auf
-  genau einer Ebene (Unit, API oder ein E2E je Seite), nichts doppelt (E-K0-39)
+- Vor dem Bauen die Spec in docs/specs/ lesen. Getestet wird nach `docs/teststrategie.md`: je neue
+  Seite ein E2E, Datengrenzen und Bindendes als API-Test, echte Logik als Unit-Test, nichts doppelt
 - Für jede Arbeit an der Oberfläche gilt der Skill ui-design
 - Alles in AWS entsteht über infra/ mit OpenTofu, nie per Hand in der Konsole
 - Ein Ordner je Fachbereich: apps/api/src/modules/<bereich>, apps/web/src/features/<bereich>

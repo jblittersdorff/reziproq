@@ -225,6 +225,46 @@ test('Akte Halder: eigene Notizen und eigener Kundenwert, nichts aus der Akte Ho
   await expect(main).not.toContainText('Mengenzusage');
 });
 
+// K5-b.4 (nach Vorlage L5-Beitrag, T5-12): Tom Weber schreibt den angefragten Beitrag im Blatt über
+// dem Termin. Die Anfrage entsteht im Drehbuch mit der Freigabe der Agenda; hier legt der Test sie an.
+test('Beitrag im Termin (1440): Als Nächstes, Blatt, senden; danach liegt er vor', async ({
+  page,
+}) => {
+  if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+  const db = await import('../../../packages/db/src/index.js');
+  const jbp = '4e0a0000-0000-7000-8000-000000000501';
+  const [item] = (
+    await testApp.adminDb.execute<{ id: string }>(db.sql`
+      insert into meeting_agenda_item (meeting_id, relationship_id, owner_org_id, visibility,
+        title, position)
+      values (${jbp}, ${hollmann}, ${db.hollmann.org.id}, 'shared', 'Prognose, Preis und Lieferzeit', 90)
+      returning id`)
+  ).rows;
+  await testApp.adminDb.execute(db.sql`
+    insert into contribution (meeting_id, agenda_item_id, relationship_id, owner_org_id, visibility,
+      side, kind, status, title, question, form_schema, person_name, due_at)
+    values (${jbp}, ${item?.id}, ${hollmann}, ${db.hollmann.org.id}, 'shared', 'supplier', 'form',
+      'angefragt', 'Machbarkeit 6 Wochen Lieferzeit', 'Sind 6 statt 8 Wochen machbar?',
+      ${JSON.stringify([{ key: 'lieferzeit', label: 'Lieferzeit', unit: 'Wochen', hint: null }])}::jsonb,
+      'Tom Weber', '2026-11-27T11:00:00Z')`);
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await routeToRealApi(page);
+  await page.goto('/demo/als/rheintal-tom-weber');
+  await expect(page).not.toHaveURL(/\/demo\/als\//);
+  await page.goto(`/kunden/${hollmann}/umsetzung/termine/${jbp}`);
+  const main = page.locator('#inhalt');
+  await expect(main).toContainText('Beitrag „Machbarkeit 6 Wochen Lieferzeit“ senden');
+  await main.getByRole('button', { name: 'Beitrag schreiben' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Machbarkeit 6 Wochen Lieferzeit' });
+  await sheet.getByLabel('Lieferzeit (Wochen)').fill('6 ab Q2 2027');
+  await shot(page, 'beitrag-1440');
+  await sheet.getByRole('button', { name: 'Beitrag senden' }).click();
+  await expect(main.getByRole('status')).toContainText('Beitrag gesendet');
+  await expect(main.getByRole('region', { name: 'Eure Beiträge · 1' })).toContainText('liegt vor');
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+});
+
 // K5-b.3b (nach Vorlage L5-Heute, T5-01): Heute beim Lieferanten; Zusagen von Hollmann bestätigt
 // Kim Kaiser in der Karte selbst. Steht am Ende, weil das Bestätigen den Stand ändert.
 for (const width of [390, 1440]) {

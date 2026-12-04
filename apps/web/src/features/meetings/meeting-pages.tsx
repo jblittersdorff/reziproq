@@ -26,6 +26,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { VisibilityBadge } from '@/components/ui/visibility-badge';
 import { CommentsSection } from '@/features/comments/comments-section';
 import { useCustomerWorkspace } from '@/features/customers/customer-workspace';
+import { SupplierContributions } from '@/features/customers/supplier-contributions';
 import { routerLink } from '@/features/shell/navigation';
 import { PageHeader } from '@/features/shell/page-header';
 import { PagePath, useGoBack } from '@/features/shell/page-path';
@@ -783,6 +784,10 @@ function MeetingContent({
             </p>
           )}
         </div>
+      )}
+      {/* LP-01 (K5-b.4, T5-12): unter dem Kopf die Beiträge, die der Kunde beim Lieferanten angefragt hat */}
+      {place.side === 'supplier' && !headless && (
+        <SupplierContributions relationshipId={place.relationshipId} meetingId={meetingId} />
       )}
       {(place.side !== 'buyer' || legacy) && tools}
       {(place.side !== 'buyer' || legacy) && preRead}

@@ -1,5 +1,9 @@
-import { hollmannPeople, hollmannSuppliers, sql, supplierPeople } from '@reziproq/db';
-import { akteSharedSchema, supplierTodaySchema } from '@reziproq/shared';
+import { hollmann, hollmannPeople, hollmannSuppliers, sql, supplierPeople } from '@reziproq/db';
+import {
+  akteSharedSchema,
+  supplierContributionsSchema,
+  supplierTodaySchema,
+} from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -84,6 +88,46 @@ describe('LP-01 Heute beim Lieferanten (Rheintal)', () => {
     expect(events.map((row) => row.actor_name)).toContain('Kim Kaiser');
     const after = supplierTodaySchema.parse((await call('/heute/lieferant')).body);
     expect(after.focus.some((entry) => entry.kind === 'confirm')).toBe(false);
+  });
+
+  // K5-b.4 (BE-01, T5-12): Tom Weber sendet den angefragten Beitrag in der App statt per Link
+  it('Beitrag senden: Anfrage an Rheintal, danach liegt er vor; zweimal geht nicht, Hollmann nie', async () => {
+    const jbp = '4e0a0000-0000-7000-8000-000000000501';
+    const [item] = (
+      await app.adminDb.execute<{ id: string }>(sql`
+        insert into meeting_agenda_item (meeting_id, relationship_id, owner_org_id, visibility,
+          title, position)
+        values (${jbp}, ${akte}, ${hollmann.org.id}, 'shared', 'Prognose, Preis und Lieferzeit', 90)
+        returning id`)
+    ).rows;
+    const [request] = (
+      await app.adminDb.execute<{ id: string }>(sql`
+        insert into contribution (meeting_id, agenda_item_id, relationship_id, owner_org_id,
+          visibility, side, kind, status, title, question, form_schema, person_name)
+        values (${jbp}, ${item?.id}, ${akte}, ${hollmann.org.id}, 'shared', 'supplier', 'form',
+          'angefragt', 'Machbarkeit 6 Wochen Lieferzeit', 'Sind 6 statt 8 Wochen machbar?',
+          ${JSON.stringify([{ key: 'lieferzeit', label: 'Lieferzeit', unit: 'Wochen', hint: null }])}::jsonb,
+          'Tom Weber')
+        returning id`)
+    ).rows;
+    const tom = supplierPeople.tomWeber.id;
+    const list = supplierContributionsSchema.parse(
+      (await call(`/kunden/${akte}/termine/${jbp}/beitraege`, tom)).body,
+    );
+    expect(list.contributions.map((entry) => [entry.title, entry.status])).toEqual([
+      ['Machbarkeit 6 Wochen Lieferzeit', 'angefragt'],
+    ]);
+    const path = `/kunden/${akte}/beitraege/${request?.id}`;
+    expect(
+      (await call(path, hollmannPeople.janLuka.id, { answers: { lieferzeit: '6' } })).status,
+    ).toBe(403);
+    const sent = await call(path, tom, { answers: { lieferzeit: '6 ab Q2 2027' } });
+    expect(sent.status).toBe(200);
+    expect(supplierContributionsSchema.parse(sent.body).contributions[0]).toMatchObject({
+      status: 'liegt_vor',
+      answer: { lieferzeit: '6 ab Q2 2027' },
+    });
+    expect((await call(path, tom, { answers: { lieferzeit: '7' } })).status).toBe(409);
   });
 
   it('Hollmann erreicht Heute des Lieferanten nicht', async () => {

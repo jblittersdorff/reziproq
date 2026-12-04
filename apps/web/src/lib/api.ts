@@ -320,6 +320,7 @@ import {
   type SavingsReference,
   type ScorecardSetting,
   type SegmentDecide,
+  type SendSupplierContribution,
   type SetFocusRequest,
   type SetFrictionRate,
   type SetRoundSuppliers,
@@ -363,6 +364,7 @@ import {
   strategyStepSchema,
   supplierCategoriesSchema,
   supplierContactSchema,
+  supplierContributionsSchema,
   supplierDeckViewSchema,
   supplierDetailSchema,
   supplierLookupResponseSchema,
@@ -2999,6 +3001,37 @@ export const confirmCommitments = (
     `/kunden/${relationshipId}/zusagen/bestaetigen`,
     request,
     z.object({ confirmed: z.number().int() }),
+    accessToken,
+  );
+
+// LP-01 (K5-b.4, T5-12): Beiträge, die der Kunde beim Lieferanten angefragt hat
+export const supplierContributionsQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  meetingId: string,
+) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'beitraege', meetingId],
+    queryFn: () =>
+      getJson(
+        `/kunden/${relationshipId}/termine/${meetingId}/beitraege`,
+        supplierContributionsSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
+
+export const sendSupplierContribution = (
+  accessToken: string,
+  relationshipId: string,
+  contributionId: string,
+  request: SendSupplierContribution,
+) =>
+  sendJson(
+    'POST',
+    `/kunden/${relationshipId}/beitraege/${contributionId}`,
+    request,
+    supplierContributionsSchema,
     accessToken,
   );
 

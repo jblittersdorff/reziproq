@@ -10,6 +10,7 @@ import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readState } from './pruefstand.mjs';
+import { umsetzungPage, umsetzungSnapshot } from './pruefstand-umsetzung.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const port = Number(process.env.PRUEFSTAND_PORT ?? 5190);
@@ -29,21 +30,25 @@ export const stages = [
   },
   {
     key: 'commit',
-    title: 'Stufe 2 · vor jedem Commit',
+    title: 'Stufe 2 · Commit-Tor',
     command: 'pnpm check:commit',
-    when: 'vor jedem Commit; nur grün wird committet und gepusht',
+    when: 'vor jedem Commit, etwa 1 bis 2 Minuten (Teststrategie, E-K0-41)',
     what: [
-      'Typen, Lint, Migrationen, Rollen',
-      'alle Unit-, Datenbank-, RLS- und Cross-Tenant-Tests',
-      'E2E der betroffenen Bereiche mit Rauchprobe; bei Übergreifendem (Schema, Texte, Rahmen, api.ts) alle E2E',
+      'Typen, Format und Lint der geänderten Dateien',
+      'die geänderten Testdateien; bei Schema oder Migrationen dazu die Zeilenrechte aller Tabellen',
+      'die geänderten E2E-Specs und die Rauchprobe (Anmeldung, Heute)',
     ],
   },
   {
     key: 'voll',
     title: 'Stufe 3 · voll',
     command: 'pnpm check',
-    when: 'am Ende jedes Pakets und vor dem Bericht',
-    what: ['alles aus Stufe 2', 'Zeitmessung LS-01', 'alle E2E von App und Website'],
+    when: 'einmal am Ende jedes Pakets und vor dem Bericht, im Hintergrund',
+    what: [
+      'Typen, Lint, Migrationen, Rollen',
+      'alle Unit-, Datenbank-, RLS- und Cross-Tenant-Tests',
+      'Zeitmessung LS-01, alle E2E von App und Website',
+    ],
   },
 ];
 
@@ -164,6 +169,7 @@ const page = `<!doctype html>
 </head>
 <body>
 <main>
+  <nav style="font-weight:600"><a href="/" style="color:var(--text);text-decoration:none;margin-right:16px">Prüfungen</a><a href="/umsetzung" style="color:var(--petrol-dark);text-decoration:none">Umsetzung</a></nav>
   <header>
     <h1>Prüfstand</h1>
     <div class="where" id="where">Reziproq · lokal · wird geladen …</div>
@@ -295,6 +301,20 @@ export function handler(request, response) {
       'cache-control': 'no-store',
     });
     response.end(JSON.stringify(snapshot()));
+    return;
+  }
+  // E-K0-41: Stand der Umsetzung aus Plan und Git
+  if (url.pathname === '/umsetzung.json') {
+    response.writeHead(200, {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    });
+    response.end(JSON.stringify(umsetzungSnapshot(root)));
+    return;
+  }
+  if (url.pathname === '/umsetzung') {
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(umsetzungPage);
     return;
   }
   if (url.pathname === '/' || url.pathname === '/index.html') {

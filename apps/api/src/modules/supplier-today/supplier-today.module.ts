@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { CustomersModule } from '../customers/customers.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { RelationshipsModule } from '../relationships/relationships.module.js';
+import { SupplierContributionsService } from './supplier-contributions.service.js';
 import { SupplierTodayController } from './supplier-today.controller.js';
 import { SupplierTodayService } from './supplier-today.service.js';
 
@@ -9,6 +10,6 @@ import { SupplierTodayService } from './supplier-today.service.js';
 @Module({
   imports: [CustomersModule, RelationshipsModule, FeedbackModule],
   controllers: [SupplierTodayController],
-  providers: [SupplierTodayService],
+  providers: [SupplierTodayService, SupplierContributionsService],
 })
 export class SupplierTodayModule {}
