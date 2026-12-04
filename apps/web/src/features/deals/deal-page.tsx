@@ -18,6 +18,7 @@ import { routerLink } from '@/features/shell/navigation';
 import { PageHeader, useDocumentTitle } from '@/features/shell/page-header';
 import { ApiError, answerDeal, type DealBase, dealQueryOptions, secondDeal } from '@/lib/api';
 import { useLocale, useMessages } from '@/lib/i18n';
+import { DealChanges } from './deal-changes';
 import { DealMandateNote } from './deal-mandate';
 import { dealMessages } from './deal-messages';
 import { DealOptionsNote, DealWorthNote } from './deal-options';
@@ -86,6 +87,8 @@ export function DealPage({
           </Badge>
         }
       />
+      {/* K5-d.5 (Vorlage L5-Bestaetigen-Mobil): was die Antwort gegenüber eurer Fassung ändert */}
+      <DealChanges deal={deal} side={side} counterpart={counterpart} text={text} />
       <Next
         deal={deal}
         base={base}

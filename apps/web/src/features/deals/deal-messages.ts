@@ -78,6 +78,17 @@ export const dealMessages = defineMessages({
       calc: 'Herleitung',
       perYear: 'pro Jahr',
     },
+    // K5-d.5 (Vorlage L5-Bestaetigen-Mobil): was die Antwort gegenüber eurer Fassung ändert
+    changes: {
+      annahme_mit_bedingung: (name: string) => `${name} nimmt an, mit Bedingung`,
+      gegenvorschlag: (name: string) => `${name} schlägt etwas anderes vor`,
+      binding: (to: number, from: number) => `${to} statt ${from} Monate verbindlich`,
+      instead: (from: string) => `statt „${from}“`,
+      added: (text: string) => `dafür ${text}`,
+      removed: (text: string) => `gestrichen: ${text}`,
+      unchanged: 'Sonst wie euer Vorschlag',
+      marked: (kind: string, person: string, name: string) => `${kind} · ${person}, ${name}`,
+    },
     // K5-d.4 (DL-01 Deal als Objekt): „Nur für euch“ am geltenden Deal
     worth: {
       title: 'Nur für euch',
@@ -182,7 +193,8 @@ export const dealMessages = defineMessages({
       answerText:
         'Annehmen, mit Bedingung annehmen, Gegenvorschlag oder ablehnen. Senden ist bindend.',
       confirm: (name: string) => `Die Bedingungen von ${name} bestätigen`,
-      confirmText: 'Mit eurer Bestätigung gilt der Deal für beide Seiten.',
+      confirmText:
+        'Bestätigen ist für euch verbindlich. Danach gilt der Deal für beide Seiten und steht in der Akte.',
       confirmAction: 'Bestätigen',
       second: 'Als zweite Person bestätigen',
       secondText: 'Ab dem Wert eurer Freigaberegel bestätigt eine zweite Person.',
@@ -302,6 +314,16 @@ export const dealMessages = defineMessages({
       calc: 'Derivation',
       perYear: 'per year',
     },
+    changes: {
+      annahme_mit_bedingung: (name: string) => `${name} accepts, with conditions`,
+      gegenvorschlag: (name: string) => `${name} proposes something else`,
+      binding: (to: number, from: number) => `${to} instead of ${from} months binding`,
+      instead: (from: string) => `instead of “${from}”`,
+      added: (text: string) => `plus ${text}`,
+      removed: (text: string) => `dropped: ${text}`,
+      unchanged: 'Otherwise as you proposed',
+      marked: (kind: string, person: string, name: string) => `${kind} · ${person}, ${name}`,
+    },
     worth: {
       title: 'Only for you',
       label: 'Only for you',
@@ -402,7 +424,8 @@ export const dealMessages = defineMessages({
       answer: (name: string) => `Answer the proposal from ${name}`,
       answerText: 'Accept, accept with conditions, counter or decline. Sending is binding.',
       confirm: (name: string) => `Confirm the conditions from ${name}`,
-      confirmText: 'With your confirmation the deal applies to both sides.',
+      confirmText:
+        'Confirming is binding for you. Then the deal applies to both sides and is in the file.',
       confirmAction: 'Confirm',
       second: 'Confirm as second person',
       secondText: 'Above the value in your approval rule a second person confirms.',

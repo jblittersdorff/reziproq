@@ -187,6 +187,17 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('Deal: Prognose gegen Preis');
   await expect(main.getByRole('region', { name: 'Mandat' })).toHaveCount(0);
   await expect(main.getByRole('region', { name: 'Optionen' })).toHaveCount(0);
+  // K5-d.5 (Vorlage L5-Bestaetigen-Mobil): was Hollmann gegenüber dem Vorschlag ändert
+  const changes = main.getByRole('region', { name: 'Hollmann Antriebe nimmt an, mit Bedingung' });
+  await expect(changes).toContainText('3 statt 6 Monate verbindlich');
+  await expect(changes).toContainText('dafür Bedarfsvorschau 6 Monate');
+  await expect(changes).toContainText('Sonst wie euer Vorschlag');
+  await expect(changes).toContainText('mit Reziproq');
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'bestaetigen-390');
+  await page.setViewportSize({ width: 1440, height: 1100 });
   await main.getByRole('button', { name: 'Bestätigen' }).click();
   await expect(
     main.getByRole('region', { name: 'Vereinbart · Hollmann Antriebe sieht dasselbe' }),

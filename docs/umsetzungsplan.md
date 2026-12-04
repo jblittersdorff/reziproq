@@ -138,7 +138,8 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K5-d.2 Bewertung je Seite mit der Wert-Engine (`deal_valuation`, nie geteilt): Optionen A bis D mit Wert für die eigene Seite und Spanne „≈“ für das Gegenüber, Basis Branchenwerte oder geteilte Spanne; genau die Demo-Zahlen (T5-17, T5-DL2).
   - K5-d.3 Mappe „<Lieferant> Deal entscheiden“ (`/mappe/deal/<id>`, K5-Deal-Mappe) in Heute als Fokus: Spiegel, Vorschlag, Mandat, Optionen, Empfehlung, dein Schritt, „Was <Gegenüber> sieht“ und „Nie“.
   - K5-d.4 Varianten rechnen als Blatt (K5-Szenarien) und „Nur für euch“ am geltenden Deal (Wert, Schätzung, Mandat-Stand). Der Seed des Vorschlags von Rheintal (Do 10.12., 08:40) kommt mit dem Drehbuch K5 (K5-g), weil er die Uhr der Regie braucht.
-  - K5-d.5 Folgen ergänzt: Personen je Zusage wie in den Demo-Zahlen, Initiative auf R3 und Entwurf der Planversion (T5-DL3 ganz); Bestätigen beim Lieferanten mobil (L5-Bestaetigen-Mobil).
+  - K5-d.5 Bestätigen nach L5-Bestaetigen-Mobil: was die Antwort gegenüber der eigenen Fassung ändert (geändert, dazu, gestrichen, sonst wie vorgeschlagen), mit Kennzeichnung, auf beiden Seiten; „Nur für <Lieferant>“ mit der eigenen Bewertung kommt mit der Kostenspanne (K5-e).
+  - K5-d.6 Folgen ergänzt: Initiative auf R3 und Entwurf der Planversion (T5-DL3 ganz). Personen je Zusage wie in den Demo-Zahlen schlägt Reziproq mit dem Modell vor; das kommt mit dem Drehbuch K5 (K5-g), weil die Funktionen der Personen nur dort vorliegen.
 - K5-c fertig am 05.12.2026 (zwei Commits: K5-c.1 und K5-c.2 zusammen, K5-c.3; Entscheidungen E-K5-14 und E-K5-15):
   - Deal als Objekt auf beiden Seiten mit Fassungen, Verlauf und Kennzeichnung; Vorschlagen beim Lieferanten; Freigaberegel mit zweiter Person.
   - Gilt ein Deal, legt Reziproq beim Käufer je Bedingung eine Zusage an, rücknehmbar in Erledigt.

@@ -18,6 +18,7 @@ export * from './customers.js';
 export * from './cycle.js';
 export * from './cycle-status.js';
 export * from './data-export.js';
+export * from './deal-changes.js';
 export * from './deal-options.js';
 export * from './deal-terms.js';
 export * from './deal-value.js';
