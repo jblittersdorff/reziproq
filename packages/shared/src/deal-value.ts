@@ -29,10 +29,13 @@ export interface DealVariantValue {
   ownCentsPerYear: number;
   /** Wert im ersten Jahr ab dem Startmonat; null ohne Startmonat */
   ownCentsFirstYear: number | null;
+  /** Ersparnis des Gegenübers aus weniger Eilabrufen, vor dem Nachlass */
+  savingLowCents: number;
+  savingHighCents: number;
   /** Netto für das Gegenüber: Ersparnis aus weniger Eilabrufen minus Nachlass, als Spanne */
   counterpartLowCents: number;
   counterpartHighCents: number;
-  /** im Plus, kann ins Minus, meist im Minus (Vorlage K5-Szenarien) */
+  /** im Plus (Untergrenze ab 0), kann ins Minus (Mitte ab 0), meist im Minus (Vorlage K5-Szenarien) */
   counterpartTrend: 'plus' | 'kann_minus' | 'meist_minus';
   /** Rechenweg: je Zahl ein Beleg in Worten */
   calc: string[];
@@ -100,9 +103,12 @@ export function valueDealVariant(inputs: DealValueInputs, variant: DealVariant):
   return {
     ownCentsPerYear: own,
     ownCentsFirstYear: firstYear,
+    savingLowCents: saving.low,
+    savingHighCents: saving.high,
     counterpartLowCents: low,
     counterpartHighCents: high,
-    counterpartTrend: low >= 0 ? 'plus' : high >= 0 ? 'kann_minus' : 'meist_minus',
+    // Vorlage K5-Szenarien: im Plus ab der Untergrenze, sonst nach der Mitte der Spanne
+    counterpartTrend: low >= 0 ? 'plus' : low + high >= 0 ? 'kann_minus' : 'meist_minus',
     calc,
   };
 }

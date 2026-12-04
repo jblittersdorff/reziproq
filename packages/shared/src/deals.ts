@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { commitmentStatuses } from './commitments.js';
-import { dealOptionSchema } from './deal-options.js';
+import { dealOptionSchema, dealVariantSchema } from './deal-options.js';
 import { mandateCheckSchema } from './mandate-check.js';
 import { moneySchema } from './money.js';
 
@@ -113,6 +113,23 @@ export const dealSchema = z.object({
   offers: z.array(dealOfferSchema),
   /** Zusagen aus dem Deal, sobald er gilt (K5-c.3) */
   commitments: z.array(dealCommitmentSchema),
+  /**
+   * „Nur für euch“ am geltenden Deal (K5-d.4, DL-01 Deal als Objekt): Wert für euch und Schätzung
+   * für das Gegenüber aus den vereinbarten Bedingungen; nur beim Käufer, sonst null
+   */
+  worth: z
+    .object({
+      ownCentsPerYear: z.number().int(),
+      ownCentsFirstYear: z.number().int().nullable(),
+      counterpart: z.object({
+        lowCents: z.number().int(),
+        highCents: z.number().int(),
+        trend: z.enum(['plus', 'kann_minus', 'meist_minus']),
+      }),
+      basis: z.enum(['branchenwerte', 'spanne']),
+      calc: z.array(z.string()),
+    })
+    .nullable(),
   /** Mandat-Prüfung der jüngsten Fassung; nur beim Käufer, beim Lieferanten immer null (K5-d.1) */
   mandate: dealMandateSchema.nullable(),
   /**
@@ -124,6 +141,19 @@ export const dealSchema = z.object({
     .object({
       basis: z.enum(['branchenwerte', 'spanne']),
       options: z.array(dealOptionSchema),
+      /** Varianten für das Blatt „Varianten rechnen“ (K5-d.4) */
+      variants: z.array(dealVariantSchema),
+      /** Eingaben der Wert-Engine für den Rechenweg; null ohne Spend */
+      inputs: z
+        .object({
+          volumeCents: z.number().int(),
+          supplierCostLowCents: z.number().int(),
+          supplierCostHighCents: z.number().int(),
+          startMonth: z.number().int().nullable(),
+        })
+        .nullable(),
+      /** Name der Vorschau für den Schalter, z. B. „Laminatbedarf“ */
+      previewLabel: z.string().nullable(),
     })
     .nullable(),
   /** Was die eigene Seite jetzt tun kann */

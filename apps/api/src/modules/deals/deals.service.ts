@@ -17,11 +17,15 @@ import {
   type DealTerm,
   type DueItem,
   dealListSchema,
+  dealMandateTerms,
   dealOptions,
   dealSchema,
+  dealVariants,
   type ProposeDeal,
+  previewLabelOf,
   type SupplierApprovalRule,
   supplierApprovalRuleSchema,
+  valueDealVariant,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import { actorOf } from '../audit/actor.js';
@@ -226,6 +230,11 @@ export class DealsService {
       scope.side === 'buyer' && open && theirs && latestRow
         ? await this.valuation(scope, latestRow)
         : null;
+    // K5-d.4: Wert des geltenden Deals für den Käufer, aus den vereinbarten Bedingungen
+    const worth =
+      scope.side === 'buyer' && status === 'gilt'
+        ? await this.worth(scope, agreedTerms(offers))
+        : null;
     const onlyLead =
       open && theirs && may && mandate?.outside === true && lead?.id !== scope.auth.userId
         ? (lead?.name ?? null)
@@ -243,6 +252,7 @@ export class DealsService {
       commitments,
       mandate,
       valuation,
+      worth,
       next: {
         canAnswer: open && theirs && may,
         canConfirm:
@@ -262,18 +272,54 @@ export class DealsService {
     });
   }
 
+  /** „Nur für euch“ (K5-d.4): Wert der vereinbarten Bedingungen; null ohne Spend oder Preis */
+  private async worth(scope: Scope, agreed: DealTerm[]): Promise<Deal['worth']> {
+    const value = await dealValueInputs(scope.tx, scope.relationshipId, agreed);
+    const terms = dealMandateTerms(agreed);
+    const price = terms.find((entry) => entry.key === 'price')?.value;
+    if (!value || price === undefined) return null;
+    const rated = valueDealVariant(value, {
+      discountPercent: Math.abs(price),
+      bindingMonths: terms.find((entry) => entry.key === 'forecast_binding')?.value ?? null,
+      preview: agreed.some((term) => /vorschau/iu.test(term.text)),
+    });
+    return {
+      ownCentsPerYear: rated.ownCentsPerYear,
+      ownCentsFirstYear: rated.ownCentsFirstYear,
+      counterpart: {
+        lowCents: rated.counterpartLowCents,
+        highCents: rated.counterpartHighCents,
+        trend: rated.counterpartTrend,
+      },
+      basis: value.supplierCost.basis,
+      calc: rated.calc,
+    };
+  }
+
   /** Optionen A bis D mit der Wert-Engine (K5-d.2, E-K5-17); gerechnet beim Lesen, nie gespeichert */
   private async valuation(scope: Scope, offer: OfferRow): Promise<Deal['valuation']> {
     const basis = await mandateForCheck(scope.tx, scope.relationshipId, scope.orgId);
     const value = await dealValueInputs(scope.tx, scope.relationshipId, offer.terms);
+    const input = {
+      proposal: offer.terms,
+      reason: offer.reason,
+      limits: basis.version === null ? [] : basis.limits,
+      value,
+    };
     return {
       basis: value?.supplierCost.basis ?? 'branchenwerte',
-      options: dealOptions({
-        proposal: offer.terms,
-        reason: offer.reason,
-        limits: basis.version === null ? [] : basis.limits,
-        value,
-      }),
+      options: dealOptions(input),
+      // K5-d.4: Varianten und Eingaben für das Blatt „Varianten rechnen“
+      variants: dealVariants(input),
+      inputs: value
+        ? {
+            volumeCents: value.volumeCents,
+            supplierCostLowCents: value.supplierCost.lowCents,
+            supplierCostHighCents: value.supplierCost.highCents,
+            startMonth: value.startMonth,
+          }
+        : null,
+      previewLabel: previewLabelOf(offer.reason),
     };
   }
 

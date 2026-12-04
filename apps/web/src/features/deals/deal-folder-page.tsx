@@ -2,6 +2,7 @@ import { type Deal, type DealOption, displayNameOf } from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { SearchXIcon } from 'lucide-react';
+import { useState } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -26,6 +27,8 @@ import { localeTags } from '@/lib/money';
 import { DealMandateNote } from './deal-mandate';
 import { dealMessages } from './deal-messages';
 import { DealOptionsNote } from './deal-options';
+import { dealVariantsMessages } from './deal-variants-messages';
+import { DealVariantsSheet } from './deal-variants-sheet';
 
 type Text = (typeof dealMessages)['de'];
 
@@ -122,6 +125,8 @@ function Folder({
   const client = useQueryClient();
   const navigate = useNavigate();
   const me = useMe();
+  const variantsText = useMessages(dealVariantsMessages);
+  const [variantsOpen, setVariantsOpen] = useState(false);
   const proposal =
     [...deal.offers].reverse().find((offer) => offer.side === 'supplier') ?? deal.offers[0];
   const recommended = deal.valuation?.options.find((option) => option.recommended) ?? null;
@@ -262,11 +267,20 @@ function Folder({
                   {text.folder.send[recommended.kind] ?? text.answerForm.send}
                 </Button>
               }
-              secondary={routerLink({
-                href: dealHref,
-                className: buttonVariants({ variant: 'dark', size: 'lg' }),
-                children: text.folder.openDeal,
-              })}
+              secondary={
+                // K5-d.4 (Vorlage K5-Szenarien): Varianten rechnen als Blatt über der Mappe
+                deal.valuation && deal.valuation.variants.length > 0 ? (
+                  <Button variant="dark" size="lg" onClick={() => setVariantsOpen(true)}>
+                    {variantsText.open}
+                  </Button>
+                ) : (
+                  routerLink({
+                    href: dealHref,
+                    className: buttonVariants({ variant: 'dark', size: 'lg' }),
+                    children: text.folder.openDeal,
+                  })
+                )
+              }
             />
           ) : (
             <NextStep
@@ -327,6 +341,16 @@ function Folder({
               mandate={deal.mandate}
               supplier={supplier}
               text={text}
+              locale={locale}
+            />
+          )}
+          {deal.valuation && (
+            <DealVariantsSheet
+              open={variantsOpen}
+              onClose={() => setVariantsOpen(false)}
+              valuation={deal.valuation}
+              supplier={supplier}
+              lead={deal.mandate?.lead ?? null}
               locale={locale}
             />
           )}

@@ -141,3 +141,50 @@ export function DealOptionsNote({
     </PrivateNote>
   );
 }
+
+/**
+ * „Nur für euch“ am geltenden Deal (K5-d.4, DL-01 Deal als Objekt): Wert für euch im Jahr und im
+ * ersten Jahr, Schätzung für das Gegenüber als Spanne „≈“, darunter der Rechenweg. Nur beim Käufer.
+ */
+export function DealWorthNote({
+  worth,
+  counterpart,
+  text,
+  locale,
+}: {
+  worth: NonNullable<Deal['worth']>;
+  counterpart: string;
+  text: Text;
+  locale: Locale;
+}) {
+  const own = signed(worth.ownCentsPerYear, locale, false);
+  const low = signed(worth.counterpart.lowCents, locale).replace(' T€', '');
+  const high = signed(worth.counterpart.highCents, locale, worth.counterpart.lowCents < 0);
+  return (
+    <PrivateNote
+      title={text.worth.title}
+      chip={text.worth.chip}
+      label={text.worth.label}
+      statement={text.worth.statement(own)}
+    >
+      <div className="flex flex-col gap-2">
+        {worth.ownCentsFirstYear !== null && worth.ownCentsFirstYear !== worth.ownCentsPerYear && (
+          <p>{text.worth.firstYear(signed(worth.ownCentsFirstYear, locale, false))}</p>
+        )}
+        <p>
+          {text.worth.counterpart(
+            counterpart,
+            `≈ ${low} ${locale === 'de' ? 'bis' : 'to'} ${high}`,
+          )}
+        </p>
+        {worth.calc.length > 0 && (
+          <ul className="list-disc pl-5 text-muted-foreground text-sm">
+            {worth.calc.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </PrivateNote>
+  );
+}

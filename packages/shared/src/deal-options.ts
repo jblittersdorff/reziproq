@@ -74,6 +74,36 @@ function scarceMaterial(reason: string | null): string | null {
   return match?.[1] ?? null;
 }
 
+/** Bedingungen mit genau dieser Zahl verbindlicher Monate */
+function setBinding(terms: DealTerm[], months: number): DealTerm[] {
+  return terms.map((term) =>
+    bindingPattern.test(term.text)
+      ? { ...term, text: term.text.replace(bindingPattern, `${months}$2`) }
+      : term,
+  );
+}
+
+/** Bedingungen mit diesem Nachlass in der Preisbedingung */
+function setDiscount(terms: DealTerm[], percent: number): DealTerm[] {
+  const text = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(percent);
+  return terms.map((term) =>
+    dealMandateTerms([term]).some((entry) => entry.key === 'price')
+      ? { ...term, text: term.text.replace(/([−–-]\s?)\d+(?:,\d+)?(\s*%)/u, `$1${text}$2`) }
+      : term,
+  );
+}
+
+/** Vorschau auf das knappe Vormaterial: Bedingung und Name für den Schalter */
+function previewOf(reason: string | null) {
+  const material = scarceMaterial(reason);
+  return {
+    term: material
+      ? `${material}bedarf ${planningHorizonMonths} Monate als Vorschau`
+      : `Bedarfsvorschau ${planningHorizonMonths} Monate`,
+    label: material ? `${material}bedarf` : 'Bedarfsvorschau',
+  };
+}
+
 /** Bedingungen mit verbindlichen Monaten höchstens bis zur Grenze */
 function withinBinding(terms: DealTerm[], max: number): DealTerm[] {
   return terms.map((term) => {
@@ -99,10 +129,7 @@ export function dealOptions(input: DealOptionsInput): DealOption[] {
   const bindingLimit = input.limits.find(
     (limit) => limit.key === 'forecast_binding' && limit.kind === 'max',
   )?.max;
-  const material = scarceMaterial(input.reason);
-  const preview = material
-    ? `${material}bedarf ${planningHorizonMonths} Monate als Vorschau`
-    : `Bedarfsvorschau ${planningHorizonMonths} Monate`;
+  const preview = previewOf(input.reason).term;
 
   // A: im Mandat. Liegt der Vorschlag außerhalb, verbindlich bis zur Grenze und eine Vorschau dazu
   const outsideBinding =
@@ -117,14 +144,7 @@ export function dealOptions(input: DealOptionsInput): DealOption[] {
       ]
     : input.proposal;
   const withPreview = outsideBinding;
-  const termsC = termsA.map((term) => {
-    const value = dealMandateTerms([term]).find((entry) => entry.key === 'price');
-    if (!value || discount === null) return term;
-    const next = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(
-      discount + counterStepPercent,
-    );
-    return { ...term, text: term.text.replace(/([−–-]\s?)\d+(?:,\d+)?(\s*%)/u, `$1${next}$2`) };
-  });
+  const termsC = discount === null ? termsA : setDiscount(termsA, discount + counterStepPercent);
 
   const rate = (terms: DealTerm[], previewOn: boolean, percent: number | null) =>
     input.value && percent !== null
@@ -198,4 +218,98 @@ export function dealOptions(input: DealOptionsInput): DealOption[] {
     null,
   );
   return options.map((entry) => ({ ...entry, recommended: entry === best }));
+}
+
+export const dealVariantSchema = z.object({
+  discountPercent: z.number(),
+  bindingMonths: z.number().nullable(),
+  preview: z.boolean(),
+  ownCentsPerYear: z.number().int(),
+  ownCentsFirstYear: z.number().int().nullable(),
+  /** Ersparnis des Gegenübers vor dem Nachlass, als Spanne */
+  savingLowCents: z.number().int(),
+  savingHighCents: z.number().int(),
+  counterpart: z.object({
+    lowCents: z.number().int(),
+    highCents: z.number().int(),
+    trend: z.enum(['plus', 'kann_minus', 'meist_minus']),
+  }),
+  outside: z.boolean(),
+  /** So, wie das Gegenüber vorgeschlagen hat */
+  proposal: z.boolean(),
+  /** Die empfohlene Option A */
+  recommended: z.boolean(),
+});
+export type DealVariantRow = z.infer<typeof dealVariantSchema>;
+
+/** Stufen des Nachlasses im Blatt: wie vorgeschlagen, +0,3 und +0,5 Punkte (Vorlage K5-Szenarien) */
+export const variantSteps = [0, counterStepPercent, 0.5] as const;
+
+/** Name der Vorschau für den Schalter, z. B. „Laminatbedarf“ */
+export const previewLabelOf = (reason: string | null) => previewOf(reason).label;
+
+/**
+ * Alle Varianten für das Blatt „Varianten rechnen“ (K5-d.4): Nachlass in drei Stufen, verbindlich
+ * bis zur Grenze oder wie vorgeschlagen, mit oder ohne Vorschau; je Variante Wert, Spanne und
+ * Mandat-Stand. Ohne Daten der Wert-Engine oder ohne Preis keine Varianten.
+ */
+export function dealVariants(input: DealOptionsInput): DealVariantRow[] {
+  const value = input.value;
+  if (!value) return [];
+  const proposed = dealMandateTerms(input.proposal);
+  const price = proposed.find((entry) => entry.key === 'price')?.value ?? null;
+  if (price === null) return [];
+  const discount = Math.abs(price);
+  const bindingProposed = proposed.find((entry) => entry.key === 'forecast_binding')?.value ?? null;
+  const limit = input.limits.find(
+    (entry) => entry.key === 'forecast_binding' && entry.kind === 'max',
+  )?.max;
+  const bindings =
+    bindingProposed === null
+      ? [null]
+      : [...new Set([limit ?? bindingProposed, bindingProposed])]
+          .filter((months) => months <= bindingProposed)
+          .sort((a, b) => a - b);
+  const recommended = dealOptions(input).find((option) => option.recommended);
+  const preview = previewOf(input.reason).term;
+  const rows: DealVariantRow[] = [];
+  for (const step of variantSteps) {
+    const percent = Math.round((discount + step) * 100) / 100;
+    for (const months of bindings) {
+      for (const withPreview of [true, false]) {
+        const base = months === null ? input.proposal : setBinding(input.proposal, months);
+        const terms = [
+          ...setDiscount(base, percent),
+          ...(withPreview ? [{ side: 'buyer' as const, text: preview, from: null }] : []),
+        ];
+        const rated = valueDealVariant(value, {
+          discountPercent: percent,
+          bindingMonths: months,
+          preview: withPreview,
+        });
+        rows.push({
+          discountPercent: percent,
+          bindingMonths: months,
+          preview: withPreview,
+          ownCentsPerYear: rated.ownCentsPerYear,
+          ownCentsFirstYear: rated.ownCentsFirstYear,
+          savingLowCents: rated.savingLowCents,
+          savingHighCents: rated.savingHighCents,
+          counterpart: {
+            lowCents: rated.counterpartLowCents,
+            highCents: rated.counterpartHighCents,
+            trend: rated.counterpartTrend,
+          },
+          outside: checkDealTerms(input.limits, terms).outside,
+          proposal: step === 0 && months === bindingProposed && !withPreview,
+          recommended:
+            recommended !== undefined &&
+            recommended.discountPercent === percent &&
+            recommended.binding.option === months &&
+            (recommended.preview !== null) === withPreview,
+        });
+      }
+    }
+  }
+  return rows;
 }

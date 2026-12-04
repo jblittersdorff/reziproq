@@ -78,6 +78,16 @@ export const dealMessages = defineMessages({
       calc: 'Herleitung',
       perYear: 'pro Jahr',
     },
+    // K5-d.4 (DL-01 Deal als Objekt): „Nur für euch“ am geltenden Deal
+    worth: {
+      title: 'Nur für euch',
+      label: 'Nur für euch',
+      chip: 'privat',
+      statement: (own: string) => `Der Deal bringt euch ${own} EBIT im Jahr.`,
+      firstYear: (value: string) => `Im ersten Jahr ${value}.`,
+      counterpart: (name: string, range: string) =>
+        `${name} netto ${range}, eine Schätzung, die nur ihr seht.`,
+    },
     // K5-d.3 (Vorlage K5-Deal-Mappe): Fokus-Mappe „<Lieferant> Deal entscheiden“
     folder: {
       title: (supplier: string) => `Deal ${supplier} entscheiden`,
@@ -291,6 +301,15 @@ export const dealMessages = defineMessages({
       } as Record<string, (name: string) => string>,
       calc: 'Derivation',
       perYear: 'per year',
+    },
+    worth: {
+      title: 'Only for you',
+      label: 'Only for you',
+      chip: 'private',
+      statement: (own: string) => `The deal brings you ${own} EBIT per year.`,
+      firstYear: (value: string) => `In the first year ${value}.`,
+      counterpart: (name: string, range: string) =>
+        `${name} net ${range}, an estimate only you see.`,
     },
     folder: {
       title: (supplier: string) => `Decide the ${supplier} deal`,

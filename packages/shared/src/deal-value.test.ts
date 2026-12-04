@@ -35,7 +35,7 @@ describe('Bewertung eines Deals (DL-01 Demo-Zahlen)', () => {
       [63, 7, 37, 'plus'],
       [63, 5, 35, 'plus'],
       [76, -8, 22, 'kann_minus'],
-      [84, -16, 14, 'kann_minus'],
+      [84, -16, 14, 'meist_minus'],
     ]);
     // 2027 ab April: 47 T€, bei 1,8 %: 57 T€
     expect(rows.map((row) => k(row.ownCentsFirstYear))).toEqual([47, 47, 57, 63]);

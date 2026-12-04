@@ -158,6 +158,15 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   await expect(main.getByText('Als Nächstes · Empfehlung von Reziproq · im Mandat')).toBeVisible();
   await expect(main.getByText(/Der Deal bringt euch 63 T€ EBIT im Jahr/)).toBeVisible();
   await expect(main.getByRole('region', { name: 'Optionen' })).toContainText('Empfohlen');
+  // K5-d.4: Varianten rechnen als Blatt (Vorlage K5-Szenarien)
+  await main.getByRole('button', { name: 'Varianten rechnen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Varianten rechnen' });
+  await expect(sheet).toContainText('Das ist die Empfehlung');
+  await sheet.getByText('1,8 %', { exact: true }).click();
+  await expect(sheet).toContainText('kann aber ins Minus rutschen');
+  await expect(sheet).toContainText('+76 T€');
+  await shot(page, 'varianten-1440');
+  await sheet.getByRole('button', { name: 'Schließen' }).click();
   await page.waitForLoadState('networkidle');
   expect(await sideScroll(page)).toBe(0);
   await shot(page, 'mappe-1440');
@@ -192,6 +201,13 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   await page.waitForLoadState('networkidle');
   expect(await sideScroll(page)).toBe(0);
   await shot(page, 'gilt-1440');
+
+  // K5-d.4: Hollmann sieht am geltenden Deal „Nur für euch“ mit Wert und Schätzung
+  await signInAs(page, 'hollmann-jan-luka');
+  await page.goto(`/beziehungen/${hollmann}/deals/${dealId}`);
+  await expect(main.getByRole('region', { name: 'Nur für euch' })).toContainText(
+    'Der Deal bringt euch 63 T€ EBIT im Jahr.',
+  );
   await page.setViewportSize({ width: 390, height: 900 });
   await page.waitForLoadState('networkidle');
   expect(await sideScroll(page)).toBe(0);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dealOptions } from './deal-options.js';
+import { dealOptions, dealVariants, previewLabelOf } from './deal-options.js';
 import type { MandateLimit } from './mandate.js';
 
 // DL-01 Vorlage K5-Deal-Mappe (K5-d.2): Optionen auf den Vorschlag von Rheintal, gerechnet mit den
@@ -96,5 +96,53 @@ describe('Optionen auf einen Vorschlag (K5-d.2)', () => {
       ['D', 0, false],
     ]);
     expect(plain[0]?.preview).toBe('Bedarfsvorschau 6 Monate');
+  });
+});
+
+describe('Varianten für das Blatt (K5-d.4, Vorlage K5-Szenarien)', () => {
+  const input = {
+    proposal,
+    reason: 'Laminat ist bis März knapp und muss 5 Monate im Voraus bestellt werden.',
+    limits,
+    value: {
+      volumeCents: 420_000_000,
+      supplierCost: {
+        lowCents: 23 * 304_400,
+        highCents: 23 * 434_800,
+        basis: 'branchenwerte' as const,
+      },
+      startMonth: 4,
+    },
+  };
+  const rows = dealVariants(input);
+  const pick = (percent: number, months: number, preview: boolean) =>
+    rows.find(
+      (row) =>
+        row.discountPercent === percent && row.bindingMonths === months && row.preview === preview,
+    );
+
+  it('drei Stufen Nachlass, verbindlich 3 oder 6 Monate, mit oder ohne Vorschau', () => {
+    expect(rows).toHaveLength(12);
+    expect(pick(1.5, 6, false)).toMatchObject({
+      proposal: true,
+      outside: true,
+      recommended: false,
+    });
+    expect(pick(1.5, 3, true)).toMatchObject({
+      proposal: false,
+      outside: false,
+      recommended: true,
+    });
+    expect(rows.filter((row) => row.recommended)).toHaveLength(1);
+    expect(previewLabelOf(input.reason)).toBe('Laminatbedarf');
+  });
+
+  it('rechnet wie die Vorlage: 1,8 % kann ins Minus, 2,0 % meist im Minus', () => {
+    const c = pick(1.8, 3, true);
+    expect([k(c?.ownCentsPerYear), k(c?.ownCentsFirstYear)]).toEqual([76, 57]);
+    expect([k(c?.savingLowCents), k(c?.savingHighCents)]).toEqual([68, 98]);
+    expect(c?.counterpart.trend).toBe('kann_minus');
+    expect(pick(2, 3, true)?.counterpart.trend).toBe('meist_minus');
+    expect(pick(2, 3, true)?.outside).toBe(false);
   });
 });

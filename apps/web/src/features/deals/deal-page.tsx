@@ -20,7 +20,7 @@ import { ApiError, answerDeal, type DealBase, dealQueryOptions, secondDeal } fro
 import { useLocale, useMessages } from '@/lib/i18n';
 import { DealMandateNote } from './deal-mandate';
 import { dealMessages } from './deal-messages';
-import { DealOptionsNote } from './deal-options';
+import { DealOptionsNote, DealWorthNote } from './deal-options';
 import { editTerms, sendTerms, TermsEditor } from './terms-editor';
 
 type Text = (typeof dealMessages)['de'];
@@ -115,6 +115,10 @@ export function DealPage({
           />
         ))}
       </RowGroup>
+      {/* K5-d.4: Nur für euch am geltenden Deal: Wert und Schätzung für das Gegenüber */}
+      {side === 'buyer' && deal.worth && (
+        <DealWorthNote worth={deal.worth} counterpart={counterpart} text={text} locale={locale} />
+      )}
       {/* K5-d.1: Mandat-Prüfung der jüngsten Fassung, nur beim Käufer */}
       {side === 'buyer' && deal.mandate && (
         <DealMandateNote

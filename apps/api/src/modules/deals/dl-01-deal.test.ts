@@ -138,6 +138,18 @@ describe('DL-01 Deal zwischen Rheintal und Hollmann', () => {
     ]);
     expect(final.offers[2]).toMatchObject({ secondByName: supplierPeople.miaKuhn.name });
 
+    // K5-d.4: „Nur für euch“ am geltenden Deal: Wert für Hollmann und Schätzung für Rheintal, nur
+    // beim Käufer (Mia sieht als Lieferant nichts davon)
+    const kilo = (cents: number | null | undefined) =>
+      cents === null || cents === undefined ? null : Math.round(cents / 100_000);
+    expect([
+      kilo(final.worth?.ownCentsPerYear),
+      kilo(final.worth?.ownCentsFirstYear),
+      kilo(final.worth?.counterpart.lowCents),
+      kilo(final.worth?.counterpart.highCents),
+    ]).toEqual([63, 47, 5, 35]);
+    expect(valid.worth).toBeNull();
+
     // K5-c.3 (T5-DL3, E-K5-15): je vereinbarter Bedingung eine Zusage, beim Käufer angelegt für
     // Jan-Luka (zuletzt für Hollmann gesendet), von beiden Seiten bestätigt und für beide sichtbar
     expect(final.commitments.map((entry) => [entry.side, entry.title, entry.dueOn])).toEqual([
