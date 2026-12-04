@@ -165,6 +165,8 @@ describe('PLT-02 in der Datenbank', () => {
       'lever',
       // MD-01 (K2-g): Mandat je Beziehung
       'mandate',
+      // DL-01 (K5-d.1): Prüfung einer Fassung gegen das Mandat
+      'mandate_check',
       'material_group',
       'material_group_analysis',
       'material_group_approval',

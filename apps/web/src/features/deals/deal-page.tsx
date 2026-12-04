@@ -18,6 +18,7 @@ import { routerLink } from '@/features/shell/navigation';
 import { PageHeader, useDocumentTitle } from '@/features/shell/page-header';
 import { ApiError, answerDeal, type DealBase, dealQueryOptions, secondDeal } from '@/lib/api';
 import { useLocale, useMessages } from '@/lib/i18n';
+import { DealMandateNote } from './deal-mandate';
 import { dealMessages } from './deal-messages';
 import { editTerms, sendTerms, TermsEditor } from './terms-editor';
 
@@ -27,8 +28,8 @@ type Side = 'buyer' | 'supplier';
 /**
  * Deal als Objekt (DL-01, K5-c.2, Vorlage K5-Deal): Kopf mit Stand, Vereinbartes oder die aktuelle
  * Fassung (beide Seiten sehen dasselbe), Als Nächstes je nach Zug, Verlauf aller Fassungen mit
- * Kennzeichnung (AU-01, T5-DL1). Mandat-Prüfung, Wert und Schätzung für das Gegenüber („Nur für
- * euch“) kommen mit K5-d; Zusagen aus dem Deal mit K5-c.3.
+ * Kennzeichnung (AU-01, T5-DL1), Zusagen aus dem Deal (K5-c.3). Beim Käufer die Mandat-Prüfung als
+ * private Fläche (K5-d.1); Wert und Schätzung für das Gegenüber kommen mit K5-d.2.
  */
 export function DealPage({
   side,
@@ -113,6 +114,15 @@ export function DealPage({
           />
         ))}
       </RowGroup>
+      {/* K5-d.1: Mandat-Prüfung der jüngsten Fassung, nur beim Käufer */}
+      {side === 'buyer' && deal.mandate && (
+        <DealMandateNote
+          mandate={deal.mandate}
+          supplier={counterpart}
+          text={text}
+          locale={locale}
+        />
+      )}
       {deal.commitments.length > 0 && (
         <RowGroup tone="shared" label={text.commitments.label(deal.commitments.length)}>
           {deal.commitments.map((commitment) => (
@@ -226,11 +236,13 @@ function Next({
   };
   const onError = (error: unknown) =>
     setMessage(
-      error instanceof ApiError && error.status === 409
-        ? text.states.changed
-        : error instanceof ApiError && error.status === 403
-          ? text.states.denied
-          : text.states.sendFailed,
+      error instanceof ApiError && error.status === 409 && outsideLead(error) !== null
+        ? text.mandate.onlyLead(outsideLead(error) ?? '')
+        : error instanceof ApiError && error.status === 409
+          ? text.states.changed
+          : error instanceof ApiError && error.status === 403
+            ? text.states.denied
+            : text.states.sendFailed,
     );
   const confirm = useMutation({
     mutationFn: () =>
@@ -272,7 +284,7 @@ function Next({
       </>
     );
   }
-  if (deal.next.canConfirm && !answering) {
+  if (deal.next.canConfirm && !answering && deal.next.onlyLead === null) {
     return (
       <>
         <NextCard
@@ -301,7 +313,9 @@ function Next({
           <NextCard
             kicker={text.next.kicker}
             title={text.next.answer(counterpart)}
-            text={text.next.answerText}
+            text={
+              deal.next.onlyLead ? text.mandate.onlyLead(deal.next.onlyLead) : text.next.answerText
+            }
             action={{ label: text.answerForm.label, onClick: () => setAnswering(true) }}
           />
         ) : (
@@ -387,11 +401,17 @@ function AnswerForm({
             onChange={(event) => setKind(event.target.value as typeof kind)}
           >
             {(['annahme_mit_bedingung', 'annahme', 'gegenvorschlag', 'ablehnung'] as const).map(
-              (option) => (
-                <option key={option} value={option}>
-                  {text.kind[option]}
-                </option>
-              ),
+              (option) => {
+                // K5-d.1 (E-K5-2): außerhalb des Mandats nimmt nur der Lead an
+                const lead = option === 'annahme' ? deal.next.onlyLead : null;
+                return (
+                  <option key={option} value={option} disabled={lead !== null}>
+                    {lead
+                      ? `${text.kind[option]} · ${text.mandate.acceptOnlyLead(lead)}`
+                      : text.kind[option]}
+                  </option>
+                );
+              },
             )}
           </NativeSelect>
         )}
@@ -459,4 +479,10 @@ function Withdraw({
       </Button>
     </div>
   );
+}
+
+/** Lead aus der Antwort 409 „ausserhalb_mandat“ (K5-d.1); sonst null */
+function outsideLead(error: ApiError): string | null {
+  const body = error.body as { code?: string; lead?: string | null } | null | undefined;
+  return body?.code === 'ausserhalb_mandat' ? (body.lead ?? '') : null;
 }

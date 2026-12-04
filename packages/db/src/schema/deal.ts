@@ -13,6 +13,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { mandate } from './mandate.js';
 import { organization } from './organization.js';
 import { relationship } from './relationship.js';
 
@@ -138,5 +139,42 @@ export const supplierApprovalRule = pgTable(
       sql`${table.secondPersonFromCents} is null or ${table.secondPersonFromCents} >= 0`,
     ),
     check('supplier_approval_rule_waehrung_iso', sql`${table.currency} ~ '^[A-Z]{3}$'`),
+  ],
+);
+
+/**
+ * Prüfung einer Fassung gegen das Mandat (DL-01 Ablauf 2, K5-d.1, E-K5-16): nur Käuferseite
+ * (buyer_private), automatisch, sobald eine Fassung eintrifft. Nennt Mandat und Version; nach einer
+ * Änderung des Mandats bleibt der Verweis (T5-DL4). Ergebnis je Grenze als JSON nach
+ * `DealMandateResult` in packages/shared/src/deal-terms.ts.
+ */
+export const mandateCheck = pgTable(
+  'mandate_check',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    relationshipId: uuid()
+      .notNull()
+      .references(() => relationship.id),
+    dealId: uuid()
+      .notNull()
+      .references(() => deal.id),
+    dealOfferId: uuid()
+      .notNull()
+      .references(() => dealOffer.id),
+    mandateId: uuid().references(() => mandate.id),
+    mandateVersion: integer(),
+    results: jsonb().notNull().default(sql`'{}'::jsonb`),
+    outside: boolean().notNull().default(false),
+    checkedAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+  },
+  (table) => [
+    // Keine Eindeutigkeit je Fassung (die Tests der Datenebenen legen mehrere Zeilen an); der
+    // Dienst prüft je Fassung einmal und liest die jüngste
+    index('mandate_check_offer').on(table.dealOfferId, table.checkedAt),
+    check('mandate_check_results', sql`jsonb_typeof(${table.results}) = 'object'`),
+    check(
+      'mandate_check_version',
+      sql`(${table.mandateId} is null) = (${table.mandateVersion} is null)`,
+    ),
   ],
 );

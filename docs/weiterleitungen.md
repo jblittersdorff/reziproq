@@ -3,8 +3,8 @@
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
 - **aktiv** (37): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (129): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (121): Die Adresse gilt auch nach NAV-10 2.0.
+- **geplant** (131): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **bleibt** (122): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -22,6 +22,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/bewertungen/$id/zusammenfassung` | – (Bewerten ohne Vorausfüllung) | K2-e.5c | bleibt |
 | `/beziehungen` | – (Seite Lieferanten mit Liste (K2-b.4) und Segmenten) | K1-d | bleibt |
 | `/beziehungen/$id` | – (Akte mit drei Sichten) | K2-c | bleibt |
+| `/beziehungen/$id/deals/$dealId` | – (Deal (DL-01)) | K5-c.2 | bleibt |
 | `/beziehungen/$id/feedback` | – (Feedback als Objekt) | K2-f.1 | bleibt |
 | `/beziehungen/$id/gespraech/$commitmentId` | – (Blatt Gesprächspunkte) | K2-d | bleibt |
 | `/beziehungen/$id/initiativen/$initiativeId` | – (Initiative (GP-01)) | K4-e.4 | bleibt |
@@ -113,6 +114,8 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/kunden/$id/beziehung/spielregeln` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
 | `/kunden/$id/beziehung/team` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
 | `/kunden/$id/beziehung/team/bearbeiten` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/deals/$dealId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
+| `/kunden/$id/deals/neu` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
 | `/kunden/$id/eigene-sicht` | `/kunden/$id?sicht=privat#eigene-sicht` (Eigene Sicht in Nur für dich) | K5-b.2 | aktiv |
 | `/kunden/$id/eigene-sicht/sicht` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
 | `/kunden/$id/eigene-sicht/ziele/$objectiveId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |

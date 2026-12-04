@@ -45,6 +45,11 @@ test.beforeAll(async () => {
   apiEnv.DEMO_SESSIONS = 'true';
   testApp = await startTestApp();
   await db.seedHollmann(testApp.adminDb, { nodeEnv: 'test' });
+  // K5-d.1: Das Mandat für Rheintal gilt (wie nach Drehbuch K2): verbindlich höchstens 3 Monate
+  await testApp.adminDb.execute(db.sql`
+    update mandate set status = 'confirmed', confirmed_at = now(),
+      confirmed_by = 'hollmann-jan-luka', confirmed_by_name = 'Jan-Luka'
+    where relationship_id = ${hollmann} and status = 'draft'`);
 });
 
 test.afterAll(async () => {
@@ -129,7 +134,12 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   await page.goto(`/beziehungen/${hollmann}`);
   await main.getByRole('region', { name: 'Deals · 1' }).getByRole('link').first().click();
   await expect(page).toHaveURL(new RegExp(`/beziehungen/${hollmann}/deals/${dealId}$`));
+  // K5-d.1: Mandat-Prüfung nur für Hollmann; 6 statt 3 Monate verbindlich liegt außerhalb
+  const mandate = main.getByRole('region', { name: 'Mandat' });
+  await expect(mandate).toContainText('Prognose 6 Monate verbindlich');
+  await expect(mandate).toContainText('außerhalb · +3 Monate');
   await main.getByRole('button', { name: 'Antwort' }).click();
+  await expect(main.getByRole('option', { name: 'Annahme · nur mit Sara Ost' })).toBeDisabled();
   await main.getByLabel('Was antwortet ihr?').selectOption('annahme_mit_bedingung');
   await main.getByLabel('Bedingung 2').fill('Prognose 12 Monate, davon 3 verbindlich');
   await main.getByRole('button', { name: 'Antwort senden' }).click();
@@ -138,6 +148,8 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   // Rheintal: Bedingungen bestätigen, danach gilt der Deal
   await signInAs(page, 'rheintal-kim-kaiser');
   await page.goto(dealUrl);
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('Deal: Prognose gegen Preis');
+  await expect(main.getByRole('region', { name: 'Mandat' })).toHaveCount(0);
   await main.getByRole('button', { name: 'Bestätigen' }).click();
   await expect(
     main.getByRole('region', { name: 'Vereinbart · Hollmann Antriebe sieht dasselbe' }),

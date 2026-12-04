@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { auditedChange, currentTime, sql, type TenantTransaction } from '@reziproq/db';
@@ -26,6 +27,7 @@ import { dealOfferAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CustomersService } from '../customers/customers.service.js';
 import { DealFollowups, type FollowupTarget } from './deal-followups.js';
+import { checkAgainstMandate, recordCheck, relationshipLead, storedCheck } from './deal-mandate.js';
 import { agreedTerms, dealStatus } from './deal-state.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
@@ -78,6 +80,8 @@ type OfferRow = {
  */
 @Injectable()
 export class DealsService {
+  private readonly logger = new Logger(DealsService.name);
+
   constructor(
     @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
     @Inject(CustomersService) private readonly customers: CustomersService,
@@ -205,6 +209,18 @@ export class DealsService {
     const open = status === 'vorgeschlagen' || status === 'beantwortet';
     const theirs = latest !== undefined && latest.side !== scope.side;
     const validFrom = status === 'gilt' && latest ? (latest.secondAt ?? latest.sentAt) : null;
+    // K5-d.1: Mandat-Prüfung der jüngsten Fassung, nur beim Käufer (privat); außerhalb des Mandats
+    // nimmt nur der Lead an (E-K5-2)
+    const lead =
+      scope.side === 'buyer' ? await relationshipLead(scope.tx, scope.relationshipId) : null;
+    const mandate =
+      scope.side === 'buyer' && latestRow
+        ? await storedCheck(scope.tx, latestRow, lead?.name ?? null)
+        : null;
+    const onlyLead =
+      open && theirs && may && mandate?.outside === true && lead?.id !== scope.auth.userId
+        ? (lead?.name ?? null)
+        : null;
     return dealSchema.parse({
       id: row.id,
       relationshipId: scope.relationshipId,
@@ -216,6 +232,7 @@ export class DealsService {
       agreed: agreedTerms(offers),
       offers,
       commitments,
+      mandate,
       next: {
         canAnswer: open && theirs && may,
         canConfirm:
@@ -229,6 +246,7 @@ export class DealsService {
           latestRow?.sent_by !== scope.auth.userId &&
           may,
         canWithdraw: open && row.proposed_by_side === scope.side && may,
+        onlyLead,
       },
       token: stand(offers),
     });
@@ -319,14 +337,15 @@ export class DealsService {
     });
   }
 
-  propose(
+  async propose(
     auth: AuthContext,
     relationshipId: string,
     input: ProposeDeal,
     side: Side,
   ): Promise<Deal> {
-    return this.scoped(auth, relationshipId, side, async (scope) => {
+    const result = await this.scoped(auth, relationshipId, side, async (scope) => {
       if (!(await this.mayBind(scope))) throw forbidden();
+      await this.withinMandate(scope, input.terms);
       const [deal] = (
         await scope.tx.execute<{ id: string }>(sql`
           insert into deal (relationship_id, owner_org_id, visibility, title, proposed_by_side,
@@ -343,8 +362,9 @@ export class DealsService {
         value: input.value,
         authorKind: input.authorKind,
       });
-      return this.read(scope, deal.id);
+      return this.settled(scope, deal.id);
     });
+    return this.afterSettled(auth, relationshipId, side, result);
   }
 
   async answer(
@@ -374,6 +394,7 @@ export class DealsService {
       ) {
         throw conflict('bedingungen_fehlen');
       }
+      if (binding.includes(input.kind)) await this.withinMandate(scope, terms);
       await this.insertOffer(scope, dealId, (current.offers.at(-1)?.version ?? 0) + 1, {
         kind: input.kind,
         terms,
@@ -420,15 +441,38 @@ export class DealsService {
   }
 
   /**
-   * Stand nach dem Senden; gilt der Deal jetzt, dazu das Ziel der Folgen beim Käufer (K5-c.3): die
-   * Person, die zuletzt für den Käufer gesendet hat
+   * Außerhalb des Mandats sendet beim Käufer nur der Lead der Beziehung (E-K5-2, T5-16): geprüft
+   * werden die Bedingungen, die mit dem Senden gelten sollen. Ohne bestätigtes Mandat liegt nichts
+   * außerhalb; Reziproq bereitet dann nur keine Antwort vor (MD-01).
+   */
+  private async withinMandate(scope: Scope, terms: DealTerm[]): Promise<void> {
+    if (scope.side !== 'buyer') return;
+    const { result } = await checkAgainstMandate(
+      scope.tx,
+      scope.relationshipId,
+      scope.orgId,
+      terms,
+    );
+    if (!result.outside) return;
+    const lead = await relationshipLead(scope.tx, scope.relationshipId);
+    if (lead?.id === scope.auth.userId) return;
+    throw new ConflictException({
+      statusCode: 409,
+      code: 'ausserhalb_mandat',
+      lead: lead?.name ?? null,
+    });
+  }
+
+  /**
+   * Stand nach dem Senden, dazu der Käufer der Beziehung (für die Prüfung gegen sein Mandat) und,
+   * wenn der Deal jetzt gilt, das Ziel der Folgen (K5-c.3): die Person, die zuletzt für den Käufer
+   * gesendet hat
    */
   private async settled(
     scope: Scope,
     dealId: string,
-  ): Promise<{ deal: Deal; target: FollowupTarget | null }> {
+  ): Promise<{ deal: Deal; buyerOrgId: string; target: FollowupTarget | null }> {
     const deal = await this.read(scope, dealId);
-    if (deal.status !== 'gilt') return { deal, target: null };
     const [row] = (
       await scope.tx.execute<{ buyer_org_id: string; person: string | null }>(sql`
         select r.buyer_org_id,
@@ -437,28 +481,43 @@ export class DealsService {
             order by o.version desc limit 1) as person
         from relationship r where r.id = ${scope.relationshipId}`)
     ).rows;
-    if (!row?.person) return { deal, target: null };
-    return {
-      deal,
-      target: {
-        buyerOrgId: row.buyer_org_id,
-        person: row.person,
-        relationshipId: scope.relationshipId,
-        dealId,
-      },
-    };
+    if (!row) throw notFound();
+    const target =
+      deal.status === 'gilt' && row.person
+        ? {
+            buyerOrgId: row.buyer_org_id,
+            person: row.person,
+            relationshipId: scope.relationshipId,
+            dealId,
+          }
+        : null;
+    return { deal, buyerOrgId: row.buyer_org_id, target };
   }
 
-  /** Folgen nach dem Abschluss der Sitzung anlegen und den Deal mit seinen Zusagen neu lesen */
+  /**
+   * Nach dem Abschluss der Sitzung: die neue Fassung beim Käufer gegen sein Mandat prüfen (K5-d.1,
+   * als Reziproq, auch wenn der Lieferant sendet), bei „gilt“ die Folgen anlegen (K5-c.3) und den
+   * Deal neu lesen. Ein Fehler dabei hält das Senden nicht auf.
+   */
   private async afterSettled(
     auth: AuthContext,
     relationshipId: string,
     side: Side,
-    result: { deal: Deal; target: FollowupTarget | null },
+    result: { deal: Deal; buyerOrgId: string; target: FollowupTarget | null },
   ): Promise<Deal> {
-    if (!result.target) return result.deal;
-    const created = await this.followups.run(result.target);
-    return created > 0 ? this.get(auth, relationshipId, result.deal.id, side) : result.deal;
+    try {
+      await this.tenant.run(
+        { userId: 'system:deal-check', organizationId: result.buyerOrgId },
+        (tx) =>
+          recordCheck(tx, { orgId: result.buyerOrgId, relationshipId, dealId: result.deal.id }),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Mandat-Prüfung Deal ${result.deal.id}: ${error instanceof Error ? error.message : 'Fehler'}`,
+      );
+    }
+    if (result.target) await this.followups.run(result.target);
+    return this.get(auth, relationshipId, result.deal.id, side);
   }
 
   /** Freigaberegel des Lieferanten lesen (alle) und setzen (Admin) */

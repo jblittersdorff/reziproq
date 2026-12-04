@@ -1366,6 +1366,13 @@
       "when": 1796412032977,
       "tag": "0194_k5c_deal",
       "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1796413241595,
+      "tag": "0195_k5d_mandat_pruefung",
+      "breakpoints": true
     }
   ]
 }

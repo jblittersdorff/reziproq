@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { commitmentStatuses } from './commitments.js';
+import { mandateCheckSchema } from './mandate-check.js';
 import { moneySchema } from './money.js';
 
 // DL-01 (K5-c, E-K5-14): Deal zwischen beiden Seiten einer Akte. Jede Seite schreibt nur ihre eigenen
@@ -75,6 +76,27 @@ export const dealCommitmentSchema = z.object({
 });
 export type DealCommitment = z.infer<typeof dealCommitmentSchema>;
 
+/**
+ * Prüfung einer Fassung gegen das Mandat (K5-d.1, DL-01 Ablauf 2): nur beim Käufer, privat. Nennt
+ * die Mandatsversion; nach einer Änderung des Mandats bleibt der Verweis (T5-DL4)
+ */
+export const dealMandateSchema = z.object({
+  /** Version des geltenden Mandats bei der Prüfung; null ohne bestätigtes Mandat */
+  version: z.number().int().nullable(),
+  /** Fassung, die geprüft wurde */
+  offerVersion: z.number().int(),
+  checkedAt: z.iso.datetime({ offset: true }),
+  checks: z.array(mandateCheckSchema),
+  /** Grenzen „nie ohne <Lead>“, die die Fassung verlangt */
+  demands: z.array(z.object({ key: z.string(), text: z.string() })),
+  /** Grenzen „nie ohne <Lead>“, die die Fassung nicht verlangt */
+  untouched: z.array(z.object({ key: z.string(), text: z.string() })),
+  outside: z.boolean(),
+  /** Lead der Beziehung: entscheidet außerhalb des Mandats (E-K5-2) */
+  lead: z.string().nullable(),
+});
+export type DealMandate = z.infer<typeof dealMandateSchema>;
+
 export const dealSchema = z.object({
   id: z.uuid(),
   relationshipId: z.uuid(),
@@ -90,12 +112,19 @@ export const dealSchema = z.object({
   offers: z.array(dealOfferSchema),
   /** Zusagen aus dem Deal, sobald er gilt (K5-c.3) */
   commitments: z.array(dealCommitmentSchema),
+  /** Mandat-Prüfung der jüngsten Fassung; nur beim Käufer, beim Lieferanten immer null (K5-d.1) */
+  mandate: dealMandateSchema.nullable(),
   /** Was die eigene Seite jetzt tun kann */
   next: z.object({
     canAnswer: z.boolean(),
     canConfirm: z.boolean(),
     canSecond: z.boolean(),
     canWithdraw: z.boolean(),
+    /**
+     * Annehmen liegt außerhalb des Mandats: Name des Leads, der allein senden darf; null, wenn die
+     * Person es selbst darf oder nichts außerhalb liegt (E-K5-2, T5-16)
+     */
+    onlyLead: z.string().nullable(),
   }),
   /** Stand für das Token beim Senden (T5-19): gilt nur für den gezeigten Stand */
   token: z.string(),

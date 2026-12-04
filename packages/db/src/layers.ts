@@ -176,6 +176,14 @@ export const layerRegister: Record<string, LayerEntry> = {
       sent_by_name: 'Probe',
     }),
   },
+  // DL-01 (K5-d.1, E-K5-16): Prüfung einer Fassung gegen das Mandat, nur Käuferseite
+  mandate_check: {
+    kind: 'buyer_private',
+    testValues: ({ buyer, probe }) => ({
+      deal_id: buyer && probe('deal', buyer),
+      deal_offer_id: buyer && probe('deal_offer', buyer),
+    }),
+  },
   // LP-01 (K5-c.1, E-K5-3): Freigaberegel des Lieferanten, je Organisation privat
   supplier_approval_rule: {
     kind: 'org_private',

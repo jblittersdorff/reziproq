@@ -172,6 +172,131 @@ describe('DL-01 Deal zwischen Rheintal und Hollmann', () => {
     ]);
   });
 
+  it('Mandat (K5-d.1): Prüfung je Fassung nur beim Käufer, außerhalb nimmt nur Sara Ost an (T5-16, T5-DL4)', async () => {
+    // Das Mandat für Rheintal gilt (wie nach Drehbuch K2): Prognose verbindlich höchstens 3 Monate
+    await app.adminDb.execute(sql`
+      update mandate set status = 'confirmed', confirmed_at = now(), confirmed_by = ${janLuka},
+        confirmed_by_name = 'Jan-Luka'
+      where relationship_id = ${akte} and status = 'draft'`);
+    const [mandate] = (
+      await app.adminDb.execute<{ id: string; version: number }>(sql`
+        select id, version from mandate where relationship_id = ${akte} and status = 'confirmed'`)
+    ).rows;
+    expect(mandate).toBeDefined();
+    const created = dealSchema.parse(
+      (
+        await call(`/kunden/${akte}/deals`, kim, {
+          title: 'Prognose gegen Preis, zweite Runde',
+          terms: [
+            { side: 'supplier', text: 'Preis −1,5 % auf alle Teile', from: 'ab 01.04.2027' },
+            { side: 'buyer', text: 'Prognose 12 Monate, davon 6 verbindlich', from: null },
+          ],
+          reason: null,
+          answerDue: null,
+          value: null,
+          authorKind: 'mensch',
+        })
+      ).body,
+    );
+    // Der Lieferant sieht die Prüfung nie
+    expect(created.mandate).toBeNull();
+
+    // Hollmann: geprüft mit Version, eine Grenze außerhalb mit Abstand; annehmen nur mit Sara Ost
+    const seen = dealSchema.parse(
+      (await call(`/beziehungen/${akte}/deals/${created.id}`, janLuka)).body,
+    );
+    expect(seen.mandate).toMatchObject({
+      version: mandate?.version,
+      offerVersion: 1,
+      outside: true,
+      lead: hollmannPeople.saraOst.name,
+    });
+    expect(seen.mandate?.checks.map((check) => [check.key, check.status, check.distance])).toEqual([
+      ['price', 'inside', null],
+      ['forecast_share', 'inside', null],
+      ['forecast_binding', 'outside', 3],
+    ]);
+    expect(seen.mandate?.untouched.map((entry) => entry.key)).toEqual([
+      'volume_guarantee',
+      'exclusivity',
+    ]);
+    expect(seen.next).toMatchObject({ canAnswer: true, onlyLead: hollmannPeople.saraOst.name });
+    const path = `/beziehungen/${akte}/deals/${created.id}/antwort`;
+    const accept = await call(path, janLuka, {
+      kind: 'annahme',
+      terms: [],
+      reason: null,
+      value: null,
+      authorKind: 'mensch',
+      token: seen.token,
+    });
+    expect(accept).toMatchObject({
+      status: 409,
+      body: { code: 'ausserhalb_mandat', lead: hollmannPeople.saraOst.name },
+    });
+
+    // Mit Bedingung im Mandat darf Jan-Luka senden; die Prüfung seiner Fassung ist im Mandat
+    const answered = dealSchema.parse(
+      (
+        await call(path, janLuka, {
+          kind: 'annahme_mit_bedingung',
+          terms: [
+            { side: 'supplier', text: 'Preis −1,5 % auf alle Teile', from: 'ab 01.04.2027' },
+            { side: 'buyer', text: 'Prognose 12 Monate, davon 3 verbindlich', from: null },
+          ],
+          reason: null,
+          value: null,
+          authorKind: 'mensch',
+          token: seen.token,
+        })
+      ).body,
+    );
+    expect(answered.mandate).toMatchObject({ offerVersion: 2, outside: false });
+
+    // T5-DL4: Ein neues Mandat ändert den Verweis der gespeicherten Prüfung nicht
+    await app.adminDb.execute(sql`
+      update mandate set status = 'superseded' where id = ${mandate?.id}`);
+    await app.adminDb.execute(sql`
+      insert into mandate (relationship_id, version, status, goals, limits, autonomy_caps, sources,
+        created_by, created_by_name, confirmed_by, confirmed_by_name, confirmed_at)
+      select relationship_id, version + 1, 'confirmed', goals, limits, autonomy_caps, sources,
+        created_by, created_by_name, confirmed_by, confirmed_by_name, now()
+      from mandate where id = ${mandate?.id}`);
+    const later = dealSchema.parse(
+      (await call(`/beziehungen/${akte}/deals/${created.id}`, janLuka)).body,
+    );
+    expect(later.mandate?.version).toBe(mandate?.version);
+
+    // Sara Ost (Lead) darf außerhalb annehmen: ein Vorschlag mit 6 Monaten, angenommen von ihr
+    const second = dealSchema.parse(
+      (
+        await call(`/kunden/${akte}/deals`, kim, {
+          title: 'Prognose verbindlich',
+          terms: [{ side: 'buyer', text: 'Prognose 12 Monate, davon 6 verbindlich', from: null }],
+          reason: null,
+          answerDue: null,
+          value: null,
+          authorKind: 'mensch',
+        })
+      ).body,
+    );
+    const sara = hollmannPeople.saraOst.id;
+    const forSara = dealSchema.parse(
+      (await call(`/beziehungen/${akte}/deals/${second.id}`, sara)).body,
+    );
+    expect(forSara.next.onlyLead).toBeNull();
+    const accepted = await call(`/beziehungen/${akte}/deals/${second.id}/antwort`, sara, {
+      kind: 'annahme',
+      terms: [],
+      reason: null,
+      value: null,
+      authorKind: 'mensch',
+      token: forSara.token,
+    });
+    expect(accepted.status).toBe(200);
+    expect(dealSchema.parse(accepted.body).status).toBe('gilt');
+  });
+
   it('ein anderer Lieferant und ein Mitglied ohne Rolle erreichen den Deal nicht', async () => {
     const lena = supplierPeople.lenaSchuster.id;
     expect((await call(`/kunden/${akte}/deals`, lena)).status).toBe(404);
