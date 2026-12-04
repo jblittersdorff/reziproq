@@ -59,6 +59,9 @@ export const dueKinds = [
   // MD-01 (K2-g.2, E-K2-51): Mandat eines Fokuslieferanten bestätigen; führt auf die Seite Mandat,
   // dort „Bestätigen“ mit Token. detail ist „Mandat für <Lieferant> bestätigen“
   'mandate_confirm',
+  // DL-01 (K5-d.3): Vorschlag des Lieferanten entscheiden, bei SRO, Sponsor, Admin und Lead der
+  // Beziehung; führt in die Mappe /mappe/deal/<Deal>. detail ist der Titel des Deals
+  'deal_decide',
   // WK-01 (K4-c.5, E-K4-16): Monate einer Initiative in Prüfung freigeben, beim SRO der Beziehung
   // (ohne SRO bei den Admins); führt in die Mappe „Wirkung freigeben“. detail ist die Initiative
   'value_release',

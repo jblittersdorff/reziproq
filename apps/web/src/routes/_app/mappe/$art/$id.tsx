@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { DealFolderPage } from '@/features/deals/deal-folder-page';
 import { MailDraftPage } from '@/features/postfach/mail-draft-page';
 import { SegmentMappePage } from '@/features/relationships/segment-mappe-page';
 import { MapPage } from '@/features/today/map-page';
@@ -17,6 +18,8 @@ export const Route = createFileRoute('/_app/mappe/$art/$id')({
     if (art === 'wert') return <ValueFolderPage key={id} id={id} />;
     // WK-01 (K4-d.4): Mappe „Wertpotenzial fürs JBP“ je Potenzial des Wertfinders
     if (art === 'potenzial') return <PotentialFolderPage key={id} id={id} />;
+    // DL-01 (K5-d.3): Mappe „<Lieferant> Deal entscheiden“ je Deal
+    if (art === 'deal') return <DealFolderPage key={id} dealId={id} />;
     return <MapPage id={id} />;
   },
 });

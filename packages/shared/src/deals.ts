@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { commitmentStatuses } from './commitments.js';
+import { dealOptionSchema } from './deal-options.js';
 import { mandateCheckSchema } from './mandate-check.js';
 import { moneySchema } from './money.js';
 
@@ -114,6 +115,17 @@ export const dealSchema = z.object({
   commitments: z.array(dealCommitmentSchema),
   /** Mandat-Prüfung der jüngsten Fassung; nur beim Käufer, beim Lieferanten immer null (K5-d.1) */
   mandate: dealMandateSchema.nullable(),
+  /**
+   * Optionen auf die jüngste Fassung des Gegenübers, gerechnet von der Wert-Engine (K5-d.2): nur beim
+   * Käufer, solange er am Zug ist; beim Lieferanten immer null. Der Wert des Gegenübers steht nur hier
+   * und nie in geteilten Daten (T5-17)
+   */
+  valuation: z
+    .object({
+      basis: z.enum(['branchenwerte', 'spanne']),
+      options: z.array(dealOptionSchema),
+    })
+    .nullable(),
   /** Was die eigene Seite jetzt tun kann */
   next: z.object({
     canAnswer: z.boolean(),

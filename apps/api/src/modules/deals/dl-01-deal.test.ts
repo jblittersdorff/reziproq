@@ -198,8 +198,9 @@ describe('DL-01 Deal zwischen Rheintal und Hollmann', () => {
         })
       ).body,
     );
-    // Der Lieferant sieht die Prüfung nie
+    // Der Lieferant sieht die Prüfung und die Bewertung nie (T5-17)
     expect(created.mandate).toBeNull();
+    expect(created.valuation).toBeNull();
 
     // Hollmann: geprüft mit Version, eine Grenze außerhalb mit Abstand; annehmen nur mit Sara Ost
     const seen = dealSchema.parse(
@@ -221,6 +222,37 @@ describe('DL-01 Deal zwischen Rheintal und Hollmann', () => {
       'exclusivity',
     ]);
     expect(seen.next).toMatchObject({ canAnswer: true, onlyLead: hollmannPeople.saraOst.name });
+
+    // K5-d.2 (T5-DL2): Optionen mit der Wert-Engine, gerechnet mit Spend und Eilabrufen von Rheintal
+    const k = (cents: number | null | undefined) =>
+      cents === null || cents === undefined ? null : Math.round(cents / 100_000);
+    expect(seen.valuation?.basis).toBe('branchenwerte');
+    expect(
+      seen.valuation?.options.map((option) => [
+        option.code,
+        k(option.ownCentsPerYear),
+        k(option.counterpart?.lowCents),
+        k(option.counterpart?.highCents),
+        option.outside,
+        option.recommended,
+      ]),
+    ).toEqual([
+      ['A', 63, 5, 35, false, true],
+      ['B', 63, 7, 37, true, false],
+      ['C', 76, -8, 22, false, false],
+      ['D', 0, 0, 0, false, false],
+    ]);
+    // K5-d.3: die Mappe kennt nur den Deal; Heute führt dorthin. Der Lieferant erreicht sie nicht
+    const folder = dealSchema.parse((await call(`/mappe/deal/${created.id}`, janLuka)).body);
+    expect(folder.valuation?.options.find((option) => option.recommended)?.code).toBe('A');
+    // K5-a.1: Käuferadressen antworten Lieferanten mit 403, die Seite zeigt „nicht gefunden“
+    expect((await call(`/mappe/deal/${created.id}`, kim)).status).toBe(403);
+    const today = JSON.stringify((await call('/heute/alles', janLuka)).body);
+    expect(today).toContain(`/mappe/deal/${created.id}`);
+    expect(
+      JSON.stringify((await call('/heute/alles', hollmannPeople.idaRoth.id)).body),
+    ).not.toContain(`/mappe/deal/${created.id}`);
+
     const path = `/beziehungen/${akte}/deals/${created.id}/antwort`;
     const accept = await call(path, janLuka, {
       kind: 'annahme',

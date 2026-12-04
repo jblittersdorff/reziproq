@@ -69,11 +69,8 @@ const iso = (year: number, month: number, day: number): string | null => {
 /** Ohne Datum in der Bedingung: so viele Tage nach dem Tag, an dem der Deal gilt */
 export const followupDays = 14;
 
-/**
- * Frist der Zusage zu einer Bedingung (K5-c.3): ein Datum aus „ab“ („ab 01.04.2027“), sonst der
- * Monatserste („ab Januar 2027“), sonst 14 Tage nach heute. `today` als JJJJ-MM-TT in Berlin.
- */
-export function dueOf(from: string | null, today: string): string {
+/** Datum aus „ab“ einer Bedingung: „ab 01.04.2027“, sonst der Monatserste („ab Januar 2027“) */
+export function dateOf(from: string | null): string | null {
   const text = (from ?? '').toLowerCase();
   const day = /(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(text);
   if (day) {
@@ -82,10 +79,16 @@ export function dueOf(from: string | null, today: string): string {
   }
   const month = /([a-zä]+)\s+(\d{4})/.exec(text);
   const number = month ? months[month[1] ?? ''] : undefined;
-  if (month && number) {
-    const date = iso(Number(month[2]), number, 1);
-    if (date) return date;
-  }
+  return month && number ? iso(Number(month[2]), number, 1) : null;
+}
+
+/**
+ * Frist der Zusage zu einer Bedingung (K5-c.3): das Datum aus „ab“, sonst 14 Tage nach heute.
+ * `today` als JJJJ-MM-TT in Berlin.
+ */
+export function dueOf(from: string | null, today: string): string {
+  const date = dateOf(from);
+  if (date) return date;
   const next = new Date(`${today}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + followupDays);
   return next.toISOString().slice(0, 10);

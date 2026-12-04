@@ -136,9 +136,13 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
 - K5-d: Umfang am 04.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K5-16 ff.). Schritte:
   - K5-d.1 Bedingungen mit Schlüssel, Wert und Einheit; Prüfung jeder Fassung gegen das geltende Mandat beim Käufer (`mandate_check`, privat, mit Mandatsversion), sobald sie eintrifft (T5-DL4); außerhalb des Mandats sendet nur der Lead oder seine Vertretung (E-K5-2, T5-16).
   - K5-d.2 Bewertung je Seite mit der Wert-Engine (`deal_valuation`, nie geteilt): Optionen A bis D mit Wert für die eigene Seite und Spanne „≈“ für das Gegenüber, Basis Branchenwerte oder geteilte Spanne; genau die Demo-Zahlen (T5-17, T5-DL2).
-  - K5-d.3 Mappe „<Lieferant> Deal entscheiden“ (`/mappe/deal/<id>`, K5-Deal-Mappe) in Heute als Fokus: Spiegel, Vorschlag, Mandat, Optionen, Empfehlung, dein Schritt, „Was <Gegenüber> sieht“ und „Nie“; Seed des Vorschlags von Rheintal (Do 10.12., 08:40).
-  - K5-d.4 Varianten rechnen als Blatt (K5-Szenarien) und „Nur für euch“ am Deal (Wert, Schätzung, Mandat-Stand).
+  - K5-d.3 Mappe „<Lieferant> Deal entscheiden“ (`/mappe/deal/<id>`, K5-Deal-Mappe) in Heute als Fokus: Spiegel, Vorschlag, Mandat, Optionen, Empfehlung, dein Schritt, „Was <Gegenüber> sieht“ und „Nie“.
+  - K5-d.4 Varianten rechnen als Blatt (K5-Szenarien), „Nur für euch“ am geltenden Deal (Wert, Schätzung, Mandat-Stand) und Seed des Vorschlags von Rheintal (Do 10.12., 08:40).
   - K5-d.5 Folgen ergänzt: Personen je Zusage wie in den Demo-Zahlen, Initiative auf R3 und Entwurf der Planversion (T5-DL3 ganz); Bestätigen beim Lieferanten mobil (L5-Bestaetigen-Mobil).
+- K5-c fertig am 05.12.2026 (zwei Commits: K5-c.1 und K5-c.2 zusammen, K5-c.3; Entscheidungen E-K5-14 und E-K5-15):
+  - Deal als Objekt auf beiden Seiten mit Fassungen, Verlauf und Kennzeichnung; Vorschlagen beim Lieferanten; Freigaberegel mit zweiter Person.
+  - Gilt ein Deal, legt Reziproq beim Käufer je Bedingung eine Zusage an, rücknehmbar in Erledigt.
+  - Voller Lauf: Unit 414 Dateien grün, E2E 306 grün, 1 rot (Rundgang ohne Testdaten für die Deal-Seiten); behoben und mit dem Commit-Tor von K5-d.3 grün. Dabei aus dem ersten Lauf: Token-Schutz für deal und deal_offer (ZA-01), Weiterleitungen neu erzeugt.
 - K5-c: Umfang am 04.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K5-14 ff.). Schritte:
   - K5-c.1 Daten und API: Deal, Fassungen (nie überschrieben), Nachrichten mit Kennzeichnung (Mensch, mit Reziproq, Reziproq; AU-01), Status; Senden und Bestätigen nur mit Token (T5-19, T5-DL1); Freigaberegel des Lieferanten, zweite Person ab einem Wert (E-K5-3, E-K5-7, T5-LP2).
   - K5-c.2 Seiten: Deal als Objekt auf beiden Seiten nach K5-Deal (Vereinbartes, Verlauf mit Kennzeichnung); Vorschlagen beim Lieferanten nach L5-Deal-Mappe, Antworten beim Käufer.

@@ -113,6 +113,8 @@ export const de = {
     dueValidation: (detail: string | null) =>
       detail ? `Wirkung „${detail}“ bestätigen` : 'Wirkung bestätigen',
     // K4-c.5 (Vorlage Main): „Wirkung „Preis Leiterplatten“ freigeben“
+    // DL-01 (K5-d.3): Vorlage K5-Deal-Mappe
+    dueDealDecide: (supplier: string) => `Deal ${supplier} entscheiden`,
     dueValueRelease: (detail: string | null) =>
       detail ? `Wirkung „${detail}“ freigeben` : 'Wirkung freigeben',
     dueValueDeferred: (detail: string | null) =>

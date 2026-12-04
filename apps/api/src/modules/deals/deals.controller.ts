@@ -39,6 +39,16 @@ const ruleSchema = z
 export class DealsController {
   constructor(@Inject(DealsService) private readonly deals: DealsService) {}
 
+  /** K5-d.3: Mappe „<Lieferant> Deal entscheiden“ (/mappe/deal/<id>) kennt nur den Deal */
+  @Get('mappe/deal/:dealId')
+  @Requires('lieferanten.sehen')
+  folder(
+    @CurrentUser() auth: AuthContext,
+    @Param('dealId', ParseUUIDPipe) dealId: string,
+  ): Promise<Deal> {
+    return this.deals.byId(auth, dealId);
+  }
+
   @Get('beziehungen/:id/deals')
   @Requires('lieferanten.sehen')
   buyerList(

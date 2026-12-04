@@ -20,6 +20,7 @@ import { ApiError, answerDeal, type DealBase, dealQueryOptions, secondDeal } fro
 import { useLocale, useMessages } from '@/lib/i18n';
 import { DealMandateNote } from './deal-mandate';
 import { dealMessages } from './deal-messages';
+import { DealOptionsNote } from './deal-options';
 import { editTerms, sendTerms, TermsEditor } from './terms-editor';
 
 type Text = (typeof dealMessages)['de'];
@@ -119,6 +120,16 @@ export function DealPage({
         <DealMandateNote
           mandate={deal.mandate}
           supplier={counterpart}
+          text={text}
+          locale={locale}
+        />
+      )}
+      {/* K5-d.2: Optionen mit Wert für euch und Spanne für das Gegenüber, nur beim Käufer */}
+      {side === 'buyer' && deal.valuation && (
+        <DealOptionsNote
+          valuation={deal.valuation}
+          counterpart={counterpart}
+          lead={deal.mandate?.lead ?? null}
           text={text}
           locale={locale}
         />

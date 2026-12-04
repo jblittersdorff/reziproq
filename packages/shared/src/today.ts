@@ -76,6 +76,8 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   invitation_send: 'freigabe',
   // K2-g.2 (E-K2-51): Mandat bestätigen
   mandate_confirm: 'freigabe',
+  // K5-d.3 (Vorlage K5-Deal-Mappe): „Deal <Lieferant> entscheiden“ ist eine Entscheidung
+  deal_decide: 'entscheidung',
   // K4-c.5 (Vorlage Main): „Wirkung „<Initiative>“ freigeben“ trägt den Chip Freigabe; der Grund
   // an die verantwortliche Person ist Wert
   value_release: 'freigabe',

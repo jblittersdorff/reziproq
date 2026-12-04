@@ -4,6 +4,7 @@ import { AiGatewayModule } from '../ai-gateway/ai-gateway.module.js';
 import { CommentsModule } from '../comments/comments.module.js';
 import { CommitmentsModule } from '../commitments/commitments.module.js';
 import { CustomersModule } from '../customers/customers.module.js';
+import { DealsModule } from '../deals/deals.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { ImpactModule } from '../impact/impact.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
@@ -48,6 +49,8 @@ import { StartService } from './start.service.js';
     MailsModule,
     // WK-01 (K4-c.5): „Wirkung freigeben“ und Gründe an die verantwortliche Person
     ValueModule,
+    // DL-01 (K5-d.3): „Deal <Lieferant> entscheiden“
+    DealsModule,
   ],
   controllers: [StartController],
   providers: [StartService],

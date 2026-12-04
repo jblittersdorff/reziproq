@@ -138,18 +138,46 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   const mandate = main.getByRole('region', { name: 'Mandat' });
   await expect(mandate).toContainText('Prognose 6 Monate verbindlich');
   await expect(mandate).toContainText('außerhalb · +3 Monate');
+  // K5-d.2: Optionen mit Wert für Hollmann und Spanne für Rheintal, A empfohlen
+  const options = main.getByRole('region', { name: 'Optionen' });
+  await expect(options).toContainText('A · Annehmen mit Bedingung');
+  await expect(options).toContainText('Empfohlen');
+  await expect(options).toContainText('≈ +5 bis 35 T€');
+  await expect(options).toContainText('B · Annehmen wie vorgeschlagen');
+  await expect(options).toContainText('nur mit Sara Ost');
   await main.getByRole('button', { name: 'Antwort' }).click();
   await expect(main.getByRole('option', { name: 'Annahme · nur mit Sara Ost' })).toBeDisabled();
-  await main.getByLabel('Was antwortet ihr?').selectOption('annahme_mit_bedingung');
-  await main.getByLabel('Bedingung 2').fill('Prognose 12 Monate, davon 3 verbindlich');
-  await main.getByRole('button', { name: 'Antwort senden' }).click();
+
+  // K5-d.3: Heute nennt den Deal; die Mappe (Vorlage K5-Deal-Mappe) sendet die Empfehlung A
+  await page.goto('/heute?ansicht=alles');
+  await expect(main.getByText(/Deal Rheintal Elektronik.* entscheiden/).first()).toBeVisible();
+  await page.goto(`/mappe/deal/${dealId}`);
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(
+    /Deal Rheintal Elektronik.* entscheiden/,
+  );
+  await expect(main.getByText('Als Nächstes · Empfehlung von Reziproq · im Mandat')).toBeVisible();
+  await expect(main.getByText(/Der Deal bringt euch 63 T€ EBIT im Jahr/)).toBeVisible();
+  await expect(main.getByRole('region', { name: 'Optionen' })).toContainText('Empfohlen');
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'mappe-1440');
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'mappe-390');
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await main.getByRole('button', { name: 'Mit Bedingung annehmen' }).click();
+  await expect(page).toHaveURL(new RegExp(`/beziehungen/${hollmann}/deals/${dealId}$`));
   await expect(main.getByText('beantwortet').first()).toBeVisible();
+  await expect(main.getByRole('region', { name: 'Verlauf' })).toContainText(
+    /Annahme mit Bedingung[\s\S]*mit Reziproq/,
+  );
 
   // Rheintal: Bedingungen bestätigen, danach gilt der Deal
   await signInAs(page, 'rheintal-kim-kaiser');
   await page.goto(dealUrl);
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('Deal: Prognose gegen Preis');
   await expect(main.getByRole('region', { name: 'Mandat' })).toHaveCount(0);
+  await expect(main.getByRole('region', { name: 'Optionen' })).toHaveCount(0);
   await main.getByRole('button', { name: 'Bestätigen' }).click();
   await expect(
     main.getByRole('region', { name: 'Vereinbart · Hollmann Antriebe sieht dasselbe' }),
@@ -158,7 +186,7 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
     /Vorschlag[\s\S]*Annahme mit Bedingung[\s\S]*Bestätigt/,
   );
   // K5-c.3 (T5-DL3): je Bedingung eine Zusage, beim Käufer angelegt, auf beiden Seiten sichtbar
-  await expect(main.getByRole('region', { name: 'Zusagen aus dem Deal · 2' })).toContainText(
+  await expect(main.getByRole('region', { name: 'Zusagen aus dem Deal · 3' })).toContainText(
     /Preis −1,5 % auf alle Teile[\s\S]*bis 01\.04\.[\s\S]*offen/,
   );
   await page.waitForLoadState('networkidle');

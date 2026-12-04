@@ -27,6 +27,7 @@ import { can } from '../auth/can.js';
 import { CommentsService } from '../comments/comments.service.js';
 import { CallSuggestionService } from '../commitments/call-suggestion.js';
 import { CustomersService } from '../customers/customers.service.js';
+import { DealsService } from '../deals/deals.service.js';
 import { FeedbackReleaseService } from '../feedback/feedback-release.js';
 import { MyFeedbackService } from '../feedback/my-feedback.service.js';
 import { hintRuleReviewDue, openHintCount } from '../hints/hint-count.js';
@@ -117,6 +118,7 @@ export class StartService {
     @Inject(RuleSetsService) private readonly ruleSets: RuleSetsService,
     @Inject(InvitationsService) private readonly invitations: InvitationsService,
     @Inject(MandatesService) private readonly mandates: MandatesService,
+    @Inject(DealsService) private readonly deals: DealsService,
     @Inject(StrategyService) private readonly strategies: StrategyService,
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
@@ -176,6 +178,8 @@ export class StartService {
     const invitationSends = await this.invitations.dueItems(auth);
     // K2-g.2 (E-K2-51): Mandat eines Fokuslieferanten bestätigen
     const mandateConfirms = await this.mandates.dueItems(auth);
+    // DL-01 (K5-d.3): Vorschlag des Lieferanten entscheiden, Mappe des Deals
+    const dealDecisions = await this.deals.dueItems(auth);
     // WG-04: der nächste offene Schritt jeder Warengruppenstrategie im Entwurf
     const strategies = await this.strategies.dueItems(auth);
     const budget =
@@ -248,6 +252,7 @@ export class StartService {
       ...ruleShares,
       ...invitationSends,
       ...mandateConfirms,
+      ...dealDecisions,
       ...strategies,
     ];
     return items.sort(

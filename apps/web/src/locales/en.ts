@@ -104,6 +104,7 @@ export const en: Messages = {
     dueCommitment: (detail: string | null) => (detail ? `Commitment · ${detail}` : 'Commitment'),
     dueValidation: (detail: string | null) =>
       detail ? `Confirm the impact of “${detail}”` : 'Confirm impact',
+    dueDealDecide: (supplier: string) => `Decide the ${supplier} deal`,
     dueValueRelease: (detail: string | null) =>
       detail ? `Release the impact of “${detail}”` : 'Release impact',
     dueValueDeferred: (detail: string | null) =>

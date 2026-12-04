@@ -3027,6 +3027,14 @@ export const dealQueryOptions = (accessToken: string, base: DealBase, dealId: st
     retry: retryUnlessDenied,
   });
 
+/** K5-d.3: Deal für die Mappe „<Lieferant> Deal entscheiden“, nur beim Käufer, über die ID */
+export const dealFolderQueryOptions = (accessToken: string, dealId: string) =>
+  queryOptions({
+    queryKey: ['deals', 'mappe', dealId],
+    queryFn: () => getJson(`/mappe/deal/${dealId}`, dealSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
 export const proposeDeal = (accessToken: string, base: DealBase, request: ProposeDeal) =>
   sendJson('POST', `${base}/deals`, request, dealSchema, accessToken);
 

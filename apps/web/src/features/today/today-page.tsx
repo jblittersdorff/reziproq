@@ -237,6 +237,8 @@ function NextTopic({ data, topic }: { data: TodayPageData; topic: FocusTopic }) 
     (topic.art === 'mail' ||
       topic.href?.startsWith('/mappe/wert/') ||
       topic.href?.startsWith('/mappe/potenzial/') ||
+      // K5-d.3: „Deal <Lieferant> entscheiden“ öffnet die Mappe des Deals
+      topic.href?.startsWith('/mappe/deal/') ||
       topic.href?.startsWith('/wert/bericht/')) &&
     topic.href
       ? topic.href

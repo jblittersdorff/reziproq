@@ -46,6 +46,95 @@ export const dealMessages = defineMessages({
         `Außerhalb des Mandats entscheidet nur ${lead}. Reziproq bereitet keine Antwort vor, die eine Grenze überschreitet, ohne es zu sagen.`,
       acceptOnlyLead: (lead: string) => `nur mit ${lead}`,
     },
+    // K5-d.2 (Vorlage K5-Deal-Mappe „Optionen · gerechnet von der Wert-Engine“), nur beim Käufer
+    options: {
+      title: 'Optionen · gerechnet von der Wert-Engine',
+      label: 'Optionen',
+      chip: 'nur für euch',
+      forYou: 'für euch',
+      forThem: (name: string) => `für ${name}`,
+      accept: 'Annehmen',
+      acceptCondition: 'Annehmen mit Bedingung',
+      acceptAsProposed: 'Annehmen wie vorgeschlagen',
+      counter: (percent: string) => `Gegenvorschlag ${percent} %`,
+      decline: 'Ablehnen',
+      lessBinding: (proposed: number, option: number, preview: string) =>
+        `${option} statt ${proposed} Monate verbindlich, dazu ${preview}`,
+      asProposed: 'wie vorgeschlagen, im Mandat',
+      outsideDetail: (months: number) => `${months} Monate verbindlich · außerhalb des Mandats`,
+      likeA: 'Bedingungen wie A',
+      maybeMinus: (name: string) => `für ${name} womöglich ein Minus`,
+      declineDetail: 'Eilabrufe bleiben',
+      recommended: 'Empfohlen',
+      onlyLead: (lead: string) => `nur mit ${lead}`,
+      unlikely: 'eher abgelehnt',
+      noData: 'ohne Zahlen: Spend fehlt',
+      basis: {
+        branchenwerte: (name: string) =>
+          `Reziproq rechnet für ${name} mit Branchenwerten. Die Schätzung für ${name} seht nur ihr.`,
+        spanne: (name: string) =>
+          `Reziproq rechnet mit der Spanne, die ${name} geteilt hat. Die Schätzung für ${name} seht nur ihr.`,
+      } as Record<string, (name: string) => string>,
+      calc: 'Herleitung',
+      perYear: 'pro Jahr',
+    },
+    // K5-d.3 (Vorlage K5-Deal-Mappe): Fokus-Mappe „<Lieferant> Deal entscheiden“
+    folder: {
+      title: (supplier: string) => `Deal ${supplier} entscheiden`,
+      where: (supplier: string, title: string, person: string, day: string) =>
+        `${supplier} · ${title} · Vorschlag von ${person}, ${day}`,
+      due: (date: string) => `Antwort erbeten bis ${date}`,
+      back: 'Heute',
+      eyebrow: (inside: boolean) =>
+        `Als Nächstes · Empfehlung von Reziproq · ${inside ? 'im Mandat' : 'außerhalb des Mandats'}`,
+      recommendation: (option: string, detail: string) => `${option}: ${detail}`,
+      reasonOutside: (point: string, limit: string) =>
+        `Einen Punkt deckt euer Mandat nicht: ${point}, erlaubt ist ${limit}.`,
+      reasonPreview: (preview: string, supplier: string) =>
+        `${preview} trifft den Grund von ${supplier}, ohne euch zu binden.`,
+      send: {
+        annahme_mit_bedingung: 'Mit Bedingung annehmen',
+        annahme: 'Annehmen',
+        gegenvorschlag: 'Gegenvorschlag senden',
+        ablehnung: 'Ablehnen',
+      } as Record<string, string>,
+      openDeal: 'Deal ansehen',
+      summaryHeading: 'Zusammengefasst von Reziproq',
+      sources: (supplier: string) => [`Vorschlag ${supplier}`, 'Mandat', 'Wert-Engine'],
+      summary: (own: string, supplier: string, low: string, high: string, basis: string) =>
+        `Der Deal bringt euch ${own} EBIT im Jahr und ${supplier} netto ≈ ${low} bis ${high}, ${basis}.`,
+      basisText: {
+        branchenwerte: 'gerechnet mit Branchenwerten',
+        spanne: (supplier: string) => `gerechnet mit der Spanne, die ${supplier} geteilt hat`,
+      },
+      proposal: (supplier: string, when: string) => `Vorschlag von ${supplier} · ${when}`,
+      reasonOf: (supplier: string) => `Grund von ${supplier}`,
+      marked: (person: string, kind: string) => `${person}, ${kind}`,
+      steps: 'So geht es weiter',
+      stepDone: 'erledigt',
+      stepProposed: (supplier: string) => `${supplier} schlägt vor`,
+      stepChecked: 'Reziproq prüft gegen das Mandat',
+      stepOutside: (n: number) => (n === 1 ? 'ein Punkt außerhalb' : `${n} Punkte außerhalb`),
+      stepInside: 'alles im Mandat',
+      stepDecide: 'Du entscheidest',
+      stepConfirm: (person: string) => `${person} bestätigt`,
+      stepConfirmWhere: 'in der gemeinsamen Akte',
+      stepValid: 'Deal gilt',
+      stepValidWhere: 'Zusagen in der Akte',
+      seesHeading: (supplier: string) => `Was ${supplier} sieht`,
+      sees: 'Deine Antwort mit der Bedingung',
+      seesMarked: (name: string) => `gekennzeichnet: ${name}, vorbereitet mit Reziproq`,
+      neverHeading: 'Nie',
+      never: (supplier: string) =>
+        `Mandat, Zielkorridor, eure Werte, die Schätzung für ${supplier}`,
+      privateHeading: 'Nur für dich',
+      privateText: (supplier: string) =>
+        `Mandat, Rechenweg und die Schätzung für ${supplier} bleiben auf deiner Seite.`,
+      notYours: (supplier: string) => `${supplier} ist am Zug. Die Mappe zeigt den Stand.`,
+      sent: 'Gesendet. Der Deal zeigt deine Antwort.',
+      notFound: 'Diesen Deal gibt es nicht oder nicht mehr.',
+      notFoundText: 'Offene Deals stehen in der Akte des Lieferanten.',
+    },
     // K5-c.3 (T5-DL3): Zusagen aus dem Deal, angelegt von Reziproq beim Käufer
     commitments: {
       label: (n: number) => `Zusagen aus dem Deal · ${n}`,
@@ -171,6 +260,93 @@ export const dealMessages = defineMessages({
       onlyLead: (lead: string) =>
         `Outside the mandate only ${lead} decides. Reziproq never prepares an answer that crosses a limit without saying so.`,
       acceptOnlyLead: (lead: string) => `only with ${lead}`,
+    },
+    options: {
+      title: 'Options · calculated by the value engine',
+      label: 'Options',
+      chip: 'only for you',
+      forYou: 'for you',
+      forThem: (name: string) => `for ${name}`,
+      accept: 'Accept',
+      acceptCondition: 'Accept with conditions',
+      acceptAsProposed: 'Accept as proposed',
+      counter: (percent: string) => `Counterproposal ${percent} %`,
+      decline: 'Decline',
+      lessBinding: (proposed: number, option: number, preview: string) =>
+        `${option} instead of ${proposed} months binding, plus ${preview}`,
+      asProposed: 'as proposed, within mandate',
+      outsideDetail: (months: number) => `${months} months binding · outside the mandate`,
+      likeA: 'Conditions as in A',
+      maybeMinus: (name: string) => `possibly a loss for ${name}`,
+      declineDetail: 'Rush orders remain',
+      recommended: 'Recommended',
+      onlyLead: (lead: string) => `only with ${lead}`,
+      unlikely: 'likely declined',
+      noData: 'no figures: spend missing',
+      basis: {
+        branchenwerte: (name: string) =>
+          `Reziproq calculates ${name} with industry values. Only you see the estimate for ${name}.`,
+        spanne: (name: string) =>
+          `Reziproq calculates with the range ${name} shared. Only you see the estimate for ${name}.`,
+      } as Record<string, (name: string) => string>,
+      calc: 'Derivation',
+      perYear: 'per year',
+    },
+    folder: {
+      title: (supplier: string) => `Decide the ${supplier} deal`,
+      where: (supplier: string, title: string, person: string, day: string) =>
+        `${supplier} · ${title} · proposal from ${person}, ${day}`,
+      due: (date: string) => `answer requested by ${date}`,
+      back: 'Today',
+      eyebrow: (inside: boolean) =>
+        `Next · Reziproq recommends · ${inside ? 'within mandate' : 'outside the mandate'}`,
+      recommendation: (option: string, detail: string) => `${option}: ${detail}`,
+      reasonOutside: (point: string, limit: string) =>
+        `Your mandate does not cover one point: ${point}, allowed is ${limit}.`,
+      reasonPreview: (preview: string, supplier: string) =>
+        `${preview} meets the reason of ${supplier} without binding you.`,
+      send: {
+        annahme_mit_bedingung: 'Accept with conditions',
+        annahme: 'Accept',
+        gegenvorschlag: 'Send counterproposal',
+        ablehnung: 'Decline',
+      } as Record<string, string>,
+      openDeal: 'Open deal',
+      summaryHeading: 'Summarised by Reziproq',
+      sources: (supplier: string) => [`Proposal ${supplier}`, 'Mandate', 'Value engine'],
+      summary: (own: string, supplier: string, low: string, high: string, basis: string) =>
+        `The deal brings you ${own} EBIT per year and ${supplier} net ≈ ${low} to ${high}, ${basis}.`,
+      basisText: {
+        branchenwerte: 'calculated with industry values',
+        spanne: (supplier: string) => `calculated with the range ${supplier} shared`,
+      },
+      proposal: (supplier: string, when: string) => `Proposal from ${supplier} · ${when}`,
+      reasonOf: (supplier: string) => `Reason from ${supplier}`,
+      marked: (person: string, kind: string) => `${person}, ${kind}`,
+      steps: 'What happens next',
+      stepDone: 'done',
+      stepProposed: (supplier: string) => `${supplier} proposes`,
+      stepChecked: 'Reziproq checks against the mandate',
+      stepOutside: (n: number) => (n === 1 ? 'one point outside' : `${n} points outside`),
+      stepInside: 'all within mandate',
+      stepDecide: 'You decide',
+      stepConfirm: (person: string) => `${person} confirms`,
+      stepConfirmWhere: 'in the shared file',
+      stepValid: 'Deal in force',
+      stepValidWhere: 'commitments in the file',
+      seesHeading: (supplier: string) => `What ${supplier} sees`,
+      sees: 'Your answer with the condition',
+      seesMarked: (name: string) => `marked: ${name}, prepared with Reziproq`,
+      neverHeading: 'Never',
+      never: (supplier: string) =>
+        `Mandate, target corridor, your values, the estimate for ${supplier}`,
+      privateHeading: 'Only for you',
+      privateText: (supplier: string) =>
+        `Mandate, derivation and the estimate for ${supplier} stay on your side.`,
+      notYours: (supplier: string) => `It is ${supplier}'s turn. The folder shows the state.`,
+      sent: 'Sent. The deal shows your answer.',
+      notFound: 'This deal does not exist or no longer exists.',
+      notFoundText: 'Open deals are listed in the supplier file.',
     },
     commitments: {
       label: (n: number) => `Commitments from the deal · ${n}`,

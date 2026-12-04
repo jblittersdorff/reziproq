@@ -248,6 +248,56 @@ export async function signIn(page: Page, stored: { locale: 'de' | 'en' }) {
       },
     }),
   );
+  // DL-01 (K5-c, K5-d): Deal auf beiden Seiten und in der Mappe, damit die Seiten Titel zeigen
+  const deal = {
+    id,
+    relationshipId: id,
+    title: 'Forecast against price',
+    status: 'vorgeschlagen',
+    proposedBySide: 'supplier',
+    answerDue: '2026-12-11',
+    validFrom: null,
+    agreed: [],
+    offers: [
+      {
+        id,
+        version: 1,
+        side: 'supplier',
+        kind: 'vorschlag',
+        terms: [{ side: 'supplier', text: 'Price −1.5 % on all parts', from: null }],
+        reason: null,
+        value: null,
+        authorKind: 'mensch',
+        sentByName: 'Kim Kaiser',
+        sentAt: '2026-12-10T07:40:00.000Z',
+        secondRequired: false,
+        secondByName: null,
+        secondAt: null,
+      },
+    ],
+    commitments: [],
+    mandate: null,
+    valuation: null,
+    next: {
+      canAnswer: false,
+      canConfirm: false,
+      canSecond: false,
+      canWithdraw: false,
+      onlyLead: null,
+    },
+    token: 'stand',
+  };
+  await page.route(`**/api/kunden/${id}/deals`, (route) =>
+    route.fulfill({ json: { deals: [], canPropose: true } }),
+  );
+  await page.route(`**/api/kunden/${id}/deals/${id}`, (route) => route.fulfill({ json: deal }));
+  await page.route(`**/api/beziehungen/${id}/deals`, (route) =>
+    route.fulfill({ json: { deals: [], canPropose: false } }),
+  );
+  await page.route(`**/api/beziehungen/${id}/deals/${id}`, (route) =>
+    route.fulfill({ json: deal }),
+  );
+  await page.route(`**/api/mappe/deal/${id}`, (route) => route.fulfill({ json: deal }));
   await page.route('**/api/betreiber/kunden', (route) =>
     route.fulfill({
       json: { customers: [{ id: 'org-2', name: 'Zweit-OEM (Demo)', country: 'AT' }] },

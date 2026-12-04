@@ -15,7 +15,9 @@ import {
   type DealOffer,
   type DealOfferKind,
   type DealTerm,
+  type DueItem,
   dealListSchema,
+  dealOptions,
   dealSchema,
   type ProposeDeal,
   type SupplierApprovalRule,
@@ -26,9 +28,11 @@ import { actorOf } from '../audit/actor.js';
 import { dealOfferAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CustomersService } from '../customers/customers.service.js';
+import { mandateForCheck } from '../mandates/mandates.service.js';
 import { DealFollowups, type FollowupTarget } from './deal-followups.js';
 import { checkAgainstMandate, recordCheck, relationshipLead, storedCheck } from './deal-mandate.js';
 import { agreedTerms, dealStatus } from './deal-state.js';
+import { dealValueInputs } from './deal-value.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -217,6 +221,11 @@ export class DealsService {
       scope.side === 'buyer' && latestRow
         ? await storedCheck(scope.tx, latestRow, lead?.name ?? null)
         : null;
+    // K5-d.2: Optionen auf die Fassung des Gegenübers, nur beim Käufer und solange er am Zug ist
+    const valuation =
+      scope.side === 'buyer' && open && theirs && latestRow
+        ? await this.valuation(scope, latestRow)
+        : null;
     const onlyLead =
       open && theirs && may && mandate?.outside === true && lead?.id !== scope.auth.userId
         ? (lead?.name ?? null)
@@ -233,6 +242,7 @@ export class DealsService {
       offers,
       commitments,
       mandate,
+      valuation,
       next: {
         canAnswer: open && theirs && may,
         canConfirm:
@@ -250,6 +260,21 @@ export class DealsService {
       },
       token: stand(offers),
     });
+  }
+
+  /** Optionen A bis D mit der Wert-Engine (K5-d.2, E-K5-17); gerechnet beim Lesen, nie gespeichert */
+  private async valuation(scope: Scope, offer: OfferRow): Promise<Deal['valuation']> {
+    const basis = await mandateForCheck(scope.tx, scope.relationshipId, scope.orgId);
+    const value = await dealValueInputs(scope.tx, scope.relationshipId, offer.terms);
+    return {
+      basis: value?.supplierCost.basis ?? 'branchenwerte',
+      options: dealOptions({
+        proposal: offer.terms,
+        reason: offer.reason,
+        limits: basis.version === null ? [] : basis.limits,
+        value,
+      }),
+    };
   }
 
   list(auth: AuthContext, relationshipId: string, side: Side): Promise<DealList> {
@@ -292,6 +317,26 @@ export class DealsService {
 
   get(auth: AuthContext, relationshipId: string, dealId: string, side: Side): Promise<Deal> {
     return this.scoped(auth, relationshipId, side, (scope) => this.read(scope, dealId));
+  }
+
+  /** Deal beim Käufer nur über seine ID (Mappe, K5-d.3): die Akte folgt aus dem Deal */
+  async byId(auth: AuthContext, dealId: string): Promise<Deal> {
+    const organization = auth.organization;
+    if (!organization?.buyer) throw notFound();
+    const relationshipId = await this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      async (tx) =>
+        (
+          await tx.execute<{ relationship_id: string }>(sql`
+            select d.relationship_id from deal d
+            join relationship r on r.id = d.relationship_id
+              and r.buyer_org_id = ${organization.id} and r.status = 'active'
+            where d.id = ${dealId} and d.visibility = 'shared'`)
+        ).rows[0]?.relationship_id,
+      { readOnly: true },
+    );
+    if (!relationshipId) throw notFound();
+    return this.get(auth, relationshipId, dealId, 'buyer');
   }
 
   /** Neue Fassung einer Seite; prüft Recht, Freigaberegel und schreibt den Verlauf */
@@ -518,6 +563,71 @@ export class DealsService {
     }
     if (result.target) await this.followups.run(result.target);
     return this.get(auth, relationshipId, result.deal.id, side);
+  }
+
+  /**
+   * K5-d.3 (Vorlage K5-Deal-Mappe): „Deal <Lieferant> entscheiden“ in Heute, solange die jüngste
+   * Fassung vom Lieferanten kommt und offen ist; bei Personen, die für den Käufer senden dürfen
+   * (SRO, Sponsor, Admin) und beim Lead der Beziehung. Frist: erbeten bis, sonst zwei Tage nach der
+   * Fassung.
+   */
+  async dueItems(auth: AuthContext): Promise<DueItem[]> {
+    const organization = auth.organization;
+    if (!organization?.buyer) return [];
+    const admin = auth.orgRole === 'admin';
+    return this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      async (tx) => {
+        const rows = (
+          await tx.execute<{
+            id: string;
+            relationship_id: string;
+            title: string;
+            answer_due: string | null;
+            sent_on: string;
+            supplier: string;
+          }>(sql`
+            select d.id, d.relationship_id, d.title, d.answer_due::text as answer_due,
+              to_char(o.sent_at at time zone 'Europe/Berlin', 'YYYY-MM-DD') as sent_on,
+              coalesce(side.display_name, org.name) as supplier
+            from deal d
+            join relationship r on r.id = d.relationship_id
+              and r.buyer_org_id = ${organization.id} and r.status = 'active'
+            join organization org on org.id = r.supplier_org_id
+            left join relationship_side side
+              on side.relationship_id = r.id and side.org_id = ${organization.id}
+            join lateral (
+              select x.side, x.kind, x.sent_at from deal_offer x
+              where x.deal_id = d.id and x.visibility = 'shared'
+              order by x.version desc limit 1) o on true
+            where d.visibility = 'shared' and o.side = 'supplier'
+              and o.kind in ('vorschlag', 'gegenvorschlag', 'annahme_mit_bedingung')
+              and (${admin}
+                or exists (select 1 from relationship_member m
+                  where m.relationship_id = r.id and m.org_id = ${organization.id}
+                    and m.user_id = ${auth.userId} and m.team_role in ('sro', 'sponsor'))
+                or ${auth.userId} = (select g.lead_user_id from relationship_material_group rg
+                  join material_group g on g.id = rg.material_group_id
+                  where rg.relationship_id = r.id
+                  order by rg.is_primary desc, g.name limit 1))
+            order by d.created_at, d.id`)
+        ).rows;
+        return rows.map((row) => {
+          const due = new Date(`${row.sent_on}T12:00:00Z`);
+          due.setUTCDate(due.getUTCDate() + 2);
+          return {
+            id: row.id,
+            kind: 'deal_decide' as const,
+            supplier: row.supplier,
+            detail: row.title,
+            dueDate: row.answer_due ?? due.toISOString().slice(0, 10),
+            href: `/mappe/deal/${row.id}`,
+            relationshipId: row.relationship_id,
+          };
+        });
+      },
+      { readOnly: true },
+    );
   }
 
   /** Freigaberegel des Lieferanten lesen (alle) und setzen (Admin) */
