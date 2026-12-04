@@ -134,7 +134,8 @@ describe('Varianten für das Blatt (K5-d.4, Vorlage K5-Szenarien)', () => {
       recommended: true,
     });
     expect(rows.filter((row) => row.recommended)).toHaveLength(1);
-    expect(previewLabelOf(input.reason)).toBe('Laminatbedarf');
+    expect(previewLabelOf(input.reason)).toBe('Laminat');
+    expect(previewLabelOf(null)).toBeNull();
   });
 
   it('rechnet wie die Vorlage: 1,8 % kann ins Minus, 2,0 % meist im Minus', () => {

@@ -11,7 +11,10 @@ export const dealVariantsMessages = defineMessages({
     discount: 'Preisnachlass',
     binding: 'Prognose verbindlich',
     months: (n: number) => `${n} Monate`,
-    preview: (material: string) => `${material} als Vorschau`,
+    preview: (material: string | null) =>
+      material ? `${material}bedarf als Vorschau` : 'Bedarf als Vorschau',
+    previewShort: (material: string | null) =>
+      material ? `${material}vorschau` : 'Bedarfsvorschau',
     previewOn: (n: number) => `${n} Monate`,
     previewOff: 'keine',
     computed: 'Gerechnet von der Wert-Engine',
@@ -62,7 +65,10 @@ export const dealVariantsMessages = defineMessages({
     discount: 'Price discount',
     binding: 'Binding forecast',
     months: (n: number) => `${n} months`,
-    preview: (material: string) => `${material} as preview`,
+    preview: (material: string | null) =>
+      material ? `${material} demand as preview` : 'Demand as preview',
+    previewShort: (material: string | null) =>
+      material ? `${material} preview` : 'Demand preview',
     previewOn: (n: number) => `${n} months`,
     previewOff: 'none',
     computed: 'Calculated by the value engine',

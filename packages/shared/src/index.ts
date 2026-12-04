@@ -96,6 +96,7 @@ export * from './segment-round.js';
 export * from './sentence.js';
 export * from './spend.js';
 export * from './start.js';
+export * from './supplier-deal-value.js';
 export * from './supplier-friction.js';
 export * from './supplier-name.js';
 export * from './supplier-plan.js';

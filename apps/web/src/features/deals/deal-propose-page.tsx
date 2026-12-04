@@ -1,3 +1,4 @@
+import { displayNameOf } from '@reziproq/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -6,12 +7,14 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { useMe } from '@/features/auth/use-me';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { PageHeader, useDocumentTitle } from '@/features/shell/page-header';
 import { ApiError, proposeDeal } from '@/lib/api';
 import { useMessages } from '@/lib/i18n';
 import { dealMessages } from './deal-messages';
+import { SupplierProposalValue } from './supplier-value-note';
 import { editTerms, sendTerms, TermsEditor } from './terms-editor';
 
 /**
@@ -29,6 +32,8 @@ export function ProposeDealPage({
 }) {
   const text = useMessages(dealMessages);
   const propose = text.propose;
+  const me = useMe();
+  const ownName = displayNameOf(me.data?.organization?.name ?? '').name;
   useDocumentTitle(propose.title(customer));
   const accessToken = useToken();
   const navigate = useNavigate();
@@ -126,6 +131,14 @@ export function ProposeDealPage({
             {error}
           </p>
         )}
+        {/* K5-e.3 (Vorlage L5-Deal-Mappe): eure Rechnung live zu den Bedingungen, nur für euch */}
+        <SupplierProposalValue
+          relationshipId={relationshipId}
+          terms={sendTerms(terms)}
+          own={ownName}
+          customer={customer}
+          text={text}
+        />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" loading={send.isPending} disabled={!ready}>
             {propose.send(customer)}

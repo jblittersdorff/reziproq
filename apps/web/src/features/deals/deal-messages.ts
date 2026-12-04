@@ -80,6 +80,32 @@ export const dealMessages = defineMessages({
       withdrawn: (name: string, date: string) =>
         `${name} hat die Kostenspanne am ${date} zurückgezogen; Reziproq rechnet wieder mit Branchenwerten.`,
     },
+    // K5-e.3 (Vorlagen L5-Deal-Mappe, L5-Bestaetigen-Mobil): Rechnung des Lieferanten, nur für ihn
+    supplierValue: {
+      title: (own: string) => `Nur für ${own}`,
+      label: 'Eure Rechnung',
+      chip: 'privat',
+      floor: {
+        ueber: 'Liegt über eurer Untergrenze.',
+        auf: 'Liegt genau auf eurer Untergrenze.',
+        unter: 'Liegt unter eurer Untergrenze.',
+      } as Record<string, string>,
+      net: (range: string) => `Netto für euch ${range} im Jahr.`,
+      netPreview: (range: string) => `Mit der Vorschau netto ${range} im Jahr.`,
+      customer: (name: string, value: string) =>
+        `${name} ≈ ${value} im Jahr, aus eurem Umsatz gerechnet.`,
+      options: 'Optionen',
+      forYou: 'für euch',
+      forThem: (name: string) => `für ${name}`,
+      a: 'A · wie im Formular',
+      b: 'B · auf eurer Untergrenze',
+      c: 'C · abwarten',
+      cDetail: 'Die Eilabrufe kosten weiter.',
+      recommended: 'Empfohlen',
+      missing: 'Für eure Rechnung fehlen Umsatz oder Reibung mit diesem Kunden.',
+      noPrice: 'Mit einer Preisbedingung rechnet Reziproq, was der Deal euch bringt.',
+      basis: 'Aus eurem Umsatz, eurer Reibung und eurer Untergrenze. Der Kunde sieht nichts davon.',
+    },
     // K5-e.1 (LA-01 KN-49): Kostenspanne des Lieferanten, freiwillig geteilt
     costRange: {
       label: 'Kostenspanne',
@@ -337,6 +363,31 @@ export const dealMessages = defineMessages({
       perYear: 'per year',
       withdrawn: (name: string, date: string) =>
         `${name} withdrew the cost range on ${date}; Reziproq calculates with industry values again.`,
+    },
+    supplierValue: {
+      title: (own: string) => `Only for ${own}`,
+      label: 'Your calculation',
+      chip: 'private',
+      floor: {
+        ueber: 'Above your floor.',
+        auf: 'Exactly at your floor.',
+        unter: 'Below your floor.',
+      } as Record<string, string>,
+      net: (range: string) => `Net for you ${range} per year.`,
+      netPreview: (range: string) => `With the preview net ${range} per year.`,
+      customer: (name: string, value: string) =>
+        `${name} ≈ ${value} per year, calculated from your revenue.`,
+      options: 'Options',
+      forYou: 'for you',
+      forThem: (name: string) => `for ${name}`,
+      a: 'A · as in the form',
+      b: 'B · at your floor',
+      c: 'C · wait',
+      cDetail: 'Rush orders keep costing.',
+      recommended: 'Recommended',
+      missing: 'Revenue or friction with this customer is missing for your calculation.',
+      noPrice: 'With a price condition Reziproq calculates what the deal brings you.',
+      basis: 'From your revenue, your friction and your floor. The customer sees none of it.',
     },
     costRange: {
       label: 'Cost range',

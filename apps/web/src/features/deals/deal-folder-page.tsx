@@ -15,7 +15,7 @@ import { PrivateNote } from '@/components/ui/private-note';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SoWhat } from '@/components/ui/so-what';
 import { StatusLine } from '@/components/ui/status-line';
-import { type StepItem, Steps } from '@/components/ui/steps';
+import { StepRing, type StepState } from '@/components/ui/step-ring';
 import { dayMonth } from '@/features/akte/akte-view';
 import { useMe } from '@/features/auth/use-me';
 import { useToken } from '@/features/ratings/use-rating';
@@ -184,7 +184,7 @@ function Folder({
       : null;
   const theirTurn = deal.valuation === null;
   const proposer = proposal?.sentByName ?? supplier;
-  const steps: StepItem[] = [
+  const steps: { key: string; title: string; detail: string | null; state: StepState }[] = [
     {
       key: 'proposed',
       title: text.folder.stepProposed(supplier),
@@ -365,18 +365,24 @@ function Folder({
           )}
         </div>
         <aside className="flex min-w-0 flex-col gap-5.5">
-          <section
-            aria-label={text.folder.steps}
-            className="rounded-lg bg-card p-5 shadow-inset-line"
-          >
-            <h2 className="mb-3 font-semibold text-base">{text.folder.steps}</h2>
-            <Steps
-              items={steps}
-              label={text.folder.steps}
-              doneLabel={text.folder.stepDone}
-              variant="inline"
-            />
-          </section>
+          <RowGroup label={text.folder.steps}>
+            {steps.map((step, index) => (
+              <Row
+                key={step.key}
+                lead={
+                  <StepRing
+                    state={step.state}
+                    number={index + 1}
+                    doneLabel={text.folder.stepDone}
+                    size="sm"
+                  />
+                }
+                title={step.title}
+                {...(step.detail ? { detail: step.detail } : {})}
+                wrap
+              />
+            ))}
+          </RowGroup>
           <section
             aria-label={text.folder.seesHeading(supplier)}
             className="rounded-lg bg-card p-5 shadow-inset-line"
@@ -389,7 +395,7 @@ function Folder({
           </section>
           <PrivateNote
             title={text.folder.privateHeading}
-            chip={text.mandate.chip}
+            chip={text.worth.chip}
             label={text.folder.privateHeading}
           >
             {text.folder.privateText(supplier)}

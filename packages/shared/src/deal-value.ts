@@ -43,33 +43,22 @@ export interface DealVariantValue {
 
 /** Monate, die der Lieferant verbindlich braucht, um Eilabrufe zu vermeiden (Branchenwert) */
 export const planningHorizonMonths = 6;
-/**
- * Restkosten je fehlendem verbindlichen Monat, wenn eine Vorschau auf den knappen Vormaterialbedarf
- * die Lücke deckt (Branchenwert, ≈ 0,67 T€ je Monat; 3 statt 6 Monate ≈ 2 T€)
- */
-export const restPerMonthWithPreviewCents = 66_700;
+/** Weniger Ersparnis je fehlendem verbindlichen Monat (Branchenwert, ≈ 0,67 T€; 3 statt 6 ≈ 2 T€) */
+export const restPerMonthCents = 66_700;
 
 const euroK = (cents: number) =>
   `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 }).format(Math.round(cents / 100_000))} T€`;
 
 /**
- * Ersparnis des Lieferanten aus weniger Eilabrufen: voll ab dem Planungshorizont; darunter mit
- * Vorschau bis auf die Restkosten, ohne Vorschau anteilig
+ * Ersparnis des Lieferanten aus weniger Eilabrufen: voll ab dem Planungshorizont; je fehlendem
+ * verbindlichen Monat ≈ 0,67 T€ weniger (DL-01: „mit 3 statt 6 Monaten verbindlich ≈ 2 T€ weniger“,
+ * Vorlage L5-Deal-Mappe: B ohne Vorschau ebenso). Die Vorschau auf das Vormaterial ändert die Zahl
+ * nicht; sie nimmt das Risiko beim Vormaterial (Vorlage: „Laminatrisiko bleibt bei euch“).
  */
 function supplierSaving(cost: DealValueInputs['supplierCost'], variant: DealVariant) {
-  const binding = variant.bindingMonths ?? 0;
-  const missing = Math.max(planningHorizonMonths - binding, 0);
-  if (missing === 0) return { low: cost.lowCents, high: cost.highCents, lossCents: 0 };
-  if (variant.preview) {
-    const loss = missing * restPerMonthWithPreviewCents;
-    return { low: cost.lowCents - loss, high: cost.highCents - loss, lossCents: loss };
-  }
-  const share = binding / planningHorizonMonths;
-  return {
-    low: Math.round(cost.lowCents * share),
-    high: Math.round(cost.highCents * share),
-    lossCents: Math.round(((cost.lowCents + cost.highCents) / 2) * (1 - share)),
-  };
+  const missing = Math.max(planningHorizonMonths - (variant.bindingMonths ?? 0), 0);
+  const loss = missing * restPerMonthCents;
+  return { low: cost.lowCents - loss, high: cost.highCents - loss, lossCents: loss };
 }
 
 /** Eine Variante rechnen: Wert für euch, Spanne für das Gegenüber, Rechenweg */

@@ -93,14 +93,14 @@ function setDiscount(terms: DealTerm[], percent: number): DealTerm[] {
   );
 }
 
-/** Vorschau auf das knappe Vormaterial: Bedingung und Name für den Schalter */
+/** Vorschau auf das knappe Vormaterial: Bedingung und das Material selbst */
 function previewOf(reason: string | null) {
   const material = scarceMaterial(reason);
   return {
     term: material
       ? `${material}bedarf ${planningHorizonMonths} Monate als Vorschau`
       : `Bedarfsvorschau ${planningHorizonMonths} Monate`,
-    label: material ? `${material}bedarf` : 'Bedarfsvorschau',
+    material,
   };
 }
 
@@ -245,8 +245,8 @@ export type DealVariantRow = z.infer<typeof dealVariantSchema>;
 /** Stufen des Nachlasses im Blatt: wie vorgeschlagen, +0,3 und +0,5 Punkte (Vorlage K5-Szenarien) */
 export const variantSteps = [0, counterStepPercent, 0.5] as const;
 
-/** Name der Vorschau für den Schalter, z. B. „Laminatbedarf“ */
-export const previewLabelOf = (reason: string | null) => previewOf(reason).label;
+/** Knappes Vormaterial für die Vorschau, z. B. „Laminat“; null, wenn der Grund keines nennt */
+export const previewLabelOf = (reason: string | null) => previewOf(reason).material;
 
 /**
  * Alle Varianten für das Blatt „Varianten rechnen“ (K5-d.4): Nachlass in drei Stufen, verbindlich

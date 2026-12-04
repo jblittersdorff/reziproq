@@ -42,11 +42,11 @@ export function TermsEditor({
       {terms.map((term, index) => (
         <div
           key={term.id}
-          className="flex flex-col gap-2 rounded-md bg-paper p-3 shell:flex-row shell:items-center"
+          // Raster statt fester Breiten: Auswahl und „ab“ füllen ihre Zelle, der Pfeil sitzt im Feld
+          className="grid gap-2 rounded-md bg-paper p-3 shell:grid-cols-[11rem_minmax(0,1fr)_10rem_auto] shell:items-center"
         >
           <NativeSelect
             aria-label={`${text.terms.side} ${index + 1}`}
-            className="shell:w-44"
             value={term.side}
             onChange={(event) => update(index, { side: event.target.value as DealTerm['side'] })}
           >
@@ -62,7 +62,6 @@ export function TermsEditor({
           <Input
             aria-label={`${text.terms.from} ${index + 1}`}
             placeholder={text.terms.from}
-            className="shell:w-44"
             value={term.from ?? ''}
             maxLength={60}
             onChange={(event) => update(index, { from: event.target.value || null })}

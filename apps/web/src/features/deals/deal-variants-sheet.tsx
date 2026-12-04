@@ -10,8 +10,12 @@ import { dealVariantsMessages } from './deal-variants-messages';
 type Valuation = NonNullable<Deal['valuation']>;
 type Text = (typeof dealVariantsMessages)['de'];
 
+/** Nachlass wie in der Vorlage: „1,5 %“, „2,0 %“ */
 const percent = (value: number, locale: Locale) =>
-  `${new Intl.NumberFormat(localeTags[locale], { maximumFractionDigits: 2 }).format(value)} %`;
+  `${new Intl.NumberFormat(localeTags[locale], {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 2,
+  }).format(value)} %`;
 
 /** Betrag in T€, mit Vorzeichen „+“ oder „−“ */
 function kilo(cents: number, locale: Locale, plus = false) {
@@ -30,11 +34,16 @@ function range(low: number, high: number, locale: Locale) {
 const keyOf = (variant: DealVariantRow) =>
   `${variant.discountPercent}-${variant.bindingMonths ?? 0}-${variant.preview ? 'v' : 'o'}`;
 
-function variantTitle(variant: DealVariantRow, text: Text, previewLabel: string, locale: Locale) {
+function variantTitle(
+  variant: DealVariantRow,
+  text: Text,
+  material: string | null,
+  locale: Locale,
+) {
   return [
     percent(variant.discountPercent, locale),
     variant.bindingMonths !== null ? text.months(variant.bindingMonths) : null,
-    variant.preview ? previewLabel : null,
+    variant.preview ? text.previewShort(material) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -67,7 +76,7 @@ export function DealVariantsSheet({
   const recommended = variants.find((variant) => variant.recommended) ?? variants[0];
   const [chosenKey, setChosenKey] = useState(recommended ? keyOf(recommended) : '');
   const chosen = variants.find((variant) => keyOf(variant) === chosenKey) ?? recommended;
-  const previewLabel = valuation.previewLabel ?? text.previewOff;
+  const material = valuation.previewLabel;
   return (
     <Sheet
       open={open}
@@ -85,7 +94,7 @@ export function DealVariantsSheet({
           variants={variants}
           chosen={chosen}
           recommended={recommended}
-          previewLabel={previewLabel}
+          material={material}
           supplier={supplier}
           lead={lead}
           locale={locale}
@@ -102,7 +111,7 @@ function Content({
   variants,
   chosen,
   recommended,
-  previewLabel,
+  material,
   supplier,
   lead,
   locale,
@@ -113,7 +122,7 @@ function Content({
   variants: DealVariantRow[];
   chosen: DealVariantRow;
   recommended: DealVariantRow;
-  previewLabel: string;
+  material: string | null;
   supplier: string;
   lead: string | null;
   locale: Locale;
@@ -161,6 +170,10 @@ function Content({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
+        {/* Vorlage K5-Szenarien: sichtbare Überschrift je Schalter; die Legende bleibt für Screenreader */}
+        <p aria-hidden className="font-medium text-sm">
+          {text.discount}
+        </p>
         <SegmentedControl
           label={text.discount}
           value={String(chosen.discountPercent)}
@@ -170,14 +183,20 @@ function Content({
           }))}
           onChange={(value) => pick({ discountPercent: Number(value) })}
         />
+        <p aria-hidden className="font-medium text-sm">
+          {text.binding}
+        </p>
         <SegmentedControl
           label={text.binding}
           value={String(chosen.bindingMonths ?? '')}
           options={bindings.map((value) => ({ value: String(value), label: text.months(value) }))}
           onChange={(value) => pick({ bindingMonths: Number(value) })}
         />
+        <p aria-hidden className="font-medium text-sm">
+          {text.preview(material)}
+        </p>
         <SegmentedControl
-          label={text.preview(previewLabel)}
+          label={text.preview(material)}
           value={chosen.preview ? 'on' : 'off'}
           options={[
             { value: 'on', label: text.previewOn(6) },
@@ -269,7 +288,7 @@ function Content({
             >
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-ink">
-                  {variantTitle(variant, text, previewLabel, locale)}
+                  {variantTitle(variant, text, material, locale)}
                 </p>
                 <p className="text-muted-foreground text-sm">
                   {[

@@ -179,7 +179,7 @@ export const dealSchema = z.object({
           startMonth: z.number().int().nullable(),
         })
         .nullable(),
-      /** Name der Vorschau für den Schalter, z. B. „Laminatbedarf“ */
+      /** Knappes Vormaterial für die Vorschau, z. B. „Laminat“; null ohne Angabe im Grund */
       previewLabel: z.string().nullable(),
       /** Die Spanne des Lieferanten wurde zurückgezogen: gerechnet wird wieder mit Branchenwerten */
       rangeWithdrawnAt: z.iso.datetime({ offset: true }).nullable(),

@@ -62,13 +62,13 @@ describe('Bewertung eines Deals (DL-01 Demo-Zahlen)', () => {
     );
   });
 
-  it('ohne Vorschau fehlt die Ersparnis anteilig', () => {
+  it('ohne Vorschau dieselbe Zahl: je fehlendem Monat ≈ 0,67 T€ (Vorlage L5-Deal-Mappe, Option B)', () => {
     const value = valueDealVariant(inputs, {
       discountPercent: 1.5,
       bindingMonths: 3,
       preview: false,
     });
-    expect([k(value.counterpartLowCents), k(value.counterpartHighCents)]).toEqual([-28, -13]);
-    expect(value.counterpartTrend).toBe('meist_minus');
+    expect([k(value.counterpartLowCents), k(value.counterpartHighCents)]).toEqual([5, 35]);
+    expect(value.counterpartTrend).toBe('plus');
   });
 });

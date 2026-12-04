@@ -120,6 +120,11 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   await main.getByRole('button', { name: 'Bedingung hinzufügen' }).click();
   await main.getByLabel('Wer leistet 2').selectOption('buyer');
   await main.getByLabel('Bedingung 2').fill('Prognose 12 Monate, davon 6 verbindlich');
+  // K5-e.3 (Vorlage L5-Deal-Mappe): eure Rechnung live, nur für Rheintal
+  const ownValue = main.getByRole('region', { name: 'Eure Rechnung' });
+  await expect(ownValue).toContainText('Netto für euch ≈ +7 bis 37 T€ im Jahr.');
+  await expect(ownValue).toContainText('Liegt über eurer Untergrenze.');
+  await expect(ownValue).toContainText('B · auf eurer Untergrenze');
   await shot(page, 'vorschlag-1440');
   await main.getByRole('button', { name: 'Vorschlag an Hollmann Antriebe senden' }).click();
   await expect(main.getByRole('heading', { level: 1 })).toHaveText('Deal: Prognose gegen Preis');
@@ -209,6 +214,10 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   await expect(changes).toContainText('dafür Bedarfsvorschau 6 Monate');
   await expect(changes).toContainText('Sonst wie euer Vorschlag');
   await expect(changes).toContainText('mit Reziproq');
+  // K5-e.3 (Vorlage L5-Bestaetigen-Mobil): Lage zur eigenen Untergrenze, nur für Rheintal
+  await expect(main.getByRole('region', { name: 'Eure Rechnung' })).toContainText(
+    'Liegt über eurer Untergrenze. Mit der Vorschau netto ≈ +5 bis 35 T€ im Jahr.',
+  );
   await page.setViewportSize({ width: 390, height: 900 });
   await page.waitForLoadState('networkidle');
   expect(await sideScroll(page)).toBe(0);

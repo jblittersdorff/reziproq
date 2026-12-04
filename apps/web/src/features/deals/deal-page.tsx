@@ -23,6 +23,7 @@ import { DealCostRange } from './deal-cost-range';
 import { DealMandateNote } from './deal-mandate';
 import { dealMessages } from './deal-messages';
 import { DealOptionsNote, DealWorthNote } from './deal-options';
+import { SupplierConfirmValue } from './supplier-value-note';
 import { editTerms, sendTerms, TermsEditor } from './terms-editor';
 
 type Text = (typeof dealMessages)['de'];
@@ -90,6 +91,18 @@ export function DealPage({
       />
       {/* K5-d.5 (Vorlage L5-Bestaetigen-Mobil): was die Antwort gegenüber eurer Fassung ändert */}
       <DealChanges deal={deal} side={side} counterpart={counterpart} text={text} />
+      {/* K5-e.3 (Vorlage L5-Bestaetigen-Mobil): beim Lieferanten die Lage zur eigenen Untergrenze */}
+      {side === 'supplier' &&
+        latest &&
+        latest.side !== side &&
+        (deal.status === 'beantwortet' || deal.status === 'vorgeschlagen') && (
+          <SupplierConfirmValue
+            relationshipId={relationshipId}
+            terms={latest.terms}
+            own={ownName}
+            text={text}
+          />
+        )}
       <Next
         deal={deal}
         base={base}
