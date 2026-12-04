@@ -225,6 +225,32 @@ test('Akte Halder: eigene Notizen und eigener Kundenwert, nichts aus der Akte Ho
   await expect(main).not.toContainText('Mengenzusage');
 });
 
+// K5-b.3b (nach Vorlage L5-Heute, T5-01): Heute beim Lieferanten; Zusagen von Hollmann bestätigt
+// Kim Kaiser in der Karte selbst. Steht am Ende, weil das Bestätigen den Stand ändert.
+for (const width of [390, 1440]) {
+  test(`Heute (${width}): Als Nächstes Zusagen bestätigen, Diese Woche, Deine Kunden`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });
+    await signIn(page);
+    await page.goto('/heute');
+    const main = page.locator('#inhalt');
+    await expect(main.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible();
+    await expect(main).toContainText(/Als Nächstes[\s\S]*Hollmann Antriebe/);
+    await expect(main.getByRole('button', { name: 'Bestätigen' })).toBeVisible();
+    await expect(main.getByRole('region', { name: 'Deine Kunden · 2' })).toBeVisible();
+    await expect(main).toContainText('Zwischen den Akten fließt nichts');
+    await page.waitForLoadState('networkidle');
+    expect(await sideScroll(page)).toBe(0);
+    await shot(page, `heute-${width}`);
+    if (width === 1440) {
+      await main.getByRole('button', { name: 'Bestätigen' }).click();
+      await expect(main.getByRole('status')).toContainText(/bestätigt/);
+      await expect(main.getByRole('button', { name: 'Bestätigen' })).toHaveCount(0);
+    }
+  });
+}
+
 // K5-b.2 (T5-06): Die bisherigen Bereiche leiten in die Akte
 test('alte Adressen /beziehung und /eigene-sicht führen in die Akte', async ({ page }) => {
   await signIn(page);

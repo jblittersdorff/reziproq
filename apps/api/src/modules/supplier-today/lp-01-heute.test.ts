@@ -1,0 +1,92 @@
+import { hollmannPeople, hollmannSuppliers, sql, supplierPeople } from '@reziproq/db';
+import { akteSharedSchema, supplierTodaySchema } from '@reziproq/shared';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
+import { startTestApp } from '../../testing/test-app.js';
+
+// LP-01 (K5-b.3b, T5-01): Heute bei Rheintal Elektronik am Mo 23.11. Zusagen, die Hollmann
+// eingetragen hat, warten auf Rheintal; Kim Kaiser bestätigt sie in der App, bindend nur mit dem
+// Token des gezeigten Stands. Hollmann erreicht weder Heute des Lieferanten noch das Bestätigen.
+
+const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+if (!rheintal) throw new Error('Rheintal fehlt im Seed');
+const akte = rheintal.relationshipId;
+const kim = supplierPeople.kimKaiser.id;
+
+describe('LP-01 Heute beim Lieferanten (Rheintal)', () => {
+  let app: Awaited<ReturnType<typeof startTestApp>>;
+  let release: (() => Promise<void>) | undefined;
+
+  async function call(path: string, subject = kim, body?: unknown) {
+    const response = await fetch(`${app.baseUrl}/api${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        authorization: `Bearer ${await app.signToken({ subject })}`,
+        ...(body ? { 'content-type': 'application/json' } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, body: (await response.json()) as unknown };
+  }
+
+  beforeAll(async () => {
+    app = await startTestApp();
+    release = await seedHollmannExclusive(app.adminDb);
+  }, hollmannTimeout);
+
+  afterAll(async () => {
+    try {
+      await release?.();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('T5-01: Heute zeigt die Zusagen von Hollmann, die auf Rheintal warten, und die Woche', async () => {
+    const response = await call('/heute/lieferant');
+    expect(response.status).toBe(200);
+    const today = supplierTodaySchema.parse(response.body);
+    expect(today.today).toBe('2026-11-23');
+    const first = today.focus[0];
+    expect(first).toMatchObject({
+      kind: 'confirm',
+      relationshipId: akte,
+      customer: 'Hollmann Antriebe',
+    });
+    expect(first?.kind === 'confirm' && first.commitments.length).toBeGreaterThan(0);
+    expect(
+      today.week.every((entry) => entry.date >= '2026-11-23' && entry.date <= '2026-11-30'),
+    ).toBe(true);
+  });
+
+  it('Bestätigen: veralteter Stand gibt 409, mit Token bestätigt; danach wartet nichts mehr', async () => {
+    const today = supplierTodaySchema.parse((await call('/heute/lieferant')).body);
+    const item = today.focus.find((entry) => entry.kind === 'confirm');
+    if (item?.kind !== 'confirm') throw new Error('Kein Bestätigen im Fokus');
+    const ids = item.commitments.map((entry) => entry.id);
+    const path = `/kunden/${akte}/zusagen/bestaetigen`;
+    expect((await call(path, kim, { ids, token: 'alt' })).status).toBe(409);
+    expect((await call(path, hollmannPeople.janLuka.id, { ids, token: item.token })).status).toBe(
+      403,
+    );
+    const confirmed = await call(path, kim, { ids, token: item.token });
+    expect(confirmed).toEqual({ status: 200, body: { confirmed: ids.length } });
+    // Die Akte zeigt sie nicht mehr als wartend, der Verlauf nennt Kim Kaiser
+    const shared = akteSharedSchema.parse((await call(`/kunden/${akte}/gemeinsam`)).body);
+    expect(
+      shared.commitments.filter((entry) => ids.includes(entry.id)).map((entry) => entry.state),
+    ).not.toContain('awaiting_own');
+    const events = (
+      await app.adminDb.execute<{ actor_name: string }>(sql`
+        select actor_name from audit_event
+        where object_type = 'commitment' and object_id = ${ids[0] ?? ''} and action = 'approved'`)
+    ).rows;
+    expect(events.map((row) => row.actor_name)).toContain('Kim Kaiser');
+    const after = supplierTodaySchema.parse((await call('/heute/lieferant')).body);
+    expect(after.focus.some((entry) => entry.kind === 'confirm')).toBe(false);
+  });
+
+  it('Hollmann erreicht Heute des Lieferanten nicht', async () => {
+    expect((await call('/heute/lieferant', hollmannPeople.janLuka.id)).status).toBe(403);
+  });
+});

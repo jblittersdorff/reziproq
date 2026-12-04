@@ -51,6 +51,7 @@ import {
   type CommitmentEvidence,
   type CommitmentStatus,
   type ComposeDraftRequest,
+  type ConfirmCommitments,
   type ConsolidateRequest,
   type ContributionObjectiveRequest,
   type ControllingContact,
@@ -373,6 +374,7 @@ import {
   supplierProtocolViewSchema,
   supplierRingsSchema,
   suppliersResponseSchema,
+  supplierTodaySchema,
   supportHeader,
   surveyDetailSchema,
   surveySuggestionsSchema,
@@ -2978,6 +2980,27 @@ export const customerWorkspaceQueryOptions = (accessToken: string, relationshipI
     queryFn: () => getJson(`/kunden/${relationshipId}`, customerWorkspaceSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+// LP-01 (K5-b.3b): Heute beim Lieferanten und Bestätigen von Zusagen in der App (T5-01)
+export const supplierTodayQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['heute', 'lieferant'],
+    queryFn: () => getJson('/heute/lieferant', supplierTodaySchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const confirmCommitments = (
+  accessToken: string,
+  relationshipId: string,
+  request: ConfirmCommitments,
+) =>
+  sendJson(
+    'POST',
+    `/kunden/${relationshipId}/zusagen/bestaetigen`,
+    request,
+    z.object({ confirmed: z.number().int() }),
+    accessToken,
+  );
 
 // LP-01 (K5-b.1, K5-b.2): Akte eines Kunden auf der Seite des Lieferanten
 

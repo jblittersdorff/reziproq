@@ -17,5 +17,6 @@ import { RelationshipsService } from './relationships.service.js';
   imports: [PortfolioModule, HintsModule, JbpModule, SuppliersModule, CustomersModule],
   controllers: [RelationshipsController, CustomerAkteController],
   providers: [RelationshipsService, AkteService],
+  exports: [AkteService],
 })
 export class RelationshipsModule {}

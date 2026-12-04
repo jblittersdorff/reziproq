@@ -2,7 +2,7 @@ import { dueBuckets, focusArts } from '@reziproq/shared';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { useMe } from '@/features/auth/use-me';
-import { SupplierStartPage } from '@/features/start/start-page';
+import { SupplierTodayPage } from '@/features/customers/supplier-today-page';
 import { TodayPage } from '@/features/today/today-page';
 
 // NAV-10 2.0, HE-01 (K1-e): Heute mit den Ansichten Fokus und Alles (`?ansicht=alles`) und den
@@ -25,7 +25,8 @@ export const Route = createFileRoute('/_app/heute')({
     const supplierSide = Boolean(
       me.data?.permissions.viewCustomers && !me.data.permissions.viewBuyerAreas,
     );
-    if (supplierSide) return <SupplierStartPage />;
+    // LP-01 (K5-b.3b): Heute beim Lieferanten nach Vorlage L5-Heute
+    if (supplierSide) return <SupplierTodayPage />;
     return <TodayPage view={ansicht === 'alles' ? 'all' : 'focus'} filters={filters} />;
   },
 });

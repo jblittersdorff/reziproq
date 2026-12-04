@@ -55,6 +55,7 @@ import { SegmentModelModule } from './modules/segment-model/segment-model.module
 import { SsoModule } from './modules/sso/sso.module.js';
 import { StartModule } from './modules/start/start.module.js';
 import { SupplierPlansModule } from './modules/supplier-plans/supplier-plans.module.js';
+import { SupplierTodayModule } from './modules/supplier-today/supplier-today.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
 import { SupportModule } from './modules/support/support.module.js';
 import { TodayModule } from './modules/today/today.module.js';
@@ -96,6 +97,7 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     RoundsModule,
     StartModule,
     TodayModule,
+    SupplierTodayModule,
     ReviewModule,
     SupplierPlansModule,
     InvitationsModule,

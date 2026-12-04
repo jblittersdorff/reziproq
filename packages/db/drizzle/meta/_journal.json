@@ -1345,6 +1345,13 @@
       "when": 1796332739389,
       "tag": "0191_k5b_lieferanten_akte",
       "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1796407693793,
+      "tag": "0192_k5b_zusagen_bestaetigen",
+      "breakpoints": true
     }
   ]
 }

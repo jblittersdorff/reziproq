@@ -128,10 +128,33 @@ describe('Feedback in der App', () => {
   it('Start zeigt den Fragebogen als Aufgabe und führt in die App, nicht zu einer Mail', async () => {
     api.me = supplierMe;
     api.permissions = ['organisation.sehen', 'start.sehen', 'kunden.sehen', 'feedback.sehen'];
+    // LP-01 (K5-b.3b): Heute beim Lieferanten nimmt den Fragebogen in den Fokus; /start leitet dorthin
+    const previous = api.handle;
+    api.handle = (request) =>
+      request.url === '/api/heute/lieferant'
+        ? Response.json({
+            today: '2026-11-23',
+            focus: [
+              {
+                kind: 'plan',
+                relationshipId: rel,
+                customer: 'Test-OEM',
+                year: 2027,
+                version: 2,
+              },
+              {
+                kind: 'feedback',
+                customer: 'Test-OEM',
+                participantId: invitationId,
+                dueDate: '2026-11-30',
+                href: `/feedback/${invitationId}`,
+              },
+            ],
+            week: [],
+          })
+        : previous?.(request);
     renderAt('/start');
-    const link = await screen.findByRole('link', {
-      name: /Feedback zu Test-OEM \(Demo\) geben/,
-    });
+    const link = await screen.findByRole('link', { name: /Feedback zu Test-OEM geben/ });
     expect(link.getAttribute('href')).toBe(`/feedback/${invitationId}`);
     expect(within(link).getByText('Feedback geben')).toBeTruthy();
   });

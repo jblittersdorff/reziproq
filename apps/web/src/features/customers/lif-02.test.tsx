@@ -87,6 +87,9 @@ beforeEach(() => {
     if (url === `/api/kunden/${idB}`) return Response.json(workspace(idB, 'Zweit-OEM (Demo)'));
     if (url.startsWith('/api/kunden/')) return Response.json({}, { status: 404 });
     if (url === '/api/start') return Response.json(start);
+    if (url === '/api/heute/lieferant') {
+      return Response.json({ today: '2026-11-23', focus: [], week: [] });
+    }
     return undefined;
   };
 });
@@ -152,12 +155,16 @@ describe('LIF-02 Arbeitsbereich des Lieferanten', () => {
     expect(screen.queryByText(/Kein Zugriff/)).toBeNull();
   });
 
-  it('Heute nennt die Kunden und führt in ihren Arbeitsbereich, ohne Fragefeld', async () => {
+  // LP-01 (K5-b.3b, T5-05): Heute nennt die Kunden mit „Zwischen den Akten fließt nichts“
+  it('Heute nennt die Kunden und führt in ihre Akte, ohne Fragefeld', async () => {
     renderAt('/heute');
-    expect(await screen.findByRole('heading', { level: 2, name: 'Meine Kunden' })).toBeDefined();
-    expect(screen.getByRole('link', { name: /^Zweit-OEM \(Demo\)/ }).getAttribute('href')).toBe(
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Deine Kunden · 2' }),
+    ).toBeDefined();
+    expect(screen.getByRole('link', { name: /^Zweit-OEM/ }).getAttribute('href')).toBe(
       `/kunden/${idB}`,
     );
+    expect(screen.getByText(/Zwischen den Akten fließt nichts/)).toBeDefined();
     expect(screen.queryByRole('textbox', { name: /Frage/ })).toBeNull();
   });
 });
