@@ -1,3 +1,4 @@
+import { seedSupplierFriction } from './hollmann-reibung-lieferant.js';
 import { customerRating, supplierNote } from './schema/index.js';
 import type { TenantTransaction } from './tenant.js';
 
@@ -94,4 +95,6 @@ export async function seedSupplierAkte(tx: TenantTransaction, refs: SupplierAkte
         'Rahmenvertrag Halder läuft bis 30.06.2027',
       ),
     ]);
+  // K5-e.2 (LA-01 KN-48, E-K5-21): Reibung mit Hollmann aus den eigenen Daten, nur für Rheintal
+  await seedSupplierFriction(tx, { nid, hollmann: refs.hollmann });
 }

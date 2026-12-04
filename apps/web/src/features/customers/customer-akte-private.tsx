@@ -30,12 +30,14 @@ import {
   customerRatingQueryOptions,
   deleteSupplierNote,
   saveCustomerRating,
+  supplierFrictionQueryOptions,
   supplierNotesQueryOptions,
 } from '@/lib/api';
 import { useFormat } from '@/lib/format';
 import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { customerPage, ratingParts } from './customer-akte';
 import { customerAkteMessages } from './customer-akte-messages';
+import { SupplierFrictionGroup } from './supplier-friction';
 
 type Text = (typeof customerAkteMessages)['de'];
 
@@ -60,6 +62,11 @@ export function CustomerPrivateView({
   const me = useMe();
   const rating = useQuery({ ...customerRatingQueryOptions(accessToken, relationshipId), enabled });
   const notes = useQuery({ ...supplierNotesQueryOptions(accessToken, relationshipId), enabled });
+  // K5-e.2 (LA-01 KN-48): Reibung aus den eigenen Daten; fehlt sie, bleibt die Seite ohne sie
+  const friction = useQuery({
+    ...supplierFrictionQueryOptions(accessToken, relationshipId),
+    enabled,
+  });
   const [editing, setEditing] = useState(false);
   const ownName = displayNameOf(me.data?.organization?.name ?? '').name;
   if (rating.isError || notes.isError) return <ErrorState title={text.states.failed} />;
@@ -120,6 +127,9 @@ export function CustomerPrivateView({
             </RowGroup>
           </SoWhat>
         </section>
+        {friction.data?.friction && (
+          <SupplierFrictionGroup friction={friction.data.friction} customer={name} />
+        )}
         <Notes relationshipId={relationshipId} notes={notes.data} text={text} />
         <OwnView relationshipId={relationshipId} text={text} />
       </div>

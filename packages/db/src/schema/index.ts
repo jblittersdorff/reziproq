@@ -40,6 +40,7 @@ export * from './segment.js';
 export * from './sso.js';
 export * from './supplier-account.js';
 export * from './supplier-contact.js';
+export * from './supplier-friction.js';
 export * from './supplier-plan.js';
 export * from './supplier-profile.js';
 export * from './support-access-log.js';

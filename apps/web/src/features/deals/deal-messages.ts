@@ -96,6 +96,8 @@ export const dealMessages = defineMessages({
       high: 'bis (T€)',
       share: 'Kostenspanne teilen',
       withdraw: 'Kostenspanne zurückziehen',
+      fromFriction: (events: number) =>
+        `Vorschlag aus eurer Reibung: ${events} Eilabrufe in 12 Monaten. Herleitung und Untergrenze bleiben bei euch.`,
       invalid: 'Bitte eine Spanne in ganzen T€ angeben, „bis“ mindestens so hoch wie „von“.',
     },
     // K5-d.5 (Vorlage L5-Bestaetigen-Mobil): was die Antwort gegenüber eurer Fassung ändert
@@ -351,6 +353,8 @@ export const dealMessages = defineMessages({
       high: 'to (k€)',
       share: 'Share cost range',
       withdraw: 'Withdraw cost range',
+      fromFriction: (events: number) =>
+        `Suggested from your friction: ${events} rush orders in 12 months. Derivation and floor stay with you.`,
       invalid: 'Please enter a range in whole k€, “to” at least as high as “from”.',
     },
     changes: {

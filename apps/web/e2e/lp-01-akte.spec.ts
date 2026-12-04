@@ -4,8 +4,9 @@ import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 
 // LP-01 (K5-b.2, nach den Vorlagen L5-Akte und L5-Akte-Privat) gegen die echte API mit Hollmann am
 // Mo 23.11.: Kim Kaiser (Rheintal Elektronik) öffnet die Akte ihres Kunden Hollmann Antriebe mit den
-// Sichten Gemeinsam, Nur für dich und Von Hollmann. Die Akte Halder hat ihre eigenen Notizen. Bei
-// 1440 und 390 px ohne seitliches Scrollen; mit UX_SHOTS entstehen Bilder.
+// Sichten Gemeinsam, Nur für dich (mit Reibung aus den eigenen Daten, K5-e.2) und Von Hollmann.
+// Die Akte Halder hat ihre eigenen Notizen. Bei 1440 und 390 px ohne seitliches Scrollen; mit
+// UX_SHOTS entstehen Bilder.
 
 test.use({ locale: 'de-DE', colorScheme: 'light' });
 // Ein Worker für die ganze Datei: Hollmann hat feste IDs in der gemeinsamen Testdatenbank
@@ -154,6 +155,11 @@ for (const width of [1440, 390]) {
     );
     const notes = main.getByRole('region', { name: 'Notizen · 3' });
     await expect(notes).toContainText('Mehr als 1,5 % nur mit Mengenzusage 2028');
+    // K5-e.2 (LA-01 KN-48): Reibung aus den eigenen Daten mit Quellen und Untergrenze
+    const friction = main.getByRole('region', { name: /Reibung mit Hollmann Antriebe/ });
+    await expect(friction).toContainText('23 Eilabrufe · ≈ 70 bis 100 T€ im Jahr');
+    await expect(friction).toContainText('Quelle: Rechnungen Spedition');
+    await expect(friction).toContainText('Eure Untergrenze: 1,5 % gegen 3 Monate');
     await page.waitForLoadState('networkidle');
     expect(await sideScroll(page)).toBe(0);
     await shot(page, `privat-${width}`);
@@ -223,6 +229,8 @@ test('Akte Halder: eigene Notizen und eigener Kundenwert, nichts aus der Akte Ho
   );
   await expect(main).toContainText(/B-Kunde/);
   await expect(main).not.toContainText('Mengenzusage');
+  // K5-e.2: Die Reibung mit Hollmann erscheint in der Akte Halder nie
+  await expect(main).not.toContainText('Eilabrufe');
 });
 
 // K5-b.5 (Vorlage L5-Akte, T5-03): Kim Kaiser lädt eine Kollegin in die Akte Hollmann ein

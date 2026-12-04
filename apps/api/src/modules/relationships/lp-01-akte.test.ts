@@ -12,6 +12,7 @@ import {
   customerAkteHeadSchema,
   customerListSchema,
   customerRatingResponseSchema,
+  supplierFrictionResponseSchema,
   supplierNotesSchema,
 } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -191,6 +192,35 @@ describe('LP-01 Akte beim Lieferanten (Rheintal, Hollmann, Halder)', () => {
     ]);
   });
 
+  it('K5-e.2 (LA-01 KN-48): Reibung mit Hollmann aus den eigenen Daten, Halder ohne', async () => {
+    const response = supplierFrictionResponseSchema.parse(
+      (await call(`/kunden/${akte}/reibung`)).body,
+    );
+    expect(response.friction).toMatchObject({
+      events: 23,
+      lowCents: 7_000_000,
+      highCents: 10_000_000,
+      floor: { discountPercent: 1.5, bindingMonths: 3 },
+    });
+    expect(
+      response.friction?.parts.map((part) => [
+        part.key,
+        part.lowCents,
+        part.highCents,
+        part.source,
+      ]),
+    ).toEqual([
+      ['sonderschichten', 3_800_000, 5_200_000, 'Fertigungsdaten'],
+      ['expressfracht', 1_800_000, 2_600_000, 'Rechnungen Spedition'],
+      ['ruesten_ausschuss', 1_400_000, 2_200_000, 'Fertigungsdaten'],
+    ]);
+    // Die Akte Halder hat ihre eigene Reibung (hier keine); nichts aus der Akte Hollmann
+    const halderFriction = supplierFrictionResponseSchema.parse(
+      (await call(`/kunden/${halder}/reibung`)).body,
+    );
+    expect(halderFriction.friction).toBeNull();
+  });
+
   it('K5-b.3a: Kunden mit Typ, eigener Einordnung und Umsatz, je Akte für sich', async () => {
     const list = customerListSchema.parse((await call('/kunden')).body);
     const hollmannCard = list.customers.find((entry) => entry.relationshipId === akte);
@@ -207,7 +237,7 @@ describe('LP-01 Akte beim Lieferanten (Rheintal, Hollmann, Halder)', () => {
   });
 
   it('Hollmann erreicht nichts davon: 403 und in der Sitzung weder Zeilen noch Anzahlen', async () => {
-    for (const path of ['kopf', 'gemeinsam', 'geteilt', 'kundenwert', 'notizen']) {
+    for (const path of ['kopf', 'gemeinsam', 'geteilt', 'kundenwert', 'notizen', 'reibung']) {
       expect((await call(`/kunden/${akte}/${path}`, janLuka)).status).toBe(403);
     }
     const counts = await withTenant(
@@ -219,9 +249,13 @@ describe('LP-01 Akte beim Lieferanten (Rheintal, Hollmann, Halder)', () => {
         ).rows[0]?.n,
         notes: (await tx.execute<{ n: number }>(sql`select count(*)::int as n from supplier_note`))
           .rows[0]?.n,
+        // K5-e.2 (T5-LA3): Herleitung und Untergrenze sieht Hollmann nie, auch keine Anzahl
+        friction: (
+          await tx.execute<{ n: number }>(sql`select count(*)::int as n from supplier_friction`)
+        ).rows[0]?.n,
       }),
     );
-    expect(counts).toEqual({ ratings: 0, notes: 0 });
+    expect(counts).toEqual({ ratings: 0, notes: 0, friction: 0 });
   });
 
   it('T5-15: im Kontext eines Kunden zeigt die Datenbank nur dessen Zeilen', async () => {

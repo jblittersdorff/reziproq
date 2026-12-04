@@ -265,6 +265,8 @@ describe('PLT-02 in der Datenbank', () => {
       'supplier_domain',
       'supplier_executive',
       'supplier_financial',
+      // LA-01 (K5-e.2): Reibung beim Lieferanten
+      'supplier_friction',
       'supplier_note',
       'supplier_plan',
       'supplier_profile',

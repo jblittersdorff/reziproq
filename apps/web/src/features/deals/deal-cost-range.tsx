@@ -1,5 +1,5 @@
 import type { Deal } from '@reziproq/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -8,7 +8,13 @@ import { Monogram } from '@/components/ui/monogram';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { dayMonth } from '@/features/akte/akte-view';
 import { useToken } from '@/features/ratings/use-rating';
-import { ApiError, dealQueryOptions, shareCostRange, withdrawCostRange } from '@/lib/api';
+import {
+  ApiError,
+  dealQueryOptions,
+  shareCostRange,
+  supplierFrictionQueryOptions,
+  withdrawCostRange,
+} from '@/lib/api';
 import type { Locale } from '@/lib/i18n';
 import { localeTags } from '@/lib/money';
 import type { dealMessages } from './deal-messages';
@@ -101,8 +107,18 @@ function useDone(deal: Deal, onError: (message: string) => void, text: Text) {
 }
 
 function Share({ deal, customer, text }: { deal: Deal; customer: string; text: Text }) {
-  const [low, setLow] = useState('');
-  const [high, setHigh] = useState('');
+  // K5-e.2 (LA-01 KN-48): Vorschlag aus der eigenen Reibung, solange niemand selbst etwas eingibt
+  const accessToken = useToken();
+  const friction = useQuery({
+    ...supplierFrictionQueryOptions(accessToken, deal.relationshipId),
+    enabled: accessToken !== '',
+  }).data?.friction;
+  const suggested = (cents: number | undefined) =>
+    cents === undefined ? '' : String(Math.round(cents / 100_000));
+  const [typedLow, setLow] = useState<string | null>(null);
+  const [typedHigh, setHigh] = useState<string | null>(null);
+  const low = typedLow ?? suggested(friction?.lowCents);
+  const high = typedHigh ?? suggested(friction?.highCents);
   const [message, setMessage] = useState<string | null>(null);
   const done = useDone(deal, setMessage, text);
   const share = useMutation({
@@ -130,6 +146,11 @@ function Share({ deal, customer, text }: { deal: Deal; customer: string; text: T
       }}
     >
       <p className="text-sm">{text.costRange.hint(customer)}</p>
+      {friction && typedLow === null && typedHigh === null && (
+        <p className="text-muted-foreground text-sm">
+          {text.costRange.fromFriction(friction.events)}
+        </p>
+      )}
       <div className="grid gap-3 shell:grid-cols-2">
         <FormField label={text.costRange.low}>
           {(field) => (

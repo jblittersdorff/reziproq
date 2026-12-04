@@ -199,6 +199,18 @@ export const layerRegister: Record<string, LayerEntry> = {
     kind: 'org_private',
     testValues: { updated_by: 'probe', updated_by_name: 'Probe' },
   },
+  // LA-01 KN-48 (K5-e.2, E-K5-21): Reibung beim Lieferanten mit Herleitung und Untergrenze
+  supplier_friction: {
+    kind: 'supplier_private',
+    testValues: {
+      period_from: '2025-11-20',
+      period_to: '2026-11-19',
+      events: 23,
+      low_cents: 7_000_000,
+      high_cents: 10_000_000,
+      computed_by: 'probe',
+    },
+  },
   // PUL-03: Ergebnis und Freitexte entstehen nur bei der Aufdeckung (app_survey_reveal).
   survey_result: {
     kind: 'shared',

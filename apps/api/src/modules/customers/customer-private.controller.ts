@@ -14,6 +14,7 @@ import {
   type CustomerRatingResponse,
   createSupplierNoteSchema,
   type SaveCustomerRating,
+  type SupplierFrictionResponse,
   type SupplierNotes,
   saveCustomerRatingSchema,
 } from '@reziproq/shared';
@@ -22,11 +23,25 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { CustomerPrivateService } from './customer-private.service.js';
+import { SupplierFrictionService } from './supplier-friction.service.js';
 
 /** LP-01 (K5-b.1): Nur für dich in der Akte des Lieferanten; der Käufer erreicht sie nie. */
 @Controller('kunden/:id')
 export class CustomerPrivateController {
-  constructor(@Inject(CustomerPrivateService) private readonly privates: CustomerPrivateService) {}
+  constructor(
+    @Inject(CustomerPrivateService) private readonly privates: CustomerPrivateService,
+    @Inject(SupplierFrictionService) private readonly friction: SupplierFrictionService,
+  ) {}
+
+  /** K5-e.2 (LA-01 KN-48): Reibung dieses Kunden aus den eigenen Daten, nur für den Lieferanten */
+  @Get('reibung')
+  @Requires('kunden.sehen')
+  supplierFriction(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<SupplierFrictionResponse> {
+    return this.friction.get(auth, id);
+  }
 
   @Get('kundenwert')
   @Requires('kunden.sehen')

@@ -374,6 +374,7 @@ import {
   supplierContributionsSchema,
   supplierDeckViewSchema,
   supplierDetailSchema,
+  supplierFrictionResponseSchema,
   supplierLookupResponseSchema,
   supplierMapSchema,
   supplierNotesSchema,
@@ -3191,6 +3192,15 @@ export const saveCustomerRating = (
   );
 
 /** Nur für dich: Notizen des Lieferanten zu diesem Kunden, neueste zuerst */
+/** K5-e.2 (LA-01 KN-48): Reibung eines Kunden aus den eigenen Daten, nur beim Lieferanten */
+export const supplierFrictionQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'reibung'],
+    queryFn: () =>
+      getJson(`/kunden/${relationshipId}/reibung`, supplierFrictionResponseSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
 export const supplierNotesQueryOptions = (accessToken: string, relationshipId: string) =>
   queryOptions({
     queryKey: ['kunden', relationshipId, 'notizen'],
