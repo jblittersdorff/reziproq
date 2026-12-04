@@ -84,7 +84,7 @@ describe('NAV-10 Navigation', () => {
     expect(router.state.location.search).toMatchObject({ wg: group });
   });
 
-  it('TN-13: die Lieferantenseite sieht Heute und Kunden, weder Warengruppen noch Wert', async () => {
+  it('TN-13: die Lieferantenseite sieht Heute, Kunden und Mein Agent, weder Warengruppen noch Wert', async () => {
     api.me = {
       ...anna,
       permissions: {
@@ -102,7 +102,9 @@ describe('NAV-10 Navigation', () => {
         .map((link) => link.getAttribute('aria-label') ?? link.textContent);
     await waitFor(() => expect(labels()).toContain('Kunden'));
     expect(labels()).toContain('Heute');
-    for (const buyerOnly of ['Ergebnisse', 'Warengruppen', 'Lieferanten', 'Mein Agent']) {
+    // K5-e.5 (LA-01): Mein Agent mit den Aufgaben des Lieferanten
+    expect(labels()).toContain('Mein Agent');
+    for (const buyerOnly of ['Ergebnisse', 'Warengruppen', 'Lieferanten']) {
       expect(labels()).not.toContain(buyerOnly);
     }
   });
