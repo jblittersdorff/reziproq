@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { CustomerList, SearchResults } from '@reziproq/shared';
+import type { CustomerListInput, SearchResults } from '@reziproq/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -28,7 +28,7 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 const uuid = (n: number) => `0190a0a0-0000-7000-8000-0000000000${String(n).padStart(2, '0')}`;
 const idA = uuid(10);
 const idB = uuid(11);
-const customers: CustomerList = {
+const customers: CustomerListInput = {
   customers: [
     { relationshipId: idA, name: 'Test-OEM (Demo)', nextMeeting: null },
     { relationshipId: idB, name: 'Zweit-OEM (Demo)', nextMeeting: null },

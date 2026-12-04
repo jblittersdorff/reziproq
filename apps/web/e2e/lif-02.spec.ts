@@ -137,11 +137,11 @@ test('LIF-02 Kunden, Akte und Wechsel zu einem anderen Kunden', async ({ page },
   await mockSupplier(page);
   await page.goto('/kunden');
   await expect(page.locator('#inhalt h1')).toHaveText('Kunden');
-  await expect(page.getByText('Noch kein gemeinsamer Termin')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Deine Kunden · 2' })).toBeVisible();
   await shoot(page, testInfo, 'lif-02-kunden');
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: 'Test-OEM (Demo)' }).click();
+  await page.getByRole('link', { name: /^Test-OEM/ }).click();
   // LP-01 (K5-b.2, T5-06): die Akte mit drei Sichten, keine lokale Leiste mehr
   await expect(page.locator('#inhalt h1')).toHaveText('Test-OEM');
   await expect(page.getByRole('navigation', { name: 'Sicht auf die Beziehung' })).toBeVisible();

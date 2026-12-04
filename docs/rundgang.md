@@ -94,6 +94,7 @@ Wird mit K5 neu gebaut. Anmelden als `rheintal-kim-kaiser` (Kim Kaiser, Rheintal
 
 | Was | Wo |
 |---|---|
+| **Kunden** (seit K5-b.3a) | `/kunden`: je Kunde Typ, Umsatz und eure Einordnung (A-, B-Kunde, nur für euch); **Frag in deinen Akten** „Zielpreis Hollmann“ findet nichts, „Leiterplatten“ findet das Geteilte von Hollmann |
 | **Akte je Kunde** (seit K5-b.2) | Kunden › **Hollmann Antriebe** (`/kunden/<id>`): Gemeinsam (dieselben Zahlen wie bei Hollmann, Spiegel links ihr 78 %, rechts Hollmann 90 %), **Nur für dich** (Kundenwert A-Kunde, Notizen wie „Mehr als 1,5 % nur mit Mengenzusage 2028“), **Von Hollmann** (was Hollmann geteilt hat, eure Pflichten) |
 | Getrennte Akten | Kunden › **Halder Maschinenbau**: eigene Notizen und eigener Kundenwert, nichts aus der Akte Hollmann |
 | Seiten unter der Akte | Termine, Gemeinsamer Plan mit Freigabe, Scorecard, Spielregeln, Feedback, Team: aus der Akte erreichbar, bis ihre Pakete sie ersetzen |

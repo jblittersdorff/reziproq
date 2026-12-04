@@ -35,6 +35,7 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { EmailService } from '../email/email.service.js';
 import type { JbpScope } from './jbp.service.js';
+import { released } from './plan-step.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -55,22 +56,6 @@ type Plan = {
   meetingId: string | null;
   reviewRequestedAt: Date | null;
 };
-
-/**
- * GP-01 (E-K4-27): Der Käufer hat intern freigegeben, wenn seine jüngste Entscheidung zur Version
- * eine Freigabe ist und nach der letzten Rückgabe des Lieferanten kam (neueste zuerst).
- */
-function released(decisions: { side: string; decision: string }[]) {
-  const buyer = decisions.findIndex((entry) => entry.side === 'buyer');
-  const returned = decisions.findIndex(
-    (entry) => entry.side === 'supplier' && entry.decision === 'returned',
-  );
-  return (
-    buyer !== -1 &&
-    decisions[buyer]?.decision === 'approved' &&
-    (returned === -1 || buyer < returned)
-  );
-}
 
 /**
  * JBP-06: Freigabe des Gemeinsamen Plans. Der SRO gibt den Plan zur Prüfung (damit stimmt der

@@ -173,6 +173,43 @@ for (const width of [1440, 390]) {
   });
 }
 
+// K5-b.3a (nach Vorlage L5-Kunden): Kunden mit eigener Einordnung, Frag je Akte, Getrennte Akten
+for (const width of [1440, 390]) {
+  test(`Kunden (${width}): Hollmann und Halder je mit Einordnung; Frag findet nichts Privates`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });
+    await signIn(page);
+    await page.goto('/kunden');
+    const main = page.locator('#inhalt');
+    await expect(main.getByRole('heading', { level: 1, name: 'Kunden' })).toBeVisible();
+    await expect(main).toContainText(
+      'Rheintal Elektronik · 2 Kunden in Reziproq · je Kunde eine eigene Akte',
+    );
+    const list = main.getByRole('region', { name: 'Deine Kunden · 2' });
+    await expect(list.getByRole('link', { name: /Hollmann Antriebe/ })).toContainText(
+      /Strategisch · 4,2\sMio\.\s€ Umsatz 2026[\s\S]*A-Kunde/,
+    );
+    await expect(list.getByRole('link', { name: /Halder Maschinenbau/ })).toContainText(/B-Kunde/);
+    await expect(main.getByRole('region', { name: 'Getrennte Akten' })).toBeVisible();
+    // Kurzfall „Privat bleibt privat“: Hollmanns Zielpreis findet Reziproq nicht
+    const ask = main.getByRole('searchbox', { name: 'Frag in deinen Akten' });
+    await ask.fill('Zielpreis Hollmann');
+    await main.getByRole('button', { name: 'Fragen' }).click();
+    await expect(main).toContainText(
+      'Zu „Zielpreis Hollmann“ findet Reziproq in euren Akten nichts.',
+    );
+    await ask.fill('Leiterplatten');
+    await main.getByRole('button', { name: 'Fragen' }).click();
+    await expect(main.getByRole('link', { name: /Preis Leiterplatten/ }).first()).toContainText(
+      'Hollmann Antriebe',
+    );
+    await page.waitForLoadState('networkidle');
+    expect(await sideScroll(page)).toBe(0);
+    await shot(page, `kunden-${width}`);
+  });
+}
+
 // T5-15 in der Oberfläche: Die Akte Halder hat ihre eigene Seite, nichts aus der Akte Hollmann
 test('Akte Halder: eigene Notizen und eigener Kundenwert, nichts aus der Akte Hollmann', async ({
   page,

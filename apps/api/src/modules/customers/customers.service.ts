@@ -10,6 +10,7 @@ import {
 } from '@reziproq/shared';
 import { type AccountOrganization, TenantDatabase } from '../../common/database.module.js';
 import type { AuthContext } from '../auth/auth.guard.js';
+import { planAwaitsSupplier } from '../jbp/plan-step.js';
 import { meetingDate, nextMeetingOf } from '../meetings/next-meeting.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
@@ -50,16 +51,53 @@ export class CustomersService {
     );
   }
 
+  /**
+   * Kunden mit nächstem Termin, geteiltem Typ, eigener Einordnung und Umsatz (lieferantenprivat)
+   * und ob der Plan auf euch wartet (LP-01, K5-b.3a). Jede Karte entsteht im Kontext genau ihres
+   * Kunden; zwischen den Akten fließt nichts (T5-15).
+   */
   async list(auth: AuthContext): Promise<CustomerList> {
     const customers = await this.customersOf(auth);
     const cards = [];
     for (const customer of customers) {
-      const next = await this.nextMeeting(auth, customer);
-      cards.push({
-        relationshipId: customer.relationshipId,
-        name: customer.name,
-        nextMeeting: next ? meetingDate(next.startsAt) : null,
-      });
+      cards.push(
+        await this.inCustomer(auth, customer.relationshipId, async (tx) => {
+          const id = customer.relationshipId;
+          const next = await nextMeetingOf(tx, [id]);
+          const [row] = (
+            await tx.execute<{
+              type_name: string | null;
+              rating: 'A' | 'B' | 'C' | null;
+              revenue_cents: number | string | null;
+              currency: string | null;
+              year: number | null;
+            }>(sql`
+              select
+                (select t.type_name from relationship_target t
+                  where t.relationship_id = ${id} and t.owner_org_id = ${customer.buyerOrgId}
+                    and t.visibility = 'shared' limit 1) as type_name,
+                c.rating, c.revenue_cents, c.currency, c.year
+              from (select 1) one
+              left join lateral (
+                select rating, revenue_cents, currency, year from customer_rating
+                where relationship_id = ${id} order by updated_at desc, id desc limit 1
+              ) c on true`)
+          ).rows;
+          return {
+            relationshipId: id,
+            name: customer.name,
+            nextMeeting: next ? meetingDate(next.startsAt) : null,
+            relationshipType: row?.type_name ?? null,
+            rating: row?.rating ?? null,
+            revenue:
+              row?.revenue_cents === null || row?.revenue_cents === undefined
+                ? null
+                : { amountCents: Number(row.revenue_cents), currency: row.currency ?? 'EUR' },
+            revenueYear: row?.year ?? null,
+            planWaiting: await planAwaitsSupplier(tx, id),
+          };
+        }),
+      );
     }
     return customerListSchema.parse({ customers: cards });
   }

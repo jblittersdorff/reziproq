@@ -115,9 +115,18 @@ describe('LIF-02 Arbeitsbereich des Lieferanten über die API', () => {
   it('Kunden zeigt alle aktiven Kunden nach Name, ohne Entwurf und ohne fremde Beziehungen', async () => {
     const { status, body } = await call(users.kam, 'GET', '/api/kunden');
     expect(status).toBe(200);
+    // LP-01 (K5-b.3a): dazu Typ, Einordnung, Umsatz und Plan, hier ohne Daten
+    const empty = {
+      nextMeeting: null,
+      relationshipType: null,
+      rating: null,
+      revenue: null,
+      revenueYear: null,
+      planWaiting: false,
+    };
     expect(customerListSchema.parse(body).customers).toEqual([
-      { relationshipId: rel.zweit, name: `A-Kunde ${run}`, nextMeeting: null },
-      { relationshipId: rel.oem, name: `B-Kunde ${run}`, nextMeeting: null },
+      { relationshipId: rel.zweit, name: `A-Kunde ${run}`, ...empty },
+      { relationshipId: rel.oem, name: `B-Kunde ${run}`, ...empty },
     ]);
   });
 

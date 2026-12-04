@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type {
   CustomerAkteHead,
-  CustomerList,
+  CustomerListInput,
   CustomerWorkspace,
   StartData,
 } from '@reziproq/shared';
@@ -23,7 +23,7 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 
 const idA = '0190a0a0-0000-7000-8000-00000000000a';
 const idB = '0190a0a0-0000-7000-8000-00000000000b';
-const list: CustomerList = {
+const list: CustomerListInput = {
   customers: [
     { relationshipId: idA, name: 'Test-OEM (Demo)', nextMeeting: null },
     { relationshipId: idB, name: 'Zweit-OEM (Demo)', nextMeeting: '2026-12-03' },
@@ -104,11 +104,13 @@ describe('LIF-02 Arbeitsbereich des Lieferanten', () => {
     }
   });
 
-  it('Kunden zeigt Karten aller Kunden mit nächstem Termin; eine Karte öffnet die Akte', async () => {
+  it('Kunden zeigt je Kunde eine Zeile mit nächstem Termin; sie öffnet die Akte', async () => {
     const router = renderAt('/kunden');
-    expect(await screen.findByText('Noch kein gemeinsamer Termin')).toBeDefined();
-    expect(screen.getByText(/Nächster Termin: /)).toBeDefined();
-    fireEvent.click(screen.getByRole('link', { name: 'Test-OEM (Demo)' }));
+    // LP-01 (K5-b.3a): je Kunde eine Zeile mit geteiltem Typ und nächstem Termin
+    expect(
+      await screen.findByText(/Typ noch nicht geteilt · nächster Termin 03\.12\./),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole('link', { name: /^Test-OEM/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe(`/kunden/${idA}`));
     // LP-01 (K5-b.2): die Akte mit drei Sichten, der Name ohne „(Demo)“ wie beim Käufer
     expect(await screen.findByRole('heading', { level: 1, name: 'Test-OEM' })).toBeDefined();

@@ -10,6 +10,7 @@ import {
   akteCounterpartSchema,
   akteSharedSchema,
   customerAkteHeadSchema,
+  customerListSchema,
   customerRatingResponseSchema,
   supplierNotesSchema,
 } from '@reziproq/shared';
@@ -188,6 +189,21 @@ describe('LP-01 Akte beim Lieferanten (Rheintal, Hollmann, Halder)', () => {
     expect(halderNotes.notes.map((note) => note.text)).toEqual([
       'Rahmenvertrag Halder läuft bis 30.06.2027',
     ]);
+  });
+
+  it('K5-b.3a: Kunden mit Typ, eigener Einordnung und Umsatz, je Akte für sich', async () => {
+    const list = customerListSchema.parse((await call('/kunden')).body);
+    const hollmannCard = list.customers.find((entry) => entry.relationshipId === akte);
+    const halderCard = list.customers.find((entry) => entry.relationshipId === halder);
+    expect(hollmannCard).toMatchObject({
+      name: 'Hollmann Antriebe',
+      relationshipType: 'Strategisch',
+      rating: 'A',
+      revenue: { amountCents: 420_000_000, currency: 'EUR' },
+      revenueYear: 2026,
+      planWaiting: false,
+    });
+    expect(halderCard).toMatchObject({ name: 'Halder Maschinenbau', rating: 'B' });
   });
 
   it('Hollmann erreicht nichts davon: 403 und in der Sitzung weder Zeilen noch Anzahlen', async () => {

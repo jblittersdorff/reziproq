@@ -4,7 +4,7 @@ import {
   type AkteCounterpart,
   type AkteShared,
   type CustomerAkteHead,
-  type CustomerList,
+  type CustomerListInput,
   type CustomerRating,
   type CustomerRatingResponse,
   type CustomerWorkspace,
@@ -35,7 +35,7 @@ const halder = '0190a0a0-0000-7000-8000-00000000000b';
 const jbp = '0190a0a0-0000-7000-8000-0000000000c1';
 const note = (n: number) => `0190a0a0-0000-7000-8000-0000000001${String(n).padStart(2, '0')}`;
 
-const list: CustomerList = {
+const list: CustomerListInput = {
   customers: [
     { relationshipId: halder, name: 'Halder Maschinenbau', nextMeeting: null },
     { relationshipId: id, name: 'Hollmann Antriebe', nextMeeting: '2026-12-04' },

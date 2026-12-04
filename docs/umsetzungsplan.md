@@ -136,7 +136,7 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
 - K5-b: Umfang am 04.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K5-9 ff.). Schritte:
   - K5-b.1 Daten der Akte des Lieferanten: Gemeinsam, Nur für dich, Von <Kunde>; Seed Rheintal mit Kundenwert und interner Notiz (T5-08 bis T5-10).
   - K5-b.2 Seite der Akte `/kunden/<id>` nach L5-Akte und L5-Akte-Privat; die alten Reiter leiten weiter (T5-06, T5-07).
-  - K5-b.3 Kunden (`/kunden`, L5-Kunden) und Heute des Lieferanten (L5-Heute) mit „Zwischen den Akten fließt nichts“ (T5-01, T5-02, T5-04, T5-05).
+  - K5-b.3 Kunden (`/kunden`, L5-Kunden) und Heute des Lieferanten (L5-Heute) mit „Zwischen den Akten fließt nichts“ (T5-01, T5-02, T5-04, T5-05); in zwei Commits: K5-b.3a Kunden, K5-b.3b Heute mit Bestätigen von Zusagen in der App.
   - K5-b.4 Termin aus Sicht des Lieferanten (L5-Termin) und Beitrag als Blatt (L5-Beitrag, T5-11, T5-12).
   - K5-b.5 Einladung (`/einladung/<token>`, L5-Einladung) und „Person einladen“ als Blatt (T5-03, T5-13, T5-LP3).
   - K5-b.6 Weiterleitungen, Inventar Kapitel 5 und der Kurzfall „Privat bleibt privat“ als E2E.
