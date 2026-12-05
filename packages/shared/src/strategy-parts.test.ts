@@ -3,6 +3,7 @@ import {
   confirmableParts,
   countsInStrategy,
   distinctSources,
+  draftStrategyFromFacts,
   strategyPartsDueOn,
 } from './strategy-parts.js';
 
@@ -67,5 +68,33 @@ describe('Strategie in vier Teilen', () => {
         },
       ]),
     ).toBe(2);
+  });
+
+  it('der Autor schreibt aus Daten, jede Aussage mit Quelle; was fehlt, wird eine Frage (E-K6-10)', () => {
+    const draft = draftStrategyFromFacts({
+      group: 'Logistik',
+      year: 2027,
+      team: [{ name: 'Max Klein', role: 'Lead' }],
+      productGroups: [{ name: 'Seefracht', description: null }],
+      suppliers: [
+        { name: 'Baltic Logistics', spendCents: 110_000_000, segment: 'Leistung' },
+        { name: 'Weser Spedition', spendCents: 90_000_000, segment: null },
+      ],
+      spendYear: 2026,
+      initiatives: [{ title: 'Frachtbündelung Ostsee', supplier: 'Baltic Logistics' }],
+      missing: ['parent', 'costs'],
+    });
+    expect(draft.items.every((item) => item.sources.length > 0)).toBe(true);
+    expect(draft.items.map((item) => [item.part, item.kind, item.body.title])).toEqual([
+      [1, 'team', 'Max Klein'],
+      [1, 'produktgruppe', 'Seefracht'],
+      [2, 'lage', 'Umsatz 2026: 2,0 Mio. € bei 2 Lieferanten'],
+      [2, 'lage', 'Umsatzverteilung: Baltic Logistics 55 %, Weser Spedition 45 %'],
+      [2, 'lage', 'Segmente aus der Bewertungsrunde: Baltic Logistics Leistung'],
+      [3, 'map', 'Baltic Logistics'],
+      [3, 'map', 'Weser Spedition'],
+      [4, 'initiative', 'Frachtbündelung Ostsee'],
+    ]);
+    expect(draft.questions.map((question) => question.key)).toEqual(['parent', 'costs']);
   });
 });

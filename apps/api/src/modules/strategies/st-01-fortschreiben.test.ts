@@ -1,5 +1,5 @@
 import { type Database, hollmannPeople } from '@reziproq/db';
-import { strategyViewSchema } from '@reziproq/shared';
+import { strategyReadinessSchema, strategyViewSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -9,12 +9,13 @@ import { startTestApp } from '../../testing/test-app.js';
 
 const leiterplatten = '4e0a0000-0000-7000-8000-000000000101';
 const guss = '4e0a0000-0000-7000-8000-000000000102';
+const logistik = '4e0a0000-0000-7000-8000-000000000107';
 
 describe('ST-01 Fragen beantworten und Entwurf fortschreiben', () => {
   let app: Awaited<ReturnType<typeof startTestApp>>;
   let db: Database;
   let release: (() => Promise<void>) | undefined;
-  const { janLuka, jonasFeld, paulHahn } = hollmannPeople;
+  const { janLuka, jonasFeld, paulHahn, maxKlein } = hollmannPeople;
 
   async function call(subject: string, method: string, path: string, body?: unknown) {
     const response = await fetch(`${app.baseUrl}/api${path}`, {
@@ -141,5 +142,51 @@ describe('ST-01 Fragen beantworten und Entwurf fortschreiben', () => {
       (await call(jonasFeld.id, 'POST', `/warengruppen/${leiterplatten}/strategie/fortschreiben`))
         .status,
     ).toBe(409);
+  });
+
+  it('Strategie entwerfen lassen: Bereitschaft nennt, was fehlt; der Entwurf kommt aus den Daten (T6-22, E-K6-10)', async () => {
+    const readiness = strategyReadinessSchema.parse(
+      (await call(maxKlein.id, 'GET', `/warengruppen/${logistik}/strategie/bereitschaft`)).body,
+    );
+    expect(readiness).toMatchObject({ year: 2027, canStart: true, blocked: null });
+    expect(readiness.items.map((item) => [item.key, item.present])).toEqual([
+      ['spend', true],
+      ['rating', expect.any(Boolean)],
+      ['parent', false],
+      ['costs', false],
+      ['roadmap', false],
+    ]);
+    const asJanLuka = strategyReadinessSchema.parse(
+      (await call(janLuka.id, 'GET', `/warengruppen/${logistik}/strategie/bereitschaft`)).body,
+    );
+    expect(asJanLuka).toMatchObject({ canStart: false, blocked: 'keine_berechtigung' });
+    expect(
+      (await call(janLuka.id, 'POST', `/warengruppen/${logistik}/strategie/entwerfen`)).status,
+    ).toBe(403);
+
+    const created = await call(
+      maxKlein.id,
+      'POST',
+      `/warengruppen/${logistik}/strategie/entwerfen`,
+    );
+    expect(created.status).toBe(200);
+    const draft = strategyViewSchema.parse(created.body);
+    expect(draft.version).toMatchObject({ version: 1, status: 'entwurf', previous: null });
+    const items = draft.parts.flatMap((part) => part.items);
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((item) => item.origin === 'reziproq' && item.state === 'vorschlag')).toBe(
+      true,
+    );
+    expect(items.every((item) => item.sources.length > 0)).toBe(true);
+    expect(draft.questions.length).toBeGreaterThanOrEqual(3);
+    expect(draft.questions.every((question) => question.to.name === 'Max Klein')).toBe(true);
+    expect(
+      (await call(maxKlein.id, 'POST', `/warengruppen/${logistik}/strategie/entwerfen`)).status,
+    ).toBe(409);
+    const leiterplattenReady = strategyReadinessSchema.parse(
+      (await call(jonasFeld.id, 'GET', `/warengruppen/${leiterplatten}/strategie/bereitschaft`))
+        .body,
+    );
+    expect(leiterplattenReady.blocked).toBe('entwurf_offen');
   });
 });

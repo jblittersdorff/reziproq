@@ -9,13 +9,17 @@ import { currentTime, loadMaterialGroupDefaults, sql, type TenantTransaction } f
 import {
   confirmableParts,
   distinctSources,
+  draftStrategyFromFacts,
   type StrategyAnswer,
   type StrategyDecision,
+  type StrategyFacts,
   type StrategyItem,
   type StrategyPart,
+  type StrategyReadiness,
   type StrategyView,
   strategyItemBodySchema,
   strategyPartsDueOn,
+  strategyReadinessSchema,
   strategySourceSchema,
   strategyStepParts,
   strategyViewSchema,
@@ -24,6 +28,7 @@ import { z } from 'zod';
 import { TenantDatabase } from '../../common/database.module.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
+import { berlinDate } from '../today/berlin.js';
 
 // ST-01 (K6-a, E-K6-7, E-K6-8): Warengruppenstrategie als Version in vier Teilen, nur in der
 // Organisation des Käufers. Das Team der Warengruppe übernimmt oder verwirft Vorschläge von
@@ -79,7 +84,8 @@ export class StrategiesService {
           select g.id, g.name,
             exists (select 1 from material_group_member m
               where m.material_group_id = g.id and m.user_id = ${auth.userId}) as team,
-            (g.lead_user_id = ${auth.userId} or g.commodity_manager_user_id = ${auth.userId}
+            (coalesce(g.lead_user_id = ${auth.userId}, false)
+              or coalesce(g.commodity_manager_user_id = ${auth.userId}, false)
               or exists (select 1 from material_group_member m
                 where m.material_group_id = g.id and m.user_id = ${auth.userId}
                   and m.role in ('lead', 'commodity_manager'))) as leads
@@ -268,6 +274,196 @@ export class StrategiesService {
         where i.state in ('gewaehlt', 'bestaetigt')`);
       return this.load(auth, scope, number);
     });
+  }
+
+  /** T6-22: Welche Daten bereitliegen oder fehlen, bevor der Autor startet (Vorlage K6-Autor) */
+  readiness(auth: AuthContext, groupId: string): Promise<StrategyReadiness> {
+    return this.scope(auth, groupId, async (scope) => {
+      const facts = await this.facts(scope);
+      return strategyReadinessSchema.parse({
+        group: scope.group,
+        year: facts.year,
+        items: facts.readiness,
+        lead: facts.lead,
+        team: facts.team.length,
+        canStart: facts.blocked === null && this.mayConfirm(auth, scope),
+        blocked: !this.mayConfirm(auth, scope) ? 'keine_berechtigung' : facts.blocked,
+      });
+    });
+  }
+
+  /**
+   * E-K6-10 (strategy.draft, Vorbereiten): Reziproq schreibt aus den Daten einen ersten Entwurf aller
+   * vier Teile; was fehlt, wird eine Frage an den Lead. Nichts zählt, bis das Team übernimmt.
+   */
+  draft(auth: AuthContext, groupId: string): Promise<StrategyView> {
+    return this.scope(auth, groupId, async (scope) => {
+      if (!this.mayConfirm(auth, scope)) throw forbidden();
+      const facts = await this.facts(scope);
+      if (facts.blocked) throw new ConflictException({ statusCode: 409, code: facts.blocked });
+      const { tx } = scope;
+      const orgId = auth.organization?.id;
+      if (!orgId) throw forbidden();
+      const draft = draftStrategyFromFacts(facts);
+      const now = currentTime();
+      const [version] = (
+        await tx.execute<{ id: string }>(sql`
+          insert into strategy_version (org_id, material_group_id, year, version, status,
+            continued_at, continued_note, created_at)
+          values (${orgId}, ${groupId}, ${facts.year}, 1, 'entwurf', ${now},
+            ${`Entwurf aus euren Daten, ${draft.questions.length} Fragen an das Team`}, ${now})
+          returning id`)
+      ).rows;
+      if (!version) throw new ConflictException({ statusCode: 409, code: 'nicht_angelegt' });
+      const parts = (
+        await tx.execute<{ id: string; part: number }>(sql`
+          insert into strategy_part (org_id, version_id, part, state)
+          select ${orgId}, ${version.id}, part, case when part = 1 then 'jetzt' else 'entwurf' end
+          from generate_series(1, 4) as part
+          returning id, part`)
+      ).rows;
+      for (const [index, item] of draft.items.entries()) {
+        const partId = parts.find((entry) => entry.part === item.part)?.id;
+        if (!partId) continue;
+        await tx.execute(sql`
+          insert into strategy_item (org_id, part_id, kind, code, position, body, origin, sources,
+            state, created_at)
+          values (${orgId}, ${partId}, ${item.kind}, ${item.code ?? null}, ${index},
+            ${JSON.stringify(item.body)}::jsonb, 'reziproq', ${JSON.stringify(item.sources)}::jsonb,
+            'vorschlag', ${now})`);
+      }
+      const to = facts.lead?.id ?? auth.userId;
+      for (const question of draft.questions) {
+        await tx.execute(sql`
+          insert into team_question (org_id, version_id, topic, to_user_id, question, asked_at)
+          values (${orgId}, ${version.id}, ${question.topic}, ${to}, ${question.question}, ${now})`);
+      }
+      return this.load(auth, scope, 1);
+    });
+  }
+
+  /** Daten der Warengruppe für Bereitschaft und Entwurf */
+  private async facts(scope: Scope) {
+    const { tx, group } = scope;
+    const spendYear = Number(berlinDate(currentTime()).slice(0, 4));
+    const year = spendYear + 1;
+    const roles: Record<string, string> = {
+      lead: 'Lead',
+      commodity_manager: 'Commodity Manager',
+      buyer: 'Einkauf',
+      function: 'Fachbereich',
+    };
+    const team = (
+      await tx.execute<{ name: string; role: string }>(sql`
+        select u.name, m.role from material_group_member m join app_user u on u.id = m.user_id
+        where m.material_group_id = ${group.id}
+        order by array_position(array['lead', 'commodity_manager', 'buyer', 'function'], m.role),
+          u.name`)
+    ).rows.map((row) => ({ name: row.name, role: roles[row.role] ?? row.role }));
+    const productGroups = (
+      await tx.execute<{ name: string; description: string | null }>(sql`
+        select name, description from material_group_product_group
+        where material_group_id = ${group.id} order by position, name`)
+    ).rows;
+    const suppliers = (
+      await tx.execute<{
+        id: string;
+        name: string;
+        spend: string | number;
+        before: string | number;
+        rated: boolean;
+      }>(sql`
+        select r.id, coalesce(side.display_name, o.name) as name,
+          coalesce((select t.amount_cents from relationship_spend_total t
+            where t.relationship_id = r.id and t.year = ${spendYear}), 0) as spend,
+          coalesce((select t.amount_cents from relationship_spend_total t
+            where t.relationship_id = r.id and t.year = ${spendYear - 1}), 0) as before,
+          exists (select 1 from segment_decision d where d.relationship_id = r.id) as rated
+        from relationship_material_group rg
+        join relationship r on r.id = rg.relationship_id and r.status = 'active'
+        join organization o on o.id = r.supplier_org_id
+        join relationship_side side on side.relationship_id = r.id
+          and side.org_id = r.buyer_org_id
+        where rg.material_group_id = ${group.id} and rg.is_primary`)
+    ).rows;
+    const spendNow = suppliers.reduce((sum, row) => sum + Number(row.spend), 0);
+    const spendBefore = suppliers.reduce((sum, row) => sum + Number(row.before), 0);
+    const ids = suppliers.map((row) => row.id);
+    const initiatives =
+      ids.length === 0
+        ? []
+        : (
+            await tx.execute<{ title: string; supplier: string }>(sql`
+              select i.title, coalesce(side.display_name, o.name) as supplier
+              from initiative i
+              join relationship r on r.id = i.relationship_id
+              join organization o on o.id = r.supplier_org_id
+              join relationship_side side on side.relationship_id = r.id
+                and side.org_id = r.buyer_org_id
+              where i.relationship_id in ${ids}
+              order by i.title`)
+          ).rows;
+    const [lead] = (
+      await tx.execute<{ id: string; name: string }>(sql`
+        select u.id, u.name from material_group g join app_user u on u.id = g.lead_user_id
+        where g.id = ${group.id}`)
+    ).rows;
+    const [open] = (
+      await tx.execute<{ id: string }>(sql`
+        select id from strategy_version where material_group_id = ${group.id} and year = ${year}`)
+    ).rows;
+    const rated = suppliers.some((row) => row.rated);
+    const spendPresent = spendNow > 0 && spendBefore > 0;
+    const missing: StrategyFacts['missing'] = [
+      ...(rated ? [] : (['rating'] as const)),
+      'parent',
+      'costs',
+      'roadmap',
+    ];
+    const readiness = [
+      {
+        key: 'spend' as const,
+        present: spendPresent,
+        required: true,
+        spendCents: spendNow,
+        suppliers: suppliers.length,
+      },
+      {
+        key: 'rating' as const,
+        present: rated,
+        required: false,
+        spendCents: null,
+        suppliers: null,
+      },
+      ...(['parent', 'costs', 'roadmap'] as const).map((key) => ({
+        key,
+        present: false,
+        required: false,
+        spendCents: null,
+        suppliers: null,
+      })),
+    ];
+    const facts: StrategyFacts & {
+      readiness: typeof readiness;
+      lead: { id: string; name: string } | null;
+      blocked: 'entwurf_offen' | 'spend_fehlt' | null;
+    } = {
+      group: group.name,
+      year,
+      team,
+      productGroups,
+      suppliers: suppliers
+        .map((row) => ({ name: row.name, spendCents: Number(row.spend), segment: null }))
+        .filter((row) => row.spendCents > 0)
+        .sort((a, b) => b.spendCents - a.spendCents),
+      spendYear,
+      initiatives,
+      missing,
+      readiness,
+      lead: lead ?? null,
+      blocked: open ? 'entwurf_offen' : spendPresent ? null : 'spend_fehlt',
+    };
+    return facts;
   }
 
   private mayDecide(auth: AuthContext, scope: Scope) {

@@ -194,3 +194,27 @@ test('Fragen beantworten und Entwurf fortschreiben (1440)', async ({ page }) => 
   await expect(main).toContainText('Version 2 · Entwurf · fortgeschrieben aus Version 1');
   await shot(page, 'fortschreiben-1440');
 });
+
+// K6-b.2 (T6-22, E-K6-10, Vorlage K6-Autor): Max Klein lässt die Strategie Logistik entwerfen
+test('Strategie entwerfen lassen (1440): Blatt nennt, was fehlt; Entwurf aus den Daten', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await signInAs(page, 'hollmann-max-klein');
+  await page.goto('/warengruppen/4e0a0000-0000-7000-8000-000000000107/strategie');
+  const main = page.locator('#inhalt');
+  await expect(main).toContainText('Für Logistik gibt es noch keine Strategie');
+  await main.getByRole('button', { name: 'Entwurf erstellen lassen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Strategie für Logistik entwerfen lassen' });
+  const data = sheet.getByRole('region', { name: 'Welche Daten bereitliegen' });
+  await expect(data).toContainText(/Spend 2025 und 2026[\s\S]*vorhanden/);
+  await expect(data).toContainText(/Kostenaufschlüsselung[\s\S]*fehlt/);
+  await shot(page, 'entwerfen-1440');
+  await sheet.getByRole('button', { name: 'Entwurf starten' }).click();
+  await expect(main.getByRole('status')).toContainText('Entwurf von Reziproq angelegt.');
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('Strategie Logistik 2027');
+  await expect(main).toContainText('Version 1 · Entwurf');
+  await expect(main.getByRole('region', { name: /^Fragen an das Team · / })).toContainText(
+    'Max Klein',
+  );
+});

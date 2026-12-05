@@ -380,6 +380,7 @@ import {
   strategyContextResponseSchema,
   strategyLeverSchema,
   strategyOverviewSchema,
+  strategyReadinessSchema,
   strategyStepSchema,
   strategyViewSchema,
   supplierCategoriesSchema,
@@ -6223,6 +6224,28 @@ export const continueStrategy = (accessToken: string, groupId: string) =>
   sendJson(
     'POST',
     `/warengruppen/${groupId}/strategie/fortschreiben`,
+    {},
+    strategyViewSchema,
+    accessToken,
+  );
+
+// ST-01 (K6-b.2, E-K6-10): Bereitschaft und Entwurf des Autors
+export const strategyReadinessQueryOptions = (accessToken: string, groupId: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'strategie', 'bereitschaft'],
+    queryFn: () =>
+      getJson(
+        `/warengruppen/${groupId}/strategie/bereitschaft`,
+        strategyReadinessSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
+
+export const draftStrategy = (accessToken: string, groupId: string) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/strategie/entwerfen`,
     {},
     strategyViewSchema,
     accessToken,

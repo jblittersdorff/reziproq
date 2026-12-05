@@ -74,6 +74,19 @@ export class StrategiesController {
     return this.strategies.answer(auth, groupId, questionId, body);
   }
 
+  @Get(':id/strategie/bereitschaft')
+  @Requires('warengruppen.sehen')
+  readiness(@CurrentUser() auth: AuthContext, @Param('id', ParseUUIDPipe) groupId: string) {
+    return this.strategies.readiness(auth, groupId);
+  }
+
+  @Post(':id/strategie/entwerfen')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  draft(@CurrentUser() auth: AuthContext, @Param('id', ParseUUIDPipe) groupId: string) {
+    return this.strategies.draft(auth, groupId);
+  }
+
   @Post(':id/strategie/fortschreiben')
   @HttpCode(200)
   @Requires('warengruppenstrategie.bearbeiten')

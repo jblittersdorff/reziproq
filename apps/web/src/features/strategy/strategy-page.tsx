@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { GuideQuestions } from '@/components/ui/guide-questions';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -17,7 +18,6 @@ import { SectionCard } from '@/components/ui/section-card';
 import { StatusLine } from '@/components/ui/status-line';
 import { Textarea } from '@/components/ui/textarea';
 import { dayMonth } from '@/features/akte/akte-view';
-import { StrategyEntryPage } from '@/features/material-groups/strategy-pages';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
@@ -32,6 +32,7 @@ import { useHashScroll } from '@/lib/hash-scroll';
 import { type Locale, useLocale, useMessages } from '@/lib/i18n';
 import { formatKilo, formatMoney, localeTags } from '@/lib/money';
 import { useNarrow } from '@/lib/use-narrow';
+import { AuthorSheet } from './author-sheet';
 import { strategyMessages } from './strategy-messages';
 
 // ST-01 (K6-a, E-K6-7, E-K6-8), nach Vorlage K6-Strategie: eine Version der Strategie in vier
@@ -100,6 +101,7 @@ export function StrategyPage({
   const options = strategyPartsQueryOptions(accessToken, groupId, version);
   const query = useQuery({ ...options, enabled: accessToken !== '' });
   const [message, setMessage] = useState<{ text: string; tone?: 'warning' } | null>(null);
+  const [authorOpen, setAuthorOpen] = useState(false);
   const view = query.data;
   const title = view?.version
     ? text.title(view.group.name, view.version.year)
@@ -168,8 +170,36 @@ export function StrategyPage({
       </div>
     );
   }
-  // Ohne Version bleibt der bisherige Einstieg in die Schritte (E-K6-7)
-  if (!view.version) return <StrategyEntryPage groupId={groupId} />;
+  // Ohne Version: Reziproq entwirft aus den Daten (K6-b.2, E-K6-10, Vorlage K6-Autor)
+  if (!view.version) {
+    return (
+      <div className="flex flex-col gap-5.5">
+        <PageTitle title={view.group.name} back={back} />
+        {message && (
+          <StatusLine
+            message={message.text}
+            {...(message.tone ? { tone: message.tone } : {})}
+            onHidden={() => setMessage(null)}
+          />
+        )}
+        <EmptyState
+          size="lg"
+          title={text.author.emptyTitle(view.group.name)}
+          description={text.author.emptyText}
+          action={<Button onClick={() => setAuthorOpen(true)}>{text.author.open}</Button>}
+        />
+        <AuthorSheet
+          groupId={groupId}
+          open={authorOpen}
+          onClose={() => setAuthorOpen(false)}
+          onCreated={(next) => {
+            setAuthorOpen(false);
+            done(next, text.author.created);
+          }}
+        />
+      </div>
+    );
+  }
 
   const current = view.version;
   const open = ['entwurf', 'vorgelegt', 'wiedervorlage'].includes(current.status);

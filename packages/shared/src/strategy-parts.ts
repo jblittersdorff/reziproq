@@ -250,3 +250,174 @@ export function strategyPartsDueOn(releasePlannedOn: string | null): string | nu
 export function distinctSources(items: Pick<StrategyItem, 'sources'>[]): number {
   return new Set(items.flatMap((item) => item.sources.map((source) => source.label))).size;
 }
+
+// ——— K6-b.2 (E-K6-10): Autor, Bereitschaft vor dem Start (T6-22) und Entwurf aus Daten
+
+export const strategyReadinessKeys = ['spend', 'rating', 'parent', 'costs', 'roadmap'] as const;
+export type StrategyReadinessKey = (typeof strategyReadinessKeys)[number];
+
+/** GET /api/warengruppen/:id/strategie/bereitschaft */
+export const strategyReadinessSchema = z.object({
+  group: z.object({ id: z.uuid(), name: z.string() }),
+  year: z.number().int(),
+  items: z.array(
+    z.object({
+      key: z.enum(strategyReadinessKeys),
+      present: z.boolean(),
+      /** Ohne diese Daten startet der Autor nicht */
+      required: z.boolean(),
+      /** Kennzahlen zur Angabe, z. B. Spend und Zahl der Lieferanten */
+      spendCents: z.number().int().nullable(),
+      suppliers: z.number().int().nullable(),
+    }),
+  ),
+  lead: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** Wer den Entwurf bekommt: das Team der Warengruppe */
+  team: z.number().int(),
+  canStart: z.boolean(),
+  /** Warum nicht: offene Version, fehlender Spend, keine Rechte */
+  blocked: z.enum(['entwurf_offen', 'spend_fehlt', 'keine_berechtigung']).nullable(),
+});
+export type StrategyReadiness = z.infer<typeof strategyReadinessSchema>;
+
+/** Was der Autor aus den Daten der Warengruppe liest */
+export interface StrategyFacts {
+  group: string;
+  year: number;
+  team: { name: string; role: string }[];
+  productGroups: { name: string; description: string | null }[];
+  /** Spend im letzten vollen Jahr je Lieferant (Cent), absteigend */
+  suppliers: { name: string; spendCents: number; segment: string | null }[];
+  spendYear: number;
+  initiatives: { title: string; supplier: string }[];
+  missing: StrategyReadinessKey[];
+}
+
+export interface StrategyDraftItem {
+  part: StrategyPartNumber;
+  kind: StrategyItemKind;
+  code?: string;
+  body: StrategyItemBody;
+  sources: StrategySource[];
+}
+
+/**
+ * E-K6-10: Der Autor schreibt aus Daten, ohne Modell: Team und Produktgruppen (Teil 1), Umsatz und
+ * Verteilung der Lieferanten mit Segment (Teil 2), Supplier Map mit dem Anteil von heute als
+ * Vorschlag für morgen (Teil 3), Initiativen der Beziehungen (Teil 4). Alles mit Quelle; was fehlt,
+ * wird eine Frage an das Team.
+ */
+export function draftStrategyFromFacts(facts: StrategyFacts): {
+  items: StrategyDraftItem[];
+  questions: { key: StrategyReadinessKey; question: string; topic: string }[];
+} {
+  const erp = (label: string): StrategySource => ({ label, kind: 'daten' });
+  const total = facts.suppliers.reduce((sum, entry) => sum + entry.spendCents, 0);
+  const share = (cents: number) => (total > 0 ? Math.round((cents / total) * 100) : 0);
+  const top = facts.suppliers.slice(0, 4);
+  const rest = facts.suppliers.slice(4);
+  const restShare = rest.reduce((sum, entry) => sum + share(entry.spendCents), 0);
+  const millions = (cents: number) =>
+    `${(Math.round(cents / 10_000_000) / 10).toFixed(1).replace('.', ',')} Mio. €`;
+  const items: StrategyDraftItem[] = [
+    ...facts.team.map(
+      (member): StrategyDraftItem => ({
+        part: 1,
+        kind: 'team',
+        body: { title: member.name, role: member.role },
+        sources: [erp('Team der Warengruppe')],
+      }),
+    ),
+    ...facts.productGroups.map(
+      (group): StrategyDraftItem => ({
+        part: 1,
+        kind: 'produktgruppe',
+        body: { title: group.name, ...(group.description ? { detail: group.description } : {}) },
+        sources: [erp('Stammdaten Warengruppe')],
+      }),
+    ),
+  ];
+  if (facts.suppliers.length > 0) {
+    items.push({
+      part: 2,
+      kind: 'lage',
+      body: {
+        title: `Umsatz ${facts.spendYear}: ${millions(total)} bei ${facts.suppliers.length} Lieferanten`,
+        section: 'intern',
+      },
+      sources: [erp(`ERP, Spend ${facts.spendYear}`)],
+    });
+    items.push({
+      part: 2,
+      kind: 'lage',
+      body: {
+        title: `Umsatzverteilung: ${top.map((entry) => `${entry.name} ${share(entry.spendCents)} %`).join(', ')}${rest.length > 0 ? `, ${rest.length} weitere ${restShare} %` : ''}`,
+        section: 'lieferanten',
+      },
+      sources: [erp(`ERP, Spend ${facts.spendYear}`)],
+    });
+    const segmented = facts.suppliers.filter((entry) => entry.segment);
+    if (segmented.length > 0) {
+      items.push({
+        part: 2,
+        kind: 'lage',
+        body: {
+          title: `Segmente aus der Bewertungsrunde: ${segmented.map((entry) => `${entry.name} ${entry.segment}`).join(', ')}`,
+          section: 'lieferanten',
+        },
+        sources: [erp('Bewertungsrunde')],
+      });
+    }
+    for (const entry of top) {
+      const now = share(entry.spendCents);
+      items.push({
+        part: 3,
+        kind: 'map',
+        body: { title: entry.name, shareNow: now, shareTarget: now },
+        sources: [erp(`ERP, Spend ${facts.spendYear}`)],
+      });
+    }
+    if (rest.length > 0) {
+      items.push({
+        part: 3,
+        kind: 'map',
+        code: `+${rest.length}`,
+        body: { title: `${rest.length} weitere`, shareNow: restShare, shareTarget: restShare },
+        sources: [erp(`ERP, Spend ${facts.spendYear}`)],
+      });
+    }
+  }
+  for (const initiative of facts.initiatives) {
+    items.push({
+      part: 4,
+      kind: 'initiative',
+      body: { title: initiative.title, detail: initiative.supplier },
+      sources: [erp(`Initiativen mit ${initiative.supplier}`)],
+    });
+  }
+  const asks: Record<
+    Exclude<StrategyReadinessKey, 'spend'>,
+    { question: string; topic: string }
+  > = {
+    rating: {
+      question: `Wann startet die Bewertungsrunde für ${facts.group}? Ohne sie bleiben die Segmente leer.`,
+      topic: 'die Segmente',
+    },
+    parent: {
+      question: `Welche Ziele setzt die Einkaufsstrategie ${facts.year} für ${facts.group}?`,
+      topic: 'die Ziele',
+    },
+    costs: {
+      question: `Woraus setzen sich die Kosten bei ${facts.group} zusammen (Material, Fertigung, Logistik)?`,
+      topic: 'die Kostensicht',
+    },
+    roadmap: {
+      question: `Welche Technologie- und Standortpläne betreffen ${facts.group} bis ${facts.year + 2}?`,
+      topic: 'den Markt',
+    },
+  };
+  const questions = facts.missing
+    .filter((key): key is Exclude<StrategyReadinessKey, 'spend'> => key !== 'spend')
+    .map((key) => ({ key, ...asks[key] }));
+  return { items, questions };
+}

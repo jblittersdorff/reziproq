@@ -168,6 +168,8 @@ Nicht gezeichnet, in LP-01 beschrieben: Mein Agent und Einstellungen beim Liefer
 
 **Stand K6-f (05.12.2026):** T6-13 umgesetzt: Warengruppen nach Vorlage WG-Uebersicht mit Stand der Strategie als Chip, Wert je Warengruppe gegen Ziel als Balken und Terminen rechts; die Warengruppe nach WG-Start mit Anteilen Ist und Soll, Lieferanten, Zielen, Wert, Team und Terminen (T6-02 Ziele und T6-09 Balken auch an der Warengruppe). Nachweis: E2E `st-01-warengruppen.spec.ts`, API `st-01-warengruppen.test.ts`.
 
+**Stand K6-b.2 (05.12.2026):** T6-11 umgesetzt: Blatt „Strategie entwerfen lassen“ (Vorlage K6-Autor) mit Daten vorhanden oder fehlend, was Reziproq je Teil tut, Regel, Dauer und Team. Nachweis: E2E `st-01-strategie.spec.ts`.
+
 Nicht gezeichnet, in ST-01 und MV-01 beschrieben: Teile 1, 2 und 4 aufgeklappt, Mandat-Vorschläge für Saar Circuits, Donau Print und Moldau PCB, Strategie mobil. Die Leitfragen je Schritt stehen als Hilfe am jeweiligen Teil (Fragezeichen neben der Teilüberschrift).
 
 ## Kapitel 7 · Kanäle (KA-01, Tests T7-01 bis T7-06)
