@@ -124,8 +124,9 @@ describe('WT-01 Morgenlauf', () => {
       to: 'niedrig',
       reason: 'Annahme A1 verletzt',
     });
-    // Fokus bei Lead (Sara Ost) und verantwortlicher Person (Tom Berg), nicht bei Jan-Luka
-    expect(await focusTitles(saraOst.id)).toContain(h2Title);
+    // Fokus bei Lead (Sara Ost) und verantwortlicher Person (Tom Berg), nicht bei Jan-Luka; beim
+    // Lead führt das Thema seit K8-c.2 in die Mappe „Anteile anpassen“ (E-K8-15)
+    expect(await focusTitles(saraOst.id)).toContain('Anteile Leiterplatten 2028 anpassen');
     expect(await focusTitles(tomBerg.id)).toContain(h2Title);
     expect(await focusTitles(janLuka.id)).not.toContain(h2Title);
     // Beleg in Erledigt, ohne Rücknahme

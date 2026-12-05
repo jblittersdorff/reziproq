@@ -867,6 +867,14 @@ function PartView({
               ))}
             </RowGroup>
           )}
+          {/* SZ-01 (K8-c.1): Regeln für Anteile, gegen die der Anteile-Rechner prüft */}
+          {of('regel').length > 0 && (
+            <RowGroup label={text.shareRules} level={3}>
+              {of('regel').map((item) => (
+                <Row key={item.id} title={item.body.title} wrap />
+              ))}
+            </RowGroup>
+          )}
         </>
       )}
     </section>

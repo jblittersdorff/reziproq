@@ -115,6 +115,7 @@ export const en: Messages = {
     dueMandateProposal: (supplier: string) => `Align the ${supplier} mandate with the strategy`,
     dueHypothesisRisk: (detail: string | null) =>
       `Hypothesis at risk${detail ? `: ${detail}` : ''}`,
+    dueSharesAdjust: (group: string, year: number) => `Adjust ${group} shares ${year}`,
     dueDealDecide: (supplier: string) => `Decide the ${supplier} deal`,
     dueAutonomy: (task: string) => `More leeway for ${task}?`,
     autonomyTasks: { routine_replies: 'routine replies' } as Record<string, string>,

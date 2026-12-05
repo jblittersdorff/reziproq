@@ -117,6 +117,8 @@ export const dueItemSchema = z.object({
       moved: z.string().nullable(),
       from: z.enum(['hoch', 'mittel', 'niedrig']),
       to: z.enum(['hoch', 'mittel', 'niedrig']),
+      /** SZ-01 (K8-c.2): beim Lead die Mappe „Anteile anpassen“ für dieses Jahr */
+      folder: z.object({ year: z.number().int() }).optional(),
     })
     .optional(),
   /** Person beim Gegenüber (K2-d.7: „Ruf <Person> an“) */

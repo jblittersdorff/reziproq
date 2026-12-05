@@ -270,6 +270,8 @@ describe('PLT-02 in der Datenbank', () => {
       'rule_set_item',
       'rule_set_note',
       'savings_reference',
+      // SZ-01 (K8-c.1): Anteile
+      'scenario_run',
       'scorecard',
       'scorecard_kpi',
       'scorecard_setting',
@@ -282,6 +284,8 @@ describe('PLT-02 in der Datenbank', () => {
       // LA-01 (K5-e.5): Selbstauskunft und Antworten
       'self_assessment',
       'self_assessment_response',
+      'share_decision',
+      'share_model',
       'should_cost_line',
       'should_cost_model',
       'slide',

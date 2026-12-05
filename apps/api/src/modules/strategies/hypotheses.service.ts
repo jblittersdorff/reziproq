@@ -299,12 +299,16 @@ export class HypothesesService {
             evidence: unknown;
             from_level: 'hoch' | 'mittel' | 'niedrig' | null;
             to_level: 'hoch' | 'mittel' | 'niedrig' | null;
+            lead_user_id: string | null;
+            run_id: string | null;
+            run_year: number | null;
           }>(sql`
             select h.id, h.code, h.claim, g.id as group_id, g.name as group_name,
               a.code || ' „' || a.text || '“' as assumption,
               nullif(a.rule ->> 'relationshipId', '')::uuid as relationship_id,
               coalesce(side.display_name, o.name) as supplier,
-              c.evidence, ch.from_level, ch.to_level
+              c.evidence, ch.from_level, ch.to_level, g.lead_user_id, run.id as run_id,
+              run.year as run_year
             from hypothesis h
             join strategy_version v on v.id = h.version_id and v.status = 'freigegeben'
             join material_group g on g.id = h.material_group_id
@@ -319,6 +323,12 @@ export class HypothesesService {
             left join lateral (select x.from_level, x.to_level from certainty_change x
               where x.hypothesis_id = h.id and x.status = 'wirksam' and x.from_level is not null
               order by x.changed_at desc, x.id desc limit 1) ch on true
+            -- SZ-01 (K8-c.2): offene Mappe „Anteile anpassen“ zu dieser Hypothese
+            left join lateral (select x.id, m.year from scenario_run x
+              join share_model m on m.id = x.model_id
+              where x.trigger_hypothesis_id = h.id
+                and not exists (select 1 from share_decision d where d.scenario_run_id = x.id)
+              order by x.run_at desc limit 1) run on true
             left join relationship r on r.id = nullif(a.rule ->> 'relationshipId', '')::uuid
             left join organization o on o.id = r.supplier_org_id
             left join relationship_side side on side.relationship_id = r.id
@@ -338,13 +348,20 @@ export class HypothesesService {
         observed?.kind === 'termin' && observed.on
           ? `${observed.on.slice(8, 10)}.${observed.on.slice(5, 7)}.${observed.on.slice(0, 4)}`
           : null;
+      // Beim Lead führt das Thema in die Mappe „Anteile anpassen“, sonst zur Hypothese (E-K8-15)
+      const folder =
+        row.run_id && row.run_year && row.lead_user_id === auth.userId
+          ? { runId: row.run_id, year: row.run_year }
+          : null;
       return {
         id: row.id,
         kind: 'hypothesis_risk' as const,
         supplier: row.supplier ?? '',
         detail: `${row.code} · ${row.claim}`,
         dueDate: today,
-        href: `/warengruppen/${row.group_id}/hypothesen/${row.code}`,
+        href: folder
+          ? `/mappe/anteile/${folder.runId}`
+          : `/warengruppen/${row.group_id}/hypothesen/${row.code}`,
         ...(row.relationship_id ? { relationshipId: row.relationship_id } : {}),
         hypothesis: {
           code: row.code,
@@ -353,6 +370,7 @@ export class HypothesesService {
           moved,
           from: row.from_level ?? row.to_level ?? 'mittel',
           to: row.to_level ?? 'niedrig',
+          ...(folder ? { folder: { year: folder.year } } : {}),
         },
       };
     });

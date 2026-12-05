@@ -1292,6 +1292,40 @@ export const layerRegister: Record<string, LayerEntry> = {
       sources: JSON.stringify([{ label: 'Probe', kind: 'daten' }]),
     }),
   },
+  // SZ-01 (K8-c.1): Anteile, Optionen und Entscheidungen nur beim Käufer
+  share_model: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      year: 2028,
+      demand_cents: 100,
+      suppliers: JSON.stringify([]),
+      paths: JSON.stringify([]),
+      sources: JSON.stringify([]),
+    }),
+  },
+  scenario_run: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      model_id: org && probe('share_model', org),
+      inputs: JSON.stringify({}),
+      rules: JSON.stringify([]),
+      combinations: 0,
+      valid: 0,
+      options: JSON.stringify([]),
+    }),
+  },
+  share_decision: {
+    kind: 'org_private',
+    testValues: ({ org, orgUser, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      scenario_run_id: org && probe('scenario_run', org),
+      option_code: 'B',
+      shares: JSON.stringify({}),
+      decided_by: orgUser,
+    }),
+  },
   // WZ-01 (K8-b.1): Soll-Kosten nur beim Käufer (T8-06)
   cost_family: {
     kind: 'org_private',

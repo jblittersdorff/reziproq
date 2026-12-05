@@ -8,6 +8,8 @@ import { HypothesesService } from './hypotheses.service.js';
 import { HypothesisCheckService } from './hypothesis-check.service.js';
 import { HypothesisCheckWorker } from './hypothesis-check.worker.js';
 import { RoadmapService } from './roadmap.service.js';
+import { SharesController } from './shares.controller.js';
+import { SharesService } from './shares.service.js';
 import { ShouldCostService } from './should-cost.service.js';
 import { ShouldCostWorker } from './should-cost.worker.js';
 import {
@@ -25,6 +27,7 @@ import { StrategiesService } from './strategies.service.js';
     CategoryBoardController,
     StrategyFolderController,
     HypothesesController,
+    SharesController,
   ],
   providers: [
     StrategiesService,
@@ -35,6 +38,7 @@ import { StrategiesService } from './strategies.service.js';
     ShouldCostService,
     ShouldCostWorker,
     RoadmapService,
+    SharesService,
   ],
   exports: [StrategiesService, HypothesesService, HypothesisCheckService, ShouldCostService],
 })

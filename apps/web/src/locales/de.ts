@@ -129,6 +129,7 @@ export const de = {
     dueMandateProposal: (supplier: string) => `Mandat ${supplier} an die Strategie anpassen`,
     dueHypothesisRisk: (detail: string | null) =>
       `Hypothese gefährdet${detail ? `: ${detail}` : ''}`,
+    dueSharesAdjust: (group: string, year: number) => `Anteile ${group} ${year} anpassen`,
     dueDealDecide: (supplier: string) => `Deal ${supplier} entscheiden`,
     // AU-01 (K5-f.2): Angebot verdienter Autonomie
     dueAutonomy: (task: string) => `Mehr Spielraum für ${task}?`,

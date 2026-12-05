@@ -110,6 +110,7 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
     });
   });
 
+  // K8-a, K8-b: Neuer Tag und Sprung rechnen mehr Läufe (Soll-Kosten, Hypothesen); unter Last über 15 s
   it('T1-DM5: Neuer Tag, eine Stunde weiter und Auf Datum springen, mit den fälligen Läufen', async () => {
     const day = await call(users.demo, 'POST', '/demo/regie/zeit', { aktion: 'neuer_tag' });
     expect(day.status).toBe(200);
@@ -187,7 +188,7 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
     expect(
       await call(users.demo, 'POST', '/demo/regie/zeit', { aktion: 'marke', marke: 'unbekannt' }),
     ).toMatchObject({ status: 400 });
-  });
+  }, 60_000);
 
   it('B-39, E-K2-11: Läufe nach Zeitplan gehen nicht über Demo-Mandanten; die startet die Regie', async () => {
     // Die Liste der Läufe Hinweise, Triage, Briefings und Wertfinder (app_hint_orgs)

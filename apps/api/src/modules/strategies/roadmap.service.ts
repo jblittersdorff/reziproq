@@ -33,6 +33,7 @@ import { berlinDate } from '../today/berlin.js';
 export const roadmapTool = 'roadmap.request';
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 const shortDate = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
@@ -261,7 +262,10 @@ export class RoadmapService {
       if (!row.person_email) {
         throw new ConflictException({ statusCode: 409, code: 'keine_person' });
       }
-      if (!(await consumeConfirmToken(tx, body.token, roadmapTool, 'roadmap_request', requestId))) {
+      if (
+        !uuidPattern.test(body.token) ||
+        !(await consumeConfirmToken(tx, body.token, roadmapTool, 'roadmap_request', requestId))
+      ) {
         throw new ForbiddenException({ statusCode: 403, code: 'token_fehlt' });
       }
       const now = currentTime();

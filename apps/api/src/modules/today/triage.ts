@@ -259,6 +259,13 @@ function potentialSentence(
 function hypothesisTitle(locale: Locale, item: DueItem): string {
   const code = item.hypothesis?.code ?? '';
   const claim = (item.detail ?? '').replace(/^H\d+ · /, '');
+  // SZ-01 (K8-c.2, Vorlage K8-Mobil): beim Lead die Mappe „Anteile <Warengruppe> <Jahr> anpassen“
+  const folder = item.hypothesis?.folder;
+  if (folder && item.hypothesis) {
+    return locale === 'de'
+      ? `Anteile ${item.hypothesis.group} ${folder.year} anpassen`
+      : `Adjust ${item.hypothesis.group} shares ${folder.year}`;
+  }
   return locale === 'de'
     ? `Hypothese ${code} gefährdet: ${claim}`
     : `Hypothesis ${code} at risk: ${claim}`;

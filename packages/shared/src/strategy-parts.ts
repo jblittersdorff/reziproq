@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { goalWatchConfigSchema, hypothesisDraftSchema } from './hypotheses.js';
 import { mandatePointChangeSchema, mandatePointKeepSchema } from './mandate-proposals.js';
+import { shareRuleSchema } from './share-scenarios.js';
 import { strategyValueBasisSchema, strategyValueTypes } from './strategy-value.js';
 
 // ST-01 (K6-a, E-K6-7 ff.): Warengruppenstrategie als Version in vier Teilen. Reziproq schlägt
@@ -34,6 +35,8 @@ export const strategyItemKinds = [
   'initiative',
   'vergabe',
   'mandat',
+  // SZ-01 (K8-c.1): Regel für Anteile in Teil 4, z. B. „Versorgung mindestens 95 %“
+  'regel',
 ] as const;
 export type StrategyItemKind = (typeof strategyItemKinds)[number];
 export const strategyParts = [1, 2, 3, 4] as const;
@@ -114,6 +117,8 @@ export const strategyItemBodySchema = z.object({
   hypothesis: hypothesisDraftSchema.optional(),
   /** WT-01 (K8-a, E-K8-11): Kennzahl eines Ziels für den Zielwächter */
   watch: goalWatchConfigSchema.optional(),
+  /** SZ-01 (K8-c.1): Prüfung einer Regel für Anteile (Aussage „regel“) */
+  rule: shareRuleSchema.optional(),
 });
 export type StrategyItemBody = z.infer<typeof strategyItemBodySchema>;
 

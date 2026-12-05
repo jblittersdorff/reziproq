@@ -1,6 +1,7 @@
 import { inArray, sql } from 'drizzle-orm';
 import type { Database } from './client.js';
 import { seedAkte, seedAktePrivate, seedAkteRules } from './hollmann-akte.js';
+import { seedShares } from './hollmann-anteile.js';
 import { seedRecordings } from './hollmann-aufzeichnungen.js';
 import { seedInvitations } from './hollmann-einladung.js';
 import { seedFeedback } from './hollmann-feedback.js';
@@ -1001,6 +1002,18 @@ export async function seedHollmann(
         saar: saar.relationshipId,
         moldau: byKey('moldau').relationshipId,
         donau: byKey('donau').relationshipId,
+      },
+    });
+    // SZ-01 (K8-c.1): Modell der Anteile Leiterplatten 2028
+    await seedShares(tx, {
+      nid,
+      orgId: hollmann.org.id,
+      materialGroupId: groups.lp.id,
+      relationships: {
+        rheintal: rheintal.relationshipId,
+        saar: saar.relationshipId,
+        moldau: byKey('moldau').relationshipId,
+        weser: byKey('weser').relationshipId,
       },
     });
     // WZ-01 (K8-b.1): Kostenmodell Mehrlagen und Ist je Lieferant

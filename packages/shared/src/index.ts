@@ -107,6 +107,7 @@ export * from './segment-mappe.js';
 export * from './segment-proposal.js';
 export * from './segment-round.js';
 export * from './sentence.js';
+export * from './share-scenarios.js';
 export * from './should-cost.js';
 export * from './spend.js';
 export * from './start.js';

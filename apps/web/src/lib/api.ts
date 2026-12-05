@@ -360,6 +360,7 @@ import {
   type SetRoundSuppliers,
   type SetupImpact,
   type ShareCostRange,
+  type ShareDecide,
   type ShareDeck,
   type SpendRequest,
   type SplitMaterialGroup,
@@ -390,6 +391,7 @@ import {
   segmentModelResponseSchema,
   segmentRoundSchema,
   setAiModeSchema,
+  shareFolderSchema,
   shouldCostViewSchema,
   snoozeResultSchema,
   spendOverviewSchema,
@@ -6307,6 +6309,26 @@ export const releaseRoadmap = (
     roadmapListSchema,
     accessToken,
   );
+
+// SZ-01 (K8-c.2): Mappe „Anteile anpassen“; entscheiden nur der Lead mit Token
+export const shareFolderQueryOptions = (accessToken: string, runId: string) =>
+  queryOptions({
+    queryKey: ['mappe', 'anteile', runId],
+    queryFn: () => getJson(`/mappe/anteile/${runId}`, shareFolderSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const shareToken = (accessToken: string, runId: string) =>
+  sendJson(
+    'POST',
+    `/mappe/anteile/${runId}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+
+export const decideShares = (accessToken: string, runId: string, body: ShareDecide) =>
+  sendJson('POST', `/mappe/anteile/${runId}/entscheiden`, body, shareFolderSchema, accessToken);
 
 /** Anheben bestätigen oder verwerfen, nur die verantwortliche Person (T8-WT1) */
 export const decideCertainty = (

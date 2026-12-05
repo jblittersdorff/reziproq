@@ -21,6 +21,7 @@ import { inOrgClock } from '../../common/org-clock.js';
 import { workerEnabled } from '../agents/worker-levels.js';
 import { berlinDate } from '../today/berlin.js';
 import { recordDone } from '../today/erledigt.js';
+import { SharesService } from './shares.service.js';
 
 // WT-01 Ablauf (K8-a.2, E-K8-9, E-K8-11): Täglich um 06:00 prüft `hypothesis.check_assumptions` alle
 // Annahmen der geltenden Strategien und setzt den Stand mit Beleg; eine verletzte Annahme senkt die
@@ -44,6 +45,7 @@ type HypothesisRow = {
   owner_user_id: string | null;
   lead_user_id: string | null;
   links: unknown;
+  effects: unknown;
   created_at: Date | string;
 };
 
@@ -77,6 +79,7 @@ export class HypothesisCheckService {
     @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
     @Inject(AccountStore) private readonly accounts: AccountStore,
     @Inject(ActionDueStore) private readonly store: ActionDueStore,
+    @Inject(SharesService) private readonly shares: SharesService,
   ) {}
 
   async runDaily(organizationIds?: string[]): Promise<number> {
@@ -223,7 +226,7 @@ export class HypothesisCheckService {
     const hypotheses = (
       await tx.execute<HypothesisRow>(sql`
         select h.id, h.org_id, h.material_group_id, h.version_id, h.code, h.claim, h.certainty,
-          h.state, h.maturity, h.owner_user_id, g.lead_user_id, h.links, h.created_at
+          h.state, h.maturity, h.owner_user_id, g.lead_user_id, h.links, h.effects, h.created_at
         from hypothesis h
         join strategy_version v on v.id = h.version_id and v.status = 'freigegeben'
         join material_group g on g.id = h.material_group_id
@@ -305,6 +308,21 @@ export class HypothesisCheckService {
             'alle Annahmen im Plan, neuer Beleg', 'vorgeschlagen', ${runId}, ${at}
           where not exists (select 1 from certainty_change c
             where c.hypothesis_id = ${hypothesis.id} and c.status = 'vorgeschlagen')`);
+      }
+      // SZ-01 (K8-c.2, E-K8-15): Berührt die gefährdete Hypothese Versorgung oder Einzelquelle,
+      // legt `share.prepare` die Mappe „Anteile anpassen“ an
+      if (
+        state === 'gefaehrdet' &&
+        violated.length > 0 &&
+        (Array.isArray(hypothesis.effects) ? hypothesis.effects : []).some(
+          (effect) =>
+            typeof effect === 'object' &&
+            effect !== null &&
+            'kind' in effect &&
+            (effect.kind === 'versorgung' || effect.kind === 'einzelquelle'),
+        )
+      ) {
+        await this.shares.prepare(tx, orgId, hypothesis.material_group_id, hypothesis.id, at);
       }
       // Erledigt mit Beleg für Lead und verantwortliche Person, je neu verletzte Annahme
       for (const { row, evidence } of violated) {

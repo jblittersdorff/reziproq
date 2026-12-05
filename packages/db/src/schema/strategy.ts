@@ -47,6 +47,7 @@ export const strategyItemKinds = [
   'initiative',
   'vergabe',
   'mandat',
+  'regel',
 ] as const;
 
 export const strategyVersion = pgTable(
@@ -154,7 +155,7 @@ export const strategyItem = pgTable(
   (table) => [
     check(
       'strategy_item_kind',
-      sql`${table.kind} in ('team', 'produktgruppe', 'meilenstein', 'ziel', 'begruendung', 'lage', 'swot', 'hebel', 'map', 'initiative', 'vergabe', 'mandat')`,
+      sql`${table.kind} in ('team', 'produktgruppe', 'meilenstein', 'ziel', 'begruendung', 'lage', 'swot', 'hebel', 'map', 'initiative', 'vergabe', 'mandat', 'regel')`,
     ),
     check('strategy_item_origin', sql`${table.origin} in ('human', 'reziproq', 'signal')`),
     check(

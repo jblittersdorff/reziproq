@@ -930,6 +930,24 @@ const items: ItemSeed[] = [
   ),
   // Vorschau der Mandat-Vorschläge (MV-01, Demo Rheintal): was sich je Punkt ändert und was bleibt
   ...mandateItems,
+  // SZ-01 (K8-c.1): Regeln für Anteile in Teil 4, schon in Version 2
+  ...(
+    [
+      ['Versorgung mindestens 95 %', 'versorgung_min', 95],
+      ['Kein Lieferant über 60 %', 'anteil_max', 60],
+      ['Höchstens 15 % des Bedarfs mit nur einer Quelle', 'einzelquelle_max', 15],
+      ['Erstmuster frühestens 8 Wochen nach der Anfrage', 'erstmuster_wochen_min', 8],
+    ] as const
+  ).map(
+    ([title, kind, value]): ItemSeed => ({
+      part: 4,
+      kind: 'regel',
+      body: { title, rule: { kind, value } },
+      origin: 'human',
+      sources: [data('Zielbild Einkauf 2027')],
+      v3: 'gewaehlt',
+    }),
+  ),
 ];
 
 const at = (iso: string) => new Date(iso);

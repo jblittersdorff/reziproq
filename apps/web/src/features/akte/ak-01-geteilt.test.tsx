@@ -40,7 +40,8 @@ afterEach(tearDownApp);
 
 const id = akteCounterpartRelationship;
 const geteilt = `/beziehungen/${id}?sicht=geteilt`;
-const region = (name: string | RegExp) => screen.findByRole('region', { name });
+// Der erste Aufbau der App braucht im vollen Lauf unter Last länger als die üblichen 1 s
+const region = (name: string | RegExp) => screen.findByRole('region', { name }, { timeout: 5_000 });
 
 describe('AK-01 Von Rheintal: Das Wichtigste und das Geteilte', () => {
   it('Das Wichtigste nennt, was sich zählen lässt, und zeigt, was auf euch wartet', async () => {

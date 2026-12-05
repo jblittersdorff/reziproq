@@ -4,6 +4,7 @@ import { DealFolderPage } from '@/features/deals/deal-folder-page';
 import { MandateProposalPage } from '@/features/mandates/mandate-proposal-page';
 import { MailDraftPage } from '@/features/postfach/mail-draft-page';
 import { SegmentMappePage } from '@/features/relationships/segment-mappe-page';
+import { ShareFolderPage } from '@/features/strategy/share-folder-page';
 import { StrategyFolderPage } from '@/features/strategy/strategy-folder-page';
 import { MapPage } from '@/features/today/map-page';
 import { ValueFolderPage } from '@/features/value/folder-page';
@@ -29,6 +30,8 @@ export const Route = createFileRoute('/_app/mappe/$art/$id')({
     if (art === 'strategie') return <StrategyFolderPage key={id} versionId={id} />;
     // MV-01 (K6-d.2): Mappe „Mandat <Lieferant> an die Strategie anpassen“ je Vorschlag
     if (art === 'mandat') return <MandateProposalPage key={id} id={id} />;
+    // SZ-01 (K8-c.2): Mappe „Anteile anpassen“ je Lauf des Anteile-Rechners
+    if (art === 'anteile') return <ShareFolderPage key={id} runId={id} />;
     return <MapPage id={id} />;
   },
 });

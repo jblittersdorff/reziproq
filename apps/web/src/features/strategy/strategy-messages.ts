@@ -158,6 +158,7 @@ export const strategyMessages = defineMessages({
     awards: 'Vergaben',
     checks: (list: string) => `Prüffragen: ${list}`,
     mandates: 'Vorschau der Mandat-Änderungen',
+    shareRules: 'Regeln für Anteile',
     // Rechte Spalte
     changes: (version: number, count: number) => `Seit Version ${version} geändert · ${count}`,
     noChanges: 'Nichts geändert',
@@ -458,6 +459,7 @@ export const strategyMessages = defineMessages({
     awards: 'Awards',
     checks: (list: string) => `Checks: ${list}`,
     mandates: 'Preview of mandate changes',
+    shareRules: 'Rules for shares',
     changes: (version: number, count: number) => `Changed since version ${version} · ${count}`,
     noChanges: 'Nothing changed',
     viewVersion: (version: number) => `View version ${version}`,

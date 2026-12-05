@@ -43,6 +43,7 @@ export * from './rounds.js';
 export * from './rule-set.js';
 export * from './segment.js';
 export * from './self-assessment.js';
+export * from './share.js';
 export * from './should-cost.js';
 export * from './sso.js';
 export * from './strategy.js';
