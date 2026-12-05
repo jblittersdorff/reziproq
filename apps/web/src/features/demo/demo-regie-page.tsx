@@ -396,6 +396,12 @@ export function DemoRegiePage() {
             </div>
             <p className="text-detail text-muted-foreground">{text.signals.more}</p>
             <p className="text-detail text-muted-foreground">{text.signals.note}</p>
+            {/* KA-01 (K7-b.2): ohne Mailprogramm der Kanal Mail als Vorschau, im eigenen Tab */}
+            <Button variant="secondary" asChild>
+              <a href="/demo/mail" target="_blank" rel="noopener">
+                {text.signals.mailPreview}
+              </a>
+            </Button>
           </SectionCard>
 
           <SectionCard label={text.time.label}>

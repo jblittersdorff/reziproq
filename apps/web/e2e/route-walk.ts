@@ -279,6 +279,7 @@ export async function signIn(page: Page, stored: { locale: 'de' | 'en' }) {
     costRange: null,
     mandate: null,
     offer: null,
+    fulfilled: null,
     valuation: null,
     worth: null,
     next: {

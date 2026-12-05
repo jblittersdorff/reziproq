@@ -1,5 +1,10 @@
 import { type Database, hollmannPeople, sql } from '@reziproq/db';
-import { demoSignalResultSchema, mailCommitmentsViewSchema } from '@reziproq/shared';
+import {
+  demoSignalResultSchema,
+  doneListSchema,
+  mailChannelViewSchema,
+  mailCommitmentsViewSchema,
+} from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -16,7 +21,7 @@ describe('PO-01 Angebot prüfen', () => {
   let app: Awaited<ReturnType<typeof startTestApp>>;
   let db: Database;
   let release: (() => Promise<void>) | undefined;
-  const { janLuka } = hollmannPeople;
+  const { janLuka, saraOst: sara } = hollmannPeople;
 
   async function call(subject: string, method: string, path: string, body?: unknown) {
     const response = await fetch(`${app.baseUrl}/api${path}`, {
@@ -101,5 +106,53 @@ describe('PO-01 Angebot prüfen', () => {
     });
     expect(view.status).toBe('draft');
     expect(view.outcome).toBeNull();
+
+    // K7-b.2: Die Mail erfüllt die Zusage; auf Erledigen gebucht, mit der Mail als Beleg
+    expect(view.fulfilled).toMatchObject({ booked: true, dueOn: '2026-12-19' });
+    const kept = async () =>
+      (
+        await db.execute<{ status: string; ref: string | null }>(sql`
+          select status, fulfilled_evidence->'ref'->>'objectId' as ref from commitment
+          where id = ${view.fulfilled?.commitmentId}`)
+      ).rows[0];
+    expect(await kept()).toEqual({ status: 'kept', ref: view.mail.id });
+
+    // Seitenbereich im Mailprogramm über den Kanal Mail (KA-01, Vorlage K7-Mail)
+    const actions = async () =>
+      Number(
+        (
+          await db.execute<{ n: string }>(sql`
+            select count(*) as n from channel_action
+            where tool = 'mail.check_offer' and object_id = ${view.mail.id}`)
+        ).rows[0]?.n ?? 0,
+      );
+    const panel = mailChannelViewSchema.parse(
+      (await call(janLuka.id, 'GET', `/kanaele/mail/${view.mail.id}`)).body,
+    );
+    expect(panel).toMatchObject({
+      relationship: { id: rheintal, name: 'Rheintal Elektronik' },
+      assignedBy: 'reziproq',
+      offer: { status: 'abweichung', amountCents: 1_860_000 },
+      fulfilled: { booked: true },
+      reply: { to: 'Lea Brandt', onBase: true },
+    });
+    expect(await actions()).toBe(1);
+    // Ist der Kanal Mail aus, kommt dort nichts an (T7-13)
+    await call(sara.id, 'PUT', '/kanaele/mail', { enabled: false, allowedTools: [] });
+    expect((await call(janLuka.id, 'GET', `/kanaele/mail/${view.mail.id}`)).status).toBe(403);
+    expect(await actions()).toBe(1);
+    await call(sara.id, 'PUT', '/kanaele/mail', {
+      enabled: true,
+      allowedTools: ['mail.assign', 'mail.archive', 'mail.check_offer', 'mail.draft_reply'],
+    });
+
+    // In Erledigt zurücknehmen: die Zusage ist wieder offen
+    const done = doneListSchema.parse((await call(janLuka.id, 'GET', '/erledigt')).body);
+    const row = done.rows.find((entry) => entry.action === 'commitment_kept');
+    expect(row).toMatchObject({ subject: 'Angebot Preisgleitklausel Kupfer, Basis 10/2026' });
+    expect(
+      (await call(janLuka.id, 'POST', `/erledigt/${row?.id}/zuruecknehmen`)).status,
+    ).toBeLessThan(300);
+    expect((await kept())?.status).toBe('open');
   });
 });

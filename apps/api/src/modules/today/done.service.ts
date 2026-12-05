@@ -150,6 +150,27 @@ export class DoneService {
             });
             continue;
           }
+          // PO-01 Ablauf 7 (K7-b.2): Zusage des Lieferanten mit seiner Mail als Beleg erfüllt
+          if (payload.success && payload.data.kind === 'commitment_kept') {
+            const kept = payload.data;
+            result.push({
+              id: row.id,
+              at: at.toISOString(),
+              task: row.task,
+              taskName: row.task_name,
+              status: row.undone_at ? 'undone' : 'done',
+              action: 'commitment_kept',
+              subject: kept.title,
+              sender: kept.sender,
+              counterpart: names.get(kept.relationshipId) ?? counterpart,
+              href: row.undone_at
+                ? null
+                : `/beziehungen/${kept.relationshipId}?sicht=privat#mail-${kept.mailId}`,
+              openDrafts: 0,
+              undo: { possible: blocker === null, blocker },
+            });
+            continue;
+          }
           // K1-g.2: Mail, die das Postfach selbst abgelegt hat
           if (payload.success && payload.data.kind === 'mail_assign') {
             const mail = payload.data;
@@ -439,6 +460,15 @@ async function changedSince(
     ).rows;
     return !mail || mail.relationship_id !== payload.relationshipId || mail.visibility !== 'team';
   }
+  // K7-b.2: Die Zusage ist nicht mehr mit dieser Mail erfüllt (wieder offen oder anders gebucht)
+  if (payload.kind === 'commitment_kept') {
+    const [row] = (
+      await tx.execute<{ status: string; ref: string | null }>(sql`
+        select status, fulfilled_evidence->'ref'->>'objectId' as ref from commitment
+        where id = ${payload.commitmentId}`)
+    ).rows;
+    return row?.status !== 'kept' || row.ref !== payload.mailId;
+  }
   // K3-d.3: Ein geteiltes oder neu gebautes Deck ist nicht mehr der Entwurf von damals
   if (payload.kind === 'deck_built') return !(await deckUnchanged(tx, payload));
   // K5-c.3: Eine Zusage aus dem Deal wurde seitdem geändert, gebucht oder entfernt
@@ -505,6 +535,11 @@ async function undoPayload(tx: TenantTransaction, payload: UndoPayload, userId: 
   }
   if (payload.kind === 'deck_built') {
     await undoDeckBuilt(tx, payload);
+    return;
+  }
+  // K7-b.2: Die Zusage ist wieder offen, wie vor der Mail
+  if (payload.kind === 'commitment_kept') {
+    await tx.execute(sql`select app_zusage_status(${payload.commitmentId}, 'open', null)`);
     return;
   }
   // K5-c.3: Die Zusagen aus dem Deal entfallen; der Deal selbst bleibt, wie er gilt

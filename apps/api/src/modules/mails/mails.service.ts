@@ -21,6 +21,7 @@ import {
   type MandateTerm,
   mailDetectRequestSchema,
   maxAttachmentBytes,
+  type OfferCheck,
   type WorkerLevel,
 } from '@reziproq/shared';
 import { generateText } from 'ai';
@@ -496,6 +497,20 @@ export class MailsService implements OnModuleInit {
       const missing = basis.version === null && basis.focus && terms.length > 0;
       const blocked = missing || checks.some((check) => check.status === 'outside');
       const deviates = offer?.status === 'abweichung';
+      // K7-b.2 (Vorlage K7-Mail): Die Mail erfüllt die Zusage, auf die sich das Angebot bezieht;
+      // auf Erledigen bucht Reziproq sie mit der Mail als Beleg (zurücknehmbar in Erledigt)
+      const fulfilled = offer
+        ? await this.fulfil(tx, {
+            offer,
+            orgId,
+            userId,
+            relationshipId,
+            mailId,
+            mail,
+            sender: sender.name,
+            signer,
+          })
+        : null;
       const content: MailCommitmentsContent = {
         sender,
         commitments,
@@ -510,6 +525,7 @@ export class MailsService implements OnModuleInit {
               : replyText({ sender: sender.name, commitments, signer }),
         },
         ...(offer ? { offer } : {}),
+        ...(fulfilled ? { fulfilled } : {}),
         ...(terms.length > 0
           ? {
               mandate: {
@@ -584,6 +600,81 @@ export class MailsService implements OnModuleInit {
         .set({ extracted: { commitments }, replyDraftId: draftId })
         .where(eq(schema.filedMail.id, mailId));
     });
+  }
+
+  /**
+   * K7-b.2 (PO-01 Ablauf 7, KA-01 Mail): Bezieht sich das Angebot auf eine offene Zusage des
+   * Lieferanten, erfüllt die Mail sie. Auf der Stufe Erledigen von „Zusagen nachhalten“ bucht
+   * Reziproq sie als gehalten mit der Mail als Beleg und hält es in Erledigt fest (zurücknehmbar);
+   * sonst bleibt es ein vorbereiteter Schritt.
+   */
+  private async fulfil(
+    tx: TenantTransaction,
+    input: {
+      offer: OfferCheck;
+      orgId: string;
+      userId: string;
+      relationshipId: string;
+      mailId: string;
+      mail: IncomingMail;
+      sender: string;
+      signer: string;
+    },
+  ) {
+    const { offer } = input;
+    if (offer.agreedFrom.kind !== 'zusage' || !offer.agreedFrom.id) return null;
+    const [commitment] = (
+      await tx.execute<{ id: string; title: string; due_on: string }>(sql`
+        select id, title, due_on::text as due_on from commitment
+        where id = ${offer.agreedFrom.id} and relationship_id = ${input.relationshipId}
+          and side = 'supplier' and status = 'open'`)
+    ).rows;
+    if (!commitment) return null;
+    const level = await workerLevelFor(
+      tx,
+      { orgId: input.orgId, userId: input.userId },
+      'commitment_followup',
+    );
+    const booked = level === 'do';
+    if (booked) {
+      const evidence = {
+        kind: 'document',
+        note: `Angebot per Mail von ${input.sender}`,
+        ref: {
+          objectType: 'filed_mail',
+          objectId: input.mailId,
+          title: input.mail.subject || 'Mail',
+        },
+        byUserId: input.userId,
+        byName: input.signer,
+        at: currentTime().toISOString(),
+      };
+      await tx.execute(
+        sql`select app_zusage_status(${commitment.id}, 'kept', ${JSON.stringify(evidence)}::jsonb)`,
+      );
+      await recordDone(tx, {
+        orgId: input.orgId,
+        userId: input.userId,
+        workerKey: 'commitment_followup',
+        relationshipId: input.relationshipId,
+        contextType: 'commitment',
+        contextId: commitment.id,
+        undo: {
+          kind: 'commitment_kept',
+          commitmentId: commitment.id,
+          title: commitment.title,
+          relationshipId: input.relationshipId,
+          mailId: input.mailId,
+          sender: input.sender,
+        },
+      });
+    }
+    return {
+      commitmentId: commitment.id,
+      title: commitment.title,
+      dueOn: commitment.due_on,
+      booked,
+    };
   }
 
   /**

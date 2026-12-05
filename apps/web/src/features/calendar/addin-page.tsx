@@ -16,6 +16,7 @@ import { StatusLine } from '@/components/ui/status-line';
 import { Switch } from '@/components/ui/switch';
 import { RequireLogin } from '@/features/auth/require-login';
 import { useMe } from '@/features/auth/use-me';
+import { MailSidePanel } from '@/features/channels/mail-side-panel';
 import { detectAddin, detectMail, fileMail, registerAddin } from '@/lib/api';
 import { useLocale, useT } from '@/lib/i18n';
 import {
@@ -294,6 +295,8 @@ function MailPane({ message, accessToken }: { message: OutlookMessage; accessTok
           {text.mailOpen}
         </a>
       )}
+      {/* KA-01 Mail (K7-b.2, Vorlage K7-Mail): nach dem Ablegen der Seitenbereich von Reziproq */}
+      {result?.mailId && <MailSidePanel mailId={result.mailId} />}
       {failed && <StatusLine message={failed} tone="warning" />}
       <Button loading={busy} disabled={!supplier || Boolean(result)} onClick={() => void file()}>
         {text.mailSave}

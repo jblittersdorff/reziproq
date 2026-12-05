@@ -34,6 +34,8 @@ export interface MailCommitmentsContent {
   mandate?: MailMandate;
   /** PO-01 Ablauf 7 (K7-b.1, T7-12): Angebot gegen Zusage und Protokoll */
   offer?: OfferCheck;
+  /** K7-b.2: offene Zusage des Lieferanten, die diese Mail erfüllt */
+  fulfilled?: { commitmentId: string; title: string; dueOn: string; booked: boolean };
 }
 
 const monthNames = [

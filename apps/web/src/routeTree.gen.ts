@@ -24,6 +24,7 @@ import { Route as AppMenuRouteImport } from './routes/_app/menu'
 import { Route as AddinOutlookRouteImport } from './routes/addin/outlook'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as BTokenRouteImport } from './routes/b/$token'
+import { Route as DemoMailRouteImport } from './routes/demo/mail'
 import { Route as DemoZweiFensterRouteImport } from './routes/demo/zwei-fenster'
 import { Route as EinladungTokenRouteRouteImport } from './routes/einladung/$token/route'
 import { Route as FolienMeetingIdRouteImport } from './routes/folien/$meetingId'
@@ -339,6 +340,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
 const BTokenRoute = BTokenRouteImport.update({
   id: '/b/$token',
   path: '/b/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoMailRoute = DemoMailRouteImport.update({
+  id: '/demo/mail',
+  path: '/demo/mail',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemoZweiFensterRoute = DemoZweiFensterRouteImport.update({
@@ -1764,6 +1770,7 @@ export interface FileRoutesByFullPath {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/demo/mail': typeof DemoMailRoute
   '/demo/zwei-fenster': typeof DemoZweiFensterRoute
   '/folien/$meetingId': typeof FolienMeetingIdRoute
   '/moderation/$meetingId': typeof ModerationMeetingIdRoute
@@ -2021,6 +2028,7 @@ export interface FileRoutesByTo {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/demo/mail': typeof DemoMailRoute
   '/demo/zwei-fenster': typeof DemoZweiFensterRoute
   '/folien/$meetingId': typeof FolienMeetingIdRoute
   '/moderation/$meetingId': typeof ModerationMeetingIdRoute
@@ -2278,6 +2286,7 @@ export interface FileRoutesById {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/demo/mail': typeof DemoMailRoute
   '/demo/zwei-fenster': typeof DemoZweiFensterRoute
   '/folien/$meetingId': typeof FolienMeetingIdRoute
   '/moderation/$meetingId': typeof ModerationMeetingIdRoute
@@ -2538,6 +2547,7 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/demo/mail'
     | '/demo/zwei-fenster'
     | '/folien/$meetingId'
     | '/moderation/$meetingId'
@@ -2795,6 +2805,7 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/demo/mail'
     | '/demo/zwei-fenster'
     | '/folien/$meetingId'
     | '/moderation/$meetingId'
@@ -3051,6 +3062,7 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/demo/mail'
     | '/demo/zwei-fenster'
     | '/folien/$meetingId'
     | '/moderation/$meetingId'
@@ -3304,6 +3316,7 @@ export interface RootRouteChildren {
   AddinOutlookRoute: typeof AddinOutlookRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BTokenRoute: typeof BTokenRoute
+  DemoMailRoute: typeof DemoMailRoute
   DemoZweiFensterRoute: typeof DemoZweiFensterRoute
   FolienMeetingIdRoute: typeof FolienMeetingIdRoute
   ModerationMeetingIdRoute: typeof ModerationMeetingIdRoute
@@ -3416,6 +3429,13 @@ declare module '@tanstack/react-router' {
       path: '/b/$token'
       fullPath: '/b/$token'
       preLoaderRoute: typeof BTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo/mail': {
+      id: '/demo/mail'
+      path: '/demo/mail'
+      fullPath: '/demo/mail'
+      preLoaderRoute: typeof DemoMailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo/zwei-fenster': {
@@ -5798,6 +5818,7 @@ const rootRouteChildren: RootRouteChildren = {
   AddinOutlookRoute: AddinOutlookRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BTokenRoute: BTokenRoute,
+  DemoMailRoute: DemoMailRoute,
   DemoZweiFensterRoute: DemoZweiFensterRoute,
   FolienMeetingIdRoute: FolienMeetingIdRoute,
   ModerationMeetingIdRoute: ModerationMeetingIdRoute,

@@ -121,6 +121,8 @@ export const demoRegieMessages = defineMessages({
       playedRush:
         'Eilabruf Rheintal ist da: als Reibung gebucht, „Prognose gegen Preis“ ist nachgerechnet.',
       note: 'Jedes Signal läuft durch dieselben Dienste wie im Betrieb: Triage, Worker, Entwürfe, Erledigt.',
+      // KA-01 (K7-b.2): Kanal Mail als Vorschau im Browser
+      mailPreview: 'Mailprogramm als Vorschau öffnen',
       more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
@@ -366,6 +368,7 @@ export const demoRegieMessages = defineMessages({
       mailKimKaiser: 'Mail from Kim Kaiser',
       mailPrice: 'Mail with price −4 %',
       note: 'Every signal runs through the same services as in production: triage, workers, drafts, done.',
+      mailPreview: 'Open mail program preview',
       rush: 'Rheintal rush call-off',
       deal: 'Rheintal proposes a deal',
       offer: 'Copper offer mail',

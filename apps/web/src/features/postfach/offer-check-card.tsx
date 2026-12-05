@@ -39,6 +39,7 @@ export function OfferCheckCard({ offer }: { offer: OfferCheck }) {
               title={text.change(offer.material, agreed, offered)}
               detail={offer.source ?? undefined}
               value={`${offer.changePercent > 0 ? '+' : ''}${percent(offer.changePercent, locale)} %`}
+              wrap
             />
           )}
           {offer.amountCents !== null &&
@@ -55,6 +56,7 @@ export function OfferCheckCard({ offer }: { offer: OfferCheck }) {
                   percent(offer.changePercent, locale),
                 )}
                 value={`≈ ${formatKilo({ amountCents: offer.amountCents, currency: 'EUR' }, locale)}`}
+                wrap
               />
             )}
         </RowGroup>

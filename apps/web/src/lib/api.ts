@@ -212,6 +212,8 @@ import {
   type MergeMaterialGroup,
   type MilestoneRequest,
   mailApprovalTokensSchema,
+  mailChannelListSchema,
+  mailChannelViewSchema,
   mailCommitmentsViewSchema,
   mandateProposalViewSchema,
   mandateTokenSchema,
@@ -6285,6 +6287,21 @@ export async function releaseStrategy(
     accessToken,
   );
 }
+
+// KA-01 Mail (K7-b.2): Seitenbereich im Mailprogramm und Vorschau in der Regie
+export const mailChannelQueryOptions = (accessToken: string, mailId: string) =>
+  queryOptions({
+    queryKey: ['kanaele', 'mail', mailId],
+    queryFn: () => getJson(`/kanaele/mail/${mailId}`, mailChannelViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const mailChannelListQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['kanaele', 'mail'],
+    queryFn: () => getJson('/kanaele/mail', mailChannelListSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
 
 // MS-01 (K6-e.2): Blatt „Marktsignal“; Vorschläge übernehmen oder verwerfen (nur Mensch, kein Token)
 export const marketSignalQueryOptions = (accessToken: string, id: string) =>

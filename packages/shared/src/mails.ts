@@ -125,6 +125,19 @@ export const mailCommitmentsViewSchema = z.object({
   mandate: mailMandateSchema.nullable(),
   /** PO-01 Ablauf 7 (K7-b.1, T7-12): Angebot gegen Zusage und Protokoll; null ohne Angebot */
   offer: offerCheckSchema.nullable().default(null),
+  /**
+   * K7-b.2 (Vorlage K7-Mail): Die Mail erfüllt eine offene Zusage des Lieferanten (etwa das
+   * zugesagte Angebot); gebucht auf Erledigen, sonst vorbereitet
+   */
+  fulfilled: z
+    .object({
+      commitmentId: z.uuid(),
+      title: z.string(),
+      dueOn: z.iso.date(),
+      booked: z.boolean(),
+    })
+    .nullable()
+    .default(null),
   /** Darf anpassen, verwerfen und freigeben */
   canDecide: z.boolean(),
   /** Nach der Freigabe (K2-d.4): was angelegt und gesendet wurde; sonst null */
@@ -248,3 +261,51 @@ export const composeSentSchema = z.object({
   href: z.string(),
 });
 export type ComposeSent = z.infer<typeof composeSentSchema>;
+
+/**
+ * KA-01 Mail (K7-b.2, Vorlage K7-Mail): Seitenbereich im Mailprogramm zu einer abgelegten Mail.
+ * Zuordnung, Prüfung des Angebots, vorbereitete Schritte; nur die eigene Seite sieht ihn.
+ */
+export const mailChannelViewSchema = z.object({
+  mail: z.object({
+    id: z.uuid(),
+    subject: z.string(),
+    fromName: z.string(),
+    sentAt: z.string(),
+  }),
+  relationship: z.object({ id: z.uuid(), name: z.string() }),
+  assignedBy: z.enum(['reziproq', 'human']),
+  offer: offerCheckSchema.nullable(),
+  fulfilled: z
+    .object({
+      commitmentId: z.uuid(),
+      title: z.string(),
+      dueOn: z.iso.date(),
+      booked: z.boolean(),
+    })
+    .nullable(),
+  /** Antwortentwurf in Kurz prüfen; null ohne Entwurf */
+  reply: z
+    .object({
+      draftId: z.uuid(),
+      to: z.string(),
+      /** Die Antwort verweist auf die vereinbarte Basis (Angebot weicht ab) */
+      onBase: z.boolean(),
+    })
+    .nullable(),
+});
+export type MailChannelView = z.infer<typeof mailChannelViewSchema>;
+
+/** K7-b.2: abgelegte Mails für die Vorschau des Mailprogramms in der Regie, neueste zuerst */
+export const mailChannelListSchema = z.object({
+  mails: z.array(
+    z.object({
+      id: z.uuid(),
+      subject: z.string(),
+      fromName: z.string(),
+      sentAt: z.string(),
+      relationship: z.object({ id: z.uuid(), name: z.string() }),
+    }),
+  ),
+});
+export type MailChannelList = z.infer<typeof mailChannelListSchema>;

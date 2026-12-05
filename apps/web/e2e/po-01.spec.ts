@@ -70,6 +70,7 @@ const view: MailCommitmentsView = {
   },
   mandate: null,
   offer: null,
+  fulfilled: null,
   canDecide: true,
   outcome: null,
 };

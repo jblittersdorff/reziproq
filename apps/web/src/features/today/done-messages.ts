@@ -79,6 +79,7 @@ export const doneMessages = defineMessages({
       commitment_remind: (n: number) =>
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Zusagen`,
       call_resolved: (n: number) => `${n} ${plural(n, 'Gespräch', 'Gespräche')} nicht mehr nötig`,
+      commitment_kept: (n: number) => `${n} ${plural(n, 'Zusage', 'Zusagen')} erfüllt gebucht`,
       contribution_remind: (n: number) =>
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Beiträge`,
       deck_built: (n: number) => `${n} ${plural(n, 'Deck', 'Decks')} gebaut`,
@@ -109,6 +110,9 @@ export const doneMessages = defineMessages({
         `Mail${subject ? ` „${subject}“` : ''}${sender ? ` von ${sender}` : ''}${
           counterpart ? ` der Beziehung ${counterpart}` : ''
         } zugeordnet`,
+      // PO-01 Ablauf 7 (K7-b.2): mit der Mail des Lieferanten als Beleg
+      commitment_kept: (title: string | null, sender: string | null) =>
+        `Zusage „${title ?? ''}“ als erfüllt gebucht, Beleg: Mail${sender ? ` von ${sender}` : ''}`,
       // ZQ-01 Regel 5 (K2-b.6, E-K1-5): Die Erinnerung trägt die Kennzeichnung von Reziproq
       commitment_remind: (title: string | null, recipient: string | null) =>
         `${recipient ?? 'Lieferant'} an die Zusage „${title ?? ''}“ erinnert, als Nachricht von Reziproq`,
@@ -196,6 +200,8 @@ export const doneMessages = defineMessages({
       mail_assign: (n: number) => `${n} ${plural(n, 'mail', 'mails')} assigned`,
       commitment_remind: (n: number) => `${n} commitment ${plural(n, 'reminder', 'reminders')}`,
       call_resolved: (n: number) => `${n} ${plural(n, 'call', 'calls')} no longer needed`,
+      commitment_kept: (n: number) =>
+        `${n} ${plural(n, 'commitment', 'commitments')} booked as kept`,
       contribution_remind: (n: number) => `${n} contribution ${plural(n, 'reminder', 'reminders')}`,
       deck_built: (n: number) => `${n} ${plural(n, 'deck', 'decks')} built`,
       deal_commitments: (n: number) => `${n} ${plural(n, 'deal', 'deals')} turned into commitments`,
@@ -222,6 +228,8 @@ export const doneMessages = defineMessages({
         `Mail${subject ? ` “${subject}”` : ''}${sender ? ` from ${sender}` : ''} assigned${
           counterpart ? ` to ${counterpart}` : ''
         }`,
+      commitment_kept: (title: string | null, sender: string | null) =>
+        `Commitment “${title ?? ''}” booked as kept, evidence: mail${sender ? ` from ${sender}` : ''}`,
       commitment_remind: (title: string | null, recipient: string | null) =>
         `Reminded ${recipient ?? 'the supplier'} of the commitment “${title ?? ''}”, as a message from Reziproq`,
       contribution_remind: (

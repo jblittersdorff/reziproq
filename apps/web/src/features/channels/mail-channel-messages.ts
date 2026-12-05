@@ -1,0 +1,63 @@
+import { defineMessages } from '@/lib/i18n';
+
+// KA-01 Mail (K7-b.2, Vorlage K7-Mail): Seitenbereich im Mailprogramm und Vorschau in der Regie
+
+export const mailChannelMessages = defineMessages({
+  de: {
+    loading: 'Reziproq lädt',
+    failed: 'Reziproq ist hier gerade nicht erreichbar.',
+    off: 'Der Kanal Mail ist für dich oder deine Organisation aus. Hier kommt nichts an.',
+    assigned: 'zugeordnet · samt Anhang im Verlauf',
+    assignedByYou: 'von dir zugeordnet · samt Anhang im Verlauf',
+    done: 'erledigt',
+    prepared: (count: number) => `Vorbereitet · ${count}`,
+    fulfilled: (title: string, due: string) => `Zusage „${title} bis ${due}“ erfüllt`,
+    fulfilledBooked: 'gebucht, in Erledigt zurücknehmbar',
+    fulfilledOpen: 'vorbereitet, buchen kannst du in der Akte',
+    doIt: 'Erledigen',
+    suggestion: 'Vorschlag',
+    reply: (name: string) => `Antwort an ${name}`,
+    replyOnBase: (month: string) => `freundlich auf Basis ${month} aus dem Protokoll verweisen`,
+    replyDraft: 'als Entwurf in Kurz prüfen',
+    draft: 'Entwurf',
+    checkReply: 'Antwort prüfen',
+    openFile: 'Akte öffnen',
+    never: (org: string) =>
+      `Reziproq sendet hier nichts im Namen von ${org}. Antworten mit Zusagen oder Preisen gibst du frei.`,
+    preview: 'Vorschau · Mailprogramm stark vereinfacht · Reziproq als Seitenbereich rechts',
+    inbox: 'Posteingang',
+    to: (names: string, when: string) => `an ${names} · ${when}`,
+    choose: 'Mail',
+    empty:
+      'Noch keine abgelegte Mail. Spiel in der Regie eine Mail ein, etwa „Mail Kupferangebot“.',
+    back: 'Demo-Regie',
+  },
+  en: {
+    loading: 'Reziproq is loading',
+    failed: 'Reziproq cannot be reached here right now.',
+    off: 'The mail channel is off for you or your organisation. Nothing arrives here.',
+    assigned: 'assigned · with attachment in the history',
+    assignedByYou: 'assigned by you · with attachment in the history',
+    done: 'done',
+    prepared: (count: number) => `Prepared · ${count}`,
+    fulfilled: (title: string, due: string) => `Commitment “${title} by ${due}” fulfilled`,
+    fulfilledBooked: 'booked, can be undone in Done',
+    fulfilledOpen: 'prepared, you can book it in the file',
+    doIt: 'Do',
+    suggestion: 'Suggestion',
+    reply: (name: string) => `Reply to ${name}`,
+    replyOnBase: (month: string) => `politely refer to base ${month} from the minutes`,
+    replyDraft: 'as a draft in Quick review',
+    draft: 'Draft',
+    checkReply: 'Review reply',
+    openFile: 'Open file',
+    never: (org: string) =>
+      `Reziproq sends nothing here on behalf of ${org}. You approve replies with commitments or prices.`,
+    preview: 'Preview · mail program greatly simplified · Reziproq as a side panel on the right',
+    inbox: 'Inbox',
+    to: (names: string, when: string) => `to ${names} · ${when}`,
+    choose: 'Mail',
+    empty: 'No filed mail yet. Play a mail in the director, e.g. “Copper offer mail”.',
+    back: 'Demo director',
+  },
+});

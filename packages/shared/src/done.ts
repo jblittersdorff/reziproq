@@ -55,6 +55,17 @@ export const undoPayloadSchema = z.discriminatedUnion('kind', [
     /** Name der Person beim Lieferanten, die die Erinnerung bekam */
     recipient: z.string(),
   }),
+  // PO-01 Ablauf 7 (K7-b.2, KA-01 Mail): Eine Mail des Lieferanten erfüllt seine Zusage (etwa das
+  // zugesagte Angebot); Reziproq bucht sie mit der Mail als Beleg, zurücknehmbar
+  z.object({
+    kind: z.literal('commitment_kept'),
+    commitmentId: z.uuid(),
+    title: z.string(),
+    relationshipId: z.uuid(),
+    mailId: z.uuid(),
+    /** Absender der Mail, die den Beleg gibt */
+    sender: z.string(),
+  }),
   // T2-09 (K2-d.7, E-K2-16): Der Vorschlag „Ruf <Person> an“ ist erledigt, weil die überfällige
   // Zusage einen neuen Termin hat (Ersatz, etwa aus einer Mail). Nichts zum Zurücknehmen.
   z.object({
@@ -170,6 +181,8 @@ export const doneActions = [
   'mail_assign',
   'commitment_remind',
   'call_resolved',
+  // PO-01 Ablauf 7 (K7-b.2): Zusage mit einer Mail als Beleg erfüllt gebucht
+  'commitment_kept',
   // BE-01 (K3-c.4): Erinnerung an einen Beitrag zum Termin
   'contribution_remind',
   // DK-01 (K3-d.3): Deck nach der Frist gebaut
