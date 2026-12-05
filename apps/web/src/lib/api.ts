@@ -78,6 +78,7 @@ import {
   categoryReviewSchema,
   categoryScorecardSchema,
   categorySegmentationSchema,
+  chatChannelViewSchema,
   colleagueInvitationsSchema,
   commentListSchema,
   commitmentsSchema,
@@ -6289,6 +6290,40 @@ export async function releaseStrategy(
     accessToken,
   );
 }
+
+// KA-01 Chat (K7-d): Tageslage und Karten; Freigeben mit Token über den Kanal Chat
+export const chatChannelQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['kanaele', 'chat'],
+    queryFn: () => getJson('/kanaele/chat', chatChannelViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export async function releaseFromChat(accessToken: string, bookingId: string) {
+  const { confirm } = await sendJson(
+    'POST',
+    `/kanaele/chat/freigabe/${bookingId}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/kanaele/chat/freigabe/${bookingId}`,
+    { token: confirm },
+    z.object({ byName: z.string(), at: z.string() }),
+    accessToken,
+  );
+}
+
+export const laterFromChat = (accessToken: string, bookingId: string) =>
+  sendJson(
+    'POST',
+    `/kanaele/chat/freigabe/${bookingId}/morgen`,
+    {},
+    z.object({ ok: z.literal(true) }),
+    accessToken,
+  );
 
 // KA-01 Kalender (K7-c): Abschnitt „Briefing von Reziproq“ im Termin und Vorschau in der Regie
 export const calendarChannelQueryOptions = (accessToken: string, meetingId: string) =>

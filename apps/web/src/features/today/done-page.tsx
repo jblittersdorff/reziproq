@@ -40,6 +40,8 @@ function rowText(text: Text, row: DoneRow) {
     return text.text.commitment_remind(row.subject, row.recipient ?? null);
   if (row.action === 'commitment_kept')
     return text.text.commitment_kept(row.subject, row.sender ?? null);
+  if (row.action === 'channel_release')
+    return text.text.channel_release(row.subject, text.text.channels[row.channel ?? 'chat']);
   if (row.action === 'contribution_remind' && row.status !== 'failed')
     return text.text.contribution_remind(
       row.subject,
@@ -121,6 +123,7 @@ export function DonePage() {
     count('mail_assign') > 0 && text.chips.mail_assign(count('mail_assign')),
     count('commitment_remind') > 0 && text.chips.commitment_remind(count('commitment_remind')),
     count('commitment_kept') > 0 && text.chips.commitment_kept(count('commitment_kept')),
+    count('channel_release') > 0 && text.chips.channel_release(count('channel_release')),
     count('call_resolved') > 0 && text.chips.call_resolved(count('call_resolved')),
     count('contribution_remind') > 0 &&
       text.chips.contribution_remind(count('contribution_remind')),

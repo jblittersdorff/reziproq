@@ -409,6 +409,12 @@ export function DemoRegiePage() {
                   {text.signals.calendarPreview}
                 </a>
               </Button>
+              {/* KA-01 (K7-d): Kanal Chat als Vorschau */}
+              <Button variant="secondary" asChild>
+                <a href="/demo/chat" target="_blank" rel="noopener">
+                  {text.signals.chatPreview}
+                </a>
+              </Button>
             </div>
           </SectionCard>
 

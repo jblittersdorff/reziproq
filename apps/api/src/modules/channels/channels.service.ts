@@ -151,6 +151,18 @@ export class ChannelsService {
     if (denial) throw new ForbiddenException({ statusCode: 403, code: denial });
   }
 
+  /** Ob ein Aufruf durchginge, ohne ihn festzuhalten (z. B. ob Karten für Freigaben erscheinen) */
+  async allows(
+    tx: TenantTransaction,
+    auth: AuthContext,
+    channel: ChannelKey,
+    tool: string,
+  ): Promise<boolean> {
+    const policy = channelPolicyOf(await this.policies(tx), channel);
+    const mine = await this.mine(tx, auth.userId);
+    return channelToolDenial(policy, mine(channel), tool) === null;
+  }
+
   /** Aufruf prüfen und festhalten; gibt die ID der Aktion für Erledigt zurück */
   async call(tx: TenantTransaction, auth: AuthContext, call: ChannelCall): Promise<string> {
     await this.guard(tx, auth, call.channel, call.tool);

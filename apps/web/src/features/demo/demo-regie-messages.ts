@@ -124,6 +124,7 @@ export const demoRegieMessages = defineMessages({
       // KA-01 (K7-b.2): Kanal Mail als Vorschau im Browser
       mailPreview: 'Mailprogramm als Vorschau öffnen',
       calendarPreview: 'Kalender als Vorschau öffnen',
+      chatPreview: 'Chat als Vorschau öffnen',
       more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
@@ -371,6 +372,7 @@ export const demoRegieMessages = defineMessages({
       note: 'Every signal runs through the same services as in production: triage, workers, drafts, done.',
       mailPreview: 'Open mail program preview',
       calendarPreview: 'Open calendar preview',
+      chatPreview: 'Open chat preview',
       rush: 'Rheintal rush call-off',
       deal: 'Rheintal proposes a deal',
       offer: 'Copper offer mail',

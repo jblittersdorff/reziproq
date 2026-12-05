@@ -80,6 +80,7 @@ export const doneMessages = defineMessages({
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Zusagen`,
       call_resolved: (n: number) => `${n} ${plural(n, 'Gespräch', 'Gespräche')} nicht mehr nötig`,
       commitment_kept: (n: number) => `${n} ${plural(n, 'Zusage', 'Zusagen')} erfüllt gebucht`,
+      channel_release: (n: number) => `${n} ${plural(n, 'Freigabe', 'Freigaben')} über Kanäle`,
       contribution_remind: (n: number) =>
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Beiträge`,
       deck_built: (n: number) => `${n} ${plural(n, 'Deck', 'Decks')} gebaut`,
@@ -110,6 +111,10 @@ export const doneMessages = defineMessages({
         `Mail${subject ? ` „${subject}“` : ''}${sender ? ` von ${sender}` : ''}${
           counterpart ? ` der Beziehung ${counterpart}` : ''
         } zugeordnet`,
+      // KA-01 (K7-d, T7-10): eigene Freigabe über einen Kanal, mit Anmeldung und Token
+      channel_release: (title: string | null, channel: string) =>
+        `Wirkung${title ? ` „${title}“` : ''} freigegeben, über ${channel}`,
+      channels: { mail: 'Mail', kalender: 'Kalender', chat: 'Chat', sprache: 'Sprache' },
       // PO-01 Ablauf 7 (K7-b.2): mit der Mail des Lieferanten als Beleg
       commitment_kept: (title: string | null, sender: string | null) =>
         `Zusage „${title ?? ''}“ als erfüllt gebucht, Beleg: Mail${sender ? ` von ${sender}` : ''}`,
@@ -202,6 +207,7 @@ export const doneMessages = defineMessages({
       call_resolved: (n: number) => `${n} ${plural(n, 'call', 'calls')} no longer needed`,
       commitment_kept: (n: number) =>
         `${n} ${plural(n, 'commitment', 'commitments')} booked as kept`,
+      channel_release: (n: number) => `${n} ${plural(n, 'approval', 'approvals')} via channels`,
       contribution_remind: (n: number) => `${n} contribution ${plural(n, 'reminder', 'reminders')}`,
       deck_built: (n: number) => `${n} ${plural(n, 'deck', 'decks')} built`,
       deal_commitments: (n: number) => `${n} ${plural(n, 'deal', 'deals')} turned into commitments`,
@@ -230,6 +236,9 @@ export const doneMessages = defineMessages({
         }`,
       commitment_kept: (title: string | null, sender: string | null) =>
         `Commitment “${title ?? ''}” booked as kept, evidence: mail${sender ? ` from ${sender}` : ''}`,
+      channel_release: (title: string | null, channel: string) =>
+        `Impact${title ? ` “${title}”` : ''} approved, via ${channel}`,
+      channels: { mail: 'mail', kalender: 'calendar', chat: 'chat', sprache: 'voice' },
       commitment_remind: (title: string | null, recipient: string | null) =>
         `Reminded ${recipient ?? 'the supplier'} of the commitment “${title ?? ''}”, as a message from Reziproq`,
       contribution_remind: (

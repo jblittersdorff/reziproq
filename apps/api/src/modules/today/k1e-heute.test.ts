@@ -11,8 +11,8 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteRelationships, insertRelationships } from '../../testing/relationships.js';
 import { startTestApp } from '../../testing/test-app.js';
-import { berlinDate } from './berlin.js';
 import { insertWorkItems } from '../../testing/work-items.js';
+import { berlinDate } from './berlin.js';
 
 // HE-01 Seite Heute (K1-e.1) über die API: Ansicht Fokus mit „Das Wichtigste“, Kurz prüfen,
 // „Diese Woche“ und „Wartet auf andere“; Ansicht Alles mit jedem offenen Thema der Person in den

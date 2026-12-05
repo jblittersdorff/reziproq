@@ -158,6 +158,8 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Angebot verdienter Autonomie ab 40 Fällen, 95 % und Goldset, Mappe nach K5-Autonomie, Annehmen mit Token bis zur Obergrenze (T5-21, T5-AU1 bis T5-AU3).
   - Routineantworten auf Vorbereiten und Erledigen, Zurücknehmen setzt die Stufe zurück; Kennzeichnung jeder Nachricht in der Mitte (T5-18); Drehbuch „Autonomie wird verdient“ als E2E.
   - Voller Lauf: Unit 423 Dateien grün (4985 Tests), E2E 310 grün.
+- K7-d: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, nach E-K7-2, E-K7-6 und E-K7-7). Schritte:
+  - K7-d.1 Chat nach Vorlage K7-Teams: Tageslage von 06:30 mit demselben Satz wie Heute; Karte „Wirkung freigeben“ aus derselben Mappe (T7-07), Freigeben mit Anmeldung und Token über den Kanal Chat, „Morgen“, Mappe öffnen; danach die Bestätigung im Chat und der Eintrag in Erledigt mit Kanal (T7-10); Freigaben im Chat schaltet der Admin ab (E-K7-2). Vorschau in der Regie, Drehbuch K7 Schritt 2. Freigaben „Plan intern“ folgen, sobald es die Mappe dafür gibt.
 - K7-c: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K7-9 ff.). Schritte:
   - K7-c.1 Abschnitt „Briefing von Reziproq“ im Termin nach Vorlage K7-Kalender über den Kanal Kalender, nur für die eigene Organisation (T7-09), Vorschau des Kalenders in der Regie, Drehbuch K7 Schritt 3. Agenda in der Einladung (TE-01, K3-c) und Transkript (PR-01, IN-05) bestehen schon.
 - K7-b: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K7-8 ff.). Schritte:

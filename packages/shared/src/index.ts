@@ -14,6 +14,7 @@ export * from './calendar-channel.js';
 export * from './call-points.js';
 export * from './category-pages.js';
 export * from './channels.js';
+export * from './chat-channel.js';
 export * from './clock.js';
 export * from './comments.js';
 export * from './commitments.js';

@@ -4,9 +4,9 @@ import { type MyDay, type NextAction, sentenceBacked, type Today } from '@rezipr
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteRelationships, insertRelationships } from '../../testing/relationships.js';
 import { startTestApp } from '../../testing/test-app.js';
+import { insertWorkItems } from '../../testing/work-items.js';
 import { berlinDate, berlinTime } from './berlin.js';
 import { TriageWorker } from './triage.worker.js';
-import { insertWorkItems } from '../../testing/work-items.js';
 
 // HE-01 Triage (K1-c) über die API: jedes Ergebnis genau ein Fokus-Thema, Punktzahl aus Wirkung ×
 // Dringlichkeit × Segmentgewicht, höchstens drei sichtbar (T1-HE1), nur belegte Sätze (T1-HE2),

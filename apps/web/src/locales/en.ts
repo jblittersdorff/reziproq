@@ -41,6 +41,8 @@ export const en: Messages = {
         person ? `${person} reminded of a commitment` : 'Reminded of a commitment',
       commitment_kept: (counterpart: string | null, _task: string, _person: string | null) =>
         counterpart ? `Commitment of ${counterpart} booked as kept` : 'Commitment booked as kept',
+      channel_release: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Impact of ${counterpart} approved` : 'Impact approved',
       contribution_remind: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `${person} reminded of a contribution` : 'Reminded of a contribution',
       deck_built: (counterpart: string | null, _task: string, _person: string | null) =>

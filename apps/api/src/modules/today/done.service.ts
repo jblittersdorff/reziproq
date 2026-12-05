@@ -338,6 +338,44 @@ export class DoneService {
             undo: { possible: false, blocker },
           });
         }
+        // KA-01 (K7-d, T7-10): Freigaben der Person über einen Kanal, mit dem Kanal; bindend
+        // intern und deshalb ohne Rücknahme
+        const channelRows = (
+          await tx.execute<{
+            id: string;
+            channel: 'mail' | 'kalender' | 'chat' | 'sprache';
+            created_at: Date | string;
+            title: string | null;
+            relationship_id: string | null;
+            object_id: string | null;
+          }>(sql`
+            select a.id, a.channel, a.created_at, i.title, b.relationship_id, a.object_id
+            from channel_action a
+            left join value_booking b on a.object_type = 'value_booking' and b.id = a.object_id
+            left join initiative i on i.id = b.initiative_id
+            where a.org_id = ${organization.id} and a.user_id = ${auth.userId}
+              and a.result = 'freigegeben'
+              and a.created_at >= ${new Date(now.getTime() - undoDays * day).toISOString()}::timestamptz
+            order by a.created_at desc, a.id desc
+            limit 50`)
+        ).rows;
+        for (const row of channelRows) {
+          result.push({
+            id: row.id,
+            at: new Date(row.created_at).toISOString(),
+            task: 'kanal',
+            taskName: row.channel,
+            status: 'done',
+            action: 'channel_release',
+            subject: row.title,
+            channel: row.channel,
+            counterpart: row.relationship_id ? (names.get(row.relationship_id) ?? null) : null,
+            href: row.object_id ? `/mappe/wert/${row.object_id}` : null,
+            openDrafts: 0,
+            undo: { possible: false, blocker: 'ohne' },
+          });
+        }
+        result.sort((a, b) => b.at.localeCompare(a.at));
         const settings = await tx
           .select({ key: schema.workerSetting.agentKey, level: schema.workerSetting.level })
           .from(schema.workerSetting)
@@ -350,8 +388,13 @@ export class DoneService {
         const levels = new Map(settings.map((entry) => [entry.key, entry.level as WorkerLevel]));
         return doneListSchema.parse({
           since: since.toISOString(),
-          recent: result.filter((row) => new Date(row.at) >= since && row.status !== 'undone')
-            .length,
+          // Was Reziproq erledigt hat; eigene Freigaben über einen Kanal zählen nicht mit
+          recent: result.filter(
+            (row) =>
+              new Date(row.at) >= since &&
+              row.status !== 'undone' &&
+              row.action !== 'channel_release',
+          ).length,
           rows: result,
           // K5-e.5 (LA-01): beim Lieferanten seine eigenen Aufgaben
           tasks: (organization.buyer ? shownWorkers : liveSupplierWorkers).map((worker) => ({

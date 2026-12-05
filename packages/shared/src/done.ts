@@ -183,6 +183,8 @@ export const doneActions = [
   'call_resolved',
   // PO-01 Ablauf 7 (K7-b.2): Zusage mit einer Mail als Beleg erfüllt gebucht
   'commitment_kept',
+  // KA-01 (K7-d, T7-10): interne Freigabe der Person über einen Kanal (Chat), mit Token
+  'channel_release',
   // BE-01 (K3-c.4): Erinnerung an einen Beitrag zum Termin
   'contribution_remind',
   // DK-01 (K3-d.3): Deck nach der Frist gebaut
@@ -228,6 +230,8 @@ export const doneRowSchema = z.object({
   person: z.string().nullable().optional(),
   newDueOn: z.iso.date().nullable().optional(),
   counterpart: z.string().nullable(),
+  /** K7-d (T7-10): Kanal, über den die Person gehandelt hat */
+  channel: z.enum(['mail', 'kalender', 'chat', 'sprache']).nullable().optional(),
   /** Ort zum Ansehen: Objekt oder Kurz prüfen; null ohne Ziel */
   href: z.string().nullable(),
   /** Offene Entwürfe des Laufs in Kurz prüfen */
