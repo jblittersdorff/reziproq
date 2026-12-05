@@ -14,6 +14,7 @@ import { AiGatewayModule } from './modules/ai-gateway/ai-gateway.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CalendarModule } from './modules/calendar/calendar.module.js';
+import { ChannelsModule } from './modules/channels/channels.module.js';
 import { CommentsModule } from './modules/comments/comments.module.js';
 import { CommitmentsModule } from './modules/commitments/commitments.module.js';
 import { ConfirmLinksModule } from './modules/confirm-links/confirm-links.module.js';
@@ -113,6 +114,8 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     StrategiesModule,
     // MS-01 (K6-e): Marktsignale
     MarketModule,
+    // KA-01 (K7-a): Grundlage der Kanäle
+    ChannelsModule,
     ConfirmLinksModule,
     CustomersModule,
     PlaybookModule,

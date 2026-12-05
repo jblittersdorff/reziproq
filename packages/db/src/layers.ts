@@ -375,6 +375,33 @@ export const layerRegister: Record<string, LayerEntry> = {
       captured_by_name: 'Probe',
     }),
   },
+  // KA-01 (K7-a): Kanäle speichern nur Verknüpfungen, Aktionen und Richtlinien, je Organisation
+  channel_link: {
+    kind: 'org_private',
+    testValues: () => ({
+      channel: 'mail',
+      external_id: `probe-${nextProbeYear()}`,
+      object_type: 'probe',
+      object_id: '00000000-0000-7000-8000-000000000001',
+    }),
+  },
+  channel_action: {
+    kind: 'org_private',
+    testValues: ({ orgUser }) => ({
+      channel: 'chat',
+      user_id: orgUser,
+      tool: 'chat.card',
+      result: 'probe',
+    }),
+  },
+  channel_policy: {
+    kind: 'org_private',
+    testValues: { channel: 'chat', enabled: true, allowed_tools: '{chat.card}' },
+  },
+  channel_user_setting: {
+    kind: 'org_private',
+    testValues: ({ orgUser }) => ({ user_id: orgUser, channel: 'sprache', enabled: false }),
+  },
   // BE-01 (K3-c.1): Beitrag je Agendapunkt und Seite
   contribution: {
     kind: 'shared',

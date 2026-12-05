@@ -1471,6 +1471,13 @@
       "when": 1796492931933,
       "tag": "0209_k6e_stand_freigabe",
       "breakpoints": true
+    },
+    {
+      "idx": 210,
+      "version": "7",
+      "when": 1796493627955,
+      "tag": "0210_k7a_kanaele",
+      "breakpoints": true
     }
   ]
 }

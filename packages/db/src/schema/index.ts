@@ -5,6 +5,7 @@ export * from './audit.js';
 export * from './autonomy.js';
 export * from './calendar.js';
 export * from './capture.js';
+export * from './channel.js';
 export * from './columns.js';
 export * from './comment.js';
 export * from './confirm-link.js';

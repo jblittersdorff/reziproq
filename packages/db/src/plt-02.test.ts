@@ -105,6 +105,11 @@ describe('PLT-02 in der Datenbank', () => {
       'capture_item',
       'catalog_setup',
       'category_rule',
+      // KA-01 (K7-a): Grundlage der Kanäle
+      'channel_action',
+      'channel_link',
+      'channel_policy',
+      'channel_user_setting',
       'comment',
       'comment_mention',
       'commitment',
