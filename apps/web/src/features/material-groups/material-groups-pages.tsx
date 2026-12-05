@@ -21,7 +21,6 @@ import { StatusLine } from '@/components/ui/status-line';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { PageHeader } from '@/features/shell/page-header';
-import { PagePath } from '@/features/shell/page-path';
 import {
   ApiError,
   createProductGroup,
@@ -128,129 +127,6 @@ function GroupRow({ group, nested = false }: { group: MaterialGroupSummary; nest
         })}
       </ListRow>
     </li>
-  );
-}
-
-/** Eine Warengruppe: Lead, Team, Produktgruppen, Lieferanten und Untergruppen. */
-export function MaterialGroupPage({ id }: { id: string }) {
-  const t = useT();
-  const text = t.materialGroupsPage;
-  const accessToken = useToken();
-  const options = materialGroupDetailQueryOptions(accessToken, id);
-  const query = useQuery({ ...options, enabled: accessToken !== '' });
-  const data = query.data;
-
-  return (
-    <>
-      <PagePath
-        trail={[{ label: text.title, href: '/warengruppen' }]}
-        current={data?.group.name ?? text.title}
-      />
-      {query.isError ? (
-        <>
-          <PageHeader title={text.title} />
-          <ErrorState title={text.failed} />
-        </>
-      ) : !data ? (
-        <>
-          <PageHeader title={text.title} />
-          <LoadingState label={text.loading} />
-        </>
-      ) : (
-        <Detail data={data} />
-      )}
-    </>
-  );
-}
-
-function Detail({ data }: { data: MaterialGroupDetail }) {
-  const text = useT().materialGroupsPage;
-  const { group } = data;
-  return (
-    <div className="flex max-w-4xl flex-col gap-8">
-      <PageHeader
-        title={group.name}
-        purpose={data.parent ? text.parent(data.parent.name) : text.detailPurpose}
-        badge={!group.active ? <Badge variant="neutral">{text.inactive}</Badge> : undefined}
-      />
-      {group.active &&
-        routerLink({
-          href: `/warengruppen/${group.id}/strategie`,
-          className: buttonVariants({ className: 'self-start' }),
-          children: text.toStrategy,
-        })}
-      <dl className="grid gap-3 sm:grid-cols-3">
-        {[
-          [text.lead, group.lead?.name ?? text.noLead],
-          [text.commodityManager, group.commodityManager?.name ?? '–'],
-          [text.description, group.description ?? text.noDescription],
-        ].map(([label, value]) => (
-          <div
-            key={label}
-            className="flex min-w-0 flex-col gap-1 rounded-lg bg-card p-4 shadow-card"
-          >
-            <dt className="text-muted-foreground text-sm">{label}</dt>
-            <dd className="break-words font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <TeamSection data={data} />
-      <ProductGroupsSection data={data} />
-      <section aria-labelledby="wg-suppliers" className="flex flex-col gap-3">
-        <h2 id="wg-suppliers" className="font-semibold text-lg">
-          {text.suppliers}
-        </h2>
-        {data.suppliers.length === 0 ? (
-          <p className="text-muted-foreground">{text.suppliersEmpty}</p>
-        ) : (
-          <ListCard>
-            <ul>
-              {data.suppliers.map((supplier) => (
-                <li key={supplier.relationshipId}>
-                  <ListRow asChild>
-                    {routerLink({
-                      href: `/lieferanten/${supplier.relationshipId}`,
-                      className: '',
-                      children: (
-                        <>
-                          <ListRowText title={supplier.name} />
-                          <span className="flex flex-wrap gap-2">
-                            {supplier.isPrimary && <Badge variant="shared">{text.primary}</Badge>}
-                            <Badge variant="neutral">{text.sources[supplier.source]}</Badge>
-                          </span>
-                        </>
-                      ),
-                    })}
-                  </ListRow>
-                </li>
-              ))}
-            </ul>
-          </ListCard>
-        )}
-      </section>
-      {data.children.length > 0 && (
-        <section aria-labelledby="wg-children" className="flex flex-col gap-3">
-          <h2 id="wg-children" className="font-semibold text-lg">
-            {text.children}
-          </h2>
-          <ListCard>
-            <ul>
-              {data.children.map((child) => (
-                <li key={child.id}>
-                  <ListRow asChild>
-                    {routerLink({
-                      href: `/warengruppen/${child.id}`,
-                      className: '',
-                      children: <ListRowText title={`${child.name} · ${child.code}`} />,
-                    })}
-                  </ListRow>
-                </li>
-              ))}
-            </ul>
-          </ListCard>
-        </section>
-      )}
-    </div>
   );
 }
 

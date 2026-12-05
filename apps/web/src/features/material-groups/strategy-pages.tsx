@@ -13,19 +13,15 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmButton } from '@/components/ui/confirm-button';
-import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FormActions, FormField } from '@/components/ui/form-field';
 import { GroupBar } from '@/components/ui/group-bar';
 import { GuideQuestions } from '@/components/ui/guide-questions';
 import { Input } from '@/components/ui/input';
-import { ListCard, ListCardHeader, ListRow, ListRowText } from '@/components/ui/list-card';
+import { ListCard, ListRow, ListRowText } from '@/components/ui/list-card';
 import { LoadingState } from '@/components/ui/loading-state';
-import { Monogram } from '@/components/ui/monogram';
 import { NativeSelect } from '@/components/ui/native-select';
-import { NextStep, NextStepArrow } from '@/components/ui/next-step';
 import { StatusLine } from '@/components/ui/status-line';
-import { StepDots } from '@/components/ui/step-dots';
 import { StepProgress } from '@/components/ui/step-progress';
 import {
   Table,
@@ -45,13 +41,11 @@ import {
   addStrategyMilestone,
   createStrategy,
   materialGroupDetailQueryOptions,
-  materialGroupOverviewQueryOptions,
   removeStrategyGoal,
   removeStrategyMilestone,
   saveStrategyGoal,
   saveStrategyNote,
   strategyContextQueryOptions,
-  strategyOverviewQueryOptions,
   strategyStepQueryOptions,
 } from '@/lib/api';
 import { appNow } from '@/lib/clock';
@@ -82,176 +76,6 @@ const statusTone = (status: string | undefined) =>
     : status
       ? ('warning' as const)
       : ('neutral' as const);
-
-/**
- * Warengruppen (WG-04, nach WG-Uebersicht.dc.html): oben die eine nächste Aufgabe, darunter der
- * Zusammenhang und je Warengruppe Umsatz, Lieferanten, Lead, Fortschritt als zehn Ringe und Stand.
- */
-export function StrategyOverviewPage() {
-  const t = useT();
-  const text = t.strategy;
-  const groupsText = t.materialGroupsPage;
-  const accessToken = useToken();
-  const money = useMoney();
-  const overview = useQuery({
-    ...strategyOverviewQueryOptions(accessToken),
-    enabled: accessToken !== '',
-  });
-  const groups = useQuery({
-    ...materialGroupOverviewQueryOptions(accessToken),
-    enabled: accessToken !== '',
-  });
-  const data = overview.data;
-  const manage = groups.data?.canManage ?? false;
-  const actions = manage ? (
-    <div className="flex flex-wrap gap-2">
-      {routerLink({
-        href: '/einstellungen/warengruppen/neu',
-        className: buttonVariants(),
-        children: (
-          <>
-            <PlusIcon aria-hidden />
-            {groupsText.create}
-          </>
-        ),
-      })}
-      {routerLink({
-        href: '/einstellungen/warengruppen/import',
-        className: buttonVariants({ variant: 'secondary' }),
-        children: groupsText.import,
-      })}
-    </div>
-  ) : null;
-
-  return (
-    <>
-      <PageHeader size="list" title={groupsText.title} purpose={text.overviewPurpose} />
-      {overview.isError || groups.isError ? (
-        <ErrorState title={groupsText.failed} />
-      ) : !data || !groups.data ? (
-        <LoadingState label={groupsText.loading} />
-      ) : data.groups.length === 0 ? (
-        <EmptyState
-          size="lg"
-          title={groupsText.emptyTitle}
-          description={manage ? groupsText.emptyText : groupsText.emptyReadOnly}
-          action={actions ?? undefined}
-        />
-      ) : (
-        <>
-          {actions}
-          {data.next && (
-            <NextStep
-              eyebrow={
-                data.next.step
-                  ? text.nextEyebrow(data.next.name, data.next.step, strategyStepCount)
-                  : text.nextCreateEyebrow(data.next.name)
-              }
-              title={
-                data.next.step
-                  ? (text.stepTitles[data.next.step - 1] ?? '')
-                  : text.nextCreateTitle(data.year)
-              }
-              text={data.next.step ? text.nextStepText : text.nextCreateText}
-              action={
-                <Button variant="mint" size="hero" asChild>
-                  {routerLink({
-                    href: strategyPath(data.next.materialGroupId, data.next.step ?? undefined),
-                    className: '',
-                    children: (
-                      <>
-                        {text.open}
-                        <NextStepArrow />
-                      </>
-                    ),
-                  })}
-                </Button>
-              }
-            />
-          )}
-          <section aria-labelledby="wg-relation" className="flex flex-col gap-3">
-            <h2 id="wg-relation" className="font-semibold text-lg">
-              {text.relationTitle}
-            </h2>
-            <ol className="grid gap-3 md:grid-cols-3">
-              {text.relation.map(([title, body], index) => (
-                <li key={title} className="flex gap-3 rounded-lg bg-card p-5 shadow-card">
-                  <span
-                    aria-hidden
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-petrol font-display font-semibold text-petrol-dark text-sm"
-                  >
-                    {index + 1}
-                  </span>
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <strong className="font-semibold">{title}</strong>
-                    <span className="text-muted-foreground text-sm">{body}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-          {groups.data.unassignedSpendRows > 0 && (
-            <p role="status" className="rounded-lg bg-card px-4 py-3 text-muted-foreground text-sm">
-              {groupsText.unassigned(groups.data.unassignedSpendRows)}
-            </p>
-          )}
-          <ListCard aria-label={text.yearTitle(data.year)}>
-            <ListCardHeader
-              title={text.yearTitle(data.year)}
-              action={
-                <span className="text-muted-foreground text-sm">
-                  {text.approvedCount(data.approvedCount, data.groups.length)}
-                </span>
-              }
-            />
-            <ul>
-              {data.groups.map((group) => {
-                const steps = group.strategy?.steps;
-                const done = steps?.filter((state) => state === 'done').length ?? 0;
-                const status = group.strategy
-                  ? text.statuses[group.strategy.status]
-                  : group.hidden
-                    ? text.hidden
-                    : text.notStarted;
-                return (
-                  <li key={group.id}>
-                    <ListRow asChild>
-                      {routerLink({
-                        href: strategyPath(group.id),
-                        className: '',
-                        children: (
-                          <>
-                            <span className="flex min-w-0 flex-1 items-center gap-3.5">
-                              <Monogram name={group.code} tone="ink" />
-                              <ListRowText
-                                title={group.name}
-                                detail={text.rowLine(
-                                  money(group.spend),
-                                  group.supplierCount,
-                                  group.lead?.name ?? null,
-                                )}
-                              />
-                            </span>
-                            <span className="flex flex-wrap items-center gap-3">
-                              {steps && (
-                                <StepDots states={steps} label={text.progressLabel(done)} />
-                              )}
-                              <Badge variant={statusTone(group.strategy?.status)}>{status}</Badge>
-                            </span>
-                          </>
-                        ),
-                      })}
-                    </ListRow>
-                  </li>
-                );
-              })}
-            </ul>
-          </ListCard>
-        </>
-      )}
-    </>
-  );
-}
 
 /** Warengruppen-Leiste über der Strategie (GroupBar.dc.html) mit dem Stand als Chip */
 function StrategyGroupBar({ context }: { context: StrategyContext }) {
