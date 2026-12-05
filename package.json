@@ -37,7 +37,7 @@
     "weiterleitungen": "WEITERLEITUNGEN_SCHREIBEN=1 vitest run --project web route-moves",
     "demo:setup": "pnpm --filter @reziproq/db demo:setup && pnpm --filter @reziproq/api demo:ki",
     "demo:hollmann": "pnpm --filter @reziproq/db demo:hollmann",
-    "demo:aufzeichnen": "REZIPROQ_AUFZEICHNEN=1 AI_PROVIDER=anthropic pnpm --filter @reziproq/web test:e2e e2e/dm-01-drehbuch-k3.spec.ts",
+    "demo:aufzeichnen": "REZIPROQ_AUFZEICHNEN=1 AI_PROVIDER=anthropic pnpm --filter @reziproq/web test:e2e e2e/dm-01-drehbuch-k3.spec.ts e2e/dm-01-drehbuch-k5.spec.ts",
     "durchstich:pruefen": "pnpm --filter @reziproq/db durchstich:pruefen",
     "durchstich:graph": "pnpm --filter @reziproq/api durchstich:graph"
   },

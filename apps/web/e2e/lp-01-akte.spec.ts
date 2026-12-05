@@ -282,6 +282,13 @@ test('Beitrag im Termin (1440): Als Nächstes, Blatt, senden; danach liegt er vo
   await expect(page).not.toHaveURL(/\/demo\/als\//);
   await page.goto(`/kunden/${hollmann}/umsetzung/termine/${jbp}`);
   const main = page.locator('#inhalt');
+  // Nachtrag K5 zu T5-11 (Vorlage L5-Termin): Kopf mit Datumskreis und den drei Phasen
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(/^JBP/);
+  const phases = main.getByRole('navigation', { name: 'Phase des Termins' });
+  await expect(phases).toContainText('Vorbereiten');
+  await expect(phases).toContainText('Im Termin');
+  await expect(phases).toContainText('Danach');
+  await expect(main.getByRole('button', { name: 'Frag zum Termin' })).toBeVisible();
   await expect(main).toContainText('Beitrag „Machbarkeit 6 Wochen Lieferzeit“ senden');
   await main.getByRole('button', { name: 'Beitrag schreiben' }).first().click();
   const sheet = page.getByRole('dialog', { name: 'Machbarkeit 6 Wochen Lieferzeit' });

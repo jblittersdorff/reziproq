@@ -36,6 +36,8 @@ export const aiFeatureClasses = {
   mail_terms: 'small',
   // BE-01 (K3-c.1, E-K3-17): Frage und Felder einer Anfrage für einen Beitrag
   contribution_request: 'small',
+  // DL-01 (K5-g.4, E-K5-31): Titel und Person je Zusage aus einem geltenden Deal
+  deal_followups: 'small',
   // KI-09: Prüfung der Aufgabe eines eigenen Agenten (keine Personenbewertung) und sein Lauf
   agent_check: 'small',
   custom_agent: 'standard',

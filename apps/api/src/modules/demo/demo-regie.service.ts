@@ -57,6 +57,7 @@ import type { ProviderItem } from '../integrations/fake-provider.js';
 import { ItemHandlers } from '../integrations/item-handlers.js';
 import { InvitationDraftsService } from '../invitations/invitation-drafts.js';
 import { MandateDeriveService } from '../mandates/mandate-derive.js';
+import { MandatesService } from '../mandates/mandates.service.js';
 import { ContributionReminderService } from '../meetings/contribution-reminders.js';
 import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
 import { PotentialInitiativeService } from '../opportunities/potential-initiative.service.js';
@@ -120,6 +121,7 @@ export class DemoRegieService {
     @Inject(PotentialInitiativeService)
     private readonly potentialInitiatives: PotentialInitiativeService,
     @Inject(DemoSimulatorService) private readonly simulator: DemoSimulatorService,
+    @Inject(MandatesService) private readonly mandates: MandatesService,
   ) {}
 
   /**
@@ -501,8 +503,12 @@ export class DemoRegieService {
     const built = !valid?.ok;
     if (built) {
       await this.reset(auth);
-      await this.k4Steps(session);
-      await this.monthForward(auth);
+      if (key === 'k5_vor5') {
+        await this.k5Steps(session);
+      } else {
+        await this.k4Steps(session);
+        await this.monthForward(auth);
+      }
       await this.tenant.run(session, (tx) =>
         tx.execute(sql`select app_demo_stand_speichern(${key})`),
       );
@@ -512,6 +518,30 @@ export class DemoRegieService {
     const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
     await this.log(session, 'stand_laden', { stand: key, erzeugt: built }, demoNow);
     return demoStandLoadedSchema.parse({ ...(await this.state(auth)), stand: { key, built } });
+  }
+
+  /**
+   * SI-01 (K5-g.4, T5-SI3): Drehbuch „Deal Rheintal“ bis vor Schritt 5, über dieselben Dienste wie
+   * die Oberfläche: Jan-Luka bestätigt das Mandat Rheintal (wie nach Drehbuch K2), die Uhr rückt mit
+   * allen Läufen auf Do 10.12., 08:40, dann schlägt Rheintal vor (Simulator als Kim Kaiser, Spanne
+   * geteilt). Danach antwortet Hollmann im Drehbuch selbst.
+   */
+  private async k5Steps(session: Session) {
+    const janLuka = await this.personAuth(hollmannPeople.janLuka.id);
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal')?.relationshipId;
+    if (!rheintal) throw new ConflictException({ statusCode: 409, code: 'nur_hollmann' });
+    const mandate = await this.mandates.view(janLuka, rheintal);
+    if (!mandate.current && mandate.draft) {
+      const { confirm } = await this.mandates.token(janLuka, rheintal, mandate.draft.id);
+      await this.mandates.confirm(janLuka, rheintal, {
+        versionId: mandate.draft.id,
+        token: confirm,
+      });
+    }
+    const from = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    const to = berlinTime('2026-12-10', 8, 40);
+    if (to > from) await this.advanceTo(session, from, to);
+    await this.simulator.next();
   }
 
   /** Drehbuch K4 Schritte 2 und 3 als Jan-Luka, über dieselben Dienste wie die Oberfläche */

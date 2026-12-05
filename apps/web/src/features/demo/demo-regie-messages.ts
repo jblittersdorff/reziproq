@@ -283,6 +283,16 @@ export const demoRegieMessages = defineMessages({
           ? `Stand vom 21.12. aus den Schritten 2 bis 4 erzeugt und geladen, Uhr auf ${clock}.`
           : `Stand vom 21.12. geladen, Uhr auf ${clock}.`,
       standFailed: 'Der Stand ließ sich nicht laden.',
+      // SI-01 (K5-g.4, T5-SI3): Notfall im Drehbuch „Deal Rheintal“
+      standK5Text:
+        'Für das Drehbuch „Deal Rheintal“: den Stand vor Schritt 5 laden (Mandat Rheintal gilt, Rheintal hat am Do 10.12. vorgeschlagen). Beim ersten Mal entsteht er aus den Schritten, das dauert etwa eine Minute.',
+      standK5Action: 'Stand laden: vor Schritt 5 (Deal Rheintal)',
+      standK5Question: 'Stand vor Schritt 5 laden?',
+      standK5Running: 'Reziproq lädt den Stand vor Schritt 5 …',
+      standK5Done: (clock: string, built: boolean) =>
+        built
+          ? `Stand vor Schritt 5 aus den Schritten erzeugt und geladen, Uhr auf ${clock}.`
+          : `Stand vor Schritt 5 geladen, Uhr auf ${clock}.`,
     },
   },
   en: {
@@ -517,6 +527,15 @@ export const demoRegieMessages = defineMessages({
           ? `State of 21.12. built from steps 2 to 4 and loaded, clock at ${clock}.`
           : `State of 21.12. loaded, clock at ${clock}.`,
       standFailed: 'The state could not be loaded.',
+      standK5Text:
+        'For the script “Deal Rheintal”: load the state before step 5 (mandate Rheintal applies, Rheintal proposed on Thu 10.12.). The first time it is built from the steps, which takes about a minute.',
+      standK5Action: 'Load state: before step 5 (Deal Rheintal)',
+      standK5Question: 'Load the state before step 5?',
+      standK5Running: 'Reziproq is loading the state before step 5 …',
+      standK5Done: (clock: string, built: boolean) =>
+        built
+          ? `State before step 5 built from the steps and loaded, clock at ${clock}.`
+          : `State before step 5 loaded, clock at ${clock}.`,
     },
   },
 });

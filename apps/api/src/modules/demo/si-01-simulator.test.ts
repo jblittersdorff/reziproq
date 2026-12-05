@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { type Database, hollmannPeople, schema, sql } from '@reziproq/db';
 import { dealSchema, demoSimulatorStepSchema } from '@reziproq/shared';
+import { MockLanguageModelV4 } from 'ai/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
+import { ModelGateway } from '../ai-gateway/model-gateway.js';
 
 // SI-01 (K5-g.1, E-K5-29): Der Simulator spielt Kim Kaiser nach dem Drehbuch „Deal Rheintal“. Er
 // sendet den Vorschlag mit geteilter Spanne (Schritt 2) und bestätigt nach der Antwort von Hollmann
@@ -101,8 +103,51 @@ describe('SI-01 Simulator spielt Kim Kaiser', () => {
       },
     );
     expect(answered.status).toBe(200);
-    expect(await step()).toMatchObject({ action: 'bestaetigung', status: 'gilt' });
+    // K5-g.4 (E-K5-31): Titel und Person je Zusage schlägt das Modell vor (hier fest wie in den
+    // Demo-Zahlen, Vorlage K5-Deal); eine Person, die es nicht gibt, ersetzt die Regel
+    const gateway = app.app.get(ModelGateway);
+    const proposal = {
+      items: [
+        { term: 0, title: 'Preis −1,5 % in der Preisliste', owner: 'Kim Kaiser' },
+        { term: 1, title: 'Lieferzeit 6 Wochen', owner: 'Tom Weber' },
+        { term: 2, title: 'Prognose 12 Monate teilen', owner: 'Ida Roth' },
+        { term: 3, title: 'Laminatbedarf 6 Monate', owner: 'Niemand Unbekannt' },
+      ],
+    };
+    gateway.testModel = new MockLanguageModelV4({
+      doGenerate: async () => ({
+        content: [{ type: 'text', text: JSON.stringify(proposal) }],
+        finishReason: { unified: 'stop', raw: undefined },
+        usage: {
+          inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 5, text: 5, reasoning: 0 },
+        },
+        warnings: [],
+      }),
+    });
+    try {
+      expect(await step()).toMatchObject({ action: 'bestaetigung', status: 'gilt' });
+    } finally {
+      gateway.testModel = null;
+    }
     expect(await step()).toMatchObject({ action: null, status: 'gilt' });
+    const commitments = (
+      await db.execute<{ title: string; owner_name: string; side: string }>(sql`
+        select title, owner_name, side from commitment
+        where source_type = 'deal' and source_ref = ${deal?.id as string}
+        order by title`)
+    ).rows;
+    expect(commitments).toEqual([
+      // Keine Person aus der Liste: die Regel (wer für Hollmann zuletzt sendete), Text der Bedingung
+      {
+        title: 'Laminatbedarf für 6 Monate',
+        owner_name: expect.stringMatching(/^Jan-Luka/),
+        side: 'buyer',
+      },
+      { title: 'Lieferzeit 6 Wochen', owner_name: 'Tom Weber', side: 'supplier' },
+      { title: 'Preis −1,5 % in der Preisliste', owner_name: 'Kim Kaiser', side: 'supplier' },
+      { title: 'Prognose 12 Monate teilen', owner_name: 'Ida Roth', side: 'buyer' },
+    ]);
   });
 
   it('T5-22: nur im Demo-Mandanten', async () => {

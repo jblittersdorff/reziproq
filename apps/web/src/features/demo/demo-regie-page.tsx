@@ -2,6 +2,7 @@ import {
   type AiMode,
   type DemoRegie,
   type DemoSignalKey,
+  type DemoStandKey,
   type DemoTimeRequest,
   demoMarks,
   demoMonthForwardEnd,
@@ -179,13 +180,21 @@ export function DemoRegiePage() {
     onSuccess: (next) => refresh(next),
     onError: () => setStatus({ message: text.ai.failed, tone: 'warning' }),
   });
-  // K4-f.5 (E-K4-36): Stand laden, K4 „21.12.“
+  // K4-f.5 (E-K4-36): Stand laden, K4 „21.12.“; SI-01 (K5-g.4): K5 „vor Schritt 5“
   const stand = useMutation({
-    mutationFn: () => loadDemoStand(accessToken, 'k4_2112'),
-    onMutate: () => setStatus({ message: text.reset.standRunning, tone: 'success' }),
-    onSuccess: (next) => {
+    mutationFn: (key: DemoStandKey) => loadDemoStand(accessToken, key),
+    onMutate: (key) =>
       setStatus({
-        message: text.reset.standDone(clockText(locale, next.demoNow), next.stand.built),
+        message: key === 'k5_vor5' ? text.reset.standK5Running : text.reset.standRunning,
+        tone: 'success',
+      }),
+    onSuccess: (next, key) => {
+      const clock = clockText(locale, next.demoNow);
+      setStatus({
+        message:
+          key === 'k5_vor5'
+            ? text.reset.standK5Done(clock, next.stand.built)
+            : text.reset.standDone(clock, next.stand.built),
         tone: 'success',
       });
       refresh(next);
@@ -551,9 +560,20 @@ export function DemoRegiePage() {
                 question={text.reset.standQuestion}
                 confirmLabel={text.reset.standConfirm}
                 cancelLabel={text.reset.cancel}
-                onConfirm={() => stand.mutate()}
+                onConfirm={() => stand.mutate('k4_2112')}
               >
                 {text.reset.standAction}
+              </ConfirmButton>
+            </div>
+            <p className="text-detail text-muted-foreground">{text.reset.standK5Text}</p>
+            <div>
+              <ConfirmButton
+                question={text.reset.standK5Question}
+                confirmLabel={text.reset.standConfirm}
+                cancelLabel={text.reset.cancel}
+                onConfirm={() => stand.mutate('k5_vor5')}
+              >
+                {text.reset.standK5Action}
               </ConfirmButton>
             </div>
           </SectionCard>

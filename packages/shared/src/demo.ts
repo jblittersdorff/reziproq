@@ -154,7 +154,8 @@ export type DemoMonthForward = z.infer<typeof demoMonthForwardSchema>;
  * DM-01 „Stand laden“ (K4-f.5, E-K4-36): Zwischenstände der Drehbücher. K4 „21.12.“ entsteht beim
  * ersten Laden aus den Schritten 2 bis 4 und wird danach als Schnappschuss eingespielt.
  */
-export const demoStands = ['k4_2112'] as const;
+// SI-01 (K5-g.4, T5-SI3): Drehbuch „Deal Rheintal“, Stand vor Schritt 5
+export const demoStands = ['k4_2112', 'k5_vor5'] as const;
 export type DemoStandKey = (typeof demoStands)[number];
 export const demoStandRequestSchema = z.object({ stand: z.enum(demoStands) }).strict();
 export type DemoStandRequest = z.infer<typeof demoStandRequestSchema>;

@@ -22,39 +22,13 @@ import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { meetingObjectMessages } from './meeting-object-messages';
 import { MeetingPhaseContent } from './meeting-pages';
 import { useStartPresentation } from './presentation-channel';
+import { useWhen } from './use-when';
 
 // TE-01 (K3-a.2, E-K3-9, Vorlage Termin-Briefing): der Termin als Objekt mit eigenem Kopf (E-K0-25):
 // ‹ Beziehung, Datumskreis, Titel, graue Zeile, Frag zum Termin und der Phasen-Umschalter. Die Phase
 // rechnet der Server mit der Uhr des Mandanten; `?phase=` zeigt eine andere. Darunter steht je Phase
 // der bisherige Inhalt; Vorbereiten nach Vorlage kommt mit K3-b.
 // K3-e.2 (E-K3-28): „Präsentation starten“ öffnet das Folienfenster und die Moderatoransicht.
-
-const zone = 'Europe/Berlin';
-
-function useWhen() {
-  const { locale } = useLocale();
-  const tag = locale === 'de' ? 'de-DE' : 'en-GB';
-  const weekday = new Intl.DateTimeFormat(tag, { weekday: 'short', timeZone: zone });
-  const day = new Intl.DateTimeFormat(tag, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: zone,
-  });
-  const time = new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit', timeZone: zone });
-  return {
-    day: (value: Date) => `${weekday.format(value).replace('.', '')} ${day.format(value)}`,
-    time: (value: Date) => time.format(value),
-    /** Tag in Berlin als JJJJ-MM-TT für den Datumskreis */
-    iso: (value: Date) =>
-      new Intl.DateTimeFormat('en-CA', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        timeZone: zone,
-      }).format(value),
-  };
-}
 
 export function MeetingObjectPage({
   meetingId,

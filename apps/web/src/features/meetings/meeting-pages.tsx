@@ -6,6 +6,8 @@ import {
   type MeetingSummary,
   type MeetingType,
   meetingHref,
+  meetingPhase,
+  meetingPhases,
 } from '@reziproq/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -15,18 +17,22 @@ import { useAuth } from 'react-oidc-context';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmButton } from '@/components/ui/confirm-button';
+import { DateCircle } from '@/components/ui/date-circle';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FormActions, FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
 import { NativeSelect } from '@/components/ui/native-select';
+import { PageTitle } from '@/components/ui/page-title';
+import { PhaseSwitch } from '@/components/ui/phase-switch';
 import { StatusLine } from '@/components/ui/status-line';
 import { Textarea } from '@/components/ui/textarea';
 import { VisibilityBadge } from '@/components/ui/visibility-badge';
 import { CommentsSection } from '@/features/comments/comments-section';
 import { useCustomerWorkspace } from '@/features/customers/customer-workspace';
 import { SupplierContributions } from '@/features/customers/supplier-contributions';
+import { useAsk } from '@/features/prompt/ask-context';
 import { routerLink } from '@/features/shell/navigation';
 import { PageHeader } from '@/features/shell/page-header';
 import { PagePath, useGoBack } from '@/features/shell/page-path';
@@ -44,17 +50,20 @@ import {
   supplierQueryOptions,
   updateMeeting,
 } from '@/lib/api';
+import { appNow } from '@/lib/clock';
 import { flash, useFlash } from '@/lib/flash';
 import { useFormat } from '@/lib/format';
-import { useLocale, useT } from '@/lib/i18n';
+import { useLocale, useMessages, useT } from '@/lib/i18n';
 import { AfterPhase } from './after-phase';
 import { SupplierDeck } from './deck-page';
 import { LivePhase } from './live-phase';
 import { MeetingDocuments } from './meeting-documents';
+import { meetingObjectMessages } from './meeting-object-messages';
 import { MeetingTranscriptPanel } from './meeting-transcript';
 import { PreReadSummary } from './pre-read-summary';
 import { PreparePhase } from './prepare-phase';
 import { SupplierProtocol } from './supplier-protocol';
+import { useWhen } from './use-when';
 
 // QBR-01a: Termine für beide Seiten. Der Käufer arbeitet unter /lieferanten/<id>/umsetzung/termine,
 // der Lieferant unter /kunden/<beziehung>/umsetzung/termine; die API unterscheidet genauso.
@@ -537,16 +546,104 @@ function Section({
 /** Termin-Seite: Agenda, Protokoll und Beschlüsse, interne Notizen; bearbeitet je Abschnitt. */
 export type MeetingTab = 'prep' | 'agenda' | 'results';
 
-/** Termin beim Lieferanten (bis LP-01): Agenda, Protokoll und Beschlüsse, ohne Phasen */
-export function MeetingPage({ place, meetingId }: { place: MeetingPlace; meetingId: string }) {
+/**
+ * Termin beim Lieferanten (LP-01, nach Vorlage L5-Termin, K5 Nachtrag zu T5-11): Kopf mit
+ * Datumskreis, Eckdaten und „Frag zum Termin“, darunter die Phasen Vorbereiten, Im Termin und
+ * Danach wie beim Käufer (TE-01); je Phase der bisherige Inhalt. Die Phase steht in der Adresse
+ * (`?phase=`), ohne sie gilt die nach der Uhr.
+ */
+export function MeetingPage({
+  place,
+  meetingId,
+  phase,
+}: {
+  place: MeetingPlace;
+  meetingId: string;
+  phase?: MeetingPhase | undefined;
+}) {
   const text = useT().meetings;
   const query = useMeeting(place, meetingId);
-  const title = query.data?.meeting.title ?? text.title;
+  const meeting = query.data?.meeting;
+  const title = meeting?.title ?? text.title;
+  const shown = phase ?? (meeting ? meetingPhase(meeting, appNow()) : 'vorbereiten');
   return (
-    <MeetingFrame place={place} trail={listCrumb(place, text.title)} current={title} header={null}>
-      <MeetingContent place={place} meetingId={meetingId} />
+    <MeetingFrame
+      place={place}
+      trail={listCrumb(place, text.title)}
+      current={title}
+      header={
+        meeting && query.data ? (
+          <MeetingHead
+            place={place}
+            meeting={meeting}
+            participants={query.data.participants.length}
+            shown={shown}
+          />
+        ) : null
+      }
+    >
+      {meeting ? (
+        <MeetingPhaseContent key={shown} place={place} meetingId={meetingId} phase={shown} />
+      ) : (
+        <MeetingContent place={place} meetingId={meetingId} />
+      )}
       {query.data && <CommentsSection place={place} objectType="meeting" objectId={meetingId} />}
     </MeetingFrame>
+  );
+}
+
+/** Kopf des Termins beim Lieferanten mit den drei Phasen (Vorlage L5-Termin) */
+function MeetingHead({
+  place,
+  meeting,
+  participants,
+  shown,
+}: {
+  place: MeetingPlace;
+  meeting: MeetingDetail['meeting'];
+  participants: number;
+  shown: MeetingPhase;
+}) {
+  const t = useT();
+  const text = useMessages(meetingObjectMessages);
+  const { locale } = useLocale();
+  const when = useWhen();
+  const ask = useAsk();
+  const start = new Date(meeting.startsAt);
+  const end = new Date(start.getTime() + meeting.durationMinutes * 60_000);
+  const sub = [
+    text.when(when.day(start), when.time(start), when.time(end)),
+    meeting.location,
+    participants > 0 ? text.participants(participants) : null,
+    text.type(t.meetings.types[meeting.type]),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className="flex flex-col gap-5.5">
+      <PageTitle
+        lead={<DateCircle date={when.iso(start)} locale={locale} next />}
+        title={meeting.title}
+        where={sub}
+        aside={
+          <Button variant="secondary" onClick={() => ask({ customer: place.relationshipId })}>
+            {text.ask}
+          </Button>
+        }
+      />
+      <PhaseSwitch
+        label={text.phasesLabel}
+        items={meetingPhases.map((key) => ({
+          key,
+          label: text.phases[key],
+          href: `${webBase(place)}/${meeting.id}?phase=${key}`,
+        }))}
+        shown={shown}
+        current={meetingPhase(meeting, appNow())}
+        currentLabel={text.now}
+        renderLink={routerLink}
+      />
+    </div>
   );
 }
 
@@ -785,8 +882,9 @@ function MeetingContent({
           )}
         </div>
       )}
-      {/* LP-01 (K5-b.4, T5-12): unter dem Kopf die Beiträge, die der Kunde beim Lieferanten angefragt hat */}
-      {place.side === 'supplier' && !headless && (
+      {/* LP-01 (K5-b.4, T5-12): unter dem Kopf die Beiträge, die der Kunde beim Lieferanten angefragt
+          hat; mit den Phasen nach L5-Termin stehen sie unter Vorbereiten */}
+      {place.side === 'supplier' && (!headless || phase === 'vorbereiten') && (
         <SupplierContributions relationshipId={place.relationshipId} meetingId={meetingId} />
       )}
       {(place.side !== 'buyer' || legacy) && tools}

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { k3Recordings } from './hollmann-aufzeichnungen-k3.js';
+import { k5Recordings } from './hollmann-aufzeichnungen-k5.js';
 import { modelCallRecording } from './schema/index.js';
 import type { TenantTransaction } from './tenant.js';
 
@@ -20,7 +21,7 @@ export interface DemoRecording {
 }
 
 /** Alle Aufzeichnungen der Demo, je Kapitel eine Datei */
-export const demoRecordings: readonly DemoRecording[] = [...k3Recordings];
+export const demoRecordings: readonly DemoRecording[] = [...k3Recordings, ...k5Recordings];
 
 /** Lädt die Aufzeichnungen; eine vorhandene zur selben Eingabe wird ersetzt */
 export async function seedRecordings(

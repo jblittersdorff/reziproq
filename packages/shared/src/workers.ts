@@ -346,6 +346,8 @@ export const workers: readonly Worker[] = [
     allowedLevels: ['do'],
     defaultLevel: 'do',
     liveLevels: ['do'],
+    // K5-g.4 (E-K5-31): Titel und Person je Zusage schlägt das Modell vor
+    features: ['deal_followups'],
     enabledByDefault: true,
     reviewSeconds: 30,
     tools: [free('deal.commitments')],
