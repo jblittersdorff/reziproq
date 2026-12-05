@@ -352,12 +352,14 @@ export const workers: readonly Worker[] = [
     reviewSeconds: 30,
     tools: [free('deal.commitments')],
   },
+  // ST-01 (K6-b.2, E-K6-10): „Strategie fortschreiben“ wirkt auf Vorbereiten: Reziproq entwirft,
+  // das Team übernimmt und bestätigt; die Freigabe bindet nur mit Token (K6-c)
   {
     key: 'strategy_update',
     chapter: 6,
     allowedLevels: ['prepare'],
     defaultLevel: 'prepare',
-    liveLevels: [],
+    liveLevels: ['prepare'],
     enabledByDefault: true,
     reviewSeconds: 300,
     tools: [free('strategy.draft'), bindsInternally('strategy.release')],

@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { appUser } from './app-user.js';
@@ -74,5 +75,9 @@ export const autonomyOffer = pgTable(
       sql`${table.acceptedN} between 0 and ${table.totalN} and ${table.goldsetPassed} between 0 and ${table.goldsetTotal}`,
     ),
     index('autonomy_offer_person').on(table.orgId, table.userId, table.agentKey, table.offeredAt),
+    // Höchstens ein offenes Angebot je Person und Aufgabe, auch wenn zwei Abfragen gleichzeitig rechnen
+    uniqueIndex('autonomy_offer_open_once')
+      .on(table.orgId, table.userId, table.agentKey)
+      .where(sql`decision = 'offen'`),
   ],
 );

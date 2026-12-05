@@ -54,6 +54,8 @@ describe('MA-01 Stufen je Aufgabe', () => {
       'routine_replies',
       // K5-c.3 (E-K5-15): Folgen aus Deals wirkt auf Erledigen
       'deal_followup',
+      // K6-b.2 (E-K6-10): Strategie fortschreiben wirkt auf Vorbereiten
+      'strategy_update',
       'market_signals',
     ]);
     for (const worker of liveWorkers) {

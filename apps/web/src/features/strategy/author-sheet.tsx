@@ -16,7 +16,8 @@ import { strategyMessages } from './strategy-messages';
 // dem Start steht, welche Daten bereitliegen oder fehlen; was fehlt, fragt Reziproq beim Team an.
 //
 // Bewusste Abweichung: Der Entwurf entsteht aus euren Daten in wenigen Sekunden (nicht in etwa 20
-// Minuten mit Nachricht in Heute); Texte des Modells für Markt, Stärken, Schwächen und Hebel folgen.
+// Minuten mit Nachricht in Heute); Texte des Modells für Markt, Stärken, Schwächen und Hebel kommen
+// mit den Marktsignalen (K6-e).
 
 type Text = (typeof strategyMessages)['de']['author'];
 

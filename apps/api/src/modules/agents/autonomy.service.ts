@@ -168,21 +168,25 @@ export class AutonomyService {
         goldset,
       });
       if (!check.ok) continue;
-      await tx.insert(schema.autonomyOffer).values({
-        orgId,
-        userId,
-        agentKey: worker.key,
-        fromLevel: current,
-        toLevel: check.toLevel,
-        totalN: decided,
-        acceptedN: unchanged,
-        breakdown,
-        goldsetPassed: goldset.passed,
-        goldsetTotal: goldset.total,
-        goldsetAt: now,
-        since: berlinDate(since),
-        offeredAt: now,
-      });
+      await tx
+        .insert(schema.autonomyOffer)
+        .values({
+          orgId,
+          userId,
+          agentKey: worker.key,
+          fromLevel: current,
+          toLevel: check.toLevel,
+          totalN: decided,
+          acceptedN: unchanged,
+          breakdown,
+          goldsetPassed: goldset.passed,
+          goldsetTotal: goldset.total,
+          goldsetAt: now,
+          since: berlinDate(since),
+          offeredAt: now,
+        })
+        // Rechnet eine zweite Abfrage zugleich, legt sie kein zweites offenes Angebot an
+        .onConflictDoNothing();
     }
   }
 

@@ -1443,6 +1443,13 @@
       "when": 1796462863714,
       "tag": "0205_k6b_antworten",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1796465217359,
+      "tag": "0206_k6b_angebot_einmal",
+      "breakpoints": true
     }
   ]
 }
