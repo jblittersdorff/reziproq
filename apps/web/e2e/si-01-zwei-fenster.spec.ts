@@ -136,7 +136,8 @@ test('Zwei Fenster: Jan-Luka nimmt links an, der Simulator bestätigt rechts, li
     /Deal Rheintal Elektronik.* entscheiden/,
   );
   await leftMain.getByRole('button', { name: 'Mit Bedingung annehmen' }).click();
-  await expect(left.locator('#inhalt').getByText('beantwortet').first()).toBeVisible();
+  // „beantwortet“ steht nur kurz da, wenn der Simulator sofort bestätigt; dann gleich „gilt“
+  await expect(leftMain.getByText(/beantwortet|gilt/).first()).toBeVisible();
 
   // Der Simulator bestätigt als Kim Kaiser; links erscheint „gilt“ ohne Neuladen (T5-23)
   await expect(left.locator('#inhalt').getByText('gilt').first()).toBeVisible({ timeout: 6000 });
