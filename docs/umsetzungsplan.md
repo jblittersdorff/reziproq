@@ -158,9 +158,17 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Angebot verdienter Autonomie ab 40 Fällen, 95 % und Goldset, Mappe nach K5-Autonomie, Annehmen mit Token bis zur Obergrenze (T5-21, T5-AU1 bis T5-AU3).
   - Routineantworten auf Vorbereiten und Erledigen, Zurücknehmen setzt die Stufe zurück; Kennzeichnung jeder Nachricht in der Mitte (T5-18); Drehbuch „Autonomie wird verdient“ als E2E.
   - Voller Lauf: Unit 423 Dateien grün (4985 Tests), E2E 310 grün.
+- K6-d: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K6-14 ff.). Schritte:
+  - K6-d.1 Daten und Ableitung: `mandate_proposal` (käuferprivat) je Beziehung aus der Supplier Map einer freigegebenen Strategie, nur nach festgehaltener Freigabe (`strategy.release`); je Punkt heute, Vorschlag, Grund und Status (geändert, neu, bleibt); zuständig die verantwortliche Person der Beziehung; die Stufen ändert ein Vorschlag nie.
+  - K6-d.2 Mappe „Mandat <Lieferant> an die Strategie anpassen“ (`/mappe/mandat/<Vorschlag>`, Vorlage K6-Mandat) in Heute: Übernehmen, einzeln prüfen oder ablehnen mit Grund, bindend mit Token; daraus eine neue Mandatsversion mit Herkunft „Strategie <Warengruppe> <Jahr>, Version x“; laufende Deals bleiben beim alten Mandat.
+  - K6-d.3 Unbearbeitet (E-K6-3): Erinnerung nach 5 Arbeitstagen, nach 10 Tagen Hinweis an den Lead.
 - K6-c: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K6-13 ff.). Schritte:
   - K6-c.1 Wert der Strategie (`strategy.value`, Wert-Engine): Rechenweg je Initiative (Volumen × Spanne, feste Spanne aus einer Quelle, Anteil an einem Wert), Summe je Wertart nur mit Sicherheit hoch und mittel, niedrige mit Hinweis, Versorgung kein EBIT (T6-18); Demo Leiterplatten 2027 ≈ 210 bis 310 T€ EBIT.
   - K6-c.2 Mappe „Strategie freigeben“ (`/mappe/strategie/<version>`, Vorlage K6-Freigabe): Beschluss festhalten (Gremium, Datum, Uhrzeit), Kernaussage, Wert mit Rechenweg, Änderungen seit der letzten Vorlage, Unterschriften, was danach passiert, Vorschau der Mandat-Vorschläge, Leitplanke. „Freigegeben festhalten“ nur mit vier bestätigten Teilen, durch Lead oder Vertretung, mit Token (T6-ST1); „Mit Auflagen“ und „Wiedervorlage“ mit Datum; die vorige Version wird abgelöst. Fokus in Heute für den Lead am Tag der Freigabe.
+- K6-c fertig am 05.12.2026 (zwei Commits: K6-c.1, K6-c.2; Entscheidung E-K6-13):
+  - Wert der Strategie mit Rechenweg je Initiative, Summe je Wertart nur mit Sicherheit hoch und mittel (T6-18); Demo ≈ 210 bis 310 T€ EBIT.
+  - Mappe „Strategie freigeben“ nach Vorlage K6-Freigabe: Beschluss nur mit vier bestätigten Teilen, durch den Lead, mit Token (T6-ST1); die vorige Version wird abgelöst.
+  - Voller Lauf: Unit 427 Dateien grün (5044 Tests), E2E 320 grün.
 - K6-b: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K6-10 ff.). Schritte:
   - K6-b.1 Fragen an das Team beantworten (Antwort oder „Weiß ich nicht“, nur die angefragte Person oder der Lead; die Antwort wird Quelle für den nächsten Lauf) und „Entwurf fortschreiben“: aus der geltenden Version eine neue Version im Entwurf (E-K6-1, E-K6-12, E-K6-11).
   - K6-b.2 Blatt „Strategie entwerfen lassen“ nach Vorlage K6-Autor (welche Daten bereitliegen oder fehlen, was je Teil passiert, Regel, Dauer, wer den Entwurf bekommt; T6-22) und der Lauf des Autors (`strategy.draft`, Stufe Vorbereiten) mit Nachricht in Heute (E-K6-10).
