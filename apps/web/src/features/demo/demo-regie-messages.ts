@@ -94,6 +94,12 @@ export const demoRegieMessages = defineMessages({
       // K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“
       // SI-01 (K5-g.1): Drehbuch „Deal Rheintal“, Schritt 2
       deal: 'Rheintal schlägt Deal vor',
+      // MS-01 (K6-e.3): Drehbuch K6, Schritt 2
+      copper: 'Kupferpreis +8 %',
+      playedCopper: (applied: boolean): string =>
+        applied
+          ? 'Kupferpreis +8 %: Reziproq hat das Signal im 06:00-Lauf erkannt und auf die Beziehungen der Warengruppe Leiterplatten abgebildet.'
+          : 'Das Signal Kupfer +8 % liegt schon an der Warengruppe; es ist nichts Neues passiert.',
       playedDeal: (applied: boolean): string =>
         applied
           ? 'Rheintal hat „Prognose gegen Preis“ vorgeschlagen und die Spanne geteilt. Die Mappe liegt bei Jan-Luka in Heute.'
@@ -111,7 +117,7 @@ export const demoRegieMessages = defineMessages({
       playedRush:
         'Eilabruf Rheintal ist da: als Reibung gebucht, „Prognose gegen Preis“ ist nachgerechnet.',
       note: 'Jedes Signal läuft durch dieselben Dienste wie im Betrieb: Triage, Worker, Entwürfe, Erledigt.',
-      more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Rheintal schlägt Deal vor, Kupferpreis +8 %, Mail Kupferangebot, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
+      more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Mail Kupferangebot, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail von Kim Kaiser ist da: Reziproq hat sie selbst zugeordnet (Erledigt).'
@@ -348,6 +354,11 @@ export const demoRegieMessages = defineMessages({
       note: 'Every signal runs through the same services as in production: triage, workers, drafts, done.',
       rush: 'Rheintal rush call-off',
       deal: 'Rheintal proposes a deal',
+      copper: 'Copper price +8 %',
+      playedCopper: (applied: boolean): string =>
+        applied
+          ? 'Copper price +8 %: Reziproq detected the signal in the 06:00 run and mapped it to the relationships of the PCB category.'
+          : 'The copper +8 % signal is already at the category; nothing new happened.',
       playedDeal: (applied: boolean): string =>
         applied
           ? 'Rheintal proposed “Forecast for price” and shared its range. The folder is in Jan-Luka’s Today.'
@@ -364,7 +375,7 @@ export const demoRegieMessages = defineMessages({
             : 'Mail with 8D report is in.',
       playedRush:
         'Rheintal rush call-off is in: booked as friction, “Forecast for price” is recalculated.',
-      more: 'Silesia Guss delivery delay, Rheintal reports delivery performance, Rheintal proposes a deal, copper price +8 %, copper offer mail, Moldau first sample delayed and multilayer offers come with their chapters.',
+      more: 'Silesia Guss delivery delay, Rheintal reports delivery performance, copper offer mail, Moldau first sample delayed and multilayer offers come with their chapters.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail from Kim Kaiser is in: Reziproq assigned it itself (done).'

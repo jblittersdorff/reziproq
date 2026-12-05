@@ -4,8 +4,10 @@ import type {
   CategoryNext,
   CategoryOverview,
   CategoryStrategyState,
+  MarketSignalItem,
 } from '@reziproq/shared';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { BoxesIcon } from 'lucide-react';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +25,8 @@ import { Row, RowGroup } from '@/components/ui/row-group';
 import { SectionCard } from '@/components/ui/section-card';
 import { ShareStack, type ShareStackTone } from '@/components/ui/share-stack';
 import { dayMonth } from '@/features/akte/akte-view';
+import { marketSignalMessages } from '@/features/market/market-signal-messages';
+import { MarketSignalSheet } from '@/features/market/market-signal-sheet';
 import {
   ProductGroupsSection,
   TeamSection,
@@ -279,6 +283,7 @@ export function CategoryBoardPage() {
           <p className="px-1 text-muted-foreground text-sm">{text.rule}</p>
         </div>
         <aside className="flex min-w-0 flex-col gap-5.5">
+          <Signals signals={board.signals} withGroup />
           {board.dates.length > 0 ? (
             <Dates dates={board.dates} text={text} locale={locale} />
           ) : (
@@ -289,6 +294,36 @@ export function CategoryBoardPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** MS-01 (K6-e.2): Marktsignale; neue mit Vorschlägen öffnen das Blatt über der Warengruppe */
+function Signals({ signals, withGroup }: { signals: MarketSignalItem[]; withGroup: boolean }) {
+  const text = useMessages(marketSignalMessages);
+  if (signals.length === 0) return null;
+  return (
+    <RowGroup label={text.list(signals.length)}>
+      {signals.map((signal) => (
+        <Row
+          key={signal.id}
+          title={signal.title}
+          detail={[
+            withGroup ? signal.groupName : null,
+            signal.detail ?? (signal.affected.length > 0 ? text.affected(signal.affected) : null),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          {...(signal.open
+            ? {
+                value: <Badge variant="shared">{text.isNew}</Badge>,
+                href: `/warengruppen/${signal.groupId}?signal=${signal.id}`,
+                renderLink: routerLink,
+              }
+            : {})}
+          wrap
+        />
+      ))}
+    </RowGroup>
   );
 }
 
@@ -338,8 +373,16 @@ function ValueBars({ board, text, locale }: { board: CategoryBoard; text: Text; 
 }
 
 /** Warengruppe (`/warengruppen/<id>`, Vorlage WG-Start) */
-export function CategoryPage({ groupId }: { groupId: string }) {
+export function CategoryPage({
+  groupId,
+  signalId = null,
+}: {
+  groupId: string;
+  /** MS-01 (K6-e.2): offenes Blatt „Marktsignal“ (`?signal=`) */
+  signalId?: string | null;
+}) {
   const text = useMessages(categoryMessages);
+  const navigate = useNavigate();
   const { locale } = useLocale();
   const accessToken = useToken();
   const query = useQuery({
@@ -447,6 +490,7 @@ export function CategoryPage({ groupId }: { groupId: string }) {
               <Row title={text.noValue} />
             )}
           </RowGroup>
+          <Signals signals={data.signals} withGroup={false} />
           <RowGroup label={text.team(data.team.length)}>
             {data.team.map((member) => (
               <Row
@@ -460,6 +504,12 @@ export function CategoryPage({ groupId }: { groupId: string }) {
           {data.dates.length > 0 && <Dates dates={data.dates} text={text} locale={locale} />}
         </aside>
       </div>
+      <MarketSignalSheet
+        signalId={signalId}
+        onClose={() =>
+          void navigate({ to: '/warengruppen/$id', params: { id: groupId }, search: {} })
+        }
+      />
       {detail.data?.canEdit && (
         <Collapsible title={text.maintain}>
           <div className="flex flex-col gap-5.5">

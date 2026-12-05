@@ -164,11 +164,13 @@ export function DemoRegiePage() {
               ? text.signals.playedRush
               : key === 'rheintal_schlaegt_deal_vor'
                 ? text.signals.playedDeal(result.status === 'applied')
-                : key === 'annahmequote_setzen'
-                  ? text.signals.playedQuota
-                  : key === 'mail_8d_bericht'
-                    ? text.signals.playedReceipt(where)
-                    : text.signals.played(where),
+                : key === 'kupferpreis_plus_8'
+                  ? text.signals.playedCopper(result.status === 'applied')
+                  : key === 'annahmequote_setzen'
+                    ? text.signals.playedQuota
+                    : key === 'mail_8d_bericht'
+                      ? text.signals.playedReceipt(where)
+                      : text.signals.played(where),
         tone: 'success',
       });
       refresh();
@@ -350,6 +352,14 @@ export function DemoRegiePage() {
                 onClick={() => signal.mutate('rheintal_schlaegt_deal_vor')}
               >
                 {text.signals.deal}
+              </Button>
+              {/* MS-01 (K6-e.3): Drehbuch K6, Schritt 2 */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('kupferpreis_plus_8')}
+              >
+                {text.signals.copper}
               </Button>
               {/* K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“ */}
               <Button

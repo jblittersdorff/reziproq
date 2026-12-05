@@ -330,9 +330,11 @@ function Entry({ item, relationshipId }: { item: ActivityItem; relationshipId: s
     );
   }
 
+  // MS-01 (K6-e.2): Hinweis aus einem übernommenen Marktsignal bringt seinen Text mit
   const title =
     item.kind === 'hint'
-      ? ((t.hints.rules as Record<string, string>)[item.code ?? ''] ?? t.activities.kinds.hint)
+      ? item.title ||
+        ((t.hints.rules as Record<string, string>)[item.code ?? ''] ?? t.activities.kinds.hint)
       : item.kind === 'agent'
         ? (t.activities.agentTitles[item.code ?? ''] ?? t.activities.kinds.agent)
         : item.title;
@@ -340,7 +342,8 @@ function Entry({ item, relationshipId }: { item: ActivityItem; relationshipId: s
     item.kind === 'agent'
       ? (t.activities.draftStatuses[item.meta ?? ''] ?? null)
       : item.kind === 'hint'
-        ? ((t.hints.statuses as Record<string, string>)[item.meta ?? ''] ?? null)
+        ? ((t.hints.statuses as Record<string, string>)[item.meta ?? ''] ??
+          (item.code === 'market_signal' ? item.meta : null))
         : item.kind === 'meeting' && item.code
           ? // IN-03: Herkunft des Termins, z. B. „aus Outlook“
             [t.activities.meetingSources[item.code] ?? null, item.meta].filter(Boolean).join(' · ')
