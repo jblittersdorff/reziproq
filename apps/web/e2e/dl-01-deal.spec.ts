@@ -208,6 +208,25 @@ test('Deal: Kim schlägt vor, Jan-Luka nimmt mit Bedingung an, Kim bestätigt; d
   await sheet.getByText('1,8 %', { exact: true }).click();
   await expect(sheet).toContainText('kann aber ins Minus rutschen');
   await expect(sheet).toContainText('+76 T€');
+  // K5-g.3 (SI-01 KN-36): Probeverhandlung; der Simulator kennt nur das Geteilte
+  const practice = sheet.getByRole('region', {
+    name: 'Probeverhandlung · Simulator spielt Kim Kaiser',
+  });
+  await practice.getByRole('button', { name: 'Probe starten · 5 Min.' }).click();
+  await expect(practice).toContainText('Eure Eilabrufe kosten uns 70 bis 100 T€ im Jahr');
+  await practice.getByLabel('Deine Antwort').selectOption('1.8-3-v');
+  await practice.getByRole('button', { name: 'Antworten' }).click();
+  await expect(practice).toContainText('ist knapp. Ohne sichere Planung wird es für uns eng.');
+  await practice.getByLabel('Deine Antwort').selectOption('1.5-3-v');
+  await practice.getByRole('button', { name: 'Antworten' }).click();
+  await expect(practice).toContainText('So landet ihr bei der Empfehlung.');
+  await expect(practice.getByRole('status')).toHaveText(
+    'Ihr seid euch einig. Das Gespräch kann so laufen.',
+  );
+  await practice.getByRole('button', { name: 'Gesprächsleitfaden' }).click();
+  await expect(practice).toContainText('Grenze: verbindlich höchstens 3 Monate (Mandat).');
+  // T5-SI1: nichts von Rheintals eigener Seite
+  await expect(practice).not.toContainText('Untergrenze');
   await shot(page, 'varianten-1440');
   await sheet.getByRole('button', { name: 'Schließen' }).click();
   await page.waitForLoadState('networkidle');

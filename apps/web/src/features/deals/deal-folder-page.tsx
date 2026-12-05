@@ -350,6 +350,9 @@ function Folder({
               onClose={() => setVariantsOpen(false)}
               valuation={deal.valuation}
               supplier={supplier}
+              person={
+                deal.offers.find((offer) => offer.side === 'supplier')?.sentByName ?? supplier
+              }
               lead={deal.mandate?.lead ?? null}
               locale={locale}
             />

@@ -1,6 +1,19 @@
-import type { Deal, DealVariantRow } from '@reziproq/shared';
-import { useState } from 'react';
+import {
+  type Deal,
+  type DealVariantRow,
+  type PracticeContext,
+  type PracticeTurn,
+  practiceGuide,
+  practiceMaxTurns,
+  practiceMinutes,
+  practiceOpening,
+  practiceReply,
+} from '@reziproq/shared';
+import { useEffect, useId, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { NativeSelect } from '@/components/ui/native-select';
+import { PrivateNote } from '@/components/ui/private-note';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Sheet } from '@/components/ui/sheet';
 import { type Locale, useMessages } from '@/lib/i18n';
@@ -53,14 +66,15 @@ function variantTitle(
  * Blatt „Varianten rechnen“ (DL-01, K5-d.4, Vorlage K5-Szenarien): Schalter je Bedingung, die
  * Wert-Engine rechnet die gewählte Variante, Reziproq erklärt in einem Satz; darunter der Rechenweg
  * und alle Varianten mit Mandat-Stand und „im Plus / kann ins Minus / meist im Minus“ für das
- * Gegenüber. Nur beim Käufer; das Blatt ist keine Seite (G-8). Die Probeverhandlung mit dem
- * Simulator kommt mit K5-g.
+ * Gegenüber. Nur beim Käufer; das Blatt ist keine Seite (G-8). Darunter die Probeverhandlung mit dem
+ * Simulator (SI-01 KN-36, K5-g.3): feste Regeln, nur mit dem, was der Lieferant geteilt hat.
  */
 export function DealVariantsSheet({
   open,
   onClose,
   valuation,
   supplier,
+  person,
   lead,
   locale,
 }: {
@@ -68,6 +82,8 @@ export function DealVariantsSheet({
   onClose: () => void;
   valuation: Valuation;
   supplier: string;
+  /** Wen der Simulator in der Probe spielt, z. B. „Kim Kaiser“ */
+  person?: string;
   lead: string | null;
   locale: Locale;
 }) {
@@ -99,6 +115,24 @@ export function DealVariantsSheet({
           lead={lead}
           locale={locale}
           onChoose={(next) => setChosenKey(keyOf(next))}
+        />
+      )}
+      {recommended && valuation.inputs && (
+        <Practice
+          text={text}
+          variants={variants}
+          material={material}
+          supplier={supplier}
+          person={person ?? supplier}
+          lead={lead}
+          locale={locale}
+          sharedRange={
+            valuation.basis === 'spanne'
+              ? `${kilo(valuation.inputs.supplierCostLowCents, locale).replace(' T€', '')} ${
+                  locale === 'de' ? 'bis' : 'to'
+                } ${kilo(valuation.inputs.supplierCostHighCents, locale)}`
+              : null
+          }
         />
       )}
     </Sheet>
@@ -324,5 +358,160 @@ function Content({
         </ul>
       </section>
     </div>
+  );
+}
+
+/**
+ * Probeverhandlung (SI-01 KN-36, K5-g.3, E-K5-30, Vorlage K5-Szenarien): Der Simulator eröffnet mit dem
+ * Vorschlag und dem Grund, den der Lieferant geteilt hat; die Person antwortet mit einer Variante; je
+ * Zug antwortet der Simulator nach festen Regeln und Reziproq gibt einen Hinweis. Höchstens sechs Züge
+ * oder fünf Minuten; dazu der Gesprächsleitfaden. Nichts wird gespeichert oder geteilt (T5-SI1).
+ */
+function Practice({
+  text,
+  variants,
+  material,
+  supplier,
+  person,
+  lead,
+  locale,
+  sharedRange,
+}: {
+  text: Text;
+  variants: DealVariantRow[];
+  material: string | null;
+  supplier: string;
+  person: string;
+  lead: string | null;
+  locale: Locale;
+  sharedRange: string | null;
+}) {
+  const fieldId = useId();
+  const context: PracticeContext = { locale, counterpart: person, sharedRange, material, lead };
+  const [started, setStarted] = useState(false);
+  const [timeUp, setTimeUp] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [turns, setTurns] = useState<{ id: number; variant: DealVariantRow; turn: PracticeTurn }[]>(
+    [],
+  );
+  const [choice, setChoice] = useState('');
+  useEffect(() => {
+    if (!started) return;
+    const timer = window.setTimeout(() => setTimeUp(true), practiceMinutes * 60_000);
+    return () => window.clearTimeout(timer);
+  }, [started]);
+  const proposal = variants.find((variant) => variant.proposal);
+  const settled = turns.at(-1)?.turn.settled === true;
+  const over = timeUp || turns.length >= practiceMaxTurns;
+  const answer = () => {
+    const variant = variants.find((entry) => keyOf(entry) === choice);
+    if (!variant) return;
+    // Feste ID je Zug; derselbe Zug darf zweimal vorkommen
+    setTurns((previous) => [
+      ...previous,
+      { id: (previous.at(-1)?.id ?? 0) + 1, variant, turn: practiceReply(variant, context) },
+    ]);
+  };
+  const restart = () => {
+    setTurns([]);
+    setTimeUp(false);
+    setStarted(true);
+  };
+  return (
+    <section
+      aria-label={text.practice.title(person)}
+      className="mt-5 flex flex-col gap-3 rounded-lg bg-paper p-4"
+    >
+      <h3 className="font-semibold text-base">{text.practice.title(person)}</h3>
+      {started && (
+        <ol className="flex flex-col gap-2 text-base leading-relaxed">
+          <li>
+            <span className="font-semibold">{text.practice.simulator}</span>{' '}
+            {practiceOpening(proposal, context)}
+          </li>
+          {turns.map(({ id, variant, turn }) => (
+            <li key={id} className="flex flex-col gap-1">
+              <p>
+                <span className="font-semibold">{text.practice.you}</span>{' '}
+                {variantTitle(variant, text, material, locale)}
+              </p>
+              <p>
+                <span className="font-semibold">{text.practice.simulator}</span> {turn.reply}
+              </p>
+              <p className="text-detail text-muted-foreground">
+                {text.practice.hint} {turn.hint}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+      {started && settled && (
+        <p role="status" className="text-sm">
+          {text.practice.settled}
+        </p>
+      )}
+      {started && over && !settled && (
+        <p role="status" className="text-sm">
+          {text.practice.over}
+        </p>
+      )}
+      {started && !settled && !over && (
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            answer();
+          }}
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <label htmlFor={fieldId} className="font-semibold text-sm">
+              {text.practice.answerLabel}
+            </label>
+            <NativeSelect
+              id={fieldId}
+              value={choice}
+              onChange={(event) => setChoice(event.target.value)}
+            >
+              <option value="" />
+              {variants.map((variant) => (
+                <option key={keyOf(variant)} value={keyOf(variant)}>
+                  {variantTitle(variant, text, material, locale)}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <Button type="submit" variant="secondary" disabled={!choice}>
+            {text.practice.answer}
+          </Button>
+        </form>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {!started ? (
+          <Button variant="secondary" onClick={() => setStarted(true)}>
+            {text.practice.start}
+          </Button>
+        ) : (
+          (settled || over) && (
+            <Button variant="secondary" onClick={restart}>
+              {text.practice.again}
+            </Button>
+          )
+        )}
+        <Button variant="ghost" aria-expanded={guideOpen} onClick={() => setGuideOpen(!guideOpen)}>
+          {text.practice.guide}
+        </Button>
+      </div>
+      {guideOpen && (
+        <section aria-label={text.practice.guideTitle} className="flex flex-col gap-1">
+          <h4 className="font-semibold text-sm">{text.practice.guideTitle}</h4>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-base">
+            {practiceGuide(variants, context).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <PrivateNote title={text.practice.knowsTitle}>{text.practice.knows(supplier)}</PrivateNote>
+    </section>
   );
 }

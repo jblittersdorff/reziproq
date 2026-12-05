@@ -21,6 +21,7 @@ export * from './cycle-status.js';
 export * from './data-export.js';
 export * from './deal-changes.js';
 export * from './deal-options.js';
+export * from './deal-practice.js';
 export * from './deal-terms.js';
 export * from './deal-value.js';
 export * from './deals.js';
