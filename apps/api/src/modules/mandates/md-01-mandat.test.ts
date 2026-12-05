@@ -10,8 +10,8 @@ import { strFromU8, unzipSync } from 'fflate';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TenantDatabase } from '../../common/database.module.js';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
-import { DataExportService } from '../data-export/data-export.service.js';
 import { startTestApp } from '../../testing/test-app.js';
+import { DataExportService } from '../data-export/data-export.service.js';
 import { workerLevelForRelationship } from './mandates.service.js';
 
 // MD-01 (K2-g.1a, E-K2-51 bis E-K2-54): Mandat Rheintal im Seed als Entwurf aus Lieferantenplan 2027
@@ -150,7 +150,9 @@ describe('MD-01 Mandat (K2-g.1a)', () => {
         .parse((await call('GET', '/heute/alles', undefined, subject)).body)
         .forYou.filter((topic) => topic.item?.kind === 'mandate_confirm')
         .map((topic) => [topic.title, topic.item?.href]);
-    const expected = [['Mandat für Rheintal Elektronik bestätigen', `/beziehungen/${rheintal}/mandat`]];
+    const expected = [
+      ['Mandat für Rheintal Elektronik bestätigen', `/beziehungen/${rheintal}/mandat`],
+    ];
     expect(await topics(janLuka.id)).toEqual(expected);
     expect(await topics(hollmannPeople.saraOst.id)).toEqual(expected);
     expect(await topics(hollmannPeople.idaRoth.id)).toEqual([]);

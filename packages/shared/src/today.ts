@@ -76,6 +76,8 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   invitation_send: 'freigabe',
   // K2-g.2 (E-K2-51): Mandat bestätigen
   mandate_confirm: 'freigabe',
+  // K6-d.2 (Vorlage K6-Mandat): Mandat an die Strategie anpassen ist eine Entscheidung
+  mandate_proposal: 'entscheidung',
   // K5-d.3 (Vorlage K5-Deal-Mappe): „Deal <Lieferant> entscheiden“ ist eine Entscheidung
   deal_decide: 'entscheidung',
   // K5-f.1 (Vorlage K5-Autonomie): „Mehr Spielraum für …?“ ist eine Entscheidung der Person

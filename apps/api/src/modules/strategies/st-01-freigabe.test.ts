@@ -1,6 +1,8 @@
 import { type Database, hollmannPeople, sql } from '@reziproq/db';
 import {
   mandateProposalPointSchema,
+  mandateProposalViewSchema,
+  mandateViewSchema,
   strategyFolderSchema,
   strategyViewSchema,
 } from '@reziproq/shared';
@@ -19,7 +21,7 @@ describe('ST-01 Strategie freigeben', () => {
   let app: Awaited<ReturnType<typeof startTestApp>>;
   let db: Database;
   let release: (() => Promise<void>) | undefined;
-  const { janLuka, jonasFeld, saraOst } = hollmannPeople;
+  const { janLuka, jonasFeld, saraOst, paulHahn } = hollmannPeople;
 
   async function call(subject: string, method: string, path: string, body?: unknown) {
     const response = await fetch(`${app.baseUrl}/api${path}`, {
@@ -178,5 +180,67 @@ describe('ST-01 Strategie freigeben', () => {
       ['laufzeit', 'bleibt'],
       ['selbst', 'bleibt'],
     ]);
+  });
+
+  it('MV-01: Übernehmen schreibt eine neue Mandatsversion; Ablehnen braucht einen Grund; nur die zuständige Person', async () => {
+    const ids = (
+      await db.execute<{ id: string; name: string }>(sql`
+        select p.id, o.name from mandate_proposal p
+        join relationship r on r.id = p.relationship_id
+        join organization o on o.id = r.supplier_org_id
+        where p.strategy_version_id = ${version3}`)
+    ).rows;
+    const rheintalId = ids.find((row) => row.name === 'Rheintal Elektronik')?.id ?? '';
+    const saarId = ids.find((row) => row.name === 'Saar Circuits')?.id ?? '';
+    const view = mandateProposalViewSchema.parse(
+      (await call(janLuka.id, 'GET', `/mappe/mandat/${rheintalId}`)).body,
+    );
+    expect(view).toMatchObject({
+      canDecide: true,
+      state: 'offen',
+      supplier: 'Rheintal Elektronik',
+    });
+    expect(view.others.map((other) => other.supplier)).toEqual([
+      'Donau Print',
+      'Moldau PCB',
+      'Saar Circuits',
+    ]);
+    // Paul Hahn ist für Rheintal nicht zuständig
+    expect((await call(paulHahn.id, 'POST', `/mappe/mandat/${rheintalId}/token`)).status).toBe(403);
+    const token = (
+      (await call(janLuka.id, 'POST', `/mappe/mandat/${rheintalId}/token`)).body as {
+        confirm: string;
+      }
+    ).confirm;
+    const decided = await call(janLuka.id, 'POST', `/mappe/mandat/${rheintalId}/entscheiden`, {
+      decision: 'uebernehmen',
+      token,
+    });
+    expect(decided.status).toBe(200);
+    expect(mandateProposalViewSchema.parse(decided.body).state).toBe('uebernommen');
+    const rheintal = '4e0a0000-0000-7000-8000-000000000301';
+    const mandate = mandateViewSchema.parse(
+      (await call(janLuka.id, 'GET', `/beziehungen/${rheintal}/mandat`)).body,
+    );
+    expect(mandate.current?.goals.map((goal) => goal.key)).toContain('share');
+    expect(mandate.current?.limits.map((limit) => limit.key)).toContain('copper_clause');
+    expect(mandate.current?.sources.map((source) => source.type)).toContain('strategy');
+
+    // Paul Hahn lehnt für Saar Circuits ab, mit Grund
+    const saarToken = (
+      (await call(paulHahn.id, 'POST', `/mappe/mandat/${saarId}/token`)).body as {
+        confirm: string;
+      }
+    ).confirm;
+    const declined = await call(paulHahn.id, 'POST', `/mappe/mandat/${saarId}/entscheiden`, {
+      decision: 'ablehnen',
+      reason: 'Saar bekommt die Mehrlagen-Ausschreibung',
+      token: saarToken,
+    });
+    expect(declined.status).toBe(200);
+    expect(mandateProposalViewSchema.parse(declined.body)).toMatchObject({
+      state: 'abgelehnt',
+      declineReason: 'Saar bekommt die Mehrlagen-Ausschreibung',
+    });
   });
 });

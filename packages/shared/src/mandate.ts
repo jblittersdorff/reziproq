@@ -15,7 +15,8 @@ export type MandateStatus = (typeof mandateStatuses)[number];
 /** Quelle eines Teils: Lieferantenplan (Version), Spielregeln, Mein Agent */
 export const mandateSourceSchema = z.object({
   key: z.string().min(1).max(40),
-  type: z.enum(['supplier_plan', 'rule_set', 'mein_agent']),
+  // MV-01 (K6-d): eine neue Mandatsversion aus einem Vorschlag nennt die Strategie als Herkunft
+  type: z.enum(['supplier_plan', 'rule_set', 'mein_agent', 'strategy']),
   id: z.uuid().nullable(),
   title: z.string().min(1).max(200),
   detail: z.string().max(300).nullable(),

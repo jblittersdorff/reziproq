@@ -251,7 +251,9 @@ function Mandate({ view, back }: { view: MandateView; back: React.ReactNode }) {
                       ? `/beziehungen/${relationshipId}?sicht=privat#plan`
                       : source.type === 'rule_set'
                         ? `/beziehungen/${relationshipId}/spielregeln`
-                        : '/mein-agent'
+                        : source.type === 'strategy' && source.id
+                          ? `/mappe/strategie/${source.id}`
+                          : '/mein-agent'
                   }
                   title={source.title}
                   {...(source.detail ? { detail: source.detail } : {})}

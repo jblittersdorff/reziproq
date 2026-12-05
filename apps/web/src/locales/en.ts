@@ -106,6 +106,7 @@ export const en: Messages = {
     dueCommitment: (detail: string | null) => (detail ? `Commitment · ${detail}` : 'Commitment'),
     dueValidation: (detail: string | null) =>
       detail ? `Confirm the impact of “${detail}”` : 'Confirm impact',
+    dueMandateProposal: (supplier: string) => `Align the ${supplier} mandate with the strategy`,
     dueDealDecide: (supplier: string) => `Decide the ${supplier} deal`,
     dueAutonomy: (task: string) => `More leeway for ${task}?`,
     autonomyTasks: { routine_replies: 'routine replies' } as Record<string, string>,
@@ -192,6 +193,7 @@ export const en: Messages = {
       rules_share: 'Share rules',
       invitation_send: 'Send an invitation',
       mandate_confirm: 'Confirm the mandate',
+      mandate_proposal: 'Align the mandate',
       hint_rule_review: 'Review a hint rule threshold',
       hint: 'Decide on a hint',
       connection_renew: 'Renew a connection',

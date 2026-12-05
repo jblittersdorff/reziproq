@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { AutonomyPage } from '@/features/agents/autonomy-page';
 import { DealFolderPage } from '@/features/deals/deal-folder-page';
+import { MandateProposalPage } from '@/features/mandates/mandate-proposal-page';
 import { MailDraftPage } from '@/features/postfach/mail-draft-page';
 import { SegmentMappePage } from '@/features/relationships/segment-mappe-page';
 import { StrategyFolderPage } from '@/features/strategy/strategy-folder-page';
@@ -26,6 +27,8 @@ export const Route = createFileRoute('/_app/mappe/$art/$id')({
     if (art === 'autonomie') return <AutonomyPage key={id} id={id} />;
     // ST-01 (K6-c.2): Mappe „Strategie freigeben“ je Version
     if (art === 'strategie') return <StrategyFolderPage key={id} versionId={id} />;
+    // MV-01 (K6-d.2): Mappe „Mandat <Lieferant> an die Strategie anpassen“ je Vorschlag
+    if (art === 'mandat') return <MandateProposalPage key={id} id={id} />;
     return <MapPage id={id} />;
   },
 });

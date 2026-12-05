@@ -205,12 +205,14 @@ import {
   type MailCommitmentsUpdate,
   type MailDetectRequest,
   type MailReplyVariant,
+  type MandateProposalDecision,
   type MarketAnalysis,
   type MaterialGroupRequest,
   type MergeMaterialGroup,
   type MilestoneRequest,
   mailApprovalTokensSchema,
   mailCommitmentsViewSchema,
+  mandateProposalViewSchema,
   mandateTokenSchema,
   mandateViewSchema,
   marketAnalysisSchema,
@@ -6278,6 +6280,35 @@ export async function releaseStrategy(
     `/mappe/strategie/${versionId}/beschluss`,
     { ...body, token: confirm },
     strategyFolderSchema,
+    accessToken,
+  );
+}
+
+// MV-01 (K6-d.2): Mappe „Mandat <Lieferant> an die Strategie anpassen“
+export const mandateProposalQueryOptions = (accessToken: string, id: string) =>
+  queryOptions({
+    queryKey: ['mappe', 'mandat', id],
+    queryFn: () => getJson(`/mappe/mandat/${id}`, mandateProposalViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export async function decideMandateProposal(
+  accessToken: string,
+  id: string,
+  body: Omit<MandateProposalDecision, 'token'>,
+) {
+  const { confirm } = await sendJson(
+    'POST',
+    `/mappe/mandat/${id}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/mappe/mandat/${id}/entscheiden`,
+    { ...body, token: confirm },
+    mandateProposalViewSchema,
     accessToken,
   );
 }

@@ -117,6 +117,7 @@ export const de = {
       detail ? `Wirkung „${detail}“ bestätigen` : 'Wirkung bestätigen',
     // K4-c.5 (Vorlage Main): „Wirkung „Preis Leiterplatten“ freigeben“
     // DL-01 (K5-d.3): Vorlage K5-Deal-Mappe
+    dueMandateProposal: (supplier: string) => `Mandat ${supplier} an die Strategie anpassen`,
     dueDealDecide: (supplier: string) => `Deal ${supplier} entscheiden`,
     // AU-01 (K5-f.2): Angebot verdienter Autonomie
     dueAutonomy: (task: string) => `Mehr Spielraum für ${task}?`,
@@ -210,6 +211,7 @@ export const de = {
       rules_share: 'Spielregeln teilen',
       invitation_send: 'Einladung senden',
       mandate_confirm: 'Mandat bestätigen',
+      mandate_proposal: 'Mandat anpassen',
       hint_rule_review: 'Schwelle einer Hinweisregel prüfen',
       hint: 'Hinweis entscheiden',
       connection_renew: 'Verbindung erneuern',

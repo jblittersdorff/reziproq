@@ -130,3 +130,61 @@ export function applyMandatePoints(
   }
   return { goals, limits };
 }
+
+// ——— Mappe „Mandat <Lieferant> an die Strategie anpassen“ (K6-d.2, Vorlage K6-Mandat)
+
+export const mandateProposalStates = ['offen', 'uebernommen', 'teilweise', 'abgelehnt'] as const;
+
+/** GET /api/mappe/mandat/:id */
+export const mandateProposalViewSchema = z.object({
+  id: z.uuid(),
+  relationshipId: z.uuid(),
+  supplier: z.string(),
+  state: z.enum(mandateProposalStates),
+  points: z.array(mandateProposalPointSchema),
+  owner: z.object({ id: z.string(), name: z.string() }),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.iso.datetime({ offset: true }).nullable(),
+  declineReason: z.string().nullable(),
+  strategy: z.object({
+    versionId: z.uuid(),
+    groupId: z.uuid(),
+    group: z.string(),
+    year: z.number().int(),
+    version: z.number().int(),
+    releasedAt: z.iso.datetime({ offset: true }).nullable(),
+    releasedBy: z.string().nullable(),
+  }),
+  mandate: z
+    .object({ version: z.number().int(), confirmedAt: z.iso.datetime({ offset: true }).nullable() })
+    .nullable(),
+  lead: z.string().nullable(),
+  others: z.array(
+    z.object({
+      id: z.uuid(),
+      supplier: z.string(),
+      owner: z.string(),
+      state: z.enum(mandateProposalStates),
+    }),
+  ),
+  canDecide: z.boolean(),
+});
+export type MandateProposalView = z.infer<typeof mandateProposalViewSchema>;
+
+/** POST /api/mappe/mandat/:id/entscheiden: bindend mit Token (mandate.confirm) */
+export const mandateProposalDecisionSchema = z
+  .object({
+    decision: z.enum(['uebernehmen', 'teilweise', 'ablehnen']),
+    accepted: z.array(z.enum(mandatePointKeys)).optional(),
+    reason: z.string().trim().min(3).max(1000).optional(),
+    token: z.string().min(1),
+  })
+  .refine((body) => body.decision !== 'ablehnen' || Boolean(body.reason), {
+    message: 'Grund fehlt',
+    path: ['reason'],
+  })
+  .refine((body) => body.decision !== 'teilweise' || (body.accepted?.length ?? 0) > 0, {
+    message: 'Punkte fehlen',
+    path: ['accepted'],
+  });
+export type MandateProposalDecision = z.infer<typeof mandateProposalDecisionSchema>;

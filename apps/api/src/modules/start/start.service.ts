@@ -39,6 +39,7 @@ import { JbpApprovalService } from '../jbp/jbp-approval.service.js';
 import { JbpCommitmentsService } from '../jbp/jbp-commitments.service.js';
 import { JbpScorecardService } from '../jbp/jbp-scorecard.service.js';
 import { MailDraftsService } from '../mails/mail-drafts.service.js';
+import { MandateProposalsService } from '../mandates/mandate-proposals.service.js';
 import { MandatesService } from '../mandates/mandates.service.js';
 import { StrategyService } from '../material-groups/strategy.service.js';
 import { nextMeetingOf } from '../meetings/next-meeting.js';
@@ -119,6 +120,7 @@ export class StartService {
     @Inject(RuleSetsService) private readonly ruleSets: RuleSetsService,
     @Inject(InvitationsService) private readonly invitations: InvitationsService,
     @Inject(MandatesService) private readonly mandates: MandatesService,
+    @Inject(MandateProposalsService) private readonly mandateProposals: MandateProposalsService,
     @Inject(DealsService) private readonly deals: DealsService,
     @Inject(AutonomyService) private readonly autonomy: AutonomyService,
     @Inject(StrategyService) private readonly strategies: StrategyService,
@@ -180,6 +182,8 @@ export class StartService {
     const invitationSends = await this.invitations.dueItems(auth);
     // K2-g.2 (E-K2-51): Mandat eines Fokuslieferanten bestätigen
     const mandateConfirms = await this.mandates.dueItems(auth);
+    // MV-01 (K6-d.2): Mandat an die Strategie anpassen, bei der zuständigen Person
+    const mandateProposals = await this.mandateProposals.dueItems(auth);
     // DL-01 (K5-d.3): Vorschlag des Lieferanten entscheiden, Mappe des Deals
     const dealDecisions = await this.deals.dueItems(auth);
     // AU-01 (K5-f.1): Angebot verdienter Autonomie, Mappe „Mehr Spielraum für …?“
@@ -256,6 +260,7 @@ export class StartService {
       ...ruleShares,
       ...invitationSends,
       ...mandateConfirms,
+      ...mandateProposals,
       ...dealDecisions,
       ...autonomyOffers,
       ...strategies,

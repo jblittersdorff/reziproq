@@ -270,3 +270,30 @@ test('Strategie freigeben (1440): Mappe nach Vorlage K6-Freigabe, Beschluss mit 
   await page.goto(page_);
   await expect(main).toContainText('Version 3 · gilt');
 });
+
+// K6-d.2 (MV-01, Vorlage K6-Mandat): Nach der Freigabe liegt der Vorschlag für Rheintal in Heute
+// bei Jan-Luka; er übernimmt ihn, das neue Mandat gilt
+test('Mandat an die Strategie anpassen (1440): aus Heute in die Mappe, Übernehmen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await signInAs(page, 'hollmann-jan-luka');
+  await page.goto('/heute?ansicht=alles');
+  const main = page.locator('#inhalt');
+  await main
+    .getByRole('link', { name: /Mandat Rheintal Elektronik an die Strategie anpassen/ })
+    .first()
+    .click();
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(
+    'Mandat Rheintal Elektronik an die Strategie anpassen',
+  );
+  await expect(main.getByRole('region', { name: /^Punkte · / })).toContainText('Rohstoffe');
+  await expect(main.getByRole('region', { name: 'Die anderen Vorschläge · 3' })).toContainText(
+    'Saar Circuits',
+  );
+  await shot(page, 'mandat-1440');
+  await main.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(main.getByRole('status')).toContainText('Übernommen. Das neue Mandat gilt.');
+  await page.waitForLoadState('networkidle');
+  expect(await sideScroll(page)).toBe(0);
+});
