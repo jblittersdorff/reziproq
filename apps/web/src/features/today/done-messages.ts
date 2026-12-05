@@ -22,6 +22,8 @@ const tasksDe: Record<string, string> = {
   early_warning: 'Frühwarnung',
   value_finder: 'Wertfinder',
   market_signals: 'Marktsignale',
+  // K5-f (AU-01): Routineantworten
+  routine_replies: 'Routineantworten',
   // K5-e.5 (LA-01): Aufgaben beim Lieferanten
   supplier_inbox: 'Mails des Kunden zuordnen',
   supplier_replies: 'Antworten entwerfen',
@@ -46,6 +48,7 @@ const tasksEn: Record<string, string> = {
   early_warning: 'Early warning',
   value_finder: 'Value finder',
   market_signals: 'Market signals',
+  routine_replies: 'Routine replies',
   supplier_inbox: 'Assign customer mail',
   supplier_replies: 'Draft replies',
   supplier_deals: 'Friction and deals',

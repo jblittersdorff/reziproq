@@ -62,6 +62,9 @@ export const dueKinds = [
   // DL-01 (K5-d.3): Vorschlag des Lieferanten entscheiden, bei SRO, Sponsor, Admin und Lead der
   // Beziehung; führt in die Mappe /mappe/deal/<Deal>. detail ist der Titel des Deals
   'deal_decide',
+  // AU-01 (K5-f.1, E-K5-25): Angebot verdienter Autonomie für die Person; führt in die Mappe
+  // /mappe/autonomie/<Angebot>. detail ist der Schlüssel der Aufgabe, autonomy trägt die Zahlen
+  'autonomy_offer',
   // WK-01 (K4-c.5, E-K4-16): Monate einer Initiative in Prüfung freigeben, beim SRO der Beziehung
   // (ohne SRO bei den Admins); führt in die Mappe „Wirkung freigeben“. detail ist die Initiative
   'value_release',
@@ -100,6 +103,10 @@ export const dueItemSchema = z.object({
   reminders: z.number().int().min(0).optional(),
   /** WK-01 (K4-c.5): Grund aus „Zurückstellen“ oder „Etwas stimmt nicht“ */
   note: z.string().max(1000).optional(),
+  /** AU-01 (K5-f.1): unverändert gesendete von entschiedenen Entwürfen, für den Satz in Heute */
+  autonomy: z
+    .object({ unchanged: z.number().int().min(0), decided: z.number().int().min(0) })
+    .optional(),
   /** WK-01 (K4-d.4): Zahlen des Wertpotenzials fürs JBP für den Satz in Heute (G-6), in Cent */
   potential: z
     .object({

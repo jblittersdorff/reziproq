@@ -47,6 +47,17 @@ export const myAgentSchema = z.object({
   canEdit: z.boolean(),
   /** Admin: Verweis auf die KI-Einstellungen */
   canManage: z.boolean(),
+  /** AU-01 (K5-f.2, Vorlage Mein-Agent): offene Angebote verdienter Autonomie der Person */
+  offers: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        agentKey: z.string(),
+        /** Anteil unverändert in Prozent, gerundet */
+        percent: z.number().int().min(0).max(100),
+      }),
+    )
+    .default([]),
 });
 export type MyAgent = z.infer<typeof myAgentSchema>;
 

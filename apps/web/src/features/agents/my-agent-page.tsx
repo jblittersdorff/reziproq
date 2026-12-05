@@ -10,6 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAuth } from 'react-oidc-context';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -58,7 +59,7 @@ function detailOf(text: Text, task: MyAgentTask) {
  * geschieht, und wer was festlegt.
  *
  * Bewusst anders als die Vorlage:
- * - „Angebot von Reziproq“ fehlt, bis verdiente Autonomie gebaut ist (AU-01, K5-f).
+ * - „Angebot von Reziproq“ steht nur, solange ein Angebot offen ist (AU-01, K5-f.2).
  * - „Nie automatisch“ nennt alle Leitplanken aus MA-01, nicht nur die vier der Vorlage.
  * - Die Übernahmequote gilt für acht Wochen wie in MA-01; der Satz sagt das.
  * - Die Knöpfe sind 44 px hoch (PLT-10), nicht 36 px.
@@ -126,7 +127,12 @@ export function MyAgentPage() {
           </section>
           <RowGroup label={text.tasksLabel}>
             {data.tasks.map((task) => (
-              <TaskRow key={task.key} task={task} canEdit={data.canEdit} />
+              <TaskRow
+                key={task.key}
+                task={task}
+                canEdit={data.canEdit}
+                offered={data.offers.some((offer) => offer.agentKey === task.key)}
+              />
             ))}
           </RowGroup>
           <p className="px-1 text-detail text-muted-foreground">{text.explain}</p>
@@ -142,6 +148,20 @@ export function MyAgentPage() {
               ))}
             </ul>
           </PrivateNote>
+          {data.offers.length > 0 && (
+            <RowGroup label={text.offer.label}>
+              {data.offers.map((offer) => (
+                <Row
+                  key={offer.id}
+                  href={`/mappe/autonomie/${offer.id}`}
+                  title={text.offer.titles[offer.agentKey] ?? offer.agentKey}
+                  detail={text.offer.detail(offer.percent)}
+                  value={<Badge variant="shared">{text.offer.chip}</Badge>}
+                  renderLink={routerLink}
+                />
+              ))}
+            </RowGroup>
+          )}
           <RowGroup label={text.whoLabel}>
             <Row title={text.who.own} detail={text.who.ownDetail} />
             {data.canManage && !supplierSide ? (
@@ -168,7 +188,15 @@ export function MyAgentPage() {
 }
 
 /** Eine Aufgabe: Name, was sie tut, Quote und der Schalter der Stufe */
-function TaskRow({ task, canEdit }: { task: MyAgentTask; canEdit: boolean }) {
+function TaskRow({
+  task,
+  canEdit,
+  offered,
+}: {
+  task: MyAgentTask;
+  canEdit: boolean;
+  offered: boolean;
+}) {
   const text = useMessages(myAgentMessages);
   const auth = useAuth();
   const accessToken = auth.user?.access_token ?? '';
@@ -192,7 +220,9 @@ function TaskRow({ task, canEdit }: { task: MyAgentTask; canEdit: boolean }) {
     onSettled: () => setPending(null),
   });
   const name = text.tasks[task.key]?.name ?? task.key;
-  const detail = detailOf(text, task);
+  const detail = [detailOf(text, task), offered ? text.offer.pending : null]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Row
       title={name}

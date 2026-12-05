@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ActionsModule } from '../actions/actions.module.js';
+import { AutonomyModule } from '../agents/autonomy.module.js';
 import { AiGatewayModule } from '../ai-gateway/ai-gateway.module.js';
 import { CommentsModule } from '../comments/comments.module.js';
 import { CommitmentsModule } from '../commitments/commitments.module.js';
@@ -51,6 +52,8 @@ import { StartService } from './start.service.js';
     ValueModule,
     // DL-01 (K5-d.3): „Deal <Lieferant> entscheiden“
     DealsModule,
+    // AU-01 (K5-f.1): „Mehr Spielraum für …?“
+    AutonomyModule,
   ],
   controllers: [StartController],
   providers: [StartService],

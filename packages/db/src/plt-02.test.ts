@@ -100,6 +100,7 @@ describe('PLT-02 in der Datenbank', () => {
       'api_key',
       'app_user',
       'audit_event',
+      'autonomy_offer',
       'business_unit',
       'capture_item',
       'catalog_setup',

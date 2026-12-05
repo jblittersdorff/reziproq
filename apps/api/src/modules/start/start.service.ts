@@ -21,6 +21,7 @@ import {
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
 import { ActionsService } from '../actions/actions.service.js';
+import { AutonomyService } from '../agents/autonomy.service.js';
 import { ModelGateway } from '../ai-gateway/model-gateway.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
@@ -119,6 +120,7 @@ export class StartService {
     @Inject(InvitationsService) private readonly invitations: InvitationsService,
     @Inject(MandatesService) private readonly mandates: MandatesService,
     @Inject(DealsService) private readonly deals: DealsService,
+    @Inject(AutonomyService) private readonly autonomy: AutonomyService,
     @Inject(StrategyService) private readonly strategies: StrategyService,
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
@@ -180,6 +182,8 @@ export class StartService {
     const mandateConfirms = await this.mandates.dueItems(auth);
     // DL-01 (K5-d.3): Vorschlag des Lieferanten entscheiden, Mappe des Deals
     const dealDecisions = await this.deals.dueItems(auth);
+    // AU-01 (K5-f.1): Angebot verdienter Autonomie, Mappe „Mehr Spielraum für …?“
+    const autonomyOffers = await this.autonomy.dueItems(auth);
     // WG-04: der nächste offene Schritt jeder Warengruppenstrategie im Entwurf
     const strategies = await this.strategies.dueItems(auth);
     const budget =
@@ -253,6 +257,7 @@ export class StartService {
       ...invitationSends,
       ...mandateConfirms,
       ...dealDecisions,
+      ...autonomyOffers,
       ...strategies,
     ];
     return items.sort(

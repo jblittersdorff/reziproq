@@ -82,6 +82,10 @@ export const layerRegister: Record<string, LayerEntry> = {
   // K1-a (HE-01, MA-01, ZA-01): nur die Person selbst, zusätzliche Policy *_own (Migration 0130)
   focus_item: { kind: 'org_private', manual: 'HE-01: Fokus-Themen nur für die Person selbst' },
   worker_setting: { kind: 'org_private', manual: 'MA-01: Stufen nur für die Person selbst' },
+  autonomy_offer: {
+    kind: 'org_private',
+    manual: 'AU-01 (K5-f): Angebote verdienter Autonomie nur für die Person selbst',
+  },
   confirm_token: {
     kind: 'org_private',
     manual: 'ZA-01: Token nur für die Person selbst, nur anlegen; verbraucht wird es im Trigger',

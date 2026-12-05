@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { AutonomyPage } from '@/features/agents/autonomy-page';
 import { DealFolderPage } from '@/features/deals/deal-folder-page';
 import { MailDraftPage } from '@/features/postfach/mail-draft-page';
 import { SegmentMappePage } from '@/features/relationships/segment-mappe-page';
@@ -20,6 +21,8 @@ export const Route = createFileRoute('/_app/mappe/$art/$id')({
     if (art === 'potenzial') return <PotentialFolderPage key={id} id={id} />;
     // DL-01 (K5-d.3): Mappe „<Lieferant> Deal entscheiden“ je Deal
     if (art === 'deal') return <DealFolderPage key={id} dealId={id} />;
+    // AU-01 (K5-f.2): Mappe „Mehr Spielraum für …?“ je Angebot
+    if (art === 'autonomie') return <AutonomyPage key={id} id={id} />;
     return <MapPage id={id} />;
   },
 });

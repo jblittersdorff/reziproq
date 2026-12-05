@@ -61,6 +61,7 @@ const agent = (): MyAgent => ({
   ],
   canEdit: true,
   canManage: false,
+  offers: [],
 });
 
 let current: MyAgent;

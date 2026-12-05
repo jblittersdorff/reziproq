@@ -292,6 +292,43 @@ function callSentence(
   };
 }
 
+/** Aufgaben mit Angebot verdienter Autonomie, Name im Titel (Vorlage K5-Autonomie) */
+const autonomyTasks: Record<string, Record<Locale, string>> = {
+  routine_replies: { de: 'Routineantworten', en: 'routine replies' },
+};
+
+/** AU-01 (K5-f.1): „Mehr Spielraum für Routineantworten?“ */
+function autonomyTitle(locale: Locale, item: DueItem) {
+  const name = autonomyTasks[item.detail ?? '']?.[locale] ?? item.detail ?? '';
+  return locale === 'de' ? `Mehr Spielraum für ${name}?` : `More leeway for ${name}?`;
+}
+
+/** „45 von 46 Entwürfen hast du in 8 Wochen unverändert gesendet.“, die Zahlen als Fakten */
+function autonomySentence(
+  locale: Locale,
+  item: DueItem,
+  objectId: string | null,
+): { sentence: string; facts: SentenceFact[] } {
+  const numbers = item.autonomy;
+  if (!numbers) return { sentence: templateOf(locale, 'decision'), facts: [] };
+  const source = {
+    objectType: 'autonomy_offer',
+    ...(objectId ? { objectId } : {}),
+    label: locale === 'de' ? 'Deine Entwürfe' : 'Your drafts',
+  };
+  return {
+    sentence:
+      locale === 'de'
+        ? `${numbers.unchanged} von ${numbers.decided} Entwürfen hast du in 8 Wochen unverändert gesendet.`
+        : `You sent ${numbers.unchanged} of ${numbers.decided} drafts unchanged in 8 weeks.`,
+    facts: [
+      { key: 'unchanged', value: numbers.unchanged, source },
+      { key: 'decided', value: numbers.decided, source },
+      { key: 'weeks', value: 8, source },
+    ],
+  };
+}
+
 /** Frist, Freigabe oder Gespräch aus einem Modul (DueItem) */
 export function fromDue(item: DueItem, today: string, locale: Locale): TriageCandidate {
   const objectId = firstUuid(item.id);
@@ -299,24 +336,28 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
   // vorhandene Fokus-Themen dieselben bleiben (Migration 0143 hat ihre Objektart umgestellt).
   const objectType = item.kind === 'action' ? 'task' : item.kind;
   const { sentence, facts } =
-    item.kind === 'call'
-      ? callSentence(locale, item, today, objectId)
-      : (item.kind === 'value_deferred' || item.kind === 'value_rejected') && item.note
-        ? reasonSentence(locale, item)
-        : item.kind === 'value_potential' && item.potential
-          ? potentialSentence(locale, item, objectId)
-          : dueSentence(locale, item.dueDate, today, { objectType, objectId });
+    item.kind === 'autonomy_offer'
+      ? autonomySentence(locale, item, objectId)
+      : item.kind === 'call'
+        ? callSentence(locale, item, today, objectId)
+        : (item.kind === 'value_deferred' || item.kind === 'value_rejected') && item.note
+          ? reasonSentence(locale, item)
+          : item.kind === 'value_potential' && item.potential
+            ? potentialSentence(locale, item, objectId)
+            : dueSentence(locale, item.dueDate, today, { objectType, objectId });
   return {
     sourceType: 'due',
     sourceId: sourceIdOf('due', `${item.kind}:${item.id}`),
     level: 'focus',
     kind: kindOfDue(item.kind),
     title:
-      item.kind === 'call'
-        ? callTitle(locale, item)
-        : item.kind === 'value_potential'
-          ? potentialTitle(locale, item)
-          : titleOf(item.detail, item.supplier, item.kind),
+      item.kind === 'autonomy_offer'
+        ? autonomyTitle(locale, item)
+        : item.kind === 'call'
+          ? callTitle(locale, item)
+          : item.kind === 'value_potential'
+            ? potentialTitle(locale, item)
+            : titleOf(item.detail, item.supplier, item.kind),
     sentence,
     facts,
     objectType,

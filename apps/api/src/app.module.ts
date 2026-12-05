@@ -9,6 +9,7 @@ import { env } from './config/env.js';
 import { ActionsModule } from './modules/actions/actions.module.js';
 import { ActivitiesModule } from './modules/activities/activities.module.js';
 import { AgentsModule } from './modules/agents/agents.module.js';
+import { AutonomyModule } from './modules/agents/autonomy.module.js';
 import { AiGatewayModule } from './modules/ai-gateway/ai-gateway.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -78,6 +79,8 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     HealthModule,
     AiGatewayModule,
     AgentsModule,
+    // AU-01 (K5-f.1): verdiente Autonomie
+    AutonomyModule,
     DemoModule,
     MeModule,
     OrganizationsModule,

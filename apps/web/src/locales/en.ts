@@ -105,6 +105,8 @@ export const en: Messages = {
     dueValidation: (detail: string | null) =>
       detail ? `Confirm the impact of “${detail}”` : 'Confirm impact',
     dueDealDecide: (supplier: string) => `Decide the ${supplier} deal`,
+    dueAutonomy: (task: string) => `More leeway for ${task}?`,
+    autonomyTasks: { routine_replies: 'routine replies' } as Record<string, string>,
     dueValueRelease: (detail: string | null) =>
       detail ? `Release the impact of “${detail}”` : 'Release impact',
     dueValueDeferred: (detail: string | null) =>

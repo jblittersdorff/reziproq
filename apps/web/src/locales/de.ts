@@ -115,6 +115,9 @@ export const de = {
     // K4-c.5 (Vorlage Main): „Wirkung „Preis Leiterplatten“ freigeben“
     // DL-01 (K5-d.3): Vorlage K5-Deal-Mappe
     dueDealDecide: (supplier: string) => `Deal ${supplier} entscheiden`,
+    // AU-01 (K5-f.2): Angebot verdienter Autonomie
+    dueAutonomy: (task: string) => `Mehr Spielraum für ${task}?`,
+    autonomyTasks: { routine_replies: 'Routineantworten' } as Record<string, string>,
     dueValueRelease: (detail: string | null) =>
       detail ? `Wirkung „${detail}“ freigeben` : 'Wirkung freigeben',
     dueValueDeferred: (detail: string | null) =>

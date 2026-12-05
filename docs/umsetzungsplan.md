@@ -138,6 +138,10 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Wert-Engine je Deal mit den Demo-Zahlen, Optionen A bis D, Mappe „Deal entscheiden“ aus Heute, Blatt „Varianten rechnen“, „Nur für euch“ am geltenden Deal (T5-17, T5-DL2).
   - Was die Antwort ändert, vor dem Bestätigen (L5-Bestaetigen-Mobil); Initiative auf R3 als Folge (T5-DL3).
   - Voller Lauf: Unit 417 Dateien grün, E2E 306 grün, 1 rot (Rundgang: Testdaten ohne das neue Feld `worth`); behoben und mit dem Commit-Tor von K5-e.1 grün.
+- K5-e fertig am 05.12.2026 (sieben Commits: K5-e.1 bis K5-e.5 und zwei Nachträge; Entscheidungen E-K5-20 bis E-K5-24):
+  - Kostenspanne teilen und zurückziehen, Reibung und eure Rechnung beim Lieferanten, Vorlagen ohne Werte (T5-20, T5-LA1, T5-LA2).
+  - Lieferanten-Agent: Kurz prüfen, Erledigt und Mein Agent beim Lieferanten, Selbstauskunft Halder mit Fundstelle je Antwort (T5-LA4).
+  - Voller Lauf: Unit 420 Dateien grün (4970 Tests), E2E 308 grün. Ein Lauf davor scheiterte, weil der Rechner während der E2E schlief; volle Läufe laufen seitdem mit `caffeinate`.
 - K5-e: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K5-20 ff.). Schritte:
   - K5-e.1 Kostenspanne (KN-49): „Kostenspanne teilen“ am Deal beim Lieferanten, freiwillig und nur durch einen Menschen mit Token; der Kunde sieht nur die Spanne (am Deal und unter „Von <Lieferant>“), seine Bewertung rechnet dann mit ihr (Basis „Spanne“); Zurückziehen nimmt sie aus der Mitte, gerechnete Bewertungen heißen „Spanne zurückgezogen“, neue rechnen wieder mit Branchenwerten (T5-20, T5-LA1, E-K5-4).
   - K5-e.2 Reibung beim Lieferanten (KN-48): Eilabrufe eines Kunden je Kostenart mit Quelle als Spanne, privat (`supplier_friction`); Seed Rheintal für Hollmann (23 Eilabrufe, 38–52 + 18–26 + 14–22 T€); „Nur für dich“ in der Akte des Kunden (T5-LA3).

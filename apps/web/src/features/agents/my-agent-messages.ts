@@ -93,6 +93,11 @@ export const myAgentMessages = defineMessages({
         name: 'Marktsignale',
         does: 'Signale aus öffentlichen Quellen auf Beziehungen abbilden',
       },
+      // K5-f (AU-01, E-K5-27): Empfang und Termin bestätigen
+      routine_replies: {
+        name: 'Routineantworten',
+        does: 'Empfangs- und Terminbestätigungen, nie mit Zusagen',
+      },
       // K5-e.5 (LA-01): Aufgaben des Agenten beim Lieferanten, je Kunde nur in dessen Akte
       supplier_inbox: {
         name: 'Mails des Kunden zuordnen',
@@ -137,6 +142,14 @@ export const myAgentMessages = defineMessages({
         'Deal senden oder bestätigen',
         'Mandat ändern',
       ],
+    },
+    // AU-01 (K5-f.2, Vorlage Mein-Agent): Angebot verdienter Autonomie
+    offer: {
+      label: 'Angebot von Reziproq',
+      titles: { routine_replies: 'Routineantworten selbst senden' } as Record<string, string>,
+      detail: (percent: number) => `${percent} % unverändert in 8 Wochen`,
+      chip: 'neu',
+      pending: 'Angebot liegt vor',
     },
     // K5-e.5 (LA-01 Grundsätze): beim Lieferanten
     supplierWhere:
@@ -232,6 +245,10 @@ export const myAgentMessages = defineMessages({
         name: 'Market signals',
         does: 'Map signals from public sources to relationships',
       },
+      routine_replies: {
+        name: 'Routine replies',
+        does: 'Receipt and meeting confirmations, never with commitments',
+      },
       supplier_inbox: {
         name: 'Assign customer mail',
         does: 'Assign customers’ mail and meetings to the right file',
@@ -273,6 +290,13 @@ export const myAgentMessages = defineMessages({
         'Sending or confirming a deal',
         'Changing a mandate',
       ],
+    },
+    offer: {
+      label: 'Offer from Reziproq',
+      titles: { routine_replies: 'Send routine replies yourself' } as Record<string, string>,
+      detail: (percent: number) => `${percent} % unchanged in 8 weeks`,
+      chip: 'new',
+      pending: 'offer available',
     },
     supplierWhere:
       'What Reziproq prepares or suggests for you, per customer only within that file.',

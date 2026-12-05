@@ -2,6 +2,7 @@ export * from './agent.js';
 export * from './ai-draft.js';
 export * from './app-user.js';
 export * from './audit.js';
+export * from './autonomy.js';
 export * from './calendar.js';
 export * from './capture.js';
 export * from './columns.js';

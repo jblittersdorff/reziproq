@@ -61,6 +61,7 @@ const agent: MyAgent = {
   ],
   canEdit: true,
   canManage: true,
+  offers: [],
 };
 
 async function mockAgent(page: Page, saved: unknown[]) {

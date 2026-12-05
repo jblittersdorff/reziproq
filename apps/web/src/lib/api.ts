@@ -14,6 +14,8 @@ import {
   type ApprovalSettings,
   type AssignDocument,
   type AssignmentRequest,
+  type AutonomyOffer,
+  type AutonomyResult,
   type AwardEligibility,
   type AwardRequest,
   acceptInvitationResponseSchema,
@@ -38,6 +40,8 @@ import {
   approvalViewSchema,
   assignmentResponseSchema,
   auditResponseSchema,
+  autonomyOfferSchema,
+  autonomyResultSchema,
   awardEligibilitySchema,
   awardPlanSchema,
   type BriefSettings,
@@ -3034,6 +3038,36 @@ export const dealQueryOptions = (accessToken: string, base: DealBase, dealId: st
   });
 
 /** K5-d.3: Deal für die Mappe „<Lieferant> Deal entscheiden“, nur beim Käufer, über die ID */
+/** AU-01 (K5-f.2): Mappe „Mehr Spielraum für …?“ */
+export const autonomyOfferQueryOptions = (accessToken: string, id: string) =>
+  queryOptions({
+    queryKey: ['mappe', 'autonomie', id],
+    queryFn: (): Promise<AutonomyOffer> =>
+      getJson(`/mappe/autonomie/${id}`, autonomyOfferSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** Annehmen holt im Hintergrund das Token und nimmt damit an (nur die Person selbst) */
+export async function acceptAutonomy(accessToken: string, id: string): Promise<AutonomyResult> {
+  const { confirm } = await sendJson(
+    'POST',
+    `/mappe/autonomie/${id}/token`,
+    {},
+    mandateTokenSchema,
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/mappe/autonomie/${id}/annehmen`,
+    { token: confirm },
+    autonomyResultSchema,
+    accessToken,
+  );
+}
+
+export const deferAutonomy = (accessToken: string, id: string): Promise<AutonomyResult> =>
+  sendJson('POST', `/mappe/autonomie/${id}/nicht-jetzt`, {}, autonomyResultSchema, accessToken);
+
 export const dealFolderQueryOptions = (accessToken: string, dealId: string) =>
   queryOptions({
     queryKey: ['deals', 'mappe', dealId],

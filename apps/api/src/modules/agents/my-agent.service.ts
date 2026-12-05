@@ -100,7 +100,32 @@ export class MyAgentService {
                   and received_at >= ${since})
               as count`)
         ).rows;
+        // AU-01 (K5-f.2): offene Angebote der Person (Policy autonomy_offer_own)
+        const offers = session.buyer
+          ? (
+              await tx.execute<{
+                id: string;
+                agent_key: string;
+                total_n: number;
+                accepted_n: number;
+              }>(
+                sql`
+                select id, agent_key, total_n, accepted_n from autonomy_offer
+                where org_id = ${session.organizationId} and user_id = ${session.userId}
+                  and decision = 'offen'
+                order by offered_at, id`,
+              )
+            ).rows.map((row) => ({
+              id: row.id,
+              agentKey: row.agent_key,
+              percent:
+                Number(row.total_n) > 0
+                  ? Math.round((Number(row.accepted_n) / Number(row.total_n)) * 100)
+                  : 0,
+            }))
+          : [];
         return myAgentSchema.parse({
+          offers,
           week: {
             since: since.toISOString(),
             done: Number(done?.count ?? 0),

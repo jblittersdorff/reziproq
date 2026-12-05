@@ -314,7 +314,10 @@ export const workers: readonly Worker[] = [
     chapter: 5,
     allowedLevels: all,
     defaultLevel: 'prepare',
-    liveLevels: [],
+    // K5-f (AU-01, E-K5-27): Empfang und Termin bestätigen; Erledigen nur nach einem Angebot oder
+    // wenn die Person es selbst wählt, mit 15 Minuten Wartezeit
+    liveLevels: ['prepare', 'do'],
+    draftKinds: ['routine_receipt', 'routine_meeting'],
     enabledByDefault: true,
     reviewSeconds: 15,
     tools: [free('reply.draft'), free('reply.send_routine')],

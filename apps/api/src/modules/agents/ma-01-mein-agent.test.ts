@@ -152,6 +152,8 @@ describe('MA-01 Mein Agent', () => {
       'segment_suggest',
       'early_warning',
       'value_finder',
+      // K5-f (AU-01, E-K5-27): Routineantworten auf Vorbereiten und Erledigen
+      'routine_replies',
       // K5-c.3 (E-K5-15): Folgen aus Deals wirkt auf Erledigen
       'deal_followup',
       'market_signals',
