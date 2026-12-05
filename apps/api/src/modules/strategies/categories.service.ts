@@ -82,11 +82,17 @@ export class CategoriesService {
       entry.targetCents += row.targetCents ?? 0;
       secured.set(row.materialGroup, entry);
     }
-    return { currency: results.currency, secured };
+    // Kopf der Liste: EBIT gesichert und Ziel der ganzen Organisation wie in Ergebnisse
+    const ebit = results.totals.find((total) => total.valueType === 'ebit');
+    return {
+      currency: results.currency,
+      secured,
+      total: { securedCents: ebit?.securedCents ?? 0, targetCents: ebit?.targetCents ?? 0 },
+    };
   }
 
   async board(auth: AuthContext): Promise<CategoryBoard> {
-    const { currency, secured } = await this.securedByGroup(auth);
+    const { currency, secured, total } = await this.securedByGroup(auth);
     return this.run(auth, async (tx, orgId) => {
       const year = Number(berlinDate(currentTime()).slice(0, 4));
       const groups = await this.groups(tx, year);
@@ -105,7 +111,6 @@ export class CategoriesService {
           value,
         };
       });
-      const valued = rows.filter((row) => row.value !== null);
       const next = await this.nextOf(tx, versions, groups);
       return categoryBoardSchema.parse({
         label: await readCategoryLabel(tx, orgId),
@@ -115,8 +120,8 @@ export class CategoriesService {
         totals: {
           groups: rows.length,
           spendCents: rows.reduce((sum, row) => sum + row.spendCents, 0),
-          securedCents: valued.reduce((sum, row) => sum + (row.value?.securedCents ?? 0), 0),
-          targetCents: valued.reduce((sum, row) => sum + (row.value?.targetCents ?? 0), 0),
+          securedCents: total.securedCents,
+          targetCents: total.targetCents,
         },
         // Mit Strategie oder Ziel zuerst, dann nach Spend
         groups: rows.sort(

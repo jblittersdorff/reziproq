@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { StrategyOverviewPage } from '@/features/material-groups/strategy-pages';
+import { CategoryBoardPage } from '@/features/strategy/category-pages';
 
-// WG-04: Warengruppen mit Strategie je Jahr (WG-Uebersicht.dc.html)
+// ST-01 (K6-f, Vorlage WG-Uebersicht): Warengruppen mit Stand der Strategie und Wert gegen Ziel
 export const Route = createFileRoute('/_app/warengruppen/')({
-  component: StrategyOverviewPage,
+  component: CategoryBoardPage,
 });

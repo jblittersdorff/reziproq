@@ -166,6 +166,8 @@ Nicht gezeichnet, in LP-01 beschrieben: Mein Agent und Einstellungen beim Liefer
 
 **Stand K6-a (05.12.2026):** Die Seite der Strategie in vier Teilen steht nach Vorlage K6-Strategie (T6-12: Stand je Teil, was Reziproq nicht entscheidet, Fragen an das Team, Lauf; T6-14: Teile-Umschalter statt Phasen). Die Inhalte von T6-01 bis T6-09 stehen als Aussagen in den Teilen (Demo Strategie Leiterplatten 2027); die Schritt-Seiten bleiben erreichbar, bis Reziproq Entwürfe erstellt und das Team Aussagen bearbeitet (K6-b, E-K6-7). Offen: T6-10 (Mappe, K6-c), T6-11 (Blatt „Strategie entwerfen lassen“, K6-b), T6-13 (Liste, K6-f). Nachweis: E2E `st-01-strategie.spec.ts`, API `st-01-strategie.test.ts`.
 
+**Stand K6-f (05.12.2026):** T6-13 umgesetzt: Warengruppen nach Vorlage WG-Uebersicht mit Stand der Strategie als Chip, Wert je Warengruppe gegen Ziel als Balken und Terminen rechts; die Warengruppe nach WG-Start mit Anteilen Ist und Soll, Lieferanten, Zielen, Wert, Team und Terminen (T6-02 Ziele und T6-09 Balken auch an der Warengruppe). Nachweis: E2E `st-01-warengruppen.spec.ts`, API `st-01-warengruppen.test.ts`.
+
 Nicht gezeichnet, in ST-01 und MV-01 beschrieben: Teile 1, 2 und 4 aufgeklappt, Mandat-Vorschläge für Saar Circuits, Donau Print und Moldau PCB, Strategie mobil. Die Leitfragen je Schritt stehen als Hilfe am jeweiligen Teil (Fragezeichen neben der Teilüberschrift).
 
 ## Kapitel 7 · Kanäle (KA-01, Tests T7-01 bis T7-06)

@@ -1131,8 +1131,9 @@ async function mock(page: Page) {
   });
 }
 
+// K6-f (E-K6-9): Die Liste /warengruppen ist neu (Vorlage WG-Uebersicht); sie prüft
+// st-01-warengruppen.spec.ts gegen die echte API
 const pages = [
-  ['uebersicht', '/warengruppen', 'Warengruppen'],
   ['aufsetzen', `/warengruppen/${group}/strategie/1`, 'Team und Umfang festlegen'],
   ['ziele', `/warengruppen/${group}/strategie/2`, 'Messbare Ziele setzen'],
   ['intern', `/warengruppen/${group}/strategie/3`, 'Die eigene Ausgangslage analysieren'],

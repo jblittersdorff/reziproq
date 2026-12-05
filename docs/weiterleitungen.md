@@ -290,7 +290,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/warengruppen` | – | WG-01 | bleibt |
 | `/warengruppen/$id` | – | WG-01 | bleibt |
 | `/warengruppen/$id/review/$reviewId` | offen | K6-b | geplant |
-| `/warengruppen/$id/segmentierung` | offen | K6-f | geplant |
+| `/warengruppen/$id/segmentierung` | offen | K6-b | geplant |
 | `/warengruppen/$id/strategie` | `/warengruppen/$id/strategie` | K6-b | geplant |
 | `/warengruppen/$id/strategie/$step` | `/warengruppen/$id/strategie` | K6-b | geplant |
 | `/warum/$id` | – (Warum) | K1-e.4 | bleibt |

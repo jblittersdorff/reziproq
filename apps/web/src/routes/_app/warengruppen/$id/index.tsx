@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { MaterialGroupPage } from '@/features/material-groups/material-groups-pages';
+import { CategoryPage } from '@/features/strategy/category-pages';
 
+// ST-01 (K6-f, Vorlage WG-Start): eine Warengruppe mit Supplier Map, Zielen, Wert, Team, Terminen
 export const Route = createFileRoute('/_app/warengruppen/$id/')({
-  component: function MaterialGroup() {
+  component: function Category() {
     const { id } = Route.useParams();
-    return <MaterialGroupPage key={id} id={id} />;
+    return <CategoryPage key={id} groupId={id} />;
   },
 });

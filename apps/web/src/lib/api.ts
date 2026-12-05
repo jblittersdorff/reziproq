@@ -70,7 +70,9 @@ import {
   type CustomLeverRequest,
   type CycleStatusQuery,
   callPointsSchema,
+  categoryBoardSchema,
   categoryLabelSchema,
+  categoryOverviewSchema,
   categoryReviewSchema,
   categoryScorecardSchema,
   categorySegmentationSchema,
@@ -6184,3 +6186,19 @@ export const confirmStrategyPart = (accessToken: string, groupId: string, partId
     strategyViewSchema,
     accessToken,
   );
+
+// ST-01 (K6-f): Warengruppen und Warengruppe
+export const categoryBoardQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', 'stand'],
+    queryFn: () => getJson('/warengruppen-stand', categoryBoardSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const categoryOverviewQueryOptions = (accessToken: string, groupId: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'ueberblick'],
+    queryFn: () =>
+      getJson(`/warengruppen/${groupId}/ueberblick`, categoryOverviewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });

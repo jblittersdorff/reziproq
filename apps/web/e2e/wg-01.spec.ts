@@ -77,6 +77,80 @@ async function mock(page: Page) {
       },
     }),
   );
+  // K6-f (Vorlagen WG-Uebersicht und WG-Start): Liste und Warengruppe lesen eigene Endpunkte
+  const noStrategy = {
+    kind: 'keine',
+    year: null,
+    version: null,
+    releasePlannedOn: null,
+    reviewOn: null,
+    openSuggestions: 0,
+    questions: 0,
+    draftByReziproq: false,
+  };
+  const lena = { id: 'lena', name: 'Lena Berger' };
+  await page.route('**/api/warengruppen-stand', (route) =>
+    route.fulfill({
+      json: {
+        label,
+        canManage: true,
+        year: 2026,
+        currency: 'EUR',
+        totals: { groups: 2, spendCents: 482_000_000, securedCents: 0, targetCents: 0 },
+        groups: [
+          {
+            id: uuid(10),
+            name: 'Elektronik',
+            code: 'EL',
+            lead: lena,
+            spendCents: 482_000_000,
+            suppliers: 2,
+            strategy: noStrategy,
+            value: null,
+          },
+          {
+            id: uuid(13),
+            name: 'Guss',
+            code: 'GU',
+            lead: { id: 'paul', name: 'Paul Plan' },
+            spendCents: 0,
+            suppliers: 0,
+            strategy: noStrategy,
+            value: null,
+          },
+        ],
+        next: null,
+        dates: [],
+      },
+    }),
+  );
+  await page.route(`**/api/warengruppen/${uuid(10)}/ueberblick`, (route) =>
+    route.fulfill({
+      json: {
+        label,
+        year: 2026,
+        currency: 'EUR',
+        group: { id: uuid(10), name: 'Elektronik', code: 'EL', lead: lena },
+        spendCents: 482_000_000,
+        suppliers: 2,
+        strategy: noStrategy,
+        next: null,
+        map: null,
+        supplierRows: [
+          {
+            relationshipId: uuid(40),
+            name: 'Rheintal Elektronik GmbH (Demo)',
+            spendCents: 420_000_000,
+            mandate: 'keins',
+          },
+        ],
+        goals: [],
+        value: null,
+        team: [{ userId: 'lena', name: 'Lena Berger', role: 'lead' }],
+        dates: [],
+      },
+    }),
+  );
   await page.route(`**/api/warengruppen/${uuid(10)}`, (route) =>
     route.fulfill({
       json: {

@@ -412,7 +412,8 @@ export const routeMoves: readonly RouteMove[] = [
   // und Reviews leiten weiter, sobald Reziproq Entwürfe erstellt und das Team Aussagen bearbeitet
   move('/warengruppen/$id/strategie/*', '/warengruppen/$id/strategie', 'K6-b', 'geplant'),
   move('/warengruppen/$id/review/*', null, 'K6-b', 'geplant'),
-  move('/warengruppen/$id/segmentierung', null, 'K6-f', 'geplant'),
+  // K6-f: Die Segmentierung bleibt, bis die Bewertungsrunde Segmente setzt (mit Schritten, K6-b)
+  move('/warengruppen/$id/segmentierung', null, 'K6-b', 'geplant'),
   move('/warengruppen/$id', '/warengruppen/$id', 'WG-01', 'bleibt'),
 
   // Lieferantenseite (LP-01): Kunden und Akte des Kunden bleiben, Unterseiten folgen mit K5-b.
