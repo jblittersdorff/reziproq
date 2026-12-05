@@ -47,6 +47,8 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  // Aufräumen der Demo-Daten dauert unter Last länger als die üblichen 30 s
+  test.setTimeout(120_000);
   if (apiEnv) apiEnv.DEMO_SESSIONS = demoSessionsBefore;
   if (!testApp) return;
   try {
