@@ -158,6 +158,8 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Angebot verdienter Autonomie ab 40 Fällen, 95 % und Goldset, Mappe nach K5-Autonomie, Annehmen mit Token bis zur Obergrenze (T5-21, T5-AU1 bis T5-AU3).
   - Routineantworten auf Vorbereiten und Erledigen, Zurücknehmen setzt die Stufe zurück; Kennzeichnung jeder Nachricht in der Mitte (T5-18); Drehbuch „Autonomie wird verdient“ als E2E.
   - Voller Lauf: Unit 423 Dateien grün (4985 Tests), E2E 310 grün.
+- K7-c: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K7-9 ff.). Schritte:
+  - K7-c.1 Abschnitt „Briefing von Reziproq“ im Termin nach Vorlage K7-Kalender über den Kanal Kalender, nur für die eigene Organisation (T7-09), Vorschau des Kalenders in der Regie, Drehbuch K7 Schritt 3. Agenda in der Einladung (TE-01, K3-c) und Transkript (PR-01, IN-05) bestehen schon.
 - K7-b: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K7-8 ff.). Schritte:
   - K7-b.1 Angebot prüfen (PO-01 Ablauf 7, T7-12): Basis eines Angebots gegen offene Zusage, Protokoll und Notiz, Abweichung mit Betrag und Rechenweg aus den Marktdaten im Entwurf „Zusagen aus Mail“, Antwort mit Verweis auf die vereinbarte Basis; Regie „Mail Kupferangebot“ (E-K7-8).
   - K7-b.2 Seitenbereich des Mail-Add-ins nach Vorlage K7-Mail: Zuordnung, „Geprüft von Reziproq“, Vorbereitet (Zusage erfüllt, Antwort als Entwurf), Antwort prüfen und Akte öffnen; jeder Aufruf über den Kanal Mail mit Prüfung und Aktion (K7-a), in Erledigt mit Kanal.

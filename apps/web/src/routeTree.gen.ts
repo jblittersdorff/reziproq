@@ -24,6 +24,7 @@ import { Route as AppMenuRouteImport } from './routes/_app/menu'
 import { Route as AddinOutlookRouteImport } from './routes/addin/outlook'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as BTokenRouteImport } from './routes/b/$token'
+import { Route as DemoKalenderRouteImport } from './routes/demo/kalender'
 import { Route as DemoMailRouteImport } from './routes/demo/mail'
 import { Route as DemoZweiFensterRouteImport } from './routes/demo/zwei-fenster'
 import { Route as EinladungTokenRouteRouteImport } from './routes/einladung/$token/route'
@@ -340,6 +341,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
 const BTokenRoute = BTokenRouteImport.update({
   id: '/b/$token',
   path: '/b/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoKalenderRoute = DemoKalenderRouteImport.update({
+  id: '/demo/kalender',
+  path: '/demo/kalender',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemoMailRoute = DemoMailRouteImport.update({
@@ -1770,6 +1776,7 @@ export interface FileRoutesByFullPath {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/demo/kalender': typeof DemoKalenderRoute
   '/demo/mail': typeof DemoMailRoute
   '/demo/zwei-fenster': typeof DemoZweiFensterRoute
   '/folien/$meetingId': typeof FolienMeetingIdRoute
@@ -2028,6 +2035,7 @@ export interface FileRoutesByTo {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/demo/kalender': typeof DemoKalenderRoute
   '/demo/mail': typeof DemoMailRoute
   '/demo/zwei-fenster': typeof DemoZweiFensterRoute
   '/folien/$meetingId': typeof FolienMeetingIdRoute
@@ -2286,6 +2294,7 @@ export interface FileRoutesById {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/demo/kalender': typeof DemoKalenderRoute
   '/demo/mail': typeof DemoMailRoute
   '/demo/zwei-fenster': typeof DemoZweiFensterRoute
   '/folien/$meetingId': typeof FolienMeetingIdRoute
@@ -2547,6 +2556,7 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/demo/kalender'
     | '/demo/mail'
     | '/demo/zwei-fenster'
     | '/folien/$meetingId'
@@ -2805,6 +2815,7 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/demo/kalender'
     | '/demo/mail'
     | '/demo/zwei-fenster'
     | '/folien/$meetingId'
@@ -3062,6 +3073,7 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/demo/kalender'
     | '/demo/mail'
     | '/demo/zwei-fenster'
     | '/folien/$meetingId'
@@ -3316,6 +3328,7 @@ export interface RootRouteChildren {
   AddinOutlookRoute: typeof AddinOutlookRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BTokenRoute: typeof BTokenRoute
+  DemoKalenderRoute: typeof DemoKalenderRoute
   DemoMailRoute: typeof DemoMailRoute
   DemoZweiFensterRoute: typeof DemoZweiFensterRoute
   FolienMeetingIdRoute: typeof FolienMeetingIdRoute
@@ -3429,6 +3442,13 @@ declare module '@tanstack/react-router' {
       path: '/b/$token'
       fullPath: '/b/$token'
       preLoaderRoute: typeof BTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo/kalender': {
+      id: '/demo/kalender'
+      path: '/demo/kalender'
+      fullPath: '/demo/kalender'
+      preLoaderRoute: typeof DemoKalenderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo/mail': {
@@ -5818,6 +5838,7 @@ const rootRouteChildren: RootRouteChildren = {
   AddinOutlookRoute: AddinOutlookRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BTokenRoute: BTokenRoute,
+  DemoKalenderRoute: DemoKalenderRoute,
   DemoMailRoute: DemoMailRoute,
   DemoZweiFensterRoute: DemoZweiFensterRoute,
   FolienMeetingIdRoute: FolienMeetingIdRoute,

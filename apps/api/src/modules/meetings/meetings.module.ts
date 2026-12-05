@@ -3,6 +3,7 @@ import { ActionsLiveSource } from '../actions/action-sources.js';
 import { ActionsModule } from '../actions/actions.module.js';
 import { AiDraftsModule } from '../ai-drafts/ai-drafts.module.js';
 import { AiGatewayModule } from '../ai-gateway/ai-gateway.module.js';
+import { ChannelsModule } from '../channels/channels.module.js';
 import { CustomersModule } from '../customers/customers.module.js';
 import { EmailModule } from '../email/email.module.js';
 import { JbpModule } from '../jbp/jbp.module.js';
@@ -13,6 +14,7 @@ import {
 } from '../jbp/jbp-sources.js';
 import { PrintModule } from '../print/print.module.js';
 import { AgendaReleaseService } from './agenda-release.js';
+import { CalendarChannelController } from './calendar-channel.controller.js';
 import { ContributionReminderWorker } from './contribution-reminder.worker.js';
 import { ContributionReminderService } from './contribution-reminders.js';
 import { ContributionRequestWriter } from './contribution-requests.js';
@@ -35,12 +37,15 @@ import { PreReadDraftService } from './pre-read-draft.service.js';
     AiDraftsModule,
     AiGatewayModule,
     ActionsModule,
+    // KA-01 Kalender (K7-c): Abschnitt „Briefing von Reziproq“ über den Kanal Kalender
+    ChannelsModule,
     EmailModule,
     CustomersModule,
     JbpModule,
     PrintModule,
   ],
   controllers: [
+    CalendarChannelController,
     MeetingBriefController,
     MeetingCaptureController,
     BriefSettingsController,

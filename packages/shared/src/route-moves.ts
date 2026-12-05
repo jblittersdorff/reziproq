@@ -117,6 +117,9 @@ export const routeMoves: readonly RouteMove[] = [
   move('/demo', '/demo', 'K1-g.4', 'bleibt', 'Demo-Regie'),
   // SI-01 (K5-g.2): Zwei Fenster, nur im Demo-Mandanten
   move('/demo/zwei-fenster', '/demo/zwei-fenster', 'K5-g.2', 'bleibt', 'Zwei Fenster'),
+  // KA-01 (K7-b.2, K7-c): Kanäle als Vorschau, nur im Demo-Mandanten
+  move('/demo/mail', '/demo/mail', 'K7-b.2', 'bleibt', 'Vorschau Mail'),
+  move('/demo/kalender', '/demo/kalender', 'K7-c', 'bleibt', 'Vorschau Kalender'),
   move('/kurz-pruefen', '/kurz-pruefen', 'K1-e.2', 'bleibt', 'Kurz prüfen'),
   move('/erledigt', '/erledigt', 'K1-e.3', 'bleibt', 'Erledigt im Hintergrund'),
   move('/warum/$id', '/warum/$id', 'K1-e.4', 'bleibt', 'Warum'),

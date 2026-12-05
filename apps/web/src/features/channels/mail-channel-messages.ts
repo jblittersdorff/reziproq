@@ -4,6 +4,7 @@ import { defineMessages } from '@/lib/i18n';
 
 export const mailChannelMessages = defineMessages({
   de: {
+    brand: 'Reziproq',
     loading: 'Reziproq lädt',
     failed: 'Reziproq ist hier gerade nicht erreichbar.',
     off: 'Der Kanal Mail ist für dich oder deine Organisation aus. Hier kommt nichts an.',
@@ -33,6 +34,7 @@ export const mailChannelMessages = defineMessages({
     back: 'Demo-Regie',
   },
   en: {
+    brand: 'Reziproq',
     loading: 'Reziproq is loading',
     failed: 'Reziproq cannot be reached here right now.',
     off: 'The mail channel is off for you or your organisation. Nothing arrives here.',

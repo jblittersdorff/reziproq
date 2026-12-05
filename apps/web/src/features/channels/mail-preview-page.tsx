@@ -121,7 +121,7 @@ export function MailPreviewPage() {
               )}
             </article>
             <aside
-              aria-label="Reziproq"
+              aria-label={text.brand}
               className="flex-none border-line border-t bg-muted p-4.5 wide:w-110 wide:border-t-0 wide:border-l"
             >
               <MailSidePanel key={current.id} mailId={current.id} renderLink={routerLink} />

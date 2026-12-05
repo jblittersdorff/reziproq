@@ -10,6 +10,7 @@ export * from './areas.js';
 export * from './audit.js';
 export * from './autonomy.js';
 export * from './calendar.js';
+export * from './calendar-channel.js';
 export * from './call-points.js';
 export * from './category-pages.js';
 export * from './channels.js';

@@ -46,7 +46,7 @@ export function MailSidePanel({
   const view = query.data;
   const header = (
     <div className="flex items-center gap-2">
-      <Logo name="Reziproq" />
+      <Logo name={text.brand} />
       {me.data && (
         <span className="ml-auto text-muted-foreground text-sm">{me.data.firstName}</span>
       )}

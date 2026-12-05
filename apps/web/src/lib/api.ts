@@ -69,6 +69,8 @@ import {
   type CreateSupplierRequest,
   type CustomLeverRequest,
   type CycleStatusQuery,
+  calendarChannelDaySchema,
+  calendarChannelViewSchema,
   callPointsSchema,
   categoryBoardSchema,
   categoryLabelSchema,
@@ -6287,6 +6289,22 @@ export async function releaseStrategy(
     accessToken,
   );
 }
+
+// KA-01 Kalender (K7-c): Abschnitt „Briefing von Reziproq“ im Termin und Vorschau in der Regie
+export const calendarChannelQueryOptions = (accessToken: string, meetingId: string) =>
+  queryOptions({
+    queryKey: ['kanaele', 'kalender', meetingId],
+    queryFn: () =>
+      getJson(`/kanaele/kalender/${meetingId}`, calendarChannelViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const calendarChannelDayQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['kanaele', 'kalender'],
+    queryFn: () => getJson('/kanaele/kalender', calendarChannelDaySchema, accessToken),
+    retry: retryUnlessDenied,
+  });
 
 // KA-01 Mail (K7-b.2): Seitenbereich im Mailprogramm und Vorschau in der Regie
 export const mailChannelQueryOptions = (accessToken: string, mailId: string) =>
