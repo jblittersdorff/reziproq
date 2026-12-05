@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (39): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (127): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (129): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (130): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -62,6 +62,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/einstellungen/guv-zeilen/$key/bearbeiten` | – | NAV-10 | bleibt |
 | `/einstellungen/guv-zeilen/neu` | – | NAV-10 | bleibt |
 | `/einstellungen/hinweise` | – | NAV-10 | bleibt |
+| `/einstellungen/kanaele` | – (Kanäle) | K7-f | bleibt |
 | `/einstellungen/ki` | – | NAV-10 | bleibt |
 | `/einstellungen/ki/agenten` | `/mein-agent` | K1-d | aktiv |
 | `/einstellungen/ki/agenten/*` | `/mein-agent` | K1-f.5 | aktiv |

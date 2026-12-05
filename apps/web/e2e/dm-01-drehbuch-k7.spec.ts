@@ -172,4 +172,7 @@ test('Drehbuch K7: Sprache, Chat, Kalender, Mail, Einstellung Kanäle', async ({
   );
   await expect(settings).toContainText('Leitplanke');
   await shot(page, '5-kanaele');
+  // Erst enden, wenn keine Anfrage mehr läuft: sonst speichert die Triage von Heute (Seitenleiste)
+  // noch, während afterAll Hollmann abräumt, und die Zeilenrechte weisen das Fokus-Thema ab.
+  await page.waitForLoadState('networkidle');
 });
