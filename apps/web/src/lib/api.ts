@@ -351,6 +351,7 @@ import {
   type StartSurveyWave,
   type StrategicTopicOrder,
   type StrategicTopicRequest,
+  type StrategyAnswer,
   type StrategyAssessment,
   type StrategyDecision,
   type SubmitSurvey,
@@ -6202,3 +6203,27 @@ export const categoryOverviewQueryOptions = (accessToken: string, groupId: strin
       getJson(`/warengruppen/${groupId}/ueberblick`, categoryOverviewSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+// ST-01 (K6-b.1): Fragen an das Team beantworten, Entwurf fortschreiben
+export const answerStrategyQuestion = (
+  accessToken: string,
+  groupId: string,
+  questionId: string,
+  body: StrategyAnswer,
+) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/strategie/fragen/${questionId}/antworten`,
+    body,
+    strategyViewSchema,
+    accessToken,
+  );
+
+export const continueStrategy = (accessToken: string, groupId: string) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/strategie/fortschreiben`,
+    {},
+    strategyViewSchema,
+    accessToken,
+  );

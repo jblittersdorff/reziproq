@@ -1,0 +1,2 @@
+ALTER TABLE "team_question" ADD COLUMN "answered_by" text;--> statement-breakpoint
+ALTER TABLE "team_question" ADD CONSTRAINT "team_question_answered_by_app_user_id_fk" FOREIGN KEY ("answered_by") REFERENCES "public"."app_user"("id") ON DELETE no action ON UPDATE no action;

@@ -9,6 +9,7 @@ import { currentTime, loadMaterialGroupDefaults, sql, type TenantTransaction } f
 import {
   confirmableParts,
   distinctSources,
+  type StrategyAnswer,
   type StrategyDecision,
   type StrategyItem,
   type StrategyPart,
@@ -182,6 +183,93 @@ export class StrategiesService {
     });
   }
 
+  /** Frage an das Team beantworten: die angefragte Person, Lead oder Commodity Manager (E-K6-12) */
+  answer(
+    auth: AuthContext,
+    groupId: string,
+    questionId: string,
+    body: StrategyAnswer,
+  ): Promise<StrategyView> {
+    return this.scope(auth, groupId, async (scope) => {
+      if (!can(auth, 'warengruppenstrategie.bearbeiten')) throw forbidden();
+      const { tx } = scope;
+      const [question] = (
+        await tx.execute<{ id: string; to_user_id: string; answered_at: unknown; version: number }>(
+          sql`
+          select q.id, q.to_user_id, q.answered_at, v.version
+          from team_question q join strategy_version v on v.id = q.version_id
+          where q.id = ${questionId} and v.material_group_id = ${groupId}
+            and v.status in ('entwurf', 'vorgelegt', 'wiedervorlage')`,
+        )
+      ).rows;
+      if (!question) throw notFound();
+      if (question.to_user_id !== auth.userId && !scope.leads) throw forbidden();
+      if (question.answered_at !== null) {
+        throw new ConflictException({ statusCode: 409, code: 'schon_beantwortet' });
+      }
+      const unknown = 'unknown' in body && body.unknown === true;
+      await tx.execute(sql`
+        update team_question set answer = ${unknown ? null : (body as { answer: string }).answer},
+          unknown = ${unknown}, answered_by = ${auth.userId}, answered_at = ${currentTime()}
+        where id = ${question.id}`);
+      return this.load(auth, scope, question.version);
+    });
+  }
+
+  /**
+   * „Entwurf fortschreiben“ (E-K6-1, E-K6-11): aus der geltenden Version eine neue im Entwurf. Die
+   * Aussagen gelten als übernommen, die Teile sind neu zu bestätigen; Teil 1 ist dran.
+   */
+  continueDraft(auth: AuthContext, groupId: string): Promise<StrategyView> {
+    return this.scope(auth, groupId, async (scope) => {
+      if (!this.mayConfirm(auth, scope)) throw forbidden();
+      const { tx } = scope;
+      const [valid] = (
+        await tx.execute<{ id: string; org_id: string; year: number; version: number }>(sql`
+          select id, org_id, year, version from strategy_version
+          where material_group_id = ${groupId} and status = 'freigegeben'
+          order by year desc limit 1`)
+      ).rows;
+      if (!valid) throw new ConflictException({ statusCode: 409, code: 'keine_geltende_version' });
+      const [open] = (
+        await tx.execute<{ id: string }>(sql`
+          select id from strategy_version where material_group_id = ${groupId}
+            and year = ${valid.year} and status in ('entwurf', 'vorgelegt', 'wiedervorlage')`)
+      ).rows;
+      if (open) throw new ConflictException({ statusCode: 409, code: 'entwurf_offen' });
+      const [next] = (
+        await tx.execute<{ version: number }>(sql`
+          select coalesce(max(version), 0) + 1 as version from strategy_version
+          where material_group_id = ${groupId} and year = ${valid.year}`)
+      ).rows;
+      const number = next?.version ?? valid.version + 1;
+      const [created] = (
+        await tx.execute<{ id: string }>(sql`
+          insert into strategy_version (org_id, material_group_id, year, version, status,
+            previous_id, created_by)
+          values (${valid.org_id}, ${groupId}, ${valid.year}, ${number}, 'entwurf', ${valid.id},
+            ${auth.userId})
+          returning id`)
+      ).rows;
+      if (!created) throw new ConflictException({ statusCode: 409, code: 'nicht_angelegt' });
+      await tx.execute(sql`
+        insert into strategy_part (org_id, version_id, part, state)
+        select ${valid.org_id}, ${created.id}, p.part,
+          case when p.part = 1 then 'jetzt' else 'entwurf' end
+        from strategy_part p where p.version_id = ${valid.id}`);
+      await tx.execute(sql`
+        insert into strategy_item (org_id, part_id, kind, code, position, body, origin, sources,
+          state, changed_since_previous, initiative_id)
+        select i.org_id, np.id, i.kind, i.code, i.position, i.body, i.origin, i.sources,
+          'gewaehlt', false, i.initiative_id
+        from strategy_item i
+        join strategy_part op on op.id = i.part_id and op.version_id = ${valid.id}
+        join strategy_part np on np.version_id = ${created.id} and np.part = op.part
+        where i.state in ('gewaehlt', 'bestaetigt')`);
+      return this.load(auth, scope, number);
+    });
+  }
+
   private mayDecide(auth: AuthContext, scope: Scope) {
     return can(auth, 'warengruppenstrategie.bearbeiten') && scope.team;
   }
@@ -221,7 +309,7 @@ export class StrategiesService {
         parts: [],
         questions: [],
         guide: [[], [], [], []],
-        can: { decide: false, confirm: false },
+        can: { decide: false, confirm: false, continue: false },
       });
     }
     const open = openStatuses.includes(chosen.status);
@@ -243,11 +331,13 @@ export class StrategiesService {
         answer: string | null;
         unknown: boolean;
         answered_at: Date | string | null;
+        answered_by: string | null;
       }>(sql`
         select q.id, q.question, u.id as to_id, u.name as to_name, q.topic, i.body as item_body,
-          q.answer, q.unknown, q.answered_at
+          q.answer, q.unknown, q.answered_at, b.name as answered_by
         from team_question q
         join app_user u on u.id = q.to_user_id
+        left join app_user b on b.id = q.answered_by
         left join strategy_item i on i.id = q.item_id
         where q.version_id = ${chosen.id}
         order by q.asked_at, q.id`)
@@ -281,10 +371,23 @@ export class StrategiesService {
           answer: row.answer,
           unknown: row.unknown,
           answeredAt: iso(row.answered_at),
+          answeredBy: row.answered_by,
+          canAnswer:
+            open &&
+            row.answered_at === null &&
+            can(auth, 'warengruppenstrategie.bearbeiten') &&
+            (row.to_id === auth.userId || scope.leads),
         };
       }),
       guide: await this.guide(tx),
-      can: { decide: mayDecide, confirm: mayConfirm },
+      can: {
+        decide: mayDecide,
+        confirm: mayConfirm,
+        continue:
+          chosen.status === 'freigegeben' &&
+          !ofYear.some((row) => openStatuses.includes(row.status)) &&
+          this.mayConfirm(auth, scope),
+      },
     });
   }
 

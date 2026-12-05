@@ -1,5 +1,6 @@
 import type { StrategyItem, StrategyPart, StrategyQuestion, StrategyView } from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
@@ -14,17 +15,23 @@ import { PhaseSwitch } from '@/components/ui/phase-switch';
 import { Row, RowGroup } from '@/components/ui/row-group';
 import { SectionCard } from '@/components/ui/section-card';
 import { StatusLine } from '@/components/ui/status-line';
+import { Textarea } from '@/components/ui/textarea';
 import { dayMonth } from '@/features/akte/akte-view';
 import { StrategyEntryPage } from '@/features/material-groups/strategy-pages';
 import { useToken } from '@/features/ratings/use-rating';
 import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
-import { confirmStrategyPart, decideStrategyItem, strategyPartsQueryOptions } from '@/lib/api';
+import {
+  answerStrategyQuestion,
+  confirmStrategyPart,
+  continueStrategy,
+  decideStrategyItem,
+  strategyPartsQueryOptions,
+} from '@/lib/api';
 import { useHashScroll } from '@/lib/hash-scroll';
 import { type Locale, useLocale, useMessages } from '@/lib/i18n';
 import { formatKilo, formatMoney, localeTags } from '@/lib/money';
 import { useNarrow } from '@/lib/use-narrow';
-import { cn } from '@/lib/utils';
 import { strategyMessages } from './strategy-messages';
 
 // ST-01 (K6-a, E-K6-7, E-K6-8), nach Vorlage K6-Strategie: eine Version der Strategie in vier
@@ -115,6 +122,26 @@ export function StrategyPage({
     mutationFn: (input: { part: StrategyPart }) =>
       confirmStrategyPart(accessToken, groupId, input.part.id),
     onSuccess: (next, input) => done(next, text.confirmed(input.part.part)),
+    onError: failed,
+  });
+  const answer = useMutation({
+    mutationFn: (input: { id: string; body: { answer: string } | { unknown: true } }) =>
+      answerStrategyQuestion(accessToken, groupId, input.id, input.body),
+    onSuccess: (next) => done(next, text.answered),
+    onError: failed,
+  });
+  const navigate = useNavigate();
+  const continueDraft = useMutation({
+    mutationFn: () => continueStrategy(accessToken, groupId),
+    onSuccess: (next) => {
+      // Der neue Entwurf ist die aktuelle Version der Seite (ohne ?version=)
+      queryClient.setQueryData(
+        strategyPartsQueryOptions(accessToken, groupId, undefined).queryKey,
+        next,
+      );
+      setMessage({ text: text.draftCreated(next.version?.version ?? 0) });
+      void navigate({ to: '/warengruppen/$id/strategie', params: { id: groupId }, search: {} });
+    },
     onError: failed,
   });
 
@@ -223,6 +250,18 @@ export function StrategyPage({
       )}
       <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5.5">
+          {view.can.continue && (!narrow || listOnly) && (
+            <NextCard
+              kicker={text.continueKicker}
+              title={text.continueTitle(current.version)}
+              text={text.continueText}
+              action={{
+                label: text.continueAction,
+                onClick: () => continueDraft.mutate(),
+                loading: continueDraft.isPending,
+              }}
+            />
+          )}
           {open && (!narrow || listOnly) && (
             <Next
               base={base}
@@ -263,7 +302,12 @@ export function StrategyPage({
         </div>
         <aside className="flex min-w-0 flex-col gap-5.5">
           <Changes base={base} view={view} text={text} version={shownVersion} />
-          <Questions questions={view.questions} text={text} />
+          <Questions
+            questions={view.questions}
+            text={text}
+            busy={answer.isPending}
+            onAnswer={(id, body) => answer.mutate({ id, body })}
+          />
           <SectionCard label={text.rule}>
             <div className="flex flex-col gap-2">
               <Badge variant="neutral">{text.ruleChip}</Badge>
@@ -517,60 +561,70 @@ function PartView({
       {help && <GuideQuestions title={text.guideTitle} questions={guide} headingAs="h3" />}
       {part.part === 1 && (
         <>
-          <RowGroup label={text.team} level={3}>
-            {of('team').map((item) => (
-              <Row
-                key={item.id}
-                lead={<Monogram name={item.body.title} />}
-                title={item.body.title}
-                detail={item.body.role}
-              />
-            ))}
-          </RowGroup>
-          <RowGroup label={text.productGroups} level={3}>
-            {of('produktgruppe').map((item) => (
-              <Row key={item.id} title={item.body.title} detail={item.body.detail} wrap />
-            ))}
-          </RowGroup>
-          <RowGroup label={text.milestones} level={3}>
-            {of('meilenstein').map((item) => (
-              <Row
-                key={item.id}
-                title={item.body.title}
-                value={item.body.due ? weekdayDay(item.body.due, locale) : null}
-              />
-            ))}
-          </RowGroup>
-          <RowGroup label={text.goals} level={3}>
-            {of('ziel')
-              .filter((item) => !item.body.deferredReason)
-              .map((item) => (
+          {of('team').length > 0 && (
+            <RowGroup label={text.team} level={3}>
+              {of('team').map((item) => (
+                <Row
+                  key={item.id}
+                  lead={<Monogram name={item.body.title} />}
+                  title={item.body.title}
+                  detail={item.body.role}
+                />
+              ))}
+            </RowGroup>
+          )}
+          {of('produktgruppe').length > 0 && (
+            <RowGroup label={text.productGroups} level={3}>
+              {of('produktgruppe').map((item) => (
+                <Row key={item.id} title={item.body.title} detail={item.body.detail} wrap />
+              ))}
+            </RowGroup>
+          )}
+          {of('meilenstein').length > 0 && (
+            <RowGroup label={text.milestones} level={3}>
+              {of('meilenstein').map((item) => (
                 <Row
                   key={item.id}
                   title={item.body.title}
-                  detail={text.goal(
-                    item.body.metric ?? null,
-                    [item.body.ist, item.body.next, item.body.soll].filter(Boolean).join(' → '),
-                    item.body.due ? quarter(item.body.due) : null,
-                  )}
-                  value={item.body.dimension ? text.dimensions[item.body.dimension] : null}
-                  wrap
+                  value={item.body.due ? weekdayDay(item.body.due, locale) : null}
                 />
               ))}
-          </RowGroup>
-          <RowGroup label={text.deferred} level={3}>
-            {of('ziel')
-              .filter((item) => item.body.deferredReason)
-              .map((item) => (
-                <Row
-                  key={item.id}
-                  title={item.body.title}
-                  detail={text.deferredBecause(item.body.deferredReason ?? '')}
-                  value={item.body.dimension ? text.dimensions[item.body.dimension] : null}
-                  wrap
-                />
-              ))}
-          </RowGroup>
+            </RowGroup>
+          )}
+          {of('ziel').some((item) => !item.body.deferredReason) && (
+            <RowGroup label={text.goals} level={3}>
+              {of('ziel')
+                .filter((item) => !item.body.deferredReason)
+                .map((item) => (
+                  <Row
+                    key={item.id}
+                    title={item.body.title}
+                    detail={text.goal(
+                      item.body.metric ?? null,
+                      [item.body.ist, item.body.next, item.body.soll].filter(Boolean).join(' → '),
+                      item.body.due ? quarter(item.body.due) : null,
+                    )}
+                    value={item.body.dimension ? text.dimensions[item.body.dimension] : null}
+                    wrap
+                  />
+                ))}
+            </RowGroup>
+          )}
+          {of('ziel').some((item) => item.body.deferredReason) && (
+            <RowGroup label={text.deferred} level={3}>
+              {of('ziel')
+                .filter((item) => item.body.deferredReason)
+                .map((item) => (
+                  <Row
+                    key={item.id}
+                    title={item.body.title}
+                    detail={text.deferredBecause(item.body.deferredReason ?? '')}
+                    value={item.body.dimension ? text.dimensions[item.body.dimension] : null}
+                    wrap
+                  />
+                ))}
+            </RowGroup>
+          )}
           {of('begruendung').map((item) => (
             <SectionCard key={item.id} label={text.reason}>
               <p>{item.body.title}</p>
@@ -579,165 +633,179 @@ function PartView({
         </>
       )}
       {part.part === 2 &&
-        (['intern', 'lieferanten', 'markt'] as const).map((section) => (
-          <RowGroup key={section} label={text.sections[section]} level={3}>
-            {of('lage')
-              .filter((item) => item.body.section === section)
-              .map((item) => (
+        (['intern', 'lieferanten', 'markt'] as const)
+          .filter((section) => of('lage').some((item) => item.body.section === section))
+          .map((section) => (
+            <RowGroup key={section} label={text.sections[section]} level={3}>
+              {of('lage')
+                .filter((item) => item.body.section === section)
+                .map((item) => (
+                  <Row
+                    key={item.id}
+                    title={item.body.title}
+                    detail={join(
+                      item.body.today && item.body.future
+                        ? text.force(item.body.today, item.body.future)
+                        : null,
+                      text.sources(item.sources.map((source) => source.label).join(', ')),
+                    )}
+                    wrap
+                  />
+                ))}
+            </RowGroup>
+          ))}
+      {part.part === 3 && (
+        <>
+          {of('swot').length > 0 && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(['s', 'w', 'o', 't'] as const).map((quadrant) => (
+                <RowGroup
+                  key={quadrant}
+                  level={3}
+                  label={text.quadrants[quadrant].label}
+                  intro={
+                    <p className="px-1 text-muted-foreground text-sm">
+                      {text.quadrants[quadrant].intro}
+                    </p>
+                  }
+                >
+                  {of('swot')
+                    .filter((item) => item.body.quadrant === quadrant)
+                    .map((item) => (
+                      <Row
+                        key={item.id}
+                        lead={<Badge variant="neutral">{item.code}</Badge>}
+                        title={item.body.title}
+                        detail={draftLine(item) ?? item.sources[0]?.label}
+                        {...(item.state === 'vorschlag' ? { value: stateChip(item) } : {})}
+                        control={actions(item)}
+                        wrap
+                      />
+                    ))}
+                </RowGroup>
+              ))}
+            </div>
+          )}
+          {of('hebel').length > 0 && (
+            <RowGroup id="vorschlaege" label={text.levers(of('hebel').length)} level={3}>
+              {of('hebel').map((item) => (
                 <Row
                   key={item.id}
+                  lead={<Badge variant="neutral">{item.body.pairing?.join(' · ')}</Badge>}
                   title={item.body.title}
                   detail={join(
-                    item.body.today && item.body.future
-                      ? text.force(item.body.today, item.body.future)
-                      : null,
-                    text.sources(item.sources.map((source) => source.label).join(', ')),
+                    item.body.detail,
+                    item.body.certainty === 'niedrig' ? text.lowCertainty : null,
+                    draftLine(item),
                   )}
+                  value={stateChip(item)}
+                  control={actions(item)}
                   wrap
                 />
               ))}
-          </RowGroup>
-        ))}
-      {part.part === 3 && (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {(['s', 'w', 'o', 't'] as const).map((quadrant) => (
-              <RowGroup
-                key={quadrant}
-                level={3}
-                label={text.quadrants[quadrant].label}
-                intro={
-                  <p className="px-1 text-muted-foreground text-sm">
-                    {text.quadrants[quadrant].intro}
-                  </p>
-                }
-              >
-                {of('swot')
-                  .filter((item) => item.body.quadrant === quadrant)
-                  .map((item) => (
-                    <Row
-                      key={item.id}
-                      lead={<Badge variant="neutral">{item.code}</Badge>}
-                      title={item.body.title}
-                      detail={draftLine(item) ?? item.sources[0]?.label}
-                      {...(item.state === 'vorschlag' ? { value: stateChip(item) } : {})}
-                      control={actions(item)}
-                      wrap
-                    />
-                  ))}
-              </RowGroup>
-            ))}
-          </div>
-          <RowGroup id="vorschlaege" label={text.levers(of('hebel').length)} level={3}>
-            {of('hebel').map((item) => (
-              <Row
-                key={item.id}
-                lead={<Badge variant="neutral">{item.body.pairing?.join(' · ')}</Badge>}
-                title={item.body.title}
-                detail={join(
-                  item.body.detail,
-                  item.body.certainty === 'niedrig' ? text.lowCertainty : null,
-                  draftLine(item),
-                )}
-                value={stateChip(item)}
-                control={actions(item)}
-                wrap
-              />
-            ))}
-          </RowGroup>
+            </RowGroup>
+          )}
           <p className="px-1 text-muted-foreground text-sm">{text.pairingNote}</p>
-          <RowGroup label={text.map(view.version ? view.version.year + 1 : 0)} level={3}>
-            {of('map').map((item) => {
-              const now = item.body.shareNow ?? 0;
-              const target = item.body.shareTarget ?? 0;
-              const year = view.version ? view.version.year + 1 : 0;
-              const ended = item.body.targetType === 'beenden';
-              return (
-                <Row
-                  key={item.id}
-                  lead={<Monogram name={item.body.title} label={item.code ?? undefined} />}
-                  title={item.body.title}
-                  detail={join(
-                    text.share(now, target),
-                    ended
-                      ? text.ended(year)
-                      : item.body.targetType
-                        ? text.targetTypes[item.body.targetType]
-                        : null,
-                    !ended && item.body.relation ? text.relations[item.body.relation] : null,
-                  )}
-                  value={
-                    ended ? (
-                      <Badge variant="warning">{text.trendOut}</Badge>
-                    ) : target > now ? (
-                      <Badge variant="success" aria-label={text.trendUp}>
-                        ↑
-                      </Badge>
-                    ) : null
-                  }
-                  wrap
-                />
-              );
-            })}
-          </RowGroup>
+          {of('map').length > 0 && (
+            <RowGroup label={text.map(view.version ? view.version.year + 1 : 0)} level={3}>
+              {of('map').map((item) => {
+                const now = item.body.shareNow ?? 0;
+                const target = item.body.shareTarget ?? 0;
+                const year = view.version ? view.version.year + 1 : 0;
+                const ended = item.body.targetType === 'beenden';
+                return (
+                  <Row
+                    key={item.id}
+                    lead={<Monogram name={item.body.title} label={item.code ?? undefined} />}
+                    title={item.body.title}
+                    detail={join(
+                      text.share(now, target),
+                      ended
+                        ? text.ended(year)
+                        : item.body.targetType
+                          ? text.targetTypes[item.body.targetType]
+                          : null,
+                      !ended && item.body.relation ? text.relations[item.body.relation] : null,
+                    )}
+                    value={
+                      ended ? (
+                        <Badge variant="warning">{text.trendOut}</Badge>
+                      ) : target > now ? (
+                        <Badge variant="success" aria-label={text.trendUp}>
+                          ↑
+                        </Badge>
+                      ) : null
+                    }
+                    wrap
+                  />
+                );
+              })}
+            </RowGroup>
+          )}
         </>
       )}
       {part.part === 4 && (
         <>
-          <RowGroup
-            label={text.initiatives}
-            level={3}
-            intro={<p className="px-1 text-muted-foreground text-sm">{text.valueLater}</p>}
-          >
-            {of('initiative').map((item) => (
-              <Row
-                key={item.id}
-                lead={
-                  item.body.pairing ? (
-                    <Badge variant="neutral">{item.body.pairing.join(' · ')}</Badge>
-                  ) : undefined
-                }
-                title={item.body.title}
-                detail={join(
-                  item.body.detail,
-                  item.body.certainty === 'niedrig' ? text.lowCertainty : null,
-                  draftLine(item),
-                )}
-                value={stateChip(item)}
-                control={actions(item)}
-                wrap
-              />
-            ))}
-          </RowGroup>
-          <RowGroup label={text.awards} level={3}>
-            {of('vergabe').map((item) => (
-              <Row
-                key={item.id}
-                title={item.body.title}
-                detail={join(
-                  item.body.period,
-                  item.body.volumeCents !== undefined
-                    ? volume(item.body.volumeCents, locale)
-                    : null,
-                  item.body.checks && item.body.checks.length > 0
-                    ? text.checks(item.body.checks.map((check) => check.question).join(' '))
-                    : null,
-                )}
-                wrap
-              />
-            ))}
-          </RowGroup>
-          <RowGroup label={text.mandates} level={3}>
-            {of('mandat').map((item) => (
-              <Row
-                key={item.id}
-                lead={<Monogram name={item.body.title} />}
-                title={item.body.title}
-                detail={item.body.detail}
-                wrap
-              />
-            ))}
-          </RowGroup>
+          {of('initiative').length > 0 && (
+            <RowGroup
+              label={text.initiatives}
+              level={3}
+              intro={<p className="px-1 text-muted-foreground text-sm">{text.valueLater}</p>}
+            >
+              {of('initiative').map((item) => (
+                <Row
+                  key={item.id}
+                  lead={
+                    item.body.pairing ? (
+                      <Badge variant="neutral">{item.body.pairing.join(' · ')}</Badge>
+                    ) : undefined
+                  }
+                  title={item.body.title}
+                  detail={join(
+                    item.body.detail,
+                    item.body.certainty === 'niedrig' ? text.lowCertainty : null,
+                    draftLine(item),
+                  )}
+                  value={stateChip(item)}
+                  control={actions(item)}
+                  wrap
+                />
+              ))}
+            </RowGroup>
+          )}
+          {of('vergabe').length > 0 && (
+            <RowGroup label={text.awards} level={3}>
+              {of('vergabe').map((item) => (
+                <Row
+                  key={item.id}
+                  title={item.body.title}
+                  detail={join(
+                    item.body.period,
+                    item.body.volumeCents !== undefined
+                      ? volume(item.body.volumeCents, locale)
+                      : null,
+                    item.body.checks && item.body.checks.length > 0
+                      ? text.checks(item.body.checks.map((check) => check.question).join(' '))
+                      : null,
+                  )}
+                  wrap
+                />
+              ))}
+            </RowGroup>
+          )}
+          {of('mandat').length > 0 && (
+            <RowGroup label={text.mandates} level={3}>
+              {of('mandat').map((item) => (
+                <Row
+                  key={item.id}
+                  lead={<Monogram name={item.body.title} />}
+                  title={item.body.title}
+                  detail={item.body.detail}
+                  wrap
+                />
+              ))}
+            </RowGroup>
+          )}
         </>
       )}
     </section>
@@ -817,25 +885,87 @@ function Changes({
   );
 }
 
-function Questions({ questions, text }: { questions: StrategyQuestion[]; text: Text }) {
+function Questions({
+  questions,
+  text,
+  busy,
+  onAnswer,
+}: {
+  questions: StrategyQuestion[];
+  text: Text;
+  busy: boolean;
+  onAnswer: (id: string, body: { answer: string } | { unknown: true }) => void;
+}) {
   if (questions.length === 0) return null;
   return (
     <RowGroup id="fragen" label={text.questions(questions.length)}>
       {questions.map((question) => (
-        <Row
-          key={question.id}
-          lead={<Monogram name={question.to.name} />}
-          title={question.question}
-          detail={[
-            text.questionTo(question.to.name, question.topic),
-            question.unknown ? text.unknown : question.answer ? text.answer(question.answer) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          wrap
-        />
+        <div key={question.id} className="flex flex-col">
+          <Row
+            lead={<Monogram name={question.to.name} />}
+            title={question.question}
+            detail={[
+              text.questionTo(question.to.name, question.topic),
+              question.unknown
+                ? text.unknown
+                : question.answer
+                  ? text.answer(question.answer)
+                  : null,
+              question.answeredBy ? text.answeredBy(question.answeredBy) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            wrap
+          />
+          {question.canAnswer && (
+            <AnswerForm question={question} text={text} busy={busy} onAnswer={onAnswer} />
+          )}
+        </div>
       ))}
-      <p className={cn('px-5 py-3 text-muted-foreground text-sm')}>{text.unknownNote}</p>
+      <p className="px-5 py-3 text-muted-foreground text-sm">{text.unknownNote}</p>
     </RowGroup>
+  );
+}
+
+/** E-K6-12: Antwort als Text oder „Weiß ich nicht“; die Antwort wird Quelle für den nächsten Lauf */
+function AnswerForm({
+  question,
+  text,
+  busy,
+  onAnswer,
+}: {
+  question: StrategyQuestion;
+  text: Text;
+  busy: boolean;
+  onAnswer: (id: string, body: { answer: string } | { unknown: true }) => void;
+}) {
+  const [value, setValue] = useState('');
+  return (
+    <div className="flex flex-col gap-2 px-5 pb-4">
+      <Textarea
+        aria-label={text.answerLabel(question.question)}
+        value={value}
+        rows={2}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy || value.trim() === ''}
+          onClick={() => onAnswer(question.id, { answer: value.trim() })}
+        >
+          {text.send}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onClick={() => onAnswer(question.id, { unknown: true })}
+        >
+          {text.dontKnow}
+        </Button>
+      </div>
+    </div>
   );
 }

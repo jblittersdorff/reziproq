@@ -168,3 +168,29 @@ test('Strategie (1440): Hebel übernehmen, Jonas Feld bestätigt Teil 3, dann is
   await expect(main.getByRole('heading', { name: 'Teil 4 „Umsetzung“ bestätigen' })).toBeVisible();
   await shot(page, 'teil-3-bestaetigt-1440');
 });
+
+// K6-b.1 (E-K6-11, E-K6-12): Jonas Feld beantwortet seine Frage; Paul Hahn schreibt Guss fort
+test('Fragen beantworten und Entwurf fortschreiben (1440)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await signInAs(page, 'hollmann-jonas-feld');
+  await page.goto(page_);
+  const main = page.locator('#inhalt');
+  const questions = main.getByRole('region', { name: 'Fragen an das Team · 2' });
+  await questions
+    .getByLabel('Antwort auf „Wie viel Kapazität 2028 braucht ihr bei Rheintal genau?“')
+    .fill('Etwa 1,2 Mio. Platinen, zweite SMT-Linie ab Q1 2028');
+  await questions.getByRole('button', { name: 'Antworten' }).first().click();
+  await expect(main.getByRole('status')).toContainText('Antwort gespeichert.');
+  await expect(questions).toContainText(
+    'Antwort: Etwa 1,2 Mio. Platinen, zweite SMT-Linie ab Q1 2028 · beantwortet von Jonas Feld',
+  );
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await signInAs(page, 'hollmann-paul-hahn');
+  await page.goto('/warengruppen/4e0a0000-0000-7000-8000-000000000102/strategie');
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText('Strategie Guss 2027');
+  await main.getByRole('button', { name: 'Entwurf fortschreiben' }).click();
+  await expect(main.getByRole('status')).toContainText('Version 2 als Entwurf angelegt.');
+  await expect(main).toContainText('Version 2 · Entwurf · fortgeschrieben aus Version 1');
+  await shot(page, 'fortschreiben-1440');
+});

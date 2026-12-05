@@ -9,7 +9,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { type StrategyDecision, strategyDecisionSchema } from '@reziproq/shared';
+import {
+  type StrategyAnswer,
+  type StrategyDecision,
+  strategyAnswerSchema,
+  strategyDecisionSchema,
+} from '@reziproq/shared';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
@@ -55,6 +60,25 @@ export class StrategiesController {
     @Body(new ZodValidationPipe(strategyDecisionSchema)) body: StrategyDecision,
   ) {
     return this.strategies.decide(auth, groupId, itemId, body);
+  }
+
+  @Post(':id/strategie/fragen/:questionId/antworten')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  answer(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) groupId: string,
+    @Param('questionId', ParseUUIDPipe) questionId: string,
+    @Body(new ZodValidationPipe(strategyAnswerSchema)) body: StrategyAnswer,
+  ) {
+    return this.strategies.answer(auth, groupId, questionId, body);
+  }
+
+  @Post(':id/strategie/fortschreiben')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  continueDraft(@CurrentUser() auth: AuthContext, @Param('id', ParseUUIDPipe) groupId: string) {
+    return this.strategies.continueDraft(auth, groupId);
   }
 
   @Post(':id/strategie/teile/:partId/bestaetigen')

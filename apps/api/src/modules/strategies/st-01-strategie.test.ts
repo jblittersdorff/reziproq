@@ -88,12 +88,12 @@ describe('ST-01 Strategie in vier Teilen', () => {
       ['Sara Ost', 'den Vergabeplan'],
     ]);
     // Jan-Luka ist im Team (Einkauf): übernehmen ja, bestätigen nein
-    expect(data.can).toEqual({ decide: true, confirm: false });
+    expect(data.can).toEqual({ decide: true, confirm: false, continue: false });
     expect(data.guide.every((questions) => questions.length > 0)).toBe(true);
     // Version 2 gilt und bleibt lesbar
     const older = await view(janLuka, '?version=2');
     expect(older.version).toMatchObject({ version: 2, status: 'freigegeben', partsDueOn: null });
-    expect(older.can).toEqual({ decide: false, confirm: false });
+    expect(older.can).toEqual({ decide: false, confirm: false, continue: false });
   });
 
   it('T6-19: Jede Aussage hat mindestens eine Quelle', async () => {
@@ -167,7 +167,7 @@ describe('ST-01 Strategie in vier Teilen', () => {
     ).toBe(409);
 
     const asJonas = await view(jonasFeld);
-    expect(asJonas.can).toEqual({ decide: true, confirm: true });
+    expect(asJonas.can).toEqual({ decide: true, confirm: true, continue: false });
     expect(part(asJonas, 3).confirmable).toBe(true);
     const confirmed = await call(
       jonasFeld,

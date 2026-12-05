@@ -1436,6 +1436,13 @@
       "when": 1796461368538,
       "tag": "0204_k6f_warengruppe",
       "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1796462863714,
+      "tag": "0205_k6b_antworten",
+      "breakpoints": true
     }
   ]
 }

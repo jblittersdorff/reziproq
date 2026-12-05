@@ -44,13 +44,13 @@ export const strategyMessages = defineMessages({
     },
     summary: {
       frame: (team: number, groups: number, goals: number, dims: number, deferred: number) =>
-        `Team ${team}, ${groups} Produktgruppen, ${goals} Ziele in ${dims} Dimensionen, ${deferred} zurückgestellt`,
+        `Team ${team}, ${groups} ${groups === 1 ? 'Produktgruppe' : 'Produktgruppen'}, ${goals} ${goals === 1 ? 'Ziel' : 'Ziele'} in ${dims} ${dims === 1 ? 'Dimension' : 'Dimensionen'}, ${deferred} zurückgestellt`,
       situation: (publicSources: number) =>
         `Intern, Lieferanten, Markt · aus euren Daten und ${publicSources} öffentlichen Quellen`,
       direction: (entries: number, levers: number, open: number) =>
-        `${entries} Einträge in Stärken, Schwächen, Chancen, Risiken, ${levers} Hebel${open > 0 ? `, ${open} offen` : ''}, Supplier Map`,
+        `${entries} ${entries === 1 ? 'Eintrag' : 'Einträge'} in Stärken, Schwächen, Chancen, Risiken, ${levers} Hebel${open > 0 ? `, ${open} offen` : ''}, Supplier Map`,
       execution: (initiatives: number, awards: number, mandates: number, draft: boolean) =>
-        `${initiatives} Initiativen, ${awards} Vergaben, Mandat-Änderungen für ${mandates} Lieferanten${draft ? ' · alles Entwurf von Reziproq' : ''}`,
+        `${initiatives} ${initiatives === 1 ? 'Initiative' : 'Initiativen'}, ${awards} ${awards === 1 ? 'Vergabe' : 'Vergaben'}, Mandat-Änderungen für ${mandates} Lieferanten${draft ? ' · alles Entwurf von Reziproq' : ''}`,
       empty: 'Noch keine Aussagen',
     },
     open: (part: number) => `Teil ${part} öffnen`,
@@ -162,6 +162,17 @@ export const strategyMessages = defineMessages({
       `an ${name}${topic ? ` · für ${topic}` : ''}`,
     answer: (text: string) => `Antwort: ${text}`,
     unknown: 'Weiß ich nicht · offen',
+    answerLabel: (question: string) => `Antwort auf „${question}“`,
+    send: 'Antworten',
+    dontKnow: 'Weiß ich nicht',
+    answered: 'Antwort gespeichert.',
+    answeredBy: (name: string) => `beantwortet von ${name}`,
+    continueKicker: 'Als Nächstes · Lead der Warengruppe',
+    continueTitle: (version: number) => `Aus Version ${version} einen Entwurf fortschreiben`,
+    continueText:
+      'Der Entwurf übernimmt alle Aussagen dieser Version. Reziproq ergänzt, was sich seit der Freigabe geändert hat; gültig wird er erst mit der nächsten Freigabe.',
+    continueAction: 'Entwurf fortschreiben',
+    draftCreated: (version: number) => `Version ${version} als Entwurf angelegt.`,
     unknownNote:
       '„Weiß ich nicht“ ist eine gültige Antwort. Reziproq markiert die Stelle dann als offen.',
     rule: 'Was Reziproq nicht entscheidet',
@@ -317,6 +328,17 @@ export const strategyMessages = defineMessages({
       `to ${name}${topic ? ` · for ${topic}` : ''}`,
     answer: (text: string) => `Answer: ${text}`,
     unknown: 'Don’t know · open',
+    answerLabel: (question: string) => `Answer to “${question}”`,
+    send: 'Answer',
+    dontKnow: 'Don’t know',
+    answered: 'Answer saved.',
+    answeredBy: (name: string) => `answered by ${name}`,
+    continueKicker: 'Next · lead of the category',
+    continueTitle: (version: number) => `Continue a draft from version ${version}`,
+    continueText:
+      'The draft takes over all statements of this version. Reziproq adds what changed since approval; it only becomes valid with the next approval.',
+    continueAction: 'Continue draft',
+    draftCreated: (version: number) => `Version ${version} created as draft.`,
     unknownNote: '“Don’t know” is a valid answer. Reziproq then marks the spot as open.',
     rule: 'What Reziproq does not decide',
     ruleChip: 'Rule',

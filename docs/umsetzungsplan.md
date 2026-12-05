@@ -158,9 +158,17 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Angebot verdienter Autonomie ab 40 Fällen, 95 % und Goldset, Mappe nach K5-Autonomie, Annehmen mit Token bis zur Obergrenze (T5-21, T5-AU1 bis T5-AU3).
   - Routineantworten auf Vorbereiten und Erledigen, Zurücknehmen setzt die Stufe zurück; Kennzeichnung jeder Nachricht in der Mitte (T5-18); Drehbuch „Autonomie wird verdient“ als E2E.
   - Voller Lauf: Unit 423 Dateien grün (4985 Tests), E2E 310 grün.
+- K6-b: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K6-10 ff.). Schritte:
+  - K6-b.1 Fragen an das Team beantworten (Antwort oder „Weiß ich nicht“, nur die angefragte Person oder der Lead; die Antwort wird Quelle für den nächsten Lauf) und „Entwurf fortschreiben“: aus der geltenden Version eine neue Version im Entwurf (E-K6-1, E-K6-12, E-K6-11).
+  - K6-b.2 Blatt „Strategie entwerfen lassen“ nach Vorlage K6-Autor (welche Daten bereitliegen oder fehlen, was je Teil passiert, Regel, Dauer, wer den Entwurf bekommt; T6-22) und der Lauf des Autors (`strategy.draft`, Stufe Vorbereiten) mit Nachricht in Heute (E-K6-10).
+  - K6-b.3 Weiterleitungen: Schritte, Reviews und Segmentierung führen auf die Strategie; die Schritt-Seiten entfallen (T6-01 bis T6-12).
 - K6-f: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K6-9 ff.). Schritte:
   - K6-f.1 Daten und API: Ziel je Warengruppe (`material_group_target`, E-K0-18), Review-Termin an der Version, Stand der Strategie und Wert gegen Ziel je Warengruppe, Als Nächstes und Termine (`/api/warengruppen-stand`), eine Warengruppe mit Supplier Map, Zielen, Team und Terminen (`/api/warengruppen/<id>/ueberblick`); Demo: Ziele 2026, Guss gilt, Kunststoff als Entwurf von Reziproq (E-K6-9).
   - K6-f.2 Seiten nach WG-Uebersicht und WG-Start: Kopf, Als Nächstes, Wert je Warengruppe als Balken, Liste mit Chip; Warengruppe mit Kopf, Anteilen Ist und Soll, Lieferanten, Zielen, Wert, Team und Terminen; Team und Produktgruppen pflegen bleibt erreichbar. Marktsignale folgen mit K6-e.
+- K6-f fertig am 05.12.2026 (fünf Commits: K6-f.1, K6-f.2 und drei Nachträge; Entscheidung E-K6-9):
+  - Warengruppen mit Stand der Strategie als Chip, Wert gegen Ziel (Ziel je Warengruppe, E-K0-18), Als Nächstes und Terminen; Warengruppe mit Supplier Map, Lieferanten mit Mandat, Zielen, Wert und Team (T6-13).
+  - Abweichung von der Vorlage: Kunststoff und Logistik zeigen die Werte des Wertkontos (0 und 18 T€), Frage an den Gründer im Bericht.
+  - Voller Lauf: Unit 429 Dateien grün (5070 Tests), E2E 316 grün. Ein Lauf davor war rot (fünf Web-Tests erwarteten die alten Seiten), behoben im dritten Nachtrag.
 - K6-a: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K6-7 ff.). Schritte:
   - K6-a.1 Daten und API (ST-01 Daten): Version, Teile, Aussagen mit Quellen (nie leer, T6-19), Unterschriften und Fragen an das Team, nur in der Organisation des Käufers (T6-ST2); Lesen je Version, Vorschläge übernehmen oder verwerfen, Teil bestätigen durch Lead oder Commodity Manager (E-K6-8). Demo: Strategie Leiterplatten 2027, Version 2 gilt, Version 3 im Entwurf mit zwei Hebeln (E-K6-7).
   - K6-a.2 Seite „Strategie <Warengruppe> <Jahr>“ nach Vorlage K6-Strategie (`/warengruppen/<id>/strategie`, `?version=`, `?teil=`): Kopf, Teile-Umschalter mit Stand, Als Nächstes, die vier Teile mit Leitfragen, rechts „Seit Version x geändert“, Fragen an das Team, Regel und Lauf; unter 760 px eine Liste der Teile.

@@ -138,8 +138,18 @@ export const strategyQuestionSchema = z.object({
   answer: z.string().nullable(),
   unknown: z.boolean(),
   answeredAt: z.iso.datetime({ offset: true }).nullable(),
+  answeredBy: z.string().nullable(),
+  /** Die angefragte Person oder Lead und Commodity Manager dürfen antworten (E-K6-12) */
+  canAnswer: z.boolean(),
 });
 export type StrategyQuestion = z.infer<typeof strategyQuestionSchema>;
+
+/** Antwort auf eine Frage an das Team: Text oder „Weiß ich nicht“ (E-K6-12) */
+export const strategyAnswerSchema = z.union([
+  z.object({ answer: z.string().trim().min(1).max(2000), unknown: z.literal(false).optional() }),
+  z.object({ unknown: z.literal(true) }),
+]);
+export type StrategyAnswer = z.infer<typeof strategyAnswerSchema>;
 
 /** GET /api/warengruppen/:id/strategie/teile?version=: eine Version der Strategie in vier Teilen */
 export const strategyViewSchema = z.object({
@@ -174,7 +184,12 @@ export const strategyViewSchema = z.object({
   questions: z.array(strategyQuestionSchema),
   /** Leitfragen je Teil (Index 0 bis 3) aus den bisherigen Schritten (WG-01 bis WG-20) */
   guide: z.array(z.array(z.string())).length(4),
-  can: z.object({ decide: z.boolean(), confirm: z.boolean() }),
+  can: z.object({
+    decide: z.boolean(),
+    confirm: z.boolean(),
+    /** „Entwurf fortschreiben“: geltende Version ohne offenen Entwurf, Lead oder CM (E-K6-11) */
+    continue: z.boolean(),
+  }),
 });
 export type StrategyView = z.infer<typeof strategyViewSchema>;
 

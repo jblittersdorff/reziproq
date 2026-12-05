@@ -210,6 +210,7 @@ export const teamQuestion = pgTable(
     answer: text(),
     unknown: boolean().notNull().default(false),
     askedAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+    answeredBy: text().references(() => appUser.id),
     answeredAt: timestamp({ withTimezone: true }),
   },
   (table) => [index('team_question_version').on(table.versionId)],
