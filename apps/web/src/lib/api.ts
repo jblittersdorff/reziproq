@@ -207,6 +207,7 @@ import {
   type MailReplyVariant,
   type MandateProposalDecision,
   type MarketAnalysis,
+  type MarketSignalDecision,
   type MaterialGroupRequest,
   type MergeMaterialGroup,
   type MilestoneRequest,
@@ -216,6 +217,7 @@ import {
   mandateTokenSchema,
   mandateViewSchema,
   marketAnalysisSchema,
+  marketSignalViewSchema,
   materialGroupDetailSchema,
   materialGroupImportPreviewSchema,
   materialGroupImportResultSchema,
@@ -6283,6 +6285,17 @@ export async function releaseStrategy(
     accessToken,
   );
 }
+
+// MS-01 (K6-e.2): Blatt „Marktsignal“; Vorschläge übernehmen oder verwerfen (nur Mensch, kein Token)
+export const marketSignalQueryOptions = (accessToken: string, id: string) =>
+  queryOptions({
+    queryKey: ['marktsignale', id],
+    queryFn: () => getJson(`/marktsignale/${id}`, marketSignalViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const decideMarketSignal = (accessToken: string, id: string, body: MarketSignalDecision) =>
+  sendJson('POST', `/marktsignale/${id}/entscheiden`, body, marketSignalViewSchema, accessToken);
 
 // MV-01 (K6-d.2): Mappe „Mandat <Lieferant> an die Strategie anpassen“
 export const mandateProposalQueryOptions = (accessToken: string, id: string) =>

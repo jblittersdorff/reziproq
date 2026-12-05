@@ -6,6 +6,7 @@ import { seedInvitations } from './hollmann-einladung.js';
 import { seedFeedback } from './hollmann-feedback.js';
 import { seedSupplierAkte } from './hollmann-lieferant.js';
 import { seedMandate } from './hollmann-mandat.js';
+import { seedMarket } from './hollmann-markt.js';
 import { seedMorning } from './hollmann-morgen.js';
 import { seedPlanVersions } from './hollmann-plan.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
@@ -971,6 +972,19 @@ export async function seedHollmann(
         idaRoth: hollmannPeople.idaRoth.id,
         tomBerg: hollmannPeople.tomBerg.id,
         jonasFeld: hollmannPeople.jonasFeld.id,
+      },
+    });
+    // MS-01 (K6-e, E-K6-16): Kupferindex (Demo-Daten), Kostenstruktur, Vertragsangaben, zwei Signale
+    await seedMarket(tx, {
+      nid,
+      orgId: hollmann.org.id,
+      materialGroupId: groups.lp.id,
+      owner: hollmannPeople.jonasFeld.id,
+      relationships: {
+        rheintal: rheintal.relationshipId,
+        saar: saar.relationshipId,
+        moldau: byKey('moldau').relationshipId,
+        donau: byKey('donau').relationshipId,
       },
     });
     await seedRecordings(tx);

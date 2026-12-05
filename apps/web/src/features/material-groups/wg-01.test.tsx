@@ -192,6 +192,7 @@ function boardOf(source: typeof overview) {
     })),
     next: null,
     dates: [],
+    signals: [],
   };
 }
 
@@ -228,6 +229,7 @@ function overviewOf(source: typeof detail) {
       role: member.role,
     })),
     dates: [],
+    signals: [],
   };
 }
 

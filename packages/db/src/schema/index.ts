@@ -25,6 +25,7 @@ export * from './invitation.js';
 export * from './jbp.js';
 export * from './mail.js';
 export * from './mandate.js';
+export * from './market.js';
 export * from './master-data.js';
 export * from './material-group-strategy.js';
 export * from './meeting.js';

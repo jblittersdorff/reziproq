@@ -172,6 +172,12 @@ describe('PLT-02 in der Datenbank', () => {
       'mandate_check',
       // MV-01 (K6-d): Mandat-Vorschläge
       'mandate_proposal',
+      // MS-01 (K6-e): Marktsignale mit Quellen, Reihen, Kostenstruktur und Vertragsangaben
+      'market_exposure',
+      'market_series_point',
+      'market_signal',
+      'market_source',
+      'market_term',
       'material_group',
       'material_group_analysis',
       'material_group_approval',

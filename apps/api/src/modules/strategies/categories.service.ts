@@ -15,6 +15,7 @@ import {
 import { TenantDatabase } from '../../common/database.module.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
+import { MarketSignalsService } from '../market/market-signals.service.js';
 import { readCategoryLabel } from '../material-groups/category-label.js';
 import { berlinDate } from '../today/berlin.js';
 import { ValueService } from '../value/value.service.js';
@@ -61,6 +62,7 @@ export class CategoriesService {
   constructor(
     @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
     @Inject(ValueService) private readonly value: ValueService,
+    @Inject(MarketSignalsService) private readonly market: MarketSignalsService,
   ) {}
 
   private run<T>(auth: AuthContext, work: (tx: TenantTransaction, orgId: string) => Promise<T>) {
@@ -132,6 +134,7 @@ export class CategoriesService {
         ),
         next,
         dates: datesOf(versions, groups),
+        signals: await this.market.items(tx, {}),
       });
     });
   }
@@ -253,6 +256,7 @@ export class CategoriesService {
         value: groupValue(group, secured.get(group.name)),
         team: team.map((row) => ({ userId: row.user_id, name: row.name, role: row.role })),
         dates: datesOf(valid || newest ? versions : [], [group]),
+        signals: await this.market.items(tx, { groupId }),
       });
     });
   }

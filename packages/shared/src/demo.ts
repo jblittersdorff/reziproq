@@ -70,6 +70,9 @@ export const demoRunKeys = [
   'transkripte',
   // K4-f.1 (WB-01, E-K4-31): Wertbericht entwerfen oder fortschreiben, 06:00 vor der Triage
   'wertbericht',
+  // K6-e (MS-01, E-K6-16): Marktsignale prüfen, danach Strategien fortschreiben (E-K6-18), 06:00
+  'marktsignale',
+  'strategie',
   'triage',
   'hinweise',
 ] as const;
@@ -179,6 +182,8 @@ export const demoSignalKeys = [
   'mail_8d_bericht',
   // SI-01 (K5-g.1): Drehbuch „Deal Rheintal“, Schritt 2; der Simulator sendet als Kim Kaiser
   'rheintal_schlaegt_deal_vor',
+  // MS-01 (K6-e.3): Drehbuch K6, Schritt 2; Novemberwert der Kupferkurve, dann der 06:00-Lauf
+  'kupferpreis_plus_8',
 ] as const;
 export type DemoSignalKey = (typeof demoSignalKeys)[number];
 

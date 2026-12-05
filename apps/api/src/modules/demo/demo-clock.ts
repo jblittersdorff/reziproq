@@ -32,6 +32,9 @@ const dailyRuns: DailyRun[] = [
   { key: 'transkripte', hour: 6, minute: 0 },
   // K4-f.1 (WB-01): Wertbericht am ersten Montag entwerfen, sonst fortschreiben, 06:00 vor der Triage
   { key: 'wertbericht', hour: 6, minute: 0 },
+  // K6-e (MS-01, E-K6-16, E-K6-18): Marktsignale prüfen, dann Strategien fortschreiben, 06:00
+  { key: 'marktsignale', hour: 6, minute: 0 },
+  { key: 'strategie', hour: 6, minute: 0 },
   { key: 'triage', hour: 6, minute: 0 },
   { key: 'hinweise', hour: 7, minute: 30 },
 ];

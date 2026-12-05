@@ -1,5 +1,14 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, currentTime, desc, eq, inArray, schema, type TenantTransaction } from '@reziproq/db';
+import {
+  and,
+  currentTime,
+  desc,
+  eq,
+  inArray,
+  schema,
+  sql,
+  type TenantTransaction,
+} from '@reziproq/db';
 import {
   type ActivityFeed,
   type ActivityFilter,
@@ -214,6 +223,39 @@ export class ActivitiesService {
           code: hint.ruleKey,
           meta: hint.status,
           href: `/warum/${hint.id}`,
+          visibility: 'team',
+          pinned: false,
+          mine: false,
+        });
+      }
+      // MS-01 (K6-e, E-K6-17): Hinweis aus einem übernommenen Marktsignal, nur beim Käufer (RLS)
+      const signals = (
+        await tx.execute<{
+          id: string;
+          group_id: string;
+          title: string;
+          decided_at: Date | string;
+          base_period: string | null;
+        }>(sql`
+          select m.id, m.material_group_id as group_id, m.title, m.decided_at,
+            p.value->>'basePeriod' as base_period
+          from market_signal m, jsonb_array_elements(m.proposals) p
+          where m.state = 'uebernommen' and p.value->>'kind' = 'hinweis'
+            and p.value->>'relationshipId' = ${relationshipId}`)
+      ).rows;
+      for (const signal of signals) {
+        const base = signal.base_period
+          ? `${signal.base_period.slice(5, 7)}/${signal.base_period.slice(0, 4)}`
+          : null;
+        items.push({
+          id: `signal:${signal.id}`,
+          kind: 'hint',
+          occurredAt: new Date(signal.decided_at).toISOString(),
+          actor: { type: 'reziproq' },
+          title: base ? `An Basis ${base} festhalten` : signal.title,
+          code: 'market_signal',
+          meta: signal.title,
+          href: `/warengruppen/${signal.group_id}?signal=${signal.id}`,
           visibility: 'team',
           pinned: false,
           mine: false,

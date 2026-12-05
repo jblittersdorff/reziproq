@@ -31,6 +31,7 @@ export {
   seedRecordings,
 } from './hollmann-aufzeichnungen.js';
 export { demoInvitationTokens } from './hollmann-einladung.js';
+export { copperNovember, copperSourceName } from './hollmann-markt.js';
 export {
   type JbpCapturedPoint,
   jbpCapturedPoints,

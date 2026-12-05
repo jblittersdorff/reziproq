@@ -1211,6 +1211,47 @@ export const layerRegister: Record<string, LayerEntry> = {
       owner_user_id: 'demo-test-oem-1',
     }),
   },
+  // MS-01 (K6-e): Marktsignale, nur die eigene Organisation des Käufers (T6-20, T6-MS3); die Quelle
+  // zuerst, auf sie zeigen die übrigen
+  market_source: {
+    kind: 'org_private',
+    testValues: { name: 'Probe', kind: 'index', material: 'Probe', license: 'frei' },
+  },
+  market_series_point: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      source_id: org && probe('market_source', org),
+      period: '2026-10-01',
+      value: 100,
+    }),
+  },
+  market_exposure: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      source_id: org && probe('market_source', org),
+      material_group_id: org && probe('material_group', org),
+      cost_share_percent: 12,
+      base_period: '2026-10-01',
+      note: 'Probe',
+    }),
+  },
+  market_term: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      source_id: org && probe('market_source', org),
+      kind: 'keine',
+      source_label: 'Probe',
+    }),
+  },
+  market_signal: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      kind: 'vorlauf',
+      title: 'Probe',
+      sources: JSON.stringify([{ label: 'Probe', kind: 'daten' }]),
+    }),
+  },
   note: {
     kind: 'org_private',
     testValues: ({ orgUser }) => ({

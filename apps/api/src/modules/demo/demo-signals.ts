@@ -44,9 +44,14 @@ export interface SimulatorSignal {
   kind: 'simulator';
 }
 
+/** MS-01 (K6-e.3): ein neuer Monatswert einer Reihe; der Lauf um 06:00 erkennt das Signal */
+export interface MarketPointSignal {
+  kind: 'market_point';
+}
+
 export const demoSignals: Record<
   DemoSignalKey,
-  ForwardSignal | CallOffSignal | AutonomyQuotaSignal | SimulatorSignal
+  ForwardSignal | CallOffSignal | AutonomyQuotaSignal | SimulatorSignal | MarketPointSignal
 > = {
   mail_kim_kaiser: {
     kind: 'forwarded_mail',
@@ -65,6 +70,8 @@ export const demoSignals: Record<
     body: 'Hallo Herr von Blittersdorff, für 2027 können wir den Stückpreis um 4 % senken, wenn Hollmann uns eine verbindliche Prognose über 6 Monate gibt. Den Kapazitätsplan 2028 können wir bis 11.12. schicken. Viele Grüße Tom Weber',
   },
   rheintal_schlaegt_deal_vor: { kind: 'simulator' },
+  // MS-01 (K6-e.3, Drehbuch K6 Schritt 2): Kupferindex (Demo-Daten) November 108 gegen Oktober 100
+  kupferpreis_plus_8: { kind: 'market_point' },
   // K5-f.4 (AU-01): Quote, die das Angebot „Mehr Spielraum für Routineantworten?“ trägt
   annahmequote_setzen: { kind: 'autonomy_quota', person: hollmannPeople.janLuka.id },
   // K5-f.4 (AU-01): Unterlagen ohne Frage und ohne Zusage; Reziproq bestätigt den Empfang, auf

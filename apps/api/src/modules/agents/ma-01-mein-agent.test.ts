@@ -156,6 +156,8 @@ describe('MA-01 Mein Agent', () => {
       'routine_replies',
       // K5-c.3 (E-K5-15): Folgen aus Deals wirkt auf Erledigen
       'deal_followup',
+      // K6-e.3 (E-K6-18): Strategie fortschreiben wirkt auf Vorbereiten, mit Lauf um 06:00
+      'strategy_update',
       'market_signals',
     ]);
     const byKey = new Map(agent.tasks.map((task) => [task.key, task]));

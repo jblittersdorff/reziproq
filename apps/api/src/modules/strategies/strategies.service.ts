@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { currentTime, loadMaterialGroupDefaults, sql, type TenantTransaction } from '@reziproq/db';
@@ -23,6 +24,7 @@ import {
   type StrategyReadiness,
   type StrategyRelease,
   type StrategyView,
+  strategyDraftDueOn,
   strategyFolderSchema,
   strategyItemBodySchema,
   strategyPartsDueOn,
@@ -33,10 +35,13 @@ import {
   strategyViewSchema,
 } from '@reziproq/shared';
 import { z } from 'zod';
-import { TenantDatabase } from '../../common/database.module.js';
+import { AccountStore, ActionDueStore, TenantDatabase } from '../../common/database.module.js';
+import { inOrgClock } from '../../common/org-clock.js';
 import { consumeConfirmToken } from '../agents/binding-guard.js';
+import { workerEnabled } from '../agents/worker-levels.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
+import { applyPendingSignals } from '../market/apply-signal.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
 import { berlinDate } from '../today/berlin.js';
 
@@ -84,7 +89,13 @@ type Scope = {
 
 @Injectable()
 export class StrategiesService {
-  constructor(@Inject(TenantDatabase) private readonly tenant: TenantDatabase) {}
+  private readonly logger = new Logger(StrategiesService.name);
+
+  constructor(
+    @Inject(TenantDatabase) private readonly tenant: TenantDatabase,
+    @Inject(ActionDueStore) private readonly store: ActionDueStore,
+    @Inject(AccountStore) private readonly accounts: AccountStore,
+  ) {}
 
   private scope<T>(auth: AuthContext, groupId: string, work: (scope: Scope) => Promise<T>) {
     const organization = auth.organization;
@@ -249,43 +260,61 @@ export class StrategiesService {
           order by year desc limit 1`)
       ).rows;
       if (!valid) throw new ConflictException({ statusCode: 409, code: 'keine_geltende_version' });
-      const [open] = (
-        await tx.execute<{ id: string }>(sql`
-          select id from strategy_version where material_group_id = ${groupId}
-            and year = ${valid.year} and status in ('entwurf', 'vorgelegt', 'wiedervorlage')`)
-      ).rows;
-      if (open) throw new ConflictException({ statusCode: 409, code: 'entwurf_offen' });
-      const [next] = (
-        await tx.execute<{ version: number }>(sql`
-          select coalesce(max(version), 0) + 1 as version from strategy_version
-          where material_group_id = ${groupId} and year = ${valid.year}`)
-      ).rows;
-      const number = next?.version ?? valid.version + 1;
-      const [created] = (
-        await tx.execute<{ id: string }>(sql`
-          insert into strategy_version (org_id, material_group_id, year, version, status,
-            previous_id, created_by)
-          values (${valid.org_id}, ${groupId}, ${valid.year}, ${number}, 'entwurf', ${valid.id},
-            ${auth.userId})
-          returning id`)
-      ).rows;
-      if (!created) throw new ConflictException({ statusCode: 409, code: 'nicht_angelegt' });
-      await tx.execute(sql`
-        insert into strategy_part (org_id, version_id, part, state)
-        select ${valid.org_id}, ${created.id}, p.part,
-          case when p.part = 1 then 'jetzt' else 'entwurf' end
-        from strategy_part p where p.version_id = ${valid.id}`);
-      await tx.execute(sql`
-        insert into strategy_item (org_id, part_id, kind, code, position, body, origin, sources,
-          state, changed_since_previous, initiative_id)
-        select i.org_id, np.id, i.kind, i.code, i.position, i.body, i.origin, i.sources,
-          'gewaehlt', false, i.initiative_id
-        from strategy_item i
-        join strategy_part op on op.id = i.part_id and op.version_id = ${valid.id}
-        join strategy_part np on np.version_id = ${created.id} and np.part = op.part
-        where i.state in ('gewaehlt', 'bestaetigt')`);
+      const number = await createDraftFrom(tx, groupId, valid, auth.userId, null);
+      if (number === null) throw new ConflictException({ statusCode: 409, code: 'entwurf_offen' });
       return this.load(auth, scope, number);
     });
+  }
+
+  /**
+   * Lauf „Strategie fortschreiben“ (E-K6-18, täglich 06:00 nach den Marktsignalen): 10 Arbeitstage
+   * vor dem Review einer geltenden Version ohne Entwurf legt Reziproq den Entwurf an, mit den
+   * übernommenen Signalen seit der Freigabe. Aus in Mein Agent heißt kein Lauf.
+   */
+  async runDaily(organizationIds?: string[]): Promise<number> {
+    const organizations = organizationIds ?? (await this.store.hintOrganizations());
+    let created = 0;
+    for (const orgId of organizations) {
+      try {
+        created += await inOrgClock(this.accounts, orgId, () =>
+          this.tenant.run({ userId: 'system:strategie', organizationId: orgId }, async (tx) => {
+            if (!(await workerEnabled(tx, orgId, 'strategy_update'))) return 0;
+            const today = berlinDate(currentTime());
+            const due = (
+              await tx.execute<{
+                id: string;
+                org_id: string;
+                year: number;
+                version: number;
+                material_group_id: string;
+                review_on: string;
+              }>(sql`
+                select v.id, v.org_id, v.year, v.version, v.material_group_id,
+                  v.review_on::text as review_on
+                from strategy_version v
+                where v.status = 'freigegeben' and v.review_on is not null
+                  and v.review_on >= ${today}
+                  and not exists (select 1 from strategy_version o
+                    where o.material_group_id = v.material_group_id and o.year = v.year
+                      and o.status in ('entwurf', 'vorgelegt', 'wiedervorlage'))`)
+            ).rows.filter((row) => (strategyDraftDueOn(row.review_on) ?? '9999') <= today);
+            let count = 0;
+            for (const row of due) {
+              const note = `Von Reziproq 10 Arbeitstage vor dem Review am ${row.review_on.slice(8, 10)}.${row.review_on.slice(5, 7)}. angelegt`;
+              if ((await createDraftFrom(tx, row.material_group_id, row, null, note)) !== null) {
+                count += 1;
+              }
+            }
+            return count;
+          }),
+        );
+      } catch (error) {
+        this.logger.warn(
+          `Strategie fortschreiben ${orgId}: ${error instanceof Error ? error.message : 'Fehler'}`,
+        );
+      }
+    }
+    return created;
   }
 
   /** T6-22: Welche Daten bereitliegen oder fehlen, bevor der Autor startet (Vorlage K6-Autor) */
@@ -944,4 +973,55 @@ function valueOfParts(parts: Omit<StrategyPart, 'confirmable'>[]) {
     })),
     totals: value.totals,
   };
+}
+
+/**
+ * Neue Version im Entwurf aus der geltenden (E-K6-1, E-K6-11): Aussagen gelten als übernommen, die
+ * Teile sind neu zu bestätigen, Teil 1 ist dran. Übernommene Marktsignale ohne Version kommen mit
+ * (E-K6-17). null, wenn schon ein Entwurf offen ist.
+ */
+async function createDraftFrom(
+  tx: TenantTransaction,
+  groupId: string,
+  valid: { id: string; org_id: string; year: number; version: number },
+  createdBy: string | null,
+  note: string | null,
+): Promise<number | null> {
+  const [open] = (
+    await tx.execute<{ id: string }>(sql`
+      select id from strategy_version where material_group_id = ${groupId}
+        and year = ${valid.year} and status in ('entwurf', 'vorgelegt', 'wiedervorlage')`)
+  ).rows;
+  if (open) return null;
+  const [next] = (
+    await tx.execute<{ version: number }>(sql`
+      select coalesce(max(version), 0) + 1 as version from strategy_version
+      where material_group_id = ${groupId} and year = ${valid.year}`)
+  ).rows;
+  const number = next?.version ?? valid.version + 1;
+  const [created] = (
+    await tx.execute<{ id: string }>(sql`
+      insert into strategy_version (org_id, material_group_id, year, version, status,
+        previous_id, created_by, continued_at, continued_note)
+      values (${valid.org_id}, ${groupId}, ${valid.year}, ${number}, 'entwurf', ${valid.id},
+        ${createdBy}, ${note ? currentTime().toISOString() : null}, ${note})
+      returning id`)
+  ).rows;
+  if (!created) throw new ConflictException({ statusCode: 409, code: 'nicht_angelegt' });
+  await tx.execute(sql`
+    insert into strategy_part (org_id, version_id, part, state)
+    select ${valid.org_id}, ${created.id}, p.part,
+      case when p.part = 1 then 'jetzt' else 'entwurf' end
+    from strategy_part p where p.version_id = ${valid.id}`);
+  await tx.execute(sql`
+    insert into strategy_item (org_id, part_id, kind, code, position, body, origin, sources,
+      state, changed_since_previous, initiative_id)
+    select i.org_id, np.id, i.kind, i.code, i.position, i.body, i.origin, i.sources,
+      'gewaehlt', false, i.initiative_id
+    from strategy_item i
+    join strategy_part op on op.id = i.part_id and op.version_id = ${valid.id}
+    join strategy_part np on np.version_id = ${created.id} and np.part = op.part
+    where i.state in ('gewaehlt', 'bestaetigt')`);
+  await applyPendingSignals(tx, groupId, created.id);
+  return number;
 }

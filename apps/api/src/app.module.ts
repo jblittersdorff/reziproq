@@ -35,6 +35,7 @@ import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { JbpModule } from './modules/jbp/jbp.module.js';
 import { MailsModule } from './modules/mails/mails.module.js';
 import { MandatesModule } from './modules/mandates/mandates.module.js';
+import { MarketModule } from './modules/market/market.module.js';
 import { MasterDataModule } from './modules/master-data/master-data.module.js';
 import { MaterialGroupsModule } from './modules/material-groups/material-groups.module.js';
 import { MeModule } from './modules/me/me.module.js';
@@ -110,6 +111,8 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     // MD-01 (K2-g): Mandat je Beziehung
     MandatesModule,
     StrategiesModule,
+    // MS-01 (K6-e): Marktsignale
+    MarketModule,
     ConfirmLinksModule,
     CustomersModule,
     PlaybookModule,

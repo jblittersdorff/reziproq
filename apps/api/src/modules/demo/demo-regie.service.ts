@@ -8,6 +8,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  copperNovember,
+  copperSourceName,
   currentTime,
   hollmann,
   hollmannMonthClose,
@@ -58,11 +60,13 @@ import { ItemHandlers } from '../integrations/item-handlers.js';
 import { InvitationDraftsService } from '../invitations/invitation-drafts.js';
 import { MandateDeriveService } from '../mandates/mandate-derive.js';
 import { MandatesService } from '../mandates/mandates.service.js';
+import { MarketSignalsService } from '../market/market-signals.service.js';
 import { ContributionReminderService } from '../meetings/contribution-reminders.js';
 import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
 import { PotentialInitiativeService } from '../opportunities/potential-initiative.service.js';
 import { ProtocolService } from '../protocol/protocol.service.js';
 import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
+import { StrategiesService } from '../strategies/strategies.service.js';
 import { berlinTime } from '../today/berlin.js';
 import { TriageWorker } from '../today/triage.worker.js';
 import { TranscriptsService } from '../transcripts/transcripts.service.js';
@@ -122,6 +126,8 @@ export class DemoRegieService {
     private readonly potentialInitiatives: PotentialInitiativeService,
     @Inject(DemoSimulatorService) private readonly simulator: DemoSimulatorService,
     @Inject(MandatesService) private readonly mandates: MandatesService,
+    @Inject(MarketSignalsService) private readonly market: MarketSignalsService,
+    @Inject(StrategiesService) private readonly strategies: StrategiesService,
   ) {}
 
   /**
@@ -646,6 +652,31 @@ export class DemoRegieService {
       await this.log(session, `signal.${key}`, { ...result, step }, demoNow);
       return result;
     }
+    // MS-01 (K6-e.3, Drehbuch K6 Schritt 2): Novemberwert der Kupferkurve wie aus der Quelle, dann
+    // der 06:00-Lauf wie im Betrieb; das Signal trägt die Zeit dieses Laufs (T1-DM4)
+    if (signal.kind === 'market_point') {
+      const source = await this.tenant.run(session, async (tx) => {
+        const [row] = (
+          await tx.execute<{ id: string; org_id: string }>(sql`
+            select id, org_id from market_source where name = ${copperSourceName}`)
+        ).rows;
+        if (!row) return null;
+        await tx.execute(sql`
+          insert into market_series_point (org_id, source_id, period, value)
+          values (${row.org_id}, ${row.id}, ${copperNovember.period}, ${copperNovember.value})
+          on conflict (source_id, period) do nothing`);
+        return row;
+      });
+      if (!source) throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
+      const created = await this.market.runDaily([session.organizationId]);
+      const result = demoSignalResultSchema.parse({
+        key,
+        status: created > 0 ? 'applied' : 'ignored',
+        objectType: 'market_signal',
+      });
+      await this.log(session, `signal.${key}`, result, demoNow);
+      return result;
+    }
     // K5-f.4 (AU-01): Quote für das Angebot; das Angebot rechnet Heute wie im Betrieb
     if (signal.kind === 'autonomy_quota') {
       const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
@@ -812,6 +843,9 @@ export class DemoRegieService {
       }
       // K4-f.1 (WB-01, E-K4-31): Wertbericht entwerfen oder fortschreiben
       if (key === 'wertbericht') await this.valueReports.runDaily(orgs);
+      // K6-e (MS-01, E-K6-16): Marktsignale prüfen; danach Strategien fortschreiben (E-K6-18)
+      if (key === 'marktsignale') await this.market.runDaily(orgs);
+      if (key === 'strategie') await this.strategies.runDaily(orgs);
       if (key === 'hinweise') await this.hints.runDaily(orgs);
     } catch (error) {
       this.logger.warn(

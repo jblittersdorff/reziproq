@@ -121,6 +121,7 @@ async function mock(page: Page) {
         ],
         next: null,
         dates: [],
+        signals: [],
       },
     }),
   );
@@ -148,6 +149,7 @@ async function mock(page: Page) {
         value: null,
         team: [{ userId: 'lena', name: 'Lena Berger', role: 'lead' }],
         dates: [],
+        signals: [],
       },
     }),
   );

@@ -132,6 +132,9 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
         { key: 'transkripte', at: '2026-11-24T05:00:00.000Z' },
         // K4-f.1 (WB-01): Wertbericht entwerfen oder fortschreiben vor der Triage
         { key: 'wertbericht', at: '2026-11-24T05:00:00.000Z' },
+        // K6-e (MS-01, E-K6-18): Marktsignale prüfen, dann Strategien fortschreiben
+        { key: 'marktsignale', at: '2026-11-24T05:00:00.000Z' },
+        { key: 'strategie', at: '2026-11-24T05:00:00.000Z' },
         { key: 'triage', at: '2026-11-24T05:00:00.000Z' },
       ],
     });

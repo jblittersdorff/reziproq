@@ -264,17 +264,26 @@ export function confirmableParts(
   return result;
 }
 
-/** E-K6-8: Die Teile sind drei Arbeitstage vor der geplanten Freigabe fällig (Mo bis Fr). */
-export function strategyPartsDueOn(releasePlannedOn: string | null): string | null {
-  if (!releasePlannedOn) return null;
-  const day = new Date(`${releasePlannedOn}T12:00:00Z`);
-  let left = 3;
+/** Das Datum count Arbeitstage (Mo bis Fr) vor date */
+export function workdaysBefore(date: string, count: number): string {
+  const day = new Date(`${date}T12:00:00Z`);
+  let left = count;
   while (left > 0) {
     day.setUTCDate(day.getUTCDate() - 1);
     const weekday = day.getUTCDay();
     if (weekday !== 0 && weekday !== 6) left -= 1;
   }
   return day.toISOString().slice(0, 10);
+}
+
+/** E-K6-8: Die Teile sind drei Arbeitstage vor der geplanten Freigabe fällig (Mo bis Fr). */
+export function strategyPartsDueOn(releasePlannedOn: string | null): string | null {
+  return releasePlannedOn ? workdaysBefore(releasePlannedOn, 3) : null;
+}
+
+/** E-K6-18: Reziproq legt den nächsten Entwurf 10 Arbeitstage vor dem Review an */
+export function strategyDraftDueOn(reviewOn: string | null): string | null {
+  return reviewOn ? workdaysBefore(reviewOn, 10) : null;
 }
 
 /** Verschiedene Quellen (nach Bezeichnung) in den Aussagen */

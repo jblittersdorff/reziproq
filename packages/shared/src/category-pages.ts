@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { marketSignalItemSchema } from './market-signals.js';
 import { categoryLabelSchema } from './material-groups.js';
 import { strategyDimensions, strategyRelations, strategyTargetTypes } from './strategy-parts.js';
 
@@ -75,6 +76,8 @@ export const categoryBoardSchema = z.object({
   ),
   next: categoryNextSchema.nullable(),
   dates: z.array(categoryDateSchema),
+  /** MS-01 (K6-e): Marktsignale der letzten Wochen über alle Warengruppen */
+  signals: z.array(marketSignalItemSchema),
 });
 export type CategoryBoard = z.infer<typeof categoryBoardSchema>;
 
@@ -133,5 +136,7 @@ export const categoryOverviewSchema = z.object({
   value: categoryValueSchema.nullable(),
   team: z.array(z.object({ userId: z.string(), name: z.string(), role: z.string() })),
   dates: z.array(categoryDateSchema),
+  /** MS-01 (K6-e): neue Marktsignale der Warengruppe */
+  signals: z.array(marketSignalItemSchema),
 });
 export type CategoryOverview = z.infer<typeof categoryOverviewSchema>;

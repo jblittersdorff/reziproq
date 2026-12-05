@@ -9,10 +9,12 @@ import { ImpactModule } from '../impact/impact.module.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
 import { InvitationsModule } from '../invitations/invitations.module.js';
 import { MandatesModule } from '../mandates/mandates.module.js';
+import { MarketModule } from '../market/market.module.js';
 import { MeetingsModule } from '../meetings/meetings.module.js';
 import { OpportunitiesModule } from '../opportunities/opportunities.module.js';
 import { ProtocolModule } from '../protocol/protocol.module.js';
 import { RatingsModule } from '../ratings/ratings.module.js';
+import { StrategiesModule } from '../strategies/strategies.module.js';
 import { TodayModule } from '../today/today.module.js';
 import { TranscriptsModule } from '../transcripts/transcripts.module.js';
 import { ValueModule } from '../value/value.module.js';
@@ -38,6 +40,8 @@ import { DemoSimulatorService } from './demo-simulator.service.js';
     FeedbackModule,
     InvitationsModule,
     MandatesModule,
+    MarketModule,
+    StrategiesModule,
     MeetingsModule,
     DecksModule,
     ProtocolModule,
