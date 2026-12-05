@@ -22,6 +22,8 @@ const tasksDe: Record<string, string> = {
   early_warning: 'Frühwarnung',
   value_finder: 'Wertfinder',
   market_signals: 'Marktsignale',
+  // K8-a.2 (WT-01): Annahmen und Ziele prüfen
+  hypothesis_check: 'Hypothesen prüfen',
   // K5-f (AU-01): Routineantworten
   routine_replies: 'Routineantworten',
   // K5-e.5 (LA-01): Aufgaben beim Lieferanten
@@ -48,6 +50,7 @@ const tasksEn: Record<string, string> = {
   early_warning: 'Early warning',
   value_finder: 'Value finder',
   market_signals: 'Market signals',
+  hypothesis_check: 'Check hypotheses',
   routine_replies: 'Routine replies',
   supplier_inbox: 'Assign customer mail',
   supplier_replies: 'Draft replies',
@@ -81,6 +84,8 @@ export const doneMessages = defineMessages({
       call_resolved: (n: number) => `${n} ${plural(n, 'Gespräch', 'Gespräche')} nicht mehr nötig`,
       commitment_kept: (n: number) => `${n} ${plural(n, 'Zusage', 'Zusagen')} erfüllt gebucht`,
       channel_release: (n: number) => `${n} ${plural(n, 'Freigabe', 'Freigaben')} über Kanäle`,
+      hypothesis_check: (n: number) =>
+        `${n} ${plural(n, 'Annahme', 'Annahmen')} als verletzt erkannt`,
       contribution_remind: (n: number) =>
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Beiträge`,
       deck_built: (n: number) => `${n} ${plural(n, 'Deck', 'Decks')} gebaut`,
@@ -118,6 +123,17 @@ export const doneMessages = defineMessages({
       // PO-01 Ablauf 7 (K7-b.2): mit der Mail des Lieferanten als Beleg
       commitment_kept: (title: string | null, sender: string | null) =>
         `Zusage „${title ?? ''}“ als erfüllt gebucht, Beleg: Mail${sender ? ` von ${sender}` : ''}`,
+      // WT-01 Ablauf 2 (K8-a.2): Annahme verletzt, Sicherheit gesenkt, mit Beleg
+      hypothesis_check: (
+        code: string,
+        assumption: string,
+        from: string,
+        to: string,
+        evidence: string,
+      ) =>
+        from === to
+          ? `${code}: Annahme ${assumption} verletzt. Beleg: ${evidence}`
+          : `${code}: Annahme ${assumption} verletzt, Sicherheit ${from} → ${to}. Beleg: ${evidence}`,
       // ZQ-01 Regel 5 (K2-b.6, E-K1-5): Die Erinnerung trägt die Kennzeichnung von Reziproq
       commitment_remind: (title: string | null, recipient: string | null) =>
         `${recipient ?? 'Lieferant'} an die Zusage „${title ?? ''}“ erinnert, als Nachricht von Reziproq`,
@@ -208,6 +224,8 @@ export const doneMessages = defineMessages({
       commitment_kept: (n: number) =>
         `${n} ${plural(n, 'commitment', 'commitments')} booked as kept`,
       channel_release: (n: number) => `${n} ${plural(n, 'approval', 'approvals')} via channels`,
+      hypothesis_check: (n: number) =>
+        `${n} ${plural(n, 'assumption', 'assumptions')} found broken`,
       contribution_remind: (n: number) => `${n} contribution ${plural(n, 'reminder', 'reminders')}`,
       deck_built: (n: number) => `${n} ${plural(n, 'deck', 'decks')} built`,
       deal_commitments: (n: number) => `${n} ${plural(n, 'deal', 'deals')} turned into commitments`,
@@ -236,6 +254,16 @@ export const doneMessages = defineMessages({
         }`,
       commitment_kept: (title: string | null, sender: string | null) =>
         `Commitment “${title ?? ''}” booked as kept, evidence: mail${sender ? ` from ${sender}` : ''}`,
+      hypothesis_check: (
+        code: string,
+        assumption: string,
+        from: string,
+        to: string,
+        evidence: string,
+      ) =>
+        from === to
+          ? `${code}: assumption ${assumption} broken. Evidence: ${evidence}`
+          : `${code}: assumption ${assumption} broken, certainty ${from} → ${to}. Evidence: ${evidence}`,
       channel_release: (title: string | null, channel: string) =>
         `Impact${title ? ` “${title}”` : ''} approved, via ${channel}`,
       channels: { mail: 'mail', kalender: 'calendar', chat: 'chat', sprache: 'voice' },

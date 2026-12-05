@@ -98,6 +98,12 @@ export const demoRegieMessages = defineMessages({
       offer: 'Mail Kupferangebot',
       playedOffer:
         'Mail Kupferangebot ist da: zugeordnet und gegen Zusage und Protokoll geprüft. Der Entwurf mit der Abweichung liegt in Kurz prüfen.',
+      // WT-01 (K8-a.2): Drehbuch K8, Schritt 1
+      sample: 'Erstmuster Moldau verschoben',
+      playedSample: (applied: boolean): string =>
+        applied
+          ? 'Erstmuster Moldau verschoben: Mail in der Akte, Termin auf 31.05.; der 06:00-Lauf hat die Annahmen geprüft.'
+          : 'Es gilt keine Strategie mit Hypothesen; der Termin ist verschoben, sonst ist nichts passiert.',
       // MS-01 (K6-e.3): Drehbuch K6, Schritt 2
       copper: 'Kupferpreis +8 %',
       playedCopper: (applied: boolean): string =>
@@ -380,6 +386,11 @@ export const demoRegieMessages = defineMessages({
       offer: 'Copper offer mail',
       playedOffer:
         'Copper offer mail arrived: assigned and checked against the commitment and the minutes. The draft with the deviation is in Quick review.',
+      sample: 'Moldau first article postponed',
+      playedSample: (applied: boolean): string =>
+        applied
+          ? 'Moldau first article postponed: mail filed, meeting moved to 31 May; the 06:00 run checked the assumptions.'
+          : 'No strategy with hypotheses is in force; the meeting moved, nothing else happened.',
       copper: 'Copper price +8 %',
       playedCopper: (applied: boolean): string =>
         applied

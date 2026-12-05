@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (39): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (127): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (130): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (131): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -294,6 +294,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/umfrage/$token` | – (ohne Rahmen) | PUL-01 | bleibt |
 | `/warengruppen` | – | WG-01 | bleibt |
 | `/warengruppen/$id` | – | WG-01 | bleibt |
+| `/warengruppen/$id/hypothesen/$code` | – (Hypothese) | K8-a | bleibt |
 | `/warengruppen/$id/review/$reviewId` | `/warengruppen/$id/strategie` (Strategie (ST-01)) | K6-b.3 | aktiv |
 | `/warengruppen/$id/segmentierung` | – | WG-18 | bleibt |
 | `/warengruppen/$id/strategie` | – (Strategie in vier Teilen (ST-01)) | K6-a | bleibt |

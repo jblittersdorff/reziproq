@@ -158,6 +158,10 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Angebot verdienter Autonomie ab 40 Fällen, 95 % und Goldset, Mappe nach K5-Autonomie, Annehmen mit Token bis zur Obergrenze (T5-21, T5-AU1 bis T5-AU3).
   - Routineantworten auf Vorbereiten und Erledigen, Zurücknehmen setzt die Stufe zurück; Kennzeichnung jeder Nachricht in der Mitte (T5-18); Drehbuch „Autonomie wird verdient“ als E2E.
   - Voller Lauf: Unit 423 Dateien grün (4985 Tests), E2E 310 grün.
+- K8-a: Umfang am 06.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K8-8 ff.). Schritte:
+  - K8-a.1 Daten und Regeln: `hypothesis`, `assumption`, `assumption_check`, `certainty_change`, `goal_watch`, `kpi_reading` (org_private, nur Käufer); Stand der Annahmen, Sicherheit, Zielwächter und Pipeline als reine Funktionen (T8-WT2, T8-03); die Freigabe der Strategie legt die Hypothesen mit Annahmen an (E-K8-8, T8-01); Schnittstellen nur für den Käufer (T8-14 für Hypothesen, Annahmen und Zielwächter).
+  - K8-a.2 Morgenlauf 06:00 `hypothesis.check_assumptions` und `goal.watch`: Stand je Annahme mit Beleg in Erledigt, Senken der Sicherheit, Fokus-Thema für Lead und verantwortliche Person (T8-02); Anheben nur als Vorschlag mit Bestätigung (T8-WT1). Regie: Station Mo 18.01.2027 und Signal „Erstmuster Moldau verschoben“ (Mail Moldau 15.01., Prüfung auf 31.05.).
+  - K8-a.3 Seiten: Warengruppe nach der Freigabe nach Vorlage K8-Warengruppe (Wert-Pipeline, Hypothesen, Ziele mit Wächter), Hypothese nach Vorlage K8-Hypothese, Fokus in Heute (K8-Mobil); das Fokus-Thema zeigt auf die Hypothese, bis es die Mappe „Anteile anpassen“ gibt (K8-c).
 - K7-f: Umfang am 06.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlung als E-K7-11). Schritte:
   - K7-f.1 Einstellung „Kanäle“ nach Vorlage K7-Kanaele (`/einstellungen/kanaele`): was wo geht und was nur in Reziproq, Leitplanke; Admins schalten Add-ins, Chat-App, Freigaben im Chat und Sprache, jede Person Tageslage und Sprache für sich (T7-08, T7-13).
   - K7-f.2 Drehbuch K7 in einem Zug als E2E (Schritte 1 bis 5).
@@ -173,6 +177,13 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - K7-b.3 Drehbuch K7 Schritt 4 als E2E (Regie Do 17.12., „Mail Kupferangebot“, Seitenbereich in der Vorschau).
 - K7-a: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K7-6 ff.). Schritte:
   - K7-a.1 Daten und Prüfung: `channel_link`, `channel_action`, `channel_policy`, `channel_user_setting` (org_private); Katalog je Kanal nach KA-01, Standard-Richtlinie (alle Kanäle an, Freigaben im Chat an), Trigger gegen Werkzeuge, die gegenüber binden (T7-KA4); Prüfung jedes Aufrufs und Aktion als Nachweis (T7-08, T7-13); Schnittstellen `/api/kanaele` für Admin und Person (E-K7-7).
+- K7-b bis K7-f fertig am 06.12.2026, Kapitel 7 abgeschlossen (Commits 04b0b842, 08bb3124, d408a1da, 80aa21be, 1022fa91, e79d04a5; Entscheidungen E-K7-8 bis E-K7-11):
+  - K7-b: Angebot prüfen gegen Zusage, Protokoll und Notiz mit Betrag und Rechenweg (T7-12), Seitenbereich im Mailprogramm nach K7-Mail, Zusage mit der Mail als Beleg erfüllt, Drehbuch K7 Schritt 4.
+  - K7-c: Briefing im Termin nach K7-Kalender, nur in der eigenen Kopie (T7-09), Drehbuch K7 Schritt 3.
+  - K7-d: Chat nach K7-Teams, Tageslage und Karte „Wirkung freigeben“ mit denselben Zahlen wie die Mappe (T7-07), Freigabe mit Token in Erledigt mit Kanal (T7-10), Drehbuch K7 Schritt 2.
+  - K7-e: Sprache nach K7-Sprache-Mobil, Freigaben abgelehnt und Mappe nach oben, Abschrift nirgends gespeichert (T7-11), Drehbuch K7 Schritt 1.
+  - K7-f: Einstellung „Kanäle“ nach K7-Kanaele mit Schaltern für Admins und für sich (T7-08, T7-13), Drehbuch K7 in einem Zug als E2E.
+  - Voller Lauf (e79d04a5): Unit 438 Dateien grün (5190 Tests); E2E 311 grün, 6 rot unter Last (Anmelden und erste Überschrift über 5 s, während in main Typprüfungen liefen), dieselben 6 Dateien danach einzeln grün (31 Tests).
 - K7-a fertig am 05.12.2026 (ein Commit: K7-a.1; Entscheidungen E-K7-6 und E-K7-7):
   - Grundlage der Kanäle: Verknüpfungen, Aktionen, Richtlinien und Einstellungen je Person, nur in der eigenen Organisation; Katalog je Kanal, Standard nach KA-01, Trigger gegen Werkzeuge, die gegenüber binden (T7-KA4); Prüfung jedes Aufrufs; `/api/kanaele`.
   - Voller Lauf (zusammen mit K6-e): Unit 432 Dateien grün (5176 Tests), E2E 325 grün.

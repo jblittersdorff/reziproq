@@ -1,5 +1,6 @@
 import type { StrategyItemBody, StrategySource } from '@reziproq/shared';
 import {
+  kpiReading,
   materialGroupTarget,
   strategyItem,
   strategyPart,
@@ -42,6 +43,10 @@ interface ItemSeed {
 }
 
 const data = (label: string): StrategySource => ({ label, kind: 'daten' });
+// WT-01 (K8-a): feste IDs wie in hollmann.ts (nid), Personen lesbar
+const hid = (n: number) => `4e0a0000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+const rheintalRelationship = hid(301);
+const moldauRelationship = hid(314);
 const pub = (label: string): StrategySource => ({ label, kind: 'oeffentlich' });
 const mio = (value: number) => Math.round(value * 100_000_000);
 
@@ -60,6 +65,7 @@ const goal = (
   values: [string, string | null, string],
   due: string,
   deferredReason?: string,
+  watch?: StrategyItemBody['watch'],
 ): ItemSeed => ({
   part: 1,
   kind: 'ziel',
@@ -72,6 +78,7 @@ const goal = (
     soll: values[2],
     due,
     ...(deferredReason ? { deferredReason } : {}),
+    ...(watch ? { watch } : {}),
   },
   origin: 'human',
   sources: [data('Zielbild Einkauf 2027')],
@@ -285,6 +292,8 @@ const items: ItemSeed[] = [
     'bestätigte Kapazität',
     ['82 %', '90 %', '100 %'],
     '2028-12-31',
+    undefined,
+    { kpi: 'kapazitaet_2028', start: 82, target: 90 },
   ),
   goal(
     'qualitaet',
@@ -292,6 +301,8 @@ const items: ItemSeed[] = [
     'ppm, umsatzgewichtet',
     ['42', '30', '20'],
     '2028-06-30',
+    undefined,
+    { kpi: 'ppm_leiterplatten', start: 42, target: 30 },
   ),
   goal(
     'qualitaet',
@@ -299,22 +310,44 @@ const items: ItemSeed[] = [
     'Umsatzanteil',
     ['71 %', '80 %', '90 %'],
     '2028-12-31',
+    undefined,
+    { kpi: 'umsatz_a', start: 71, target: 80 },
   ),
-  goal('kosten', 'Preisverbesserung erhöhen', 'im Jahr', ['3,0 %', null, '3,5 %'], '2027-03-31'),
+  goal(
+    'kosten',
+    'Preisverbesserung erhöhen',
+    'im Jahr',
+    ['3,0 %', null, '3,5 %'],
+    '2027-03-31',
+    undefined,
+    { kpi: 'preisverbesserung', start: 3, target: 3.5, accumulates: true },
+  ),
   goal(
     'kosten',
     'Näher an die Soll-Kalkulation',
     'Abweichung',
     ['9 %', '7 %', '4 %'],
     '2028-12-31',
+    undefined,
+    { kpi: 'soll_abstand', start: 9, target: 7 },
   ),
-  goal('technologie', 'Ultra-HDI mit Lieferanten', 'Projekte', ['2', '3', '4'], '2030-06-30'),
+  goal(
+    'technologie',
+    'Ultra-HDI mit Lieferanten',
+    'Projekte',
+    ['2', '3', '4'],
+    '2030-06-30',
+    undefined,
+    { kpi: 'ultra_hdi_projekte', start: 2, target: 3 },
+  ),
   goal(
     'nachhaltigkeit',
     'Alle erfüllen den Standard',
     'Umsatzanteil',
     ['88 %', '95 %', '100 %'],
     '2027-12-31',
+    undefined,
+    { kpi: 'standard_umsatz', start: 88, target: 95 },
   ),
   goal(
     'kosten',
@@ -458,6 +491,63 @@ const items: ItemSeed[] = [
       title: 'Neue Lieferanten einführen',
       pairing: ['W1', 'O1'],
       detail: 'Moldau PCB für Starrflex aufbauen, Abhängigkeit von zwei Lieferanten senken',
+      hypothesis: {
+        code: 'H2',
+        claim: 'Moldau PCB übernimmt 20 % der Leiterplatten bis 2028',
+        breaksIf:
+          'das Erstmuster nach dem 31.03. kommt, die Kapazität bis 30.06. nicht bestätigt ist oder die Vorserie über 30 ppm liegt',
+        ownerUserId: 'hollmann-tom-berg',
+        certainty: 'mittel',
+        effects: [
+          { kind: 'versorgung', text: '1,9 Mio. € Bedarf 2028' },
+          {
+            kind: 'einzelquelle',
+            text: 'Bedarf mit nur einer qualifizierten Quelle sinkt von 31 auf 12 %',
+            from: 31,
+            to: 12,
+          },
+        ],
+        assumptions: [
+          {
+            code: 'A1',
+            text: 'Erstmuster Starrflex freigegeben bis 31.03.2027',
+            rule: {
+              source: 'termin',
+              label: 'Termine Moldau PCB',
+              relationshipId: moldauRelationship,
+              subject: 'Erstmuster',
+              op: '<=',
+            },
+            dueOn: '2027-03-31',
+          },
+          {
+            code: 'A2',
+            text: 'Kapazität 1,8 Mio. € ab 2028 schriftlich bestätigt',
+            rule: {
+              source: 'lieferantenplan',
+              label: 'Lieferantenplan Moldau',
+              relationshipId: moldauRelationship,
+              op: 'vorhanden',
+            },
+            dueOn: '2027-06-30',
+          },
+          {
+            code: 'A3',
+            text: 'Vorserie mit höchstens 30 ppm',
+            rule: {
+              source: 'kennzahl',
+              label: 'Wareneingang',
+              relationshipId: moldauRelationship,
+              subject: 'ppm_vorserie',
+              op: '<=',
+              value: 30,
+              unit: 'ppm',
+            },
+            dueOn: '2027-06-30',
+          },
+        ],
+        goals: ['Kapazität für den Anlauf 2028'],
+      },
     },
     origin: 'human',
     sources: [data('Hebelkatalog'), data('Footprint')],
@@ -470,6 +560,29 @@ const items: ItemSeed[] = [
       title: 'Bedarfe bündeln',
       pairing: ['S2', 'T2'],
       detail: 'als Ankerkunde Kapazität ab 2028 vertraglich sichern',
+      hypothesis: {
+        code: 'H3',
+        claim: 'Bündeln sichert Kapazität 2028 bei Rheintal',
+        breaksIf: 'Rheintal bis 28.02. keinen Kapazitätsplan für 2028 vorlegt',
+        ownerUserId: 'hollmann-jan-luka',
+        certainty: 'mittel',
+        effects: [{ kind: 'versorgung', text: 'Kapazität 2028 bei Rheintal' }],
+        assumptions: [
+          {
+            code: 'A1',
+            text: 'Kapazitätsplan Rheintal bis 28.02.2027',
+            rule: {
+              source: 'zusage',
+              label: 'Zusage aus dem JBP',
+              relationshipId: rheintalRelationship,
+              subject: 'Kapazitätsplan',
+              op: 'vorhanden',
+            },
+            dueOn: '2027-02-28',
+          },
+        ],
+        goals: ['Kapazität für den Anlauf 2028'],
+      },
     },
     origin: 'reziproq',
     sources: [data('Hebelkatalog'), data('Volumensicht'), data('Marktsignale')],
@@ -569,6 +682,40 @@ const items: ItemSeed[] = [
       certainty: 'mittel',
       valueType: 'ebit',
       basis: { kind: 'volume', volumeCents: mio(0.9), lowPercent: 3, highPercent: 7 },
+      hypothesis: {
+        code: 'H1',
+        claim: 'Laminat direkt kaufen senkt die Kosten',
+        breaksIf: 'kein zweiter Hersteller freigegeben ist oder der Vorlauf über 5 Monate steigt',
+        ownerUserId: 'hollmann-paul-hahn',
+        assumptions: [
+          {
+            code: 'A1',
+            text: 'Zwei Laminat-Hersteller freigegeben bis 31.03.2027',
+            rule: {
+              source: 'kennzahl',
+              label: 'Freigaben Qualität',
+              subject: 'laminat_hersteller',
+              op: '>=',
+              value: 2,
+            },
+            dueOn: '2027-03-31',
+          },
+          {
+            code: 'A2',
+            text: 'Vorlauf Laminat höchstens 5 Monate',
+            rule: {
+              source: 'kennzahl',
+              label: 'Marktsignal Laminat',
+              subject: 'laminat_vorlauf_monate',
+              op: '<=',
+              value: 5,
+              unit: 'Monate',
+            },
+            dueOn: '2027-06-30',
+          },
+        ],
+        goals: ['Preisverbesserung erhöhen'],
+      },
     },
     origin: 'reziproq',
     sources: [data('Hebel Second-Level Buying'), data('ERP, Spend 12 Monate')],
@@ -588,6 +735,28 @@ const items: ItemSeed[] = [
         highCents: 9_000_000,
         source: 'Risikoaufschlag entfällt · aus dem JBP',
       },
+      hypothesis: {
+        code: 'H5',
+        claim: 'Kupferklausel mit Basis 10/2026',
+        breaksIf: 'Rheintal die Basis Oktober nicht bestätigt',
+        ownerUserId: 'hollmann-jan-luka',
+        maturity: 3,
+        assumptions: [
+          {
+            code: 'A1',
+            text: 'Rheintal bestätigt die Klausel mit Basis Oktober 2026',
+            rule: {
+              source: 'zusage',
+              label: 'Zusage aus dem JBP',
+              relationshipId: rheintalRelationship,
+              subject: 'Preisgleitklausel Kupfer',
+              op: 'vorhanden',
+            },
+            dueOn: '2027-01-31',
+          },
+        ],
+        goals: ['Preisverbesserung erhöhen'],
+      },
     },
     origin: 'reziproq',
     sources: [data('Lieferantenplan Rheintal 2027')],
@@ -600,6 +769,28 @@ const items: ItemSeed[] = [
       title: 'Prognose gegen Preis',
       detail: 'Prognose für 6 Monate gegen Nachlass, mit Rheintal in Verhandlung',
       certainty: 'hoch',
+      hypothesis: {
+        code: 'H7',
+        claim: 'Prognose gegen Preis bringt Nachlass bei Rheintal',
+        breaksIf: 'die Prognose für 6 Monate nicht bis Ende März steht',
+        ownerUserId: 'hollmann-jan-luka',
+        maturity: 3,
+        assumptions: [
+          {
+            code: 'A1',
+            text: 'Rheintal erhält die Prognose für 6 Monate bis 31.03.2027',
+            rule: {
+              source: 'zusage',
+              label: 'Zusage aus dem JBP',
+              relationshipId: rheintalRelationship,
+              subject: 'Prognose',
+              op: 'vorhanden',
+            },
+            dueOn: '2027-03-31',
+          },
+        ],
+        goals: ['Preisverbesserung erhöhen'],
+      },
       valueType: 'ebit',
       basis: {
         kind: 'share',
@@ -622,6 +813,27 @@ const items: ItemSeed[] = [
       certainty: 'mittel',
       valueType: 'ebit',
       basis: { kind: 'volume', volumeCents: mio(3.6), lowPercent: 2, highPercent: 3 },
+      hypothesis: {
+        code: 'H4',
+        claim: 'Ausschreibung Mehrlagen bringt 2 bis 3 %',
+        breaksIf: 'weniger als drei vergleichbare Angebote kommen',
+        ownerUserId: 'hollmann-jonas-feld',
+        assumptions: [
+          {
+            code: 'A1',
+            text: 'Mindestens drei Angebote Mehrlagen bis 05.02.2027',
+            rule: {
+              source: 'kennzahl',
+              label: 'Vergabe Mehrlagen',
+              subject: 'angebote_mehrlagen',
+              op: '>=',
+              value: 3,
+            },
+            dueOn: '2027-02-05',
+          },
+        ],
+        goals: ['Näher an die Soll-Kalkulation'],
+      },
     },
     origin: 'reziproq',
     sources: [data('Hebel Bedarfe bündeln'), data('ERP, Bestellungen 12 Monate')],
@@ -636,6 +848,20 @@ const items: ItemSeed[] = [
       pairing: ['W2', 'O2'],
       detail: 'Sonderanforderungen streichen, Lagen mit Ultra-HDI sparen',
       certainty: 'niedrig',
+      hypothesis: {
+        code: 'H6',
+        claim: 'Starrflex auf Marktstandard',
+        breaksIf: 'Engineering die Sonderanforderungen bis Q2 nicht streicht',
+        ownerUserId: 'hollmann-ida-roth',
+        assumptions: [
+          {
+            code: 'A1',
+            text: 'Engineering bestätigt den Marktstandard bis 30.06.2027',
+            rule: { source: 'lieferantenplan', label: 'Engineering', op: 'vorhanden' },
+            dueOn: '2027-06-30',
+          },
+        ],
+      },
       valueType: 'ebit',
       basis: {
         kind: 'range',
@@ -826,6 +1052,33 @@ export async function seedStrategy(tx: TenantTransaction, refs: StrategyRefs) {
       askedAt: at('2026-11-20T06:00:00+01:00'),
     },
   ]);
+  // WT-01 (K8-a, E-K8-11): Messwerte der Kennzahlen für Zielwächter und Annahmen (Demo-Daten,
+  // Stand Mitte Januar 2027); der Morgenlauf liest nur Werte bis zum Tag der Prüfung.
+  const readings: [string, string, number, number | null, string, string | null][] = [
+    ['kapazitaet_2028', '2027-01-15', 82, null, 'Kapazitätsplanung', null],
+    ['ppm_leiterplatten', '2027-01-15', 38, null, 'Wareneingang', null],
+    ['umsatz_a', '2027-01-15', 74, null, 'Bewertungen', null],
+    ['preisverbesserung', '2027-01-15', 0.8, null, 'ERP, Preise', null],
+    ['soll_abstand', '2027-01-15', 9, null, 'Kostenmodell', null],
+    ['ultra_hdi_projekte', '2027-01-15', 2, null, 'Projekte Technologie', null],
+    ['standard_umsatz', '2027-01-15', 91, null, 'Nachweise der Lieferanten', null],
+    ['laminat_hersteller', '2026-12-15', 2, null, 'Freigaben Qualität', null],
+    ['laminat_vorlauf_monate', '2027-01-10', 5, null, 'Marktsignal Laminat', null],
+    ['ppm_vorserie', '2027-01-12', 24, 2, 'Wareneingang', moldauRelationship],
+  ];
+  await tx.insert(kpiReading).values(
+    readings.map(([key, measuredOn, value, count, source, relationshipId], index) => ({
+      id: nid(3700 + index),
+      orgId,
+      materialGroupId: refs.materialGroupId,
+      relationshipId,
+      key,
+      measuredOn,
+      value,
+      count,
+      source,
+    })),
+  );
 }
 
 export interface CategoryRefs {

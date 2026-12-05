@@ -92,6 +92,10 @@ export const dueKinds = [
   // /wert/bericht/<jahr-monat>. detail ist der Berichtsmonat als Datum (`2026-10-01`), person die
   // Empfängerin aus den Einstellungen
   'value_report',
+  // WT-01 Ablauf 2 (K8-a.2): Hypothese gefährdet, weil eine Annahme verletzt ist; bei Lead der
+  // Warengruppe und verantwortlicher Person; führt auf die Hypothese (bis K8-c die Mappe „Anteile
+  // anpassen“ bringt). detail ist „<Code> · <Behauptung>“, hypothesis trägt Annahme und Sicherheit
+  'hypothesis_risk',
 ] as const;
 
 export const dueItemSchema = z.object({
@@ -104,6 +108,17 @@ export const dueItemSchema = z.object({
   href: z.string(),
   /** Beziehung, wenn das Ziel sie nicht in der Adresse trägt (K2-d.5c: /mappe/mail/<Entwurf>) */
   relationshipId: z.uuid().optional(),
+  /** K8-a.2 (WT-01): verletzte Annahme, neuer Termin aus dem Beleg, Sicherheit vorher und nachher */
+  hypothesis: z
+    .object({
+      code: z.string(),
+      group: z.string(),
+      assumption: z.string(),
+      moved: z.string().nullable(),
+      from: z.enum(['hoch', 'mittel', 'niedrig']),
+      to: z.enum(['hoch', 'mittel', 'niedrig']),
+    })
+    .optional(),
   /** Person beim Gegenüber (K2-d.7: „Ruf <Person> an“) */
   person: z.string().optional(),
   /** K2-d.7 (E-K2-16): Erinnerungen von Reziproq zur selben Frist, ohne neuen Termin */

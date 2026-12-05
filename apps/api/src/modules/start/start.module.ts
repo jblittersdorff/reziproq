@@ -19,6 +19,7 @@ import { OverviewModule } from '../overview/overview.module.js';
 import { PlaybookModule } from '../playbook/playbook.module.js';
 import { PortfolioModule } from '../portfolio/portfolio.module.js';
 import { RatingsModule } from '../ratings/ratings.module.js';
+import { StrategiesModule } from '../strategies/strategies.module.js';
 import { SupplierPlansModule } from '../supplier-plans/supplier-plans.module.js';
 import { ValueModule } from '../value/value.module.js';
 import { StartController } from './start.controller.js';
@@ -54,6 +55,8 @@ import { StartService } from './start.service.js';
     DealsModule,
     // AU-01 (K5-f.1): „Mehr Spielraum für …?“
     AutonomyModule,
+    // WT-01 (K8-a.2): „Hypothese <Code> gefährdet“
+    StrategiesModule,
   ],
   controllers: [StartController],
   providers: [StartService],

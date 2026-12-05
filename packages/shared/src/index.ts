@@ -38,6 +38,7 @@ export * from './feedback-wave-draft.js';
 export * from './focus.js';
 export * from './health.js';
 export * from './hints.js';
+export * from './hypotheses.js';
 export * from './impact.js';
 export * from './import.js';
 export * from './import-api.js';

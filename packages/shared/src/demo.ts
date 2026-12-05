@@ -73,6 +73,8 @@ export const demoRunKeys = [
   // K6-e (MS-01, E-K6-16): Marktsignale prüfen, danach Strategien fortschreiben (E-K6-18), 06:00
   'marktsignale',
   'strategie',
+  // K8-a.2 (WT-01): Annahmen und Ziele prüfen, 06:00 vor der Triage
+  'hypothesen',
   'triage',
   'hinweise',
 ] as const;
@@ -187,6 +189,8 @@ export const demoSignalKeys = [
   'kupferpreis_plus_8',
   // PO-01 Ablauf 7 (K7-b.1): Drehbuch K7, Schritt 4; Angebot von Lea Brandt mit Basis November
   'mail_kupferangebot',
+  // WT-01 (K8-a.2): Drehbuch K8, Schritt 1; Moldau verschiebt die Erstmusterprüfung auf 31.05.
+  'erstmuster_moldau',
 ] as const;
 export type DemoSignalKey = (typeof demoSignalKeys)[number];
 

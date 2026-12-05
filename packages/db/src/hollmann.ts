@@ -298,6 +298,19 @@ const meetings = [
     location: null,
     visibility: 'shared' as const,
   },
+  {
+    // WT-01 (K8-a.2, Drehbuch K8 Schritt 1): Erstmusterprüfung Starrflex bei Moldau PCB, Do 25.03.2027
+    // 10:00 in Berlin; Annahme A1 der Hypothese H2. Die Regie „Erstmuster Moldau verschoben“ legt sie
+    // auf Mo 31.05.2027
+    id: nid(506),
+    relationshipId: byKey('moldau').relationshipId,
+    type: 'site_visit' as const,
+    title: 'Erstmusterprüfung Starrflex',
+    startsAt: new Date('2027-03-25T09:00:00.000Z'),
+    durationMinutes: 120,
+    location: 'Moldau PCB, Plzeň',
+    visibility: 'shared' as const,
+  },
 ];
 
 export interface HollmannResult {

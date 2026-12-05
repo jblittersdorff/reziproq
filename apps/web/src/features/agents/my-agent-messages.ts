@@ -93,6 +93,11 @@ export const myAgentMessages = defineMessages({
         name: 'Marktsignale',
         does: 'Signale aus öffentlichen Quellen auf Beziehungen abbilden',
       },
+      // K8-a.2 (WT-01): Annahmen und Ziele jeden Morgen um 06:00
+      hypothesis_check: {
+        name: 'Hypothesen prüfen',
+        does: 'Annahmen und Ziele jeden Morgen; anheben nur mit deiner Bestätigung',
+      },
       // K5-f (AU-01, E-K5-27): Empfang und Termin bestätigen
       routine_replies: {
         name: 'Routineantworten',
@@ -244,6 +249,10 @@ export const myAgentMessages = defineMessages({
       market_signals: {
         name: 'Market signals',
         does: 'Map signals from public sources to relationships',
+      },
+      hypothesis_check: {
+        name: 'Check hypotheses',
+        does: 'Assumptions and goals every morning; raising only with your confirmation',
       },
       routine_replies: {
         name: 'Routine replies',

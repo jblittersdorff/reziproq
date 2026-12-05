@@ -125,6 +125,14 @@ export const routeMoves: readonly RouteMove[] = [
   move('/sprache', '/sprache', 'K7-e', 'bleibt', 'Sprache'),
   // KA-01 (K7-f): was Reziproq in welchem Kanal darf
   move('/einstellungen/kanaele', '/einstellungen/kanaele', 'K7-f', 'bleibt', 'Kanäle'),
+  // WT-01 (K8-a.3): Hypothese der geltenden Strategie einer Warengruppe
+  move(
+    '/warengruppen/$id/hypothesen/$code',
+    '/warengruppen/$id/hypothesen/$code',
+    'K8-a',
+    'bleibt',
+    'Hypothese',
+  ),
   move('/kurz-pruefen', '/kurz-pruefen', 'K1-e.2', 'bleibt', 'Kurz prüfen'),
   move('/erledigt', '/erledigt', 'K1-e.3', 'bleibt', 'Erledigt im Hintergrund'),
   move('/warum/$id', '/warum/$id', 'K1-e.4', 'bleibt', 'Warum'),

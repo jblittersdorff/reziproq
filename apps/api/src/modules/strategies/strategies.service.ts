@@ -44,6 +44,7 @@ import { can } from '../auth/can.js';
 import { applyPendingSignals } from '../market/apply-signal.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
 import { berlinDate } from '../today/berlin.js';
+import { createHypotheses } from './hypotheses-create.js';
 
 // ST-01 (K6-a, E-K6-7, E-K6-8): Warengruppenstrategie als Version in vier Teilen, nur in der
 // Organisation des Käufers. Das Team der Warengruppe übernimmt oder verwirft Vorschläge von
@@ -617,6 +618,15 @@ export class StrategiesService {
         // MV-01 Ablauf 1: Erst die festgehaltene Freigabe erzeugt Mandat-Vorschläge
         if (body.decision !== 'wiedervorlage') {
           await this.proposeMandates(scope, versionId, orgId, lead?.id ?? auth.userId);
+          // WT-01 (K8-a, E-K8-8): jede Initiative und jeder Hebel mit Angaben wird eine Hypothese
+          await createHypotheses(tx, {
+            orgId,
+            groupId: scope.group.id,
+            versionId,
+            year: ref.year,
+            leadId: lead?.id ?? auth.userId,
+            releasedAt: decidedAt,
+          });
         }
       }
       return this.folderIn(auth, scope, versionId, ref.version);

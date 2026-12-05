@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { goalWatchConfigSchema, hypothesisDraftSchema } from './hypotheses.js';
 import { mandatePointChangeSchema, mandatePointKeepSchema } from './mandate-proposals.js';
 import { strategyValueBasisSchema, strategyValueTypes } from './strategy-value.js';
 
@@ -109,6 +110,10 @@ export const strategyItemBodySchema = z.object({
   checks: z
     .array(z.object({ dimension: z.enum(strategyDimensions), question: z.string().min(1) }))
     .optional(),
+  /** WT-01 (K8-a, E-K8-8): Angaben zur Hypothese an Hebel oder Initiative */
+  hypothesis: hypothesisDraftSchema.optional(),
+  /** WT-01 (K8-a, E-K8-11): Kennzahl eines Ziels für den Zielwächter */
+  watch: goalWatchConfigSchema.optional(),
 });
 export type StrategyItemBody = z.infer<typeof strategyItemBodySchema>;
 

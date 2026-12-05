@@ -46,6 +46,8 @@ export function dueTitle(t: ReturnType<typeof useT>, item: DueItem) {
   if (item.kind === 'deal_decide') return t.start.dueDealDecide(item.supplier);
   // MV-01 (K6-d.2)
   if (item.kind === 'mandate_proposal') return t.start.dueMandateProposal(item.supplier);
+  // K8-a.2 (WT-01): Hypothese gefährdet
+  if (item.kind === 'hypothesis_risk') return t.start.dueHypothesisRisk(item.detail);
   if (item.kind === 'autonomy_reset') {
     const key = item.detail ?? '';
     return t.start.dueAutonomyReset(t.start.autonomyTasks[key] ?? key);

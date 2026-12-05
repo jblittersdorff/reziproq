@@ -1485,6 +1485,13 @@
       "when": 1796499748972,
       "tag": "0211_k7e_nach_oben",
       "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1796501525445,
+      "tag": "0212_k8a_hypothesen",
+      "breakpoints": true
     }
   ]
 }

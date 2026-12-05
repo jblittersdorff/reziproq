@@ -49,6 +49,9 @@ export const de = {
       // K7-d (KA-01): eigene Freigabe über einen Kanal
       channel_release: (counterpart: string | null, _task: string, _person: string | null) =>
         counterpart ? `Wirkung ${counterpart} freigegeben` : 'Wirkung freigegeben',
+      // K8-a.2 (WT-01): Annahme verletzt, Sicherheit gesenkt
+      hypothesis_check: (_counterpart: string | null, _task: string, _person: string | null) =>
+        'Annahme als verletzt erkannt',
       // K3-c.4 (BE-01): Erinnerung an einen Beitrag zum Termin
       contribution_remind: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `${person} an Beitrag erinnert` : 'An Beitrag erinnert',
@@ -124,6 +127,8 @@ export const de = {
     // K4-c.5 (Vorlage Main): „Wirkung „Preis Leiterplatten“ freigeben“
     // DL-01 (K5-d.3): Vorlage K5-Deal-Mappe
     dueMandateProposal: (supplier: string) => `Mandat ${supplier} an die Strategie anpassen`,
+    dueHypothesisRisk: (detail: string | null) =>
+      `Hypothese gefährdet${detail ? `: ${detail}` : ''}`,
     dueDealDecide: (supplier: string) => `Deal ${supplier} entscheiden`,
     // AU-01 (K5-f.2): Angebot verdienter Autonomie
     dueAutonomy: (task: string) => `Mehr Spielraum für ${task}?`,
@@ -240,6 +245,7 @@ export const de = {
       plan_release: 'Gemeinsamen Plan freigeben',
       // K4-f.2 (WB-01)
       value_report: 'Wertbericht senden',
+      hypothesis_risk: 'Hypothese gefährdet',
       mention: 'Erwähnung',
       feedback: 'Feedback geben',
       strategy: 'Warengruppenstrategie',

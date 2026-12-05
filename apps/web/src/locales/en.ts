@@ -43,6 +43,8 @@ export const en: Messages = {
         counterpart ? `Commitment of ${counterpart} booked as kept` : 'Commitment booked as kept',
       channel_release: (counterpart: string | null, _task: string, _person: string | null) =>
         counterpart ? `Impact of ${counterpart} approved` : 'Impact approved',
+      hypothesis_check: (_counterpart: string | null, _task: string, _person: string | null) =>
+        'Assumption found broken',
       contribution_remind: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `${person} reminded of a contribution` : 'Reminded of a contribution',
       deck_built: (counterpart: string | null, _task: string, _person: string | null) =>
@@ -111,6 +113,8 @@ export const en: Messages = {
     dueValidation: (detail: string | null) =>
       detail ? `Confirm the impact of “${detail}”` : 'Confirm impact',
     dueMandateProposal: (supplier: string) => `Align the ${supplier} mandate with the strategy`,
+    dueHypothesisRisk: (detail: string | null) =>
+      `Hypothesis at risk${detail ? `: ${detail}` : ''}`,
     dueDealDecide: (supplier: string) => `Decide the ${supplier} deal`,
     dueAutonomy: (task: string) => `More leeway for ${task}?`,
     autonomyTasks: { routine_replies: 'routine replies' } as Record<string, string>,
@@ -218,6 +222,7 @@ export const en: Messages = {
       value_potential: 'Value potential for the JBP',
       plan_release: 'Release joint plan',
       value_report: 'Send value report',
+      hypothesis_risk: 'Hypothesis at risk',
       mention: 'Mention',
       feedback: 'Give feedback',
       strategy: 'Material group strategy',

@@ -50,6 +50,7 @@ import {
   type CandidateRequest,
   type CategoryLabel,
   type CategorySegmentation,
+  type CertaintyDecision,
   type ChangeMandate,
   type ChannelKey,
   type ChannelPolicyUpdate,
@@ -80,6 +81,7 @@ import {
   categoryReviewSchema,
   categoryScorecardSchema,
   categorySegmentationSchema,
+  categorySteeringSchema,
   channelSettingsSchema,
   chatChannelViewSchema,
   colleagueInvitationsSchema,
@@ -174,6 +176,7 @@ import {
   hintRuleSettingsSchema,
   hintSchema,
   hintSettingsSchema,
+  hypothesisViewSchema,
   type ImpactView,
   type ImportBatchKind,
   type ImportJbpTopics,
@@ -6219,6 +6222,38 @@ export const categoryOverviewQueryOptions = (accessToken: string, groupId: strin
       getJson(`/warengruppen/${groupId}/ueberblick`, categoryOverviewSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+// WT-01 (K8-a.3): Warengruppe nach der Freigabe (Pipeline, Hypothesen, Zielwächter) und Hypothese
+export const categorySteeringQueryOptions = (accessToken: string, groupId: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'steuerung'],
+    queryFn: () =>
+      getJson(`/warengruppen/${groupId}/steuerung`, categorySteeringSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const hypothesisQueryOptions = (accessToken: string, groupId: string, code: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'hypothesen', code],
+    queryFn: () =>
+      getJson(`/warengruppen/${groupId}/hypothesen/${code}`, hypothesisViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+/** Anheben bestätigen oder verwerfen, nur die verantwortliche Person (T8-WT1) */
+export const decideCertainty = (
+  accessToken: string,
+  groupId: string,
+  code: string,
+  body: CertaintyDecision,
+) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/hypothesen/${code}/sicherheit`,
+    body,
+    hypothesisViewSchema,
+    accessToken,
+  );
 
 // ST-01 (K6-b.1): Fragen an das Team beantworten, Entwurf fortschreiben
 export const answerStrategyQuestion = (

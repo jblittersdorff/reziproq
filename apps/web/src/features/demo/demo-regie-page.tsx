@@ -168,11 +168,13 @@ export function DemoRegiePage() {
                   ? text.signals.playedCopper(result.status === 'applied')
                   : key === 'mail_kupferangebot'
                     ? text.signals.playedOffer
-                    : key === 'annahmequote_setzen'
-                      ? text.signals.playedQuota
-                      : key === 'mail_8d_bericht'
-                        ? text.signals.playedReceipt(where)
-                        : text.signals.played(where),
+                    : key === 'erstmuster_moldau'
+                      ? text.signals.playedSample(result.status === 'applied')
+                      : key === 'annahmequote_setzen'
+                        ? text.signals.playedQuota
+                        : key === 'mail_8d_bericht'
+                          ? text.signals.playedReceipt(where)
+                          : text.signals.played(where),
         tone: 'success',
       });
       refresh();
@@ -377,6 +379,14 @@ export function DemoRegiePage() {
                 onClick={() => signal.mutate('mail_kupferangebot')}
               >
                 {text.signals.offer}
+              </Button>
+              {/* WT-01 (K8-a.2): Drehbuch K8, Schritt 1 */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('erstmuster_moldau')}
+              >
+                {text.signals.sample}
               </Button>
               {/* K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“ */}
               <Button

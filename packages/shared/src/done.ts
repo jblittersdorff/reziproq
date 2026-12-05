@@ -66,6 +66,19 @@ export const undoPayloadSchema = z.discriminatedUnion('kind', [
     /** Absender der Mail, die den Beleg gibt */
     sender: z.string(),
   }),
+  // WT-01 Ablauf 2 (K8-a.2): Der Morgenlauf hat eine Annahme als verletzt erkannt und die Sicherheit
+  // gesenkt; Beleg als Satz. Nichts zum Zurücknehmen, die Hypothese zeigt den Verlauf
+  z.object({
+    kind: z.literal('hypothesis_check'),
+    hypothesisId: z.uuid(),
+    groupId: z.uuid(),
+    code: z.string(),
+    claim: z.string(),
+    assumption: z.object({ code: z.string(), text: z.string() }),
+    from: z.enum(['hoch', 'mittel', 'niedrig']),
+    to: z.enum(['hoch', 'mittel', 'niedrig']),
+    evidence: z.string(),
+  }),
   // T2-09 (K2-d.7, E-K2-16): Der Vorschlag „Ruf <Person> an“ ist erledigt, weil die überfällige
   // Zusage einen neuen Termin hat (Ersatz, etwa aus einer Mail). Nichts zum Zurücknehmen.
   z.object({
@@ -185,6 +198,8 @@ export const doneActions = [
   'commitment_kept',
   // KA-01 (K7-d, T7-10): interne Freigabe der Person über einen Kanal (Chat), mit Token
   'channel_release',
+  // WT-01 (K8-a.2): Annahme verletzt, Sicherheit gesenkt, mit Beleg
+  'hypothesis_check',
   // BE-01 (K3-c.4): Erinnerung an einen Beitrag zum Termin
   'contribution_remind',
   // DK-01 (K3-d.3): Deck nach der Frist gebaut
@@ -232,6 +247,17 @@ export const doneRowSchema = z.object({
   counterpart: z.string().nullable(),
   /** K7-d (T7-10): Kanal, über den die Person gehandelt hat */
   channel: z.enum(['mail', 'kalender', 'chat', 'sprache']).nullable().optional(),
+  /** K8-a.2 (WT-01): verletzte Annahme, Sicherheit vorher und nachher, Beleg */
+  hypothesis: z
+    .object({
+      code: z.string(),
+      assumption: z.string(),
+      from: z.string(),
+      to: z.string(),
+      evidence: z.string(),
+    })
+    .nullable()
+    .optional(),
   /** Ort zum Ansehen: Objekt oder Kurz prüfen; null ohne Ziel */
   href: z.string().nullable(),
   /** Offene Entwürfe des Laufs in Kurz prüfen */

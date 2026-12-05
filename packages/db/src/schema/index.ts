@@ -17,6 +17,7 @@ export * from './document.js';
 export * from './focus.js';
 export * from './friction.js';
 export * from './hint.js';
+export * from './hypothesis.js';
 export * from './impact.js';
 export * from './import.js';
 export * from './initiative.js';

@@ -255,6 +255,57 @@ function potentialSentence(
   };
 }
 
+/** K8-a.2 (WT-01, Vorlage K8-Mobil): „Hypothese H2 gefährdet: Moldau PCB übernimmt 20 % …“ */
+function hypothesisTitle(locale: Locale, item: DueItem): string {
+  const code = item.hypothesis?.code ?? '';
+  const claim = (item.detail ?? '').replace(/^H\d+ · /, '');
+  return locale === 'de'
+    ? `Hypothese ${code} gefährdet: ${claim}`
+    : `Hypothesis ${code} at risk: ${claim}`;
+}
+
+const certaintyWords: Record<Locale, Record<'hoch' | 'mittel' | 'niedrig', string>> = {
+  de: { hoch: 'hoch', mittel: 'mittel', niedrig: 'niedrig' },
+  en: { hoch: 'high', mittel: 'medium', niedrig: 'low' },
+};
+
+/**
+ * WT-01 Ablauf 2: welche Annahme verletzt ist, der neue Termin aus dem Beleg und die Sicherheit. Die
+ * Annahme mit ihrer Frist und der Termin stehen als Fakten mit der Hypothese als Quelle (G-6).
+ */
+function hypothesisSentence(
+  locale: Locale,
+  item: DueItem,
+  objectId: string | null,
+): { sentence: string; facts: SentenceFact[] } {
+  const hypothesis = item.hypothesis;
+  if (!hypothesis) return { sentence: templateOf(locale, 'decision'), facts: [] };
+  const source = {
+    objectType: 'hypothesis',
+    ...(objectId ? { objectId } : {}),
+    label: hypothesis.code,
+  };
+  const facts: SentenceFact[] = [
+    { key: 'assumption', value: hypothesis.assumption, source },
+    ...(hypothesis.moved ? [{ key: 'moved_to', value: hypothesis.moved, source }] : []),
+  ];
+  const words = certaintyWords[locale];
+  const lowered = hypothesis.from !== hypothesis.to;
+  const sentence =
+    locale === 'de'
+      ? `Annahme ${hypothesis.assumption} ist verletzt${hypothesis.moved ? `, neuer Termin ${hypothesis.moved}` : ''}.${
+          lowered
+            ? ` Die Sicherheit sinkt von ${words[hypothesis.from]} auf ${words[hypothesis.to]}.`
+            : ''
+        }`
+      : `Assumption ${hypothesis.assumption} is broken${hypothesis.moved ? `, new date ${hypothesis.moved}` : ''}.${
+          lowered
+            ? ` Certainty drops from ${words[hypothesis.from]} to ${words[hypothesis.to]}.`
+            : ''
+        }`;
+  return { sentence, facts };
+}
+
 /** E-K2-16 (K2-d.7): „Ruf Nils Ott an: 8D-Bericht Charge 4711“ */
 function callTitle(locale: Locale, item: DueItem): string {
   const person = item.person ?? item.supplier;
@@ -370,7 +421,9 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
             ? reasonSentence(locale, item)
             : item.kind === 'value_potential' && item.potential
               ? potentialSentence(locale, item, objectId)
-              : dueSentence(locale, item.dueDate, today, { objectType, objectId });
+              : item.kind === 'hypothesis_risk'
+                ? hypothesisSentence(locale, item, objectId)
+                : dueSentence(locale, item.dueDate, today, { objectType, objectId });
   return {
     sourceType: 'due',
     sourceId: sourceIdOf('due', `${item.kind}:${item.id}`),
@@ -385,7 +438,9 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
             ? callTitle(locale, item)
             : item.kind === 'value_potential'
               ? potentialTitle(locale, item)
-              : titleOf(item.detail, item.supplier, item.kind),
+              : item.kind === 'hypothesis_risk'
+                ? hypothesisTitle(locale, item)
+                : titleOf(item.detail, item.supplier, item.kind),
     sentence,
     facts,
     objectType,

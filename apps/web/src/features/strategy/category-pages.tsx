@@ -37,12 +37,14 @@ import { useDocumentTitle } from '@/features/shell/page-header';
 import {
   categoryBoardQueryOptions,
   categoryOverviewQueryOptions,
+  categorySteeringQueryOptions,
   materialGroupDetailQueryOptions,
 } from '@/lib/api';
 import { type Locale, useLocale, useMessages, useT } from '@/lib/i18n';
 import { formatKilo, formatMoney, localeTags } from '@/lib/money';
 import { monogram } from '@/lib/monogram';
 import { categoryMessages } from './category-messages';
+import { SteeringSection } from './steering-section';
 
 // ST-01 (K6-f, E-K6-9), nach den Vorlagen WG-Uebersicht und WG-Start: Warengruppen mit Stand der
 // Strategie als Chip und Wert gegen Ziel als Balken (nur EBIT); eine Warengruppe mit Anteilen Ist und
@@ -393,6 +395,12 @@ export function CategoryPage({
     ...materialGroupDetailQueryOptions(accessToken, groupId),
     enabled: accessToken !== '',
   });
+  // WT-01 (K8-a.3): nach der Freigabe Pipeline, Hypothesen und Zielwächter
+  const steering = useQuery({
+    ...categorySteeringQueryOptions(accessToken, groupId),
+    enabled: accessToken !== '',
+  });
+  const steers = Boolean(steering.data?.version);
   const data = query.data;
   useDocumentTitle(data?.group.name ?? text.loading);
   const back = (
@@ -446,9 +454,12 @@ export function CategoryPage({
       <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5.5">
           {data.next && <Next next={data.next} text={text} locale={locale} withGroupLink={false} />}
+          {steering.data && steers && (
+            <SteeringSection groupId={groupId} steering={steering.data} />
+          )}
           {data.map && <Shares map={data.map} text={text} />}
           <Suppliers data={data} text={text} locale={locale} />
-          {data.goals.length > 0 && (
+          {!steers && data.goals.length > 0 && (
             <RowGroup label={text.goals(data.goals.length)}>
               {data.goals.map((goal) => (
                 <Row

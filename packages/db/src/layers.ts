@@ -1279,6 +1279,57 @@ export const layerRegister: Record<string, LayerEntry> = {
       sources: JSON.stringify([{ label: 'Probe', kind: 'daten' }]),
     }),
   },
+  // WT-01 (K8-a): Hypothesen, Annahmen, Zielwächter und Kennzahlen, nur beim Käufer
+  hypothesis: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      version_id: org && probe('strategy_version', org),
+      code: 'H1',
+      claim: 'Probe',
+      effects: JSON.stringify([]),
+      certainty: 'mittel',
+    }),
+  },
+  assumption: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      hypothesis_id: org && probe('hypothesis', org),
+      code: 'A1',
+      text: 'Probe',
+      rule: JSON.stringify({ source: 'termin', op: '<=' }),
+      due_on: '2027-03-31',
+    }),
+  },
+  assumption_check: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      assumption_id: org && probe('assumption', org),
+      state: 'offen',
+      evidence: JSON.stringify({}),
+    }),
+  },
+  certainty_change: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      hypothesis_id: org && probe('hypothesis', org),
+      to_level: 'mittel',
+      reason: 'Probe',
+    }),
+  },
+  goal_watch: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      version_id: org && probe('strategy_version', org),
+      item_id: org && probe('strategy_item', org),
+      state: 'offen',
+      reason: 'Probe',
+    }),
+  },
+  kpi_reading: {
+    kind: 'org_private',
+    testValues: { key: 'probe', measured_on: '2027-01-18', value: 1, source: 'Probe' },
+  },
   note: {
     kind: 'org_private',
     testValues: ({ orgUser }) => ({

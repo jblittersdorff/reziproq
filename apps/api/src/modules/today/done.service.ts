@@ -299,6 +299,32 @@ export class DoneService {
             });
             continue;
           }
+          // WT-01 Ablauf 2 (K8-a.2): Annahme verletzt, Sicherheit gesenkt; ansehen in der
+          // Hypothese, ohne Rücknahme
+          if (payload.success && payload.data.kind === 'hypothesis_check') {
+            const check = payload.data;
+            result.push({
+              id: row.id,
+              at: at.toISOString(),
+              task: row.task,
+              taskName: row.task_name,
+              status: row.status === 'failed' ? 'failed' : 'done',
+              action: 'hypothesis_check',
+              subject: check.claim,
+              counterpart: null,
+              hypothesis: {
+                code: check.code,
+                assumption: `${check.assumption.code} „${check.assumption.text}“`,
+                from: check.from,
+                to: check.to,
+                evidence: check.evidence,
+              },
+              href: `/warengruppen/${check.groupId}/hypothesen/${check.code}`,
+              openDrafts: 0,
+              undo: { possible: false, blocker: 'ohne' },
+            });
+            continue;
+          }
           // T2-09 (K2-d.7): Vorschlag „Ruf <Person> an“ erledigt, weil die Zusage einen neuen
           // Termin hat; ansehen in der Akte, ohne Rücknahme
           if (payload.success && payload.data.kind === 'call_resolved') {

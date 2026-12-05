@@ -64,6 +64,12 @@ const workerNames: Record<string, { name: string; description: string }> = {
     description:
       'Schlägt vierteljährlich ein anderes Segment vor, wenn Zusagen und Spend es ergeben.',
   },
+  // K8-a.2 (WT-01): Annahmen und Ziele der geltenden Strategien jeden Morgen
+  hypothesis_check: {
+    name: 'Hypothesen prüfen',
+    description:
+      'Prüft jeden Morgen die Annahmen und Ziele der geltenden Strategien; senkt die Sicherheit, hebt nie ohne Bestätigung an.',
+  },
 };
 
 /** Version des Systemagenten einer Aufgabe; legt Agent und Version beim ersten Mal an */

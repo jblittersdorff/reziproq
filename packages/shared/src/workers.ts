@@ -365,6 +365,22 @@ export const workers: readonly Worker[] = [
     reviewSeconds: 300,
     tools: [free('strategy.draft'), bindsInternally('strategy.release')],
   },
+  // WT-01 (K8-a.2, E-K8-9): Annahmen und Ziele jeden Morgen um 06:00 prüfen; Senken wirkt, Anheben
+  // nur als Vorschlag mit Bestätigung der verantwortlichen Person (T8-WT1)
+  {
+    key: 'hypothesis_check',
+    chapter: 8,
+    allowedLevels: ['do'],
+    defaultLevel: 'do',
+    liveLevels: ['do'],
+    enabledByDefault: true,
+    reviewSeconds: 30,
+    tools: [
+      free('hypothesis.check_assumptions'),
+      free('goal.watch'),
+      free('hypothesis.raise_certainty'),
+    ],
+  },
   {
     key: 'market_signals',
     chapter: 6,

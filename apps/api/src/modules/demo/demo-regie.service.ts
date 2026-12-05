@@ -66,6 +66,7 @@ import { OpportunitiesWorker } from '../opportunities/opportunities.worker.js';
 import { PotentialInitiativeService } from '../opportunities/potential-initiative.service.js';
 import { ProtocolService } from '../protocol/protocol.service.js';
 import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
+import { HypothesisCheckService } from '../strategies/hypothesis-check.service.js';
 import { StrategiesService } from '../strategies/strategies.service.js';
 import { berlinTime } from '../today/berlin.js';
 import { TriageWorker } from '../today/triage.worker.js';
@@ -128,6 +129,7 @@ export class DemoRegieService {
     @Inject(MandatesService) private readonly mandates: MandatesService,
     @Inject(MarketSignalsService) private readonly market: MarketSignalsService,
     @Inject(StrategiesService) private readonly strategies: StrategiesService,
+    @Inject(HypothesisCheckService) private readonly hypothesisCheck: HypothesisCheckService,
   ) {}
 
   /**
@@ -741,6 +743,48 @@ export class DemoRegieService {
       await this.log(session, `signal.${key}`, result, demoNow);
       return result;
     }
+    // WT-01 (K8-a.2, Drehbuch K8 Schritt 1): Mail in der Akte, Termin verschoben, dann der
+    // 06:00-Lauf der Hypothesen wie im Betrieb; das Fokus-Thema rechnet Heute (T1-DM4)
+    if (signal.kind === 'meeting_moved') {
+      const supplier = hollmannSuppliers.find((entry) => entry.key === signal.supplier);
+      if (!supplier) throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
+      const moved = await this.tenant.run(session, async (tx) => {
+        const [meeting] = (
+          await tx.execute<{ id: string }>(sql`
+            select id from meeting
+            where relationship_id = ${supplier.relationshipId} and status = 'planned'
+              and title ilike ${`%${signal.keyword}%`}
+            order by starts_at limit 1`)
+        ).rows;
+        if (!meeting) return false;
+        await tx.execute(sql`
+          update meeting set starts_at = ${new Date(signal.startsAt)}, source = 'calendar_sync',
+            sequence = sequence + 1
+          where id = ${meeting.id}`);
+        return true;
+      });
+      if (!moved) throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
+      // Die Mail legt die Person ab, die sie bekam (wie über das Add-in; RLS: nur selbst)
+      await this.tenant.run(
+        { userId: signal.filedBy, organizationId: session.organizationId },
+        (tx) =>
+          tx.execute(sql`
+            insert into filed_mail (org_id, relationship_id, filed_by, visibility, message_id,
+              from_email, from_name, to_emails, sent_at, subject, body_text, source, assigned_by)
+            values (${session.organizationId}, ${supplier.relationshipId}, ${signal.filedBy},
+              'team', ${externalId}, ${signal.mail.from.email}, ${signal.mail.from.name},
+              '[]'::jsonb, ${new Date(signal.mail.sentAt)}, ${signal.mail.subject},
+              ${signal.mail.body}, 'addin', 'human')`),
+      );
+      const checked = await this.hypothesisCheck.runDaily([session.organizationId]);
+      const result = demoSignalResultSchema.parse({
+        key,
+        status: checked > 0 ? 'applied' : 'ignored',
+        objectType: 'hypothesis',
+      });
+      await this.log(session, `signal.${key}`, result, demoNow);
+      return result;
+    }
     // K5-f.4 (AU-01): Quote für das Angebot; das Angebot rechnet Heute wie im Betrieb
     if (signal.kind === 'autonomy_quota') {
       const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
@@ -920,6 +964,8 @@ export class DemoRegieService {
       // K6-e (MS-01, E-K6-16): Marktsignale prüfen; danach Strategien fortschreiben (E-K6-18)
       if (key === 'marktsignale') await this.market.runDaily(orgs);
       if (key === 'strategie') await this.strategies.runDaily(orgs);
+      // K8-a.2 (WT-01): Annahmen und Ziele der geltenden Strategien prüfen
+      if (key === 'hypothesen') await this.hypothesisCheck.runDaily(orgs);
       if (key === 'hinweise') await this.hints.runDaily(orgs);
     } catch (error) {
       this.logger.warn(

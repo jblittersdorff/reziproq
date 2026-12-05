@@ -54,9 +54,31 @@ export interface MarketPointSignal {
   kind: 'market_point';
 }
 
+/**
+ * WT-01 (K8-a.2, Drehbuch K8 Schritt 1): Ein Lieferant verschiebt einen Termin per Mail. Die Mail
+ * liegt in der Akte (wie über das Add-in abgelegt), der Termin rückt wie über den Kalenderabgleich;
+ * danach prüft der 06:00-Lauf die Annahmen wie im Betrieb.
+ */
+export interface MovedMeetingSignal {
+  kind: 'meeting_moved';
+  /** Lieferant des Demo-Mandanten (Schlüssel in hollmannSuppliers) */
+  supplier: string;
+  /** Stichwort im Titel des Termins */
+  keyword: string;
+  /** Neuer Tag und Uhrzeit in UTC */
+  startsAt: string;
+  filedBy: string;
+  mail: { subject: string; from: { name: string; email: string }; sentAt: string; body: string };
+}
+
 export const demoSignals: Record<
   DemoSignalKey,
-  ForwardSignal | CallOffSignal | AutonomyQuotaSignal | SimulatorSignal | MarketPointSignal
+  | ForwardSignal
+  | CallOffSignal
+  | AutonomyQuotaSignal
+  | SimulatorSignal
+  | MarketPointSignal
+  | MovedMeetingSignal
 > = {
   mail_kim_kaiser: {
     kind: 'forwarded_mail',
@@ -97,6 +119,21 @@ export const demoSignals: Record<
     from: { name: supplierPeople.leaBrandt.name, email: supplierPeople.leaBrandt.email },
     body: 'Hallo Herr Feld,\nwie im JBP zugesagt, anbei unser Angebot für die Preisgleitklausel Kupfer. Als Basis schlagen wir den November 2026 vor, Schwelle 5 %, Anpassung quartalsweise in beide Richtungen.\nViele Grüße\nLea Brandt',
     series: { source: 'Kupferindex (Demo-Daten)', period: '2026-11-01', value: 105 },
+  },
+  // WT-01 (K8-a.2, Drehbuch K8 Schritt 1, Vorlage K8-Hypothese): Mail von Moldau PCB vom 15.01.,
+  // die Erstmusterprüfung Starrflex verschiebt sich von Do 25.03. auf Mo 31.05.
+  erstmuster_moldau: {
+    kind: 'meeting_moved',
+    supplier: 'moldau',
+    keyword: 'Erstmuster',
+    startsAt: '2027-05-31T08:00:00.000Z',
+    filedBy: hollmannPeople.tomBerg.id,
+    mail: {
+      subject: 'Erstmuster Starrflex: Prüfung verschoben',
+      from: { name: 'Jana Svobodová', email: 'jana.svobodova@moldau.example' },
+      sentAt: '2027-01-15T08:12:00.000Z',
+      body: 'Guten Tag Herr Berg,\nunser Laminatlieferant liefert das Material für die Erstmuster Starrflex erst im April. Die Erstmusterprüfung verschiebt sich deshalb auf den 31.05.2027. Die Vorserie läuft unverändert.\nViele Grüße\nJana Svobodová',
+    },
   },
   // K4-d.4c: der 24. Eilabruf in 12 Monaten, Baureihe X mit 4 Tagen Vorlauf
   eilabruf_rheintal: {
