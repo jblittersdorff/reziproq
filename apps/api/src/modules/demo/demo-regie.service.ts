@@ -513,7 +513,7 @@ export class DemoRegieService {
         tx.execute(sql`select app_demo_stand_speichern(${key})`),
       );
     } else {
-      await this.tenant.run(session, (tx) => tx.execute(sql`select app_demo_stand_laden(${key})`));
+      await this.restore(session, key);
     }
     const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
     await this.log(session, 'stand_laden', { stand: key, erzeugt: built }, demoNow);
@@ -588,10 +588,31 @@ export class DemoRegieService {
   }
 
   /** Zurücksetzen: Stand „start“ für alle Organisationen der Demo (Mo 23.11., 07:30) */
+  /**
+   * Stand wiederherstellen (Zurücksetzen oder Stand laden). Ein Lauf im Hintergrund kann zugleich
+   * eine Zeile neu schreiben, die das Laden gerade gelöscht hat (voller Lauf K5-g: focus_item); dann
+   * scheitert das Einfügen an der doppelten ID. Das Laden ist eine Transaktion und lässt sich
+   * wiederholen: höchstens dreimal, kurz versetzt.
+   */
+  private async restore(session: Session, key: string) {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await this.tenant.run(session, (tx) =>
+          tx.execute(sql`select app_demo_stand_laden(${key})`),
+        );
+        return;
+      } catch (error) {
+        const code = (error as { cause?: { code?: string } }).cause?.code;
+        if (code !== '23505' || attempt >= 3) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
+      }
+    }
+  }
+
   async reset(auth: AuthContext): Promise<DemoRegie> {
     const session = await this.session(auth);
     try {
-      await this.tenant.run(session, (tx) => tx.execute(sql`select app_demo_stand_laden('start')`));
+      await this.restore(session, 'start');
     } catch (error) {
       // Ohne Seed gibt es den Stand nicht: erst pnpm demo:hollmann
       if ((error as { cause?: { code?: string } }).cause?.code === 'P0002') {

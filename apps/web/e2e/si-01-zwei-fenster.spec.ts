@@ -141,8 +141,9 @@ test('Zwei Fenster: Jan-Luka nimmt links an, der Simulator bestätigt rechts, li
   // Der Simulator bestätigt als Kim Kaiser; links erscheint „gilt“ ohne Neuladen (T5-23)
   await expect(left.locator('#inhalt').getByText('gilt').first()).toBeVisible({ timeout: 6000 });
   const shownAt = Date.now();
-  // T5-23: zwischen der Bestätigung durch den Simulator und der Anzeige links unter 2 Sekunden
-  expect(confirmedAt).toBeGreaterThan(0);
+  // T5-23: zwischen der Bestätigung durch den Simulator und der Anzeige links unter 2 Sekunden. Die
+  // Antwort der Regie-Leiste kann nach der Anzeige ankommen (unter Last); dann ist der Abstand negativ
+  await expect.poll(() => confirmedAt, { timeout: 10_000 }).toBeGreaterThan(0);
   expect(shownAt - confirmedAt).toBeLessThan(2000);
   await expect(page.getByText(/^Drehbuch „Deal Rheintal“ · Schritt 6 von 6/)).toBeVisible({
     timeout: 6000,
