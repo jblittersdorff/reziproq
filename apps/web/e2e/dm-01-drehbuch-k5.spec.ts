@@ -197,9 +197,9 @@ test('Drehbuch K5 „Deal Rheintal“ zweimal hintereinander gleich, Notfall-Sta
       });
       if (recording && round === 1) await setMode('replay');
       await shot(page, `durchlauf-${round}`);
-      const result = await outcome();
-      expect(result).toHaveLength(4);
-      results.push(result);
+      // Die Zusagen legt der Lauf „Folgen aus Deals“ im Hintergrund an; unter Last dauert das
+      await expect.poll(async () => (await outcome()).length, { timeout: 60_000 }).toBe(4);
+      results.push(await outcome());
     });
   }
   // T5-22: zweimal hintereinander gleich
