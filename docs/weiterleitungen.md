@@ -2,9 +2,9 @@
 
 Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pnpm weiterleitungen`); ein Test schlägt fehl, wenn die Datei veraltet ist. Grundlage: NAV-10 2.0, TN-07 und UX-20 TU-07.
 
-- **aktiv** (37): leitet mit 301 vom Server und in der App weiter.
-- **geplant** (131): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (123): Die Adresse gilt auch nach NAV-10 2.0.
+- **aktiv** (39): leitet mit 301 vom Server und in der App weiter.
+- **geplant** (127): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
+- **bleibt** (125): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -289,10 +289,10 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/umfrage/$token` | – (ohne Rahmen) | PUL-01 | bleibt |
 | `/warengruppen` | – | WG-01 | bleibt |
 | `/warengruppen/$id` | – | WG-01 | bleibt |
-| `/warengruppen/$id/review/$reviewId` | offen | K6-b | geplant |
-| `/warengruppen/$id/segmentierung` | offen | K6-b | geplant |
-| `/warengruppen/$id/strategie` | `/warengruppen/$id/strategie` | K6-b | geplant |
-| `/warengruppen/$id/strategie/$step` | `/warengruppen/$id/strategie` | K6-b | geplant |
+| `/warengruppen/$id/review/$reviewId` | `/warengruppen/$id/strategie` (Strategie (ST-01)) | K6-b.3 | aktiv |
+| `/warengruppen/$id/segmentierung` | – | WG-18 | bleibt |
+| `/warengruppen/$id/strategie` | – (Strategie in vier Teilen (ST-01)) | K6-a | bleibt |
+| `/warengruppen/$id/strategie/$step` | `/warengruppen/$id/strategie` (Strategie in vier Teilen (ST-01)) | K6-b.3 | aktiv |
 | `/warum/$id` | – (Warum) | K1-e.4 | bleibt |
 | `/wert` | – (seit K4-b.3 Ergebnisse nach WK-01) | K1-d | bleibt |
 | `/wert/bericht/$monat` | – (Wertbericht (WB-01)) | K4-f.2 | bleibt |

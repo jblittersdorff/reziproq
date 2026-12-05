@@ -170,6 +170,8 @@ Nicht gezeichnet, in LP-01 beschrieben: Mein Agent und Einstellungen beim Liefer
 
 **Stand K6-b.2 (05.12.2026):** T6-11 umgesetzt: Blatt „Strategie entwerfen lassen“ (Vorlage K6-Autor) mit Daten vorhanden oder fehlend, was Reziproq je Teil tut, Regel, Dauer und Team. Nachweis: E2E `st-01-strategie.spec.ts`.
 
+**Stand K6-b.3 (05.12.2026):** Die Schritt-Seiten (WG-Aufsetzen bis WG-Freigabe) und das Quartals-Review führen auf die Strategie in vier Teilen; ihre Inhalte stehen dort als Aussagen der Teile (T6-01 bis T6-09, T6-12, T6-14). Offen bleibt T6-10 (Mappe „Strategie freigeben“, K6-c). Die Schnittstellen und Tabellen der Schritte bleiben, bis ein Aufräumen sie entfernt; keine Seite nutzt sie mehr. Nachweis: E2E `st-01-strategie.spec.ts`, Weiterleitungen `docs/weiterleitungen.md`.
+
 Nicht gezeichnet, in ST-01 und MV-01 beschrieben: Teile 1, 2 und 4 aufgeklappt, Mandat-Vorschläge für Saar Circuits, Donau Print und Moldau PCB, Strategie mobil. Die Leitfragen je Schritt stehen als Hilfe am jeweiligen Teil (Fragezeichen neben der Teilüberschrift).
 
 ## Kapitel 7 · Kanäle (KA-01, Tests T7-01 bis T7-06)

@@ -5,7 +5,7 @@ import type {
   StrategyContextResponse,
   StrategyStep,
 } from '@reziproq/shared';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   actionsFor,
@@ -16,7 +16,6 @@ import {
   signedIn,
   tearDownApp,
 } from '@/testing/app-harness';
-import { awardMonths } from './awards-section';
 
 // Tests zu docs/specs/WG-14.md in der Oberfläche: Vergabeplan in Schritt 8 als Zeitachse, gebündelt,
 // Warnung bei Soll „beenden“, nur vergabefähige Lieferanten wählbar, Einstellung für Admins.
@@ -182,71 +181,6 @@ beforeEach(() => {
 afterEach(tearDownApp);
 
 describe('WG-14 Vergabeplan', () => {
-  it('zeigt die Vergaben als Zeitachse, gebündelt und mit Warnung bei Soll „beenden“', async () => {
-    renderAt(`/warengruppen/${group}/strategie/8`);
-    const table = await screen.findByRole('table', { name: 'Projekt- und Vergabeplan' });
-    const rows = within(table).getAllByRole('row');
-    expect(rows.map((row) => row.textContent)).toEqual(
-      expect.arrayContaining([
-        expect.stringMatching(/Starrflex Antriebe.*gebündelt.*Rheintal · 1,4\sMio\.\s€/),
-        expect.stringMatching(/Rahmenvertrag Mehrlagen.*Rheintal, Saar Circuits/),
-      ]),
-    );
-    expect(within(table).getAllByText('gebündelt')).toHaveLength(2);
-    expect(
-      screen.getByText(/Rahmenvertrag Mehrlagen: Saar Circuits soll laut Supplier Map beendet/),
-    ).toBeTruthy();
-    expect(within(table).getAllByText(/Vergabedatum: /).length).toBe(3);
-  });
-
-  it('nur vergabefähige Lieferanten sind wählbar; die anderen stehen mit Grund darunter', async () => {
-    renderAt(`/warengruppen/${group}/strategie/8`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Vergabe hinzufügen' }));
-    const form = screen.getByRole('form', { name: 'Neue Vergabe' });
-    expect(within(form).queryByLabelText(/^Donau Print/)).toBeNull();
-    expect(
-      within(form).getByText('Donau Print (nicht vergabefähig: Qualitätsbewertung C)'),
-    ).toBeTruthy();
-    expect(within(form).getByLabelText('Laminat Nord · Kandidat')).toBeTruthy();
-    expect(
-      within(form).getByLabelText('Saar Circuits · Soll laut Supplier Map: beenden'),
-    ).toBeTruthy();
-    fireEvent.change(within(form).getByLabelText('Vergabe'), {
-      target: { value: 'Laminat direkt' },
-    });
-    fireEvent.change(within(form).getByLabelText('Volumen in Euro'), {
-      target: { value: '900000' },
-    });
-    fireEvent.change(within(form).getByLabelText('Vergabedatum'), {
-      target: { value: '2027-06-30' },
-    });
-    fireEvent.click(within(form).getByLabelText('Laminat Nord · Kandidat'));
-    fireEvent.click(within(form).getByRole('button', { name: 'Vergabe speichern' }));
-    await waitFor(() =>
-      expect(sent.at(-1)).toMatchObject({
-        method: 'POST',
-        url: `/api/warengruppen/strategien/${strategyId}/vergaben`,
-        body: {
-          name: 'Laminat direkt',
-          volumeCents: 90_000_000,
-          awardDate: '2027-06-30',
-          suppliers: [{ kind: 'candidate', id: candidate, note: null }],
-        },
-      }),
-    );
-  });
-
-  it('die Zeitachse umfasst mindestens sechs Monate', () => {
-    expect(awardMonths([], '2027-02-15')).toEqual({ start: { year: 2027, month: 1 }, count: 6 });
-    expect(awardMonths(plan.awards, '2026-12-01')).toEqual({
-      start: { year: 2026, month: 11 },
-      count: 6,
-    });
-    expect(
-      awardMonths([awardOf(43, 'Spät', { awardDate: '2027-12-01' })], '2027-01-05').count,
-    ).toBe(12);
-  });
-
   it('Admins stellen die Vergabefähigkeit ein', async () => {
     api.me = { ...anna, orgRole: 'admin' };
     api.permissions = actionsFor.admin;

@@ -218,3 +218,18 @@ test('Strategie entwerfen lassen (1440): Blatt nennt, was fehlt; Entwurf aus den
     'Max Klein',
   );
 });
+
+// K6-b.3 (E-K6-7): alte Adressen der zehn Schritte und des Reviews führen auf die Strategie
+test('alte Schritt- und Review-Adressen führen auf die Strategie', async ({ page }) => {
+  await signInAs(page, 'hollmann-jan-luka');
+  await page.goto(`${page_}/6`);
+  await expect(page).toHaveURL(/\/strategie$/);
+  await expect(page.locator('#inhalt').getByRole('heading', { level: 1 })).toHaveText(
+    'Strategie Leiterplatten 2027',
+  );
+  await page.goto(`/warengruppen/${leiterplatten}/review/4e0a0000-0000-7000-8000-000000000999`);
+  await expect(page).toHaveURL(/\/strategie$/);
+  await expect(page.locator('#inhalt').getByRole('heading', { level: 1 })).toHaveText(
+    'Strategie Leiterplatten 2027',
+  );
+});

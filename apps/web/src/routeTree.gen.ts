@@ -157,9 +157,7 @@ import { Route as AppPortfolioRundenIdLieferantenRouteImport } from './routes/_a
 import { Route as AppPortfolioRundenIdNachnominierenRouteImport } from './routes/_app/portfolio/runden/$id/nachnominieren'
 import { Route as AppPortfolioRundenIdNameRouteImport } from './routes/_app/portfolio/runden/$id/name'
 import { Route as AppPortfolioRundenIdPruefenRouteImport } from './routes/_app/portfolio/runden/$id/pruefen'
-import { Route as AppWarengruppenIdReviewReviewIdRouteImport } from './routes/_app/warengruppen/$id/review/$reviewId'
 import { Route as AppWarengruppenIdStrategieIndexRouteImport } from './routes/_app/warengruppen/$id/strategie/index'
-import { Route as AppWarengruppenIdStrategieStepRouteImport } from './routes/_app/warengruppen/$id/strategie/$step'
 import { Route as AppKundenIdBeziehungFeedbackIndexRouteImport } from './routes/_app/kunden/$id/beziehung/feedback/index'
 import { Route as AppKundenIdBeziehungKontaktpunkteIndexRouteImport } from './routes/_app/kunden/$id/beziehung/kontaktpunkte/index'
 import { Route as AppKundenIdBeziehungTeamIndexRouteImport } from './routes/_app/kunden/$id/beziehung/team/index'
@@ -1087,22 +1085,10 @@ const AppPortfolioRundenIdPruefenRoute =
     path: '/portfolio/runden/$id/pruefen',
     getParentRoute: () => AppRoute,
   } as any)
-const AppWarengruppenIdReviewReviewIdRoute =
-  AppWarengruppenIdReviewReviewIdRouteImport.update({
-    id: '/warengruppen/$id/review/$reviewId',
-    path: '/warengruppen/$id/review/$reviewId',
-    getParentRoute: () => AppRoute,
-  } as any)
 const AppWarengruppenIdStrategieIndexRoute =
   AppWarengruppenIdStrategieIndexRouteImport.update({
     id: '/warengruppen/$id/strategie/',
     path: '/warengruppen/$id/strategie/',
-    getParentRoute: () => AppRoute,
-  } as any)
-const AppWarengruppenIdStrategieStepRoute =
-  AppWarengruppenIdStrategieStepRouteImport.update({
-    id: '/warengruppen/$id/strategie/$step',
-    path: '/warengruppen/$id/strategie/$step',
     getParentRoute: () => AppRoute,
   } as any)
 const AppKundenIdBeziehungFeedbackIndexRoute =
@@ -1901,8 +1887,6 @@ export interface FileRoutesByFullPath {
   '/portfolio/runden/$id/nachnominieren': typeof AppPortfolioRundenIdNachnominierenRoute
   '/portfolio/runden/$id/name': typeof AppPortfolioRundenIdNameRoute
   '/portfolio/runden/$id/pruefen': typeof AppPortfolioRundenIdPruefenRoute
-  '/warengruppen/$id/review/$reviewId': typeof AppWarengruppenIdReviewReviewIdRoute
-  '/warengruppen/$id/strategie/$step': typeof AppWarengruppenIdStrategieStepRoute
   '/einstellungen/daten/import/': typeof AppEinstellungenDatenImportIndexRoute
   '/einstellungen/fragebogen/$kind/': typeof AppEinstellungenFragebogenKindIndexRoute
   '/einstellungen/spielregeln/formate/': typeof AppEinstellungenSpielregelnFormateIndexRoute
@@ -2157,8 +2141,6 @@ export interface FileRoutesByTo {
   '/portfolio/runden/$id/nachnominieren': typeof AppPortfolioRundenIdNachnominierenRoute
   '/portfolio/runden/$id/name': typeof AppPortfolioRundenIdNameRoute
   '/portfolio/runden/$id/pruefen': typeof AppPortfolioRundenIdPruefenRoute
-  '/warengruppen/$id/review/$reviewId': typeof AppWarengruppenIdReviewReviewIdRoute
-  '/warengruppen/$id/strategie/$step': typeof AppWarengruppenIdStrategieStepRoute
   '/einstellungen/daten/import': typeof AppEinstellungenDatenImportIndexRoute
   '/einstellungen/fragebogen/$kind': typeof AppEinstellungenFragebogenKindIndexRoute
   '/einstellungen/spielregeln/formate': typeof AppEinstellungenSpielregelnFormateIndexRoute
@@ -2419,8 +2401,6 @@ export interface FileRoutesById {
   '/_app/portfolio/runden/$id/nachnominieren': typeof AppPortfolioRundenIdNachnominierenRoute
   '/_app/portfolio/runden/$id/name': typeof AppPortfolioRundenIdNameRoute
   '/_app/portfolio/runden/$id/pruefen': typeof AppPortfolioRundenIdPruefenRoute
-  '/_app/warengruppen/$id/review/$reviewId': typeof AppWarengruppenIdReviewReviewIdRoute
-  '/_app/warengruppen/$id/strategie/$step': typeof AppWarengruppenIdStrategieStepRoute
   '/_app/einstellungen/daten/import/': typeof AppEinstellungenDatenImportIndexRoute
   '/_app/einstellungen/fragebogen/$kind/': typeof AppEinstellungenFragebogenKindIndexRoute
   '/_app/einstellungen/spielregeln/formate/': typeof AppEinstellungenSpielregelnFormateIndexRoute
@@ -2681,8 +2661,6 @@ export interface FileRouteTypes {
     | '/portfolio/runden/$id/nachnominieren'
     | '/portfolio/runden/$id/name'
     | '/portfolio/runden/$id/pruefen'
-    | '/warengruppen/$id/review/$reviewId'
-    | '/warengruppen/$id/strategie/$step'
     | '/einstellungen/daten/import/'
     | '/einstellungen/fragebogen/$kind/'
     | '/einstellungen/spielregeln/formate/'
@@ -2937,8 +2915,6 @@ export interface FileRouteTypes {
     | '/portfolio/runden/$id/nachnominieren'
     | '/portfolio/runden/$id/name'
     | '/portfolio/runden/$id/pruefen'
-    | '/warengruppen/$id/review/$reviewId'
-    | '/warengruppen/$id/strategie/$step'
     | '/einstellungen/daten/import'
     | '/einstellungen/fragebogen/$kind'
     | '/einstellungen/spielregeln/formate'
@@ -3198,8 +3174,6 @@ export interface FileRouteTypes {
     | '/_app/portfolio/runden/$id/nachnominieren'
     | '/_app/portfolio/runden/$id/name'
     | '/_app/portfolio/runden/$id/pruefen'
-    | '/_app/warengruppen/$id/review/$reviewId'
-    | '/_app/warengruppen/$id/strategie/$step'
     | '/_app/einstellungen/daten/import/'
     | '/_app/einstellungen/fragebogen/$kind/'
     | '/_app/einstellungen/spielregeln/formate/'
@@ -4375,25 +4349,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPortfolioRundenIdPruefenRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/warengruppen/$id/review/$reviewId': {
-      id: '/_app/warengruppen/$id/review/$reviewId'
-      path: '/warengruppen/$id/review/$reviewId'
-      fullPath: '/warengruppen/$id/review/$reviewId'
-      preLoaderRoute: typeof AppWarengruppenIdReviewReviewIdRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/warengruppen/$id/strategie/': {
       id: '/_app/warengruppen/$id/strategie/'
       path: '/warengruppen/$id/strategie'
       fullPath: '/warengruppen/$id/strategie/'
       preLoaderRoute: typeof AppWarengruppenIdStrategieIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/warengruppen/$id/strategie/$step': {
-      id: '/_app/warengruppen/$id/strategie/$step'
-      path: '/warengruppen/$id/strategie/$step'
-      fullPath: '/warengruppen/$id/strategie/$step'
-      preLoaderRoute: typeof AppWarengruppenIdStrategieStepRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kunden/$id/beziehung/feedback/': {
@@ -5654,8 +5614,6 @@ interface AppRouteChildren {
   AppPortfolioRundenIdNachnominierenRoute: typeof AppPortfolioRundenIdNachnominierenRoute
   AppPortfolioRundenIdNameRoute: typeof AppPortfolioRundenIdNameRoute
   AppPortfolioRundenIdPruefenRoute: typeof AppPortfolioRundenIdPruefenRoute
-  AppWarengruppenIdReviewReviewIdRoute: typeof AppWarengruppenIdReviewReviewIdRoute
-  AppWarengruppenIdStrategieStepRoute: typeof AppWarengruppenIdStrategieStepRoute
   AppEinstellungenDatenImportIndexRoute: typeof AppEinstellungenDatenImportIndexRoute
   AppEinstellungenFragebogenKindIndexRoute: typeof AppEinstellungenFragebogenKindIndexRoute
   AppEinstellungenSpielregelnFormateIndexRoute: typeof AppEinstellungenSpielregelnFormateIndexRoute
@@ -5802,8 +5760,6 @@ const AppRouteChildren: AppRouteChildren = {
     AppPortfolioRundenIdNachnominierenRoute,
   AppPortfolioRundenIdNameRoute: AppPortfolioRundenIdNameRoute,
   AppPortfolioRundenIdPruefenRoute: AppPortfolioRundenIdPruefenRoute,
-  AppWarengruppenIdReviewReviewIdRoute: AppWarengruppenIdReviewReviewIdRoute,
-  AppWarengruppenIdStrategieStepRoute: AppWarengruppenIdStrategieStepRoute,
   AppEinstellungenDatenImportIndexRoute: AppEinstellungenDatenImportIndexRoute,
   AppEinstellungenFragebogenKindIndexRoute:
     AppEinstellungenFragebogenKindIndexRoute,

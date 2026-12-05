@@ -1131,31 +1131,13 @@ async function mock(page: Page) {
   });
 }
 
-// K6-f (E-K6-9): Die Liste /warengruppen ist neu (Vorlage WG-Uebersicht); sie prüft
-// st-01-warengruppen.spec.ts gegen die echte API
+// K6-f und K6-b.3 (E-K6-7, E-K6-9): Liste, Schritte und Review sind in Warengruppen und der
+// Strategie in vier Teilen aufgegangen (st-01-warengruppen.spec.ts, st-01-strategie.spec.ts);
+// hier bleiben die Einstellungen und die Segmentierung
 const pages = [
-  ['aufsetzen', `/warengruppen/${group}/strategie/1`, 'Team und Umfang festlegen'],
-  ['ziele', `/warengruppen/${group}/strategie/2`, 'Messbare Ziele setzen'],
-  ['intern', `/warengruppen/${group}/strategie/3`, 'Die eigene Ausgangslage analysieren'],
-  ['lieferanten', `/warengruppen/${group}/strategie/4`, 'Die Lieferantenbasis analysieren'],
-  ['markt', `/warengruppen/${group}/strategie/5`, 'Den Markt einschätzen'],
-  [
-    'bewertung',
-    `/warengruppen/${group}/strategie/6`,
-    'Hebel für die strategische Bewertung wählen',
-  ],
   ['hebel', '/einstellungen/warengruppen/hebel', 'Hebelkatalog der Warengruppen'],
-  ['scorecard', `/warengruppen/${group}/strategie/7`, 'Initiativen in der Scorecard planen'],
-  ['freigabe', `/warengruppen/${group}/strategie/10`, 'Zusammenfassen und freigeben'],
   ['freigabeweg', '/einstellungen/warengruppen/freigabeweg', 'Freigabeweg der Warengruppen'],
-  ['vergaben', `/warengruppen/${group}/strategie/8`, 'Vergaben an der Strategie ausrichten'],
   ['vergabefaehigkeit', '/einstellungen/warengruppen/vergabe', 'Vergabefähigkeit'],
-  [
-    'supplier-map',
-    `/warengruppen/${group}/strategie/9`,
-    'Die Lieferantenbasis von morgen festlegen',
-  ],
-  ['review', `/warengruppen/${group}/review/${uuid(85)}`, 'Quartals-Review zum 10.04.2027'],
   [
     'segmentierung',
     `/warengruppen/${group}/segmentierung`,
@@ -1164,13 +1146,12 @@ const pages = [
 ] as const;
 
 for (const width of [390, 1440]) {
-  test(`Warengruppenstrategie ohne seitliches Scrollen (${width})`, async ({ page }) => {
+  test(`Einstellungen der Warengruppen ohne seitliches Scrollen (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await mock(page);
     for (const [name, path, title] of pages) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-      if (name === 'markt') await page.getByText('Was Reziproq gemacht hat').click();
       await page.waitForLoadState('networkidle');
       expect(
         await page.evaluate(

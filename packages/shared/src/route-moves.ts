@@ -408,12 +408,31 @@ export const routeMoves: readonly RouteMove[] = [
 
   // Warengruppen (ST-01, nach K5-g, G-9)
   move('/warengruppen', '/warengruppen', 'WG-01', 'bleibt'),
-  // E-K6-7 (K6-a): Die Strategie in vier Teilen steht unter /warengruppen/$id/strategie; Schritte
-  // und Reviews leiten weiter, sobald Reziproq Entwürfe erstellt und das Team Aussagen bearbeitet
-  move('/warengruppen/$id/strategie/*', '/warengruppen/$id/strategie', 'K6-b', 'geplant'),
-  move('/warengruppen/$id/review/*', null, 'K6-b', 'geplant'),
-  // K6-f: Die Segmentierung bleibt, bis die Bewertungsrunde Segmente setzt (mit Schritten, K6-b)
-  move('/warengruppen/$id/segmentierung', null, 'K6-b', 'geplant'),
+  move(
+    '/warengruppen/$id/strategie',
+    '/warengruppen/$id/strategie',
+    'K6-a',
+    'bleibt',
+    'Strategie in vier Teilen (ST-01)',
+  ),
+  // E-K6-7 (K6-b.3): Die zehn Schritte und das Review sind in der Strategie in vier Teilen
+  // aufgegangen; die alten Adressen führen auf die Strategie der Warengruppe
+  move(
+    '/warengruppen/$id/strategie/$step',
+    '/warengruppen/$id/strategie',
+    'K6-b.3',
+    'aktiv',
+    'Strategie in vier Teilen (ST-01)',
+  ),
+  move(
+    '/warengruppen/$id/review/$reviewId',
+    '/warengruppen/$id/strategie',
+    'K6-b.3',
+    'aktiv',
+    'Strategie (ST-01)',
+  ),
+  // Die Segmentierung je Warengruppe (WG-18) bleibt: Segmente kommen aus der Bewertungsrunde (ST-01)
+  move('/warengruppen/$id/segmentierung', '/warengruppen/$id/segmentierung', 'WG-18', 'bleibt'),
   move('/warengruppen/$id', '/warengruppen/$id', 'WG-01', 'bleibt'),
 
   // Lieferantenseite (LP-01): Kunden und Akte des Kunden bleiben, Unterseiten folgen mit K5-b.
