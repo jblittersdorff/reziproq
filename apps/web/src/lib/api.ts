@@ -51,6 +51,8 @@ import {
   type CategoryLabel,
   type CategorySegmentation,
   type ChangeMandate,
+  type ChannelKey,
+  type ChannelPolicyUpdate,
   type ColumnMap,
   type CommentObjectType,
   type CommitmentEvidence,
@@ -78,6 +80,7 @@ import {
   categoryReviewSchema,
   categoryScorecardSchema,
   categorySegmentationSchema,
+  channelSettingsSchema,
   chatChannelViewSchema,
   colleagueInvitationsSchema,
   commentListSchema,
@@ -450,6 +453,7 @@ import {
   valueReportPageSchema,
   valueReportSettingSchema,
   valueResultsSchema,
+  voiceReplySchema,
   type WorkerLevel,
   type WorkItemStatus,
   whyViewSchema,
@@ -6290,6 +6294,27 @@ export async function releaseStrategy(
     accessToken,
   );
 }
+
+// KA-01 (K7-f): Einstellung „Kanäle“: Richtlinien der Organisation (Admin) und eigene Schalter
+export const channelSettingsQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['kanaele', 'einstellungen'],
+    queryFn: () => getJson('/kanaele', channelSettingsSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const updateChannelPolicy = (
+  accessToken: string,
+  channel: ChannelKey,
+  body: ChannelPolicyUpdate,
+) => sendJson('PUT', `/kanaele/${channel}`, body, channelSettingsSchema, accessToken);
+
+export const updateMyChannel = (accessToken: string, channel: ChannelKey, enabled: boolean) =>
+  sendJson('PUT', `/kanaele/${channel}/ich`, { enabled }, channelSettingsSchema, accessToken);
+
+// KA-01 Sprache (K7-e): die Abschrift geht nur bis zur Antwort an die API, gespeichert wird sie nie
+export const askVoice = (accessToken: string, text: string) =>
+  sendJson('POST', '/kanaele/sprache', { text }, voiceReplySchema, accessToken);
 
 // KA-01 Chat (K7-d): Tageslage und Karten; Freigeben mit Token über den Kanal Chat
 export const chatChannelQueryOptions = (accessToken: string) =>

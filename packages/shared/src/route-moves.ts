@@ -121,6 +121,10 @@ export const routeMoves: readonly RouteMove[] = [
   move('/demo/mail', '/demo/mail', 'K7-b.2', 'bleibt', 'Vorschau Mail'),
   move('/demo/kalender', '/demo/kalender', 'K7-c', 'bleibt', 'Vorschau Kalender'),
   move('/demo/chat', '/demo/chat', 'K7-d', 'bleibt', 'Vorschau Chat'),
+  // KA-01 (K7-e): Sprache, zuerst nur mobil
+  move('/sprache', '/sprache', 'K7-e', 'bleibt', 'Sprache'),
+  // KA-01 (K7-f): was Reziproq in welchem Kanal darf
+  move('/einstellungen/kanaele', '/einstellungen/kanaele', 'K7-f', 'bleibt', 'Kanäle'),
   move('/kurz-pruefen', '/kurz-pruefen', 'K1-e.2', 'bleibt', 'Kurz prüfen'),
   move('/erledigt', '/erledigt', 'K1-e.3', 'bleibt', 'Erledigt im Hintergrund'),
   move('/warum/$id', '/warum/$id', 'K1-e.4', 'bleibt', 'Warum'),

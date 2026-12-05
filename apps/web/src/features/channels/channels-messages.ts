@@ -1,0 +1,156 @@
+import type { ChannelKey } from '@reziproq/shared';
+import { defineMessages } from '@/lib/i18n';
+
+// KA-01 (K7-f, Vorlage K7-Kanaele): Einstellung „Kanäle“: was Reziproq wo darf
+
+type Rows = Record<ChannelKey, { name: string; arrives: string; can: string; only: string }>;
+
+export const channelsMessages = defineMessages({
+  de: {
+    title: 'Kanäle',
+    navHint: 'Was Reziproq in Mail, Chat, Kalender und per Sprache darf',
+    where:
+      'Was Reziproq in Mail, Chat, Kalender und per Sprache darf · gilt für alle, Admins legen fest',
+    back: 'Anbindungen',
+    loading: 'Kanäle werden geladen',
+    failed: 'Die Kanäle ließen sich nicht laden.',
+    summaryHeading: 'Zusammengefasst von Reziproq',
+    summary:
+      'In jedem Kanal kannst du lesen, Entwürfe prüfen und interne Freigaben geben. Was gegenüber Lieferanten bindet, geht nur in Reziproq.',
+    tableLabel: 'Was wo geht',
+    arrives: (text: string) => `Kommt an: ${text}`,
+    can: (text: string) => `Dort: ${text}`,
+    only: (text: string) => `Nur in Reziproq: ${text}`,
+    rows: {
+      mail: {
+        name: 'Mail · Add-in',
+        arrives: 'Zuordnung, erkannte Zusagen, Prüfung von Angeboten, Antwortentwürfe',
+        can: 'Entwurf prüfen, ablegen, Akte öffnen',
+        only: 'Antworten mit Zusagen oder Preisen senden',
+      },
+      kalender: {
+        name: 'Kalender · Add-in',
+        arrives: 'Termintyp, Briefing als Link, Agenda nach Freigabe, Protokoll nach dem Termin',
+        can: 'Briefing lesen, Präsentation öffnen, Termin führen',
+        only: 'Agenda an Lieferanten freigeben',
+      },
+      chat: {
+        name: 'Chat',
+        arrives: 'Tageslage am Morgen, Fokus-Themen, interne Freigaben als Karte',
+        can: 'Wert freigeben, verschieben',
+        only: 'Deal annehmen, Zusagen im Namen eurer Organisation, Mandate ändern',
+      },
+      sprache: {
+        name: 'Sprache',
+        arrives: 'Fragen und Aufträge, Antworten vorgelesen',
+        can: 'fragen, Mappe nach oben legen',
+        only: 'jede Freigabe',
+      },
+    } satisfies Rows,
+    onlyChat: (org: string) => `Deal annehmen, Zusagen im Namen von ${org}, Mandate ändern`,
+    on: 'an',
+    off: 'aus',
+    guardrail: 'Leitplanke',
+    rule: 'Regel',
+    guardrailText:
+      'Jede Freigabe im Chat zeigt dieselben Zahlen und denselben Rechenweg wie die Mappe und läuft mit eurer Anmeldung. Bindendes gegenüber Lieferanten öffnet immer die Mappe in Reziproq.',
+    switched: 'Eingeschaltet',
+    addins: 'Mail- und Kalender-Add-in',
+    addinsDetail: (members: number) => `${members} Nutzer · zentral verteilt`,
+    chatApp: 'Chat-App',
+    chatDetail: 'Tageslage um 06:30',
+    releases: 'Freigaben im Chat',
+    releasesDetail: 'Wert intern freigeben, mit Anmeldung und Token',
+    voice: 'Sprache',
+    voiceDetail: 'nur mobil, Text wird nach der Antwort gelöscht',
+    onlyAdmins: 'Diese Schalter stellen Admins ein.',
+    mine: 'Für dich',
+    mineChat: 'Tageslage im Chat',
+    mineVoice: 'Sprache',
+    mineDetail: 'Mehr als eure Organisation erlaubt, geht nicht.',
+    mineLabel: (name: string) => `${name} für dich`,
+    setup: 'Wo es eingerichtet wird',
+    integrations: 'Anbindungen',
+    integrationsDetail: 'Microsoft 365, Eingangsadresse',
+    agent: 'Mein Agent',
+    agentDetail: 'was Reziproq je Aufgabe selbst tut',
+    suppliers:
+      'Lieferanten bekommen Benachrichtigungen per Mail mit Link in ihre Akte. Ihre eigenen Kanäle richten sie selbst ein.',
+    saved: 'Gespeichert.',
+    saveFailed: 'Das ließ sich nicht speichern. Bitte noch einmal.',
+  },
+  en: {
+    title: 'Channels',
+    navHint: 'What Reziproq may do in mail, chat, calendar and by voice',
+    where:
+      'What Reziproq may do in mail, chat, calendar and by voice · applies to everyone, admins decide',
+    back: 'Integrations',
+    loading: 'Loading channels',
+    failed: 'The channels could not be loaded.',
+    summaryHeading: 'Summarised by Reziproq',
+    summary:
+      'In every channel you can read, review drafts and give internal approvals. Anything binding towards suppliers only happens in Reziproq.',
+    tableLabel: 'What works where',
+    arrives: (text: string) => `Arrives: ${text}`,
+    can: (text: string) => `There: ${text}`,
+    only: (text: string) => `Only in Reziproq: ${text}`,
+    rows: {
+      mail: {
+        name: 'Mail · add-in',
+        arrives: 'Assignment, recognised commitments, offer checks, reply drafts',
+        can: 'Review drafts, file, open the file',
+        only: 'Send replies with commitments or prices',
+      },
+      kalender: {
+        name: 'Calendar · add-in',
+        arrives:
+          'Meeting type, briefing as a link, agenda after approval, minutes after the meeting',
+        can: 'Read the briefing, open the presentation, lead the meeting',
+        only: 'Release the agenda to suppliers',
+      },
+      chat: {
+        name: 'Chat',
+        arrives: 'Morning summary, focus topics, internal approvals as cards',
+        can: 'Approve value, postpone',
+        only: 'Accept deals, commitments on behalf of your organisation, change mandates',
+      },
+      sprache: {
+        name: 'Voice',
+        arrives: 'Questions and tasks, answers read aloud',
+        can: 'ask, put a folder on top',
+        only: 'any approval',
+      },
+    } satisfies Rows,
+    onlyChat: (org: string) => `Accept deals, commitments on behalf of ${org}, change mandates`,
+    on: 'on',
+    off: 'off',
+    guardrail: 'Guardrail',
+    rule: 'Rule',
+    guardrailText:
+      'Every approval in chat shows the same numbers and the same calculation as the folder and runs with your sign-in. Anything binding towards suppliers always opens the folder in Reziproq.',
+    switched: 'Switched on',
+    addins: 'Mail and calendar add-in',
+    addinsDetail: (members: number) => `${members} users · deployed centrally`,
+    chatApp: 'Chat app',
+    chatDetail: 'Morning summary at 06:30',
+    releases: 'Approvals in chat',
+    releasesDetail: 'Approve value internally, with sign-in and token',
+    voice: 'Voice',
+    voiceDetail: 'mobile only, the text is deleted after the answer',
+    onlyAdmins: 'Admins set these switches.',
+    mine: 'For you',
+    mineChat: 'Morning summary in chat',
+    mineVoice: 'Voice',
+    mineDetail: 'More than your organisation allows is not possible.',
+    mineLabel: (name: string) => `${name} for you`,
+    setup: 'Where it is set up',
+    integrations: 'Integrations',
+    integrationsDetail: 'Microsoft 365, inbound address',
+    agent: 'My agent',
+    agentDetail: 'what Reziproq does on its own per task',
+    suppliers:
+      'Suppliers get notifications by mail with a link into their file. They set up their own channels themselves.',
+    saved: 'Saved.',
+    saveFailed: 'That could not be saved. Please try again.',
+  },
+});

@@ -109,6 +109,8 @@ export const channelSettingsSchema = z.object({
     }),
   ),
   canManage: z.boolean(),
+  /** Personen der Organisation (Zeile „Mail- und Kalender-Add-in · … Nutzer · zentral verteilt“) */
+  members: z.number().int().min(0).default(0),
 });
 export type ChannelSettings = z.infer<typeof channelSettingsSchema>;
 

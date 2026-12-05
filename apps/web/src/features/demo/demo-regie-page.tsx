@@ -415,6 +415,12 @@ export function DemoRegiePage() {
                   {text.signals.chatPreview}
                 </a>
               </Button>
+              {/* KA-01 (K7-e): Sprache, auf dem Telefon */}
+              <Button variant="secondary" asChild>
+                <a href="/sprache" target="_blank" rel="noopener">
+                  {text.signals.voice}
+                </a>
+              </Button>
             </div>
           </SectionCard>
 

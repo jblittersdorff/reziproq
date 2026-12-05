@@ -7,6 +7,7 @@ import {
   ClipboardListIcon,
   DatabaseIcon,
   LightbulbIcon,
+  MessagesSquareIcon,
   PlugIcon,
   ReceiptEuroIcon,
   TargetIcon,
@@ -16,6 +17,7 @@ import {
 import { SettingsGroup, SettingsLinkRow } from '@/components/ui/settings-group';
 import { useMe } from '@/features/auth/use-me';
 import { useCan } from '@/features/auth/use-permissions';
+import { channelsMessages } from '@/features/channels/channels-messages';
 import { MasterDataLinks } from '@/features/master-data/links';
 import { routerLink } from '@/features/shell/navigation';
 import { PageHeader } from '@/features/shell/page-header';
@@ -30,6 +32,7 @@ import { valueSettingsMessages } from './value-settings-messages';
 export function SettingsPage() {
   const t = useT();
   const valueText = useMessages(valueSettingsMessages);
+  const channelsText = useMessages(channelsMessages);
   const me = useMe();
   const permissions = me.data?.permissions;
   const manageSettings = useCan('einstellungen.verwalten');
@@ -101,6 +104,16 @@ export function SettingsPage() {
               label={t.integrations.navTitle}
               description={t.integrations.navHint}
               icon={<PlugIcon aria-hidden />}
+              renderLink={routerLink}
+            />
+          )}
+          {/* KA-01 (K7-f): Kanäle für alle; die Schalter der Organisation nur für Admins */}
+          {permissions.viewBuyerAreas && (
+            <SettingsLinkRow
+              href="/einstellungen/kanaele"
+              label={channelsText.title}
+              description={channelsText.navHint}
+              icon={<MessagesSquareIcon aria-hidden />}
               renderLink={routerLink}
             />
           )}

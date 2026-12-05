@@ -21,6 +21,7 @@ import { Route as AppHeuteRouteImport } from './routes/_app/heute'
 import { Route as AppKurzPruefenRouteImport } from './routes/_app/kurz-pruefen'
 import { Route as AppMeinAgentRouteImport } from './routes/_app/mein-agent'
 import { Route as AppMenuRouteImport } from './routes/_app/menu'
+import { Route as AppSpracheRouteImport } from './routes/_app/sprache'
 import { Route as AddinOutlookRouteImport } from './routes/addin/outlook'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as BTokenRouteImport } from './routes/b/$token'
@@ -42,6 +43,7 @@ import { Route as AppEinstellungenErinnerungenRouteImport } from './routes/_app/
 import { Route as AppEinstellungenExportRouteImport } from './routes/_app/einstellungen/export'
 import { Route as AppEinstellungenGeschaeftsjahrRouteImport } from './routes/_app/einstellungen/geschaeftsjahr'
 import { Route as AppEinstellungenHinweiseRouteImport } from './routes/_app/einstellungen/hinweise'
+import { Route as AppEinstellungenKanaeleRouteImport } from './routes/_app/einstellungen/kanaele'
 import { Route as AppEinstellungenKiRouteImport } from './routes/_app/einstellungen/ki'
 import { Route as AppEinstellungenRollenRouteImport } from './routes/_app/einstellungen/rollen'
 import { Route as AppEinstellungenWertRouteImport } from './routes/_app/einstellungen/wert'
@@ -329,6 +331,11 @@ const AppMenuRoute = AppMenuRouteImport.update({
   path: '/menu',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSpracheRoute = AppSpracheRouteImport.update({
+  id: '/sprache',
+  path: '/sprache',
+  getParentRoute: () => AppRoute,
+} as any)
 const AddinOutlookRoute = AddinOutlookRouteImport.update({
   id: '/addin/outlook',
   path: '/addin/outlook',
@@ -438,6 +445,11 @@ const AppEinstellungenHinweiseRoute =
     path: '/einstellungen/hinweise',
     getParentRoute: () => AppRoute,
   } as any)
+const AppEinstellungenKanaeleRoute = AppEinstellungenKanaeleRouteImport.update({
+  id: '/einstellungen/kanaele',
+  path: '/einstellungen/kanaele',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEinstellungenKiRoute = AppEinstellungenKiRouteImport.update({
   id: '/einstellungen/ki',
   path: '/einstellungen/ki',
@@ -1779,6 +1791,7 @@ export interface FileRoutesByFullPath {
   '/kurz-pruefen': typeof AppKurzPruefenRoute
   '/mein-agent': typeof AppMeinAgentRoute
   '/menu': typeof AppMenuRoute
+  '/sprache': typeof AppSpracheRoute
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
@@ -1798,6 +1811,7 @@ export interface FileRoutesByFullPath {
   '/einstellungen/export': typeof AppEinstellungenExportRoute
   '/einstellungen/geschaeftsjahr': typeof AppEinstellungenGeschaeftsjahrRoute
   '/einstellungen/hinweise': typeof AppEinstellungenHinweiseRoute
+  '/einstellungen/kanaele': typeof AppEinstellungenKanaeleRoute
   '/einstellungen/ki': typeof AppEinstellungenKiRoute
   '/einstellungen/rollen': typeof AppEinstellungenRollenRoute
   '/einstellungen/wert': typeof AppEinstellungenWertRoute
@@ -2039,6 +2053,7 @@ export interface FileRoutesByTo {
   '/kurz-pruefen': typeof AppKurzPruefenRoute
   '/mein-agent': typeof AppMeinAgentRoute
   '/menu': typeof AppMenuRoute
+  '/sprache': typeof AppSpracheRoute
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
@@ -2056,6 +2071,7 @@ export interface FileRoutesByTo {
   '/einstellungen/export': typeof AppEinstellungenExportRoute
   '/einstellungen/geschaeftsjahr': typeof AppEinstellungenGeschaeftsjahrRoute
   '/einstellungen/hinweise': typeof AppEinstellungenHinweiseRoute
+  '/einstellungen/kanaele': typeof AppEinstellungenKanaeleRoute
   '/einstellungen/ki': typeof AppEinstellungenKiRoute
   '/einstellungen/rollen': typeof AppEinstellungenRollenRoute
   '/einstellungen/wert': typeof AppEinstellungenWertRoute
@@ -2299,6 +2315,7 @@ export interface FileRoutesById {
   '/_app/kurz-pruefen': typeof AppKurzPruefenRoute
   '/_app/mein-agent': typeof AppMeinAgentRoute
   '/_app/menu': typeof AppMenuRoute
+  '/_app/sprache': typeof AppSpracheRoute
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
@@ -2318,6 +2335,7 @@ export interface FileRoutesById {
   '/_app/einstellungen/export': typeof AppEinstellungenExportRoute
   '/_app/einstellungen/geschaeftsjahr': typeof AppEinstellungenGeschaeftsjahrRoute
   '/_app/einstellungen/hinweise': typeof AppEinstellungenHinweiseRoute
+  '/_app/einstellungen/kanaele': typeof AppEinstellungenKanaeleRoute
   '/_app/einstellungen/ki': typeof AppEinstellungenKiRoute
   '/_app/einstellungen/rollen': typeof AppEinstellungenRollenRoute
   '/_app/einstellungen/wert': typeof AppEinstellungenWertRoute
@@ -2562,6 +2580,7 @@ export interface FileRouteTypes {
     | '/kurz-pruefen'
     | '/mein-agent'
     | '/menu'
+    | '/sprache'
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
@@ -2581,6 +2600,7 @@ export interface FileRouteTypes {
     | '/einstellungen/export'
     | '/einstellungen/geschaeftsjahr'
     | '/einstellungen/hinweise'
+    | '/einstellungen/kanaele'
     | '/einstellungen/ki'
     | '/einstellungen/rollen'
     | '/einstellungen/wert'
@@ -2822,6 +2842,7 @@ export interface FileRouteTypes {
     | '/kurz-pruefen'
     | '/mein-agent'
     | '/menu'
+    | '/sprache'
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
@@ -2839,6 +2860,7 @@ export interface FileRouteTypes {
     | '/einstellungen/export'
     | '/einstellungen/geschaeftsjahr'
     | '/einstellungen/hinweise'
+    | '/einstellungen/kanaele'
     | '/einstellungen/ki'
     | '/einstellungen/rollen'
     | '/einstellungen/wert'
@@ -3081,6 +3103,7 @@ export interface FileRouteTypes {
     | '/_app/kurz-pruefen'
     | '/_app/mein-agent'
     | '/_app/menu'
+    | '/_app/sprache'
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
@@ -3100,6 +3123,7 @@ export interface FileRouteTypes {
     | '/_app/einstellungen/export'
     | '/_app/einstellungen/geschaeftsjahr'
     | '/_app/einstellungen/hinweise'
+    | '/_app/einstellungen/kanaele'
     | '/_app/einstellungen/ki'
     | '/_app/einstellungen/rollen'
     | '/_app/einstellungen/wert'
@@ -3436,6 +3460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMenuRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sprache': {
+      id: '/_app/sprache'
+      path: '/sprache'
+      fullPath: '/sprache'
+      preLoaderRoute: typeof AppSpracheRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/addin/outlook': {
       id: '/addin/outlook'
       path: '/addin/outlook'
@@ -3581,6 +3612,13 @@ declare module '@tanstack/react-router' {
       path: '/einstellungen/hinweise'
       fullPath: '/einstellungen/hinweise'
       preLoaderRoute: typeof AppEinstellungenHinweiseRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/einstellungen/kanaele': {
+      id: '/_app/einstellungen/kanaele'
+      path: '/einstellungen/kanaele'
+      fullPath: '/einstellungen/kanaele'
+      preLoaderRoute: typeof AppEinstellungenKanaeleRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/einstellungen/ki': {
@@ -5580,6 +5618,7 @@ interface AppRouteChildren {
   AppKurzPruefenRoute: typeof AppKurzPruefenRoute
   AppMeinAgentRoute: typeof AppMeinAgentRoute
   AppMenuRoute: typeof AppMenuRoute
+  AppSpracheRoute: typeof AppSpracheRoute
   AppKundenIdRouteRoute: typeof AppKundenIdRouteRouteWithChildren
   AppLieferantenIdRouteRoute: typeof AppLieferantenIdRouteRouteWithChildren
   AppBetreiberKundenRoute: typeof AppBetreiberKundenRoute
@@ -5589,6 +5628,7 @@ interface AppRouteChildren {
   AppEinstellungenExportRoute: typeof AppEinstellungenExportRoute
   AppEinstellungenGeschaeftsjahrRoute: typeof AppEinstellungenGeschaeftsjahrRoute
   AppEinstellungenHinweiseRoute: typeof AppEinstellungenHinweiseRoute
+  AppEinstellungenKanaeleRoute: typeof AppEinstellungenKanaeleRoute
   AppEinstellungenKiRoute: typeof AppEinstellungenKiRoute
   AppEinstellungenRollenRoute: typeof AppEinstellungenRollenRoute
   AppEinstellungenWertRoute: typeof AppEinstellungenWertRoute
@@ -5690,6 +5730,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKurzPruefenRoute: AppKurzPruefenRoute,
   AppMeinAgentRoute: AppMeinAgentRoute,
   AppMenuRoute: AppMenuRoute,
+  AppSpracheRoute: AppSpracheRoute,
   AppKundenIdRouteRoute: AppKundenIdRouteRouteWithChildren,
   AppLieferantenIdRouteRoute: AppLieferantenIdRouteRouteWithChildren,
   AppBetreiberKundenRoute: AppBetreiberKundenRoute,
@@ -5699,6 +5740,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenExportRoute: AppEinstellungenExportRoute,
   AppEinstellungenGeschaeftsjahrRoute: AppEinstellungenGeschaeftsjahrRoute,
   AppEinstellungenHinweiseRoute: AppEinstellungenHinweiseRoute,
+  AppEinstellungenKanaeleRoute: AppEinstellungenKanaeleRoute,
   AppEinstellungenKiRoute: AppEinstellungenKiRoute,
   AppEinstellungenRollenRoute: AppEinstellungenRollenRoute,
   AppEinstellungenWertRoute: AppEinstellungenWertRoute,

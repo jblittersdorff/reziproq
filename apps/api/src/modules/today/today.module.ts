@@ -9,12 +9,13 @@ import { DoneService } from './done.service.js';
 import { TodayController } from './today.controller.js';
 import { TriageService } from './triage.service.js';
 import { TriageWorker } from './triage.worker.js';
+import { VoiceChannelController } from './voice-channel.controller.js';
 import { WhyService } from './why.service.js';
 
-/** Heute (HE-01): Triage, Fokus-Themen und „Als Nächstes“; KA-01 Chat (K7-d): Tageslage und Karten */
+/** Heute (HE-01): Triage, Fokus-Themen und „Als Nächstes“; KA-01 Chat und Sprache (K7-d, K7-e) */
 @Module({
   imports: [StartModule, HintsModule, CalendarModule, ChannelsModule, ValueModule],
-  controllers: [TodayController, ChatChannelController],
+  controllers: [TodayController, ChatChannelController, VoiceChannelController],
   providers: [TriageService, TriageWorker, DoneService, WhyService],
   exports: [TriageService, TriageWorker],
 })

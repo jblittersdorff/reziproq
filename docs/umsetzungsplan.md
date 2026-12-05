@@ -158,6 +158,11 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Angebot verdienter Autonomie ab 40 Fällen, 95 % und Goldset, Mappe nach K5-Autonomie, Annehmen mit Token bis zur Obergrenze (T5-21, T5-AU1 bis T5-AU3).
   - Routineantworten auf Vorbereiten und Erledigen, Zurücknehmen setzt die Stufe zurück; Kennzeichnung jeder Nachricht in der Mitte (T5-18); Drehbuch „Autonomie wird verdient“ als E2E.
   - Voller Lauf: Unit 423 Dateien grün (4985 Tests), E2E 310 grün.
+- K7-f: Umfang am 06.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlung als E-K7-11). Schritte:
+  - K7-f.1 Einstellung „Kanäle“ nach Vorlage K7-Kanaele (`/einstellungen/kanaele`): was wo geht und was nur in Reziproq, Leitplanke; Admins schalten Add-ins, Chat-App, Freigaben im Chat und Sprache, jede Person Tageslage und Sprache für sich (T7-08, T7-13).
+  - K7-f.2 Drehbuch K7 in einem Zug als E2E (Schritte 1 bis 5).
+- K7-e: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlung als E-K7-10). Schritte:
+  - K7-e.1 Sprache nach Vorlage K7-Sprache-Mobil (`/sprache`): Halten zum Sprechen oder tippen; „Was steht heute an?“ aus Heute, andere Fragen wie Frag, vorgelesen; Freigaben lehnt Reziproq ab und legt die Mappe nach oben (`focus_item.raised_at`); die Abschrift wird nie gespeichert (T7-11); Sprache aus heißt nichts kommt an (T7-13). Drehbuch K7 Schritt 1.
 - K7-d: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, nach E-K7-2, E-K7-6 und E-K7-7). Schritte:
   - K7-d.1 Chat nach Vorlage K7-Teams: Tageslage von 06:30 mit demselben Satz wie Heute; Karte „Wirkung freigeben“ aus derselben Mappe (T7-07), Freigeben mit Anmeldung und Token über den Kanal Chat, „Morgen“, Mappe öffnen; danach die Bestätigung im Chat und der Eintrag in Erledigt mit Kanal (T7-10); Freigaben im Chat schaltet der Admin ab (E-K7-2). Vorschau in der Regie, Drehbuch K7 Schritt 2. Freigaben „Plan intern“ folgen, sobald es die Mappe dafür gibt.
 - K7-c: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K7-9 ff.). Schritte:

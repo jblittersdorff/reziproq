@@ -61,6 +61,8 @@ export const focusItem = pgTable(
     /** Ort der Erledigung in der App (K1-c); die Fokus-Mappe kommt mit K1-e */
     href: text(),
     snoozedUntil: timestamp({ withTimezone: true }),
+    /** KA-01 Sprache (K7-e): „Mappe nach oben legen“; gilt am selben Tag vor der Punktzahl */
+    raisedAt: timestamp({ withTimezone: true }),
     state: text({ enum: focusStates }).notNull().default('open'),
     runId: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),

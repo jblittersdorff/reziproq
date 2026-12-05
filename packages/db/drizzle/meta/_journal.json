@@ -1478,6 +1478,13 @@
       "when": 1796493627955,
       "tag": "0210_k7a_kanaele",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1796499748972,
+      "tag": "0211_k7e_nach_oben",
+      "breakpoints": true
     }
   ]
 }

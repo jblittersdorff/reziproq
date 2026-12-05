@@ -43,7 +43,8 @@ const id = aktePrivateRelationship;
 const privat = `/beziehungen/${id}?sicht=privat`;
 /** Text ohne geschützte Leerzeichen, die Intl zwischen Betrag und Währung setzt */
 const plain = (value: string | null | undefined) => (value ?? '').replace(/[  ]/g, ' ');
-const region = (name: string | RegExp) => screen.findByRole('region', { name });
+// Der erste Aufbau der App braucht im vollen Lauf unter Last länger als die üblichen 1 s
+const region = (name: string | RegExp) => screen.findByRole('region', { name }, { timeout: 5_000 });
 
 describe('AK-01 Nur für dich: Das Wichtigste und Aufgaben', () => {
   it('Das Wichtigste ist privat gekennzeichnet: Segment knapp über der Grenze, Kontakte ohne Gesprächspaar', async () => {

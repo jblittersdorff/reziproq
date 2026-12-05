@@ -91,6 +91,8 @@ import {
 // K1-e: Heute rechnet mit dem Datum in Berlin nach der Uhr des Mandanten; dazu die Seite Heute mit
 // den Ansichten Fokus und Alles.
 
+/** K7-e: Aufschlag auf die Punktzahl einer nach oben gelegten Mappe (vor allem anderen) */
+export const raisedBonus = 1_000_000_000_000;
 const isoToday = () => berlinDate(currentTime());
 /** „Seit gestern 18:00“ in Berlin: Beginn von „Erledigt im Hintergrund“ (Vorlage Erledigt) */
 const doneSince = (today: string) => {
@@ -1079,7 +1081,8 @@ async function store(tx: TenantTransaction, session: TenantSession, rows: Scored
           objectType: sql`excluded.object_type`,
           objectId: sql`excluded.object_id`,
           relationshipId: sql`excluded.relationship_id`,
-          score: sql`excluded.score`,
+          // K7-e (KA-01 Sprache): Eine nach oben gelegte Mappe bleibt am selben Tag vorn
+          score: sql`case when ${item.raisedAt} >= date_trunc('day', app_now()) then excluded.score + ${raisedBonus} else excluded.score end`,
           dueAt: sql`excluded.due_at`,
           href: sql`excluded.href`,
           // Ein erledigtes Ergebnis, das wiederkommt (z. B. wieder geöffnet), ist wieder offen.

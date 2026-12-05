@@ -1,0 +1,1 @@
+ALTER TABLE "focus_item" ADD COLUMN "raised_at" timestamp with time zone;

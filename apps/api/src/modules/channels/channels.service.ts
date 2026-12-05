@@ -84,6 +84,13 @@ export class ChannelsService {
         mine: mine(channel),
       })),
       canManage: can(auth, 'einstellungen.verwalten'),
+      members: Number(
+        (
+          await tx.execute<{ n: number }>(sql`
+            select count(*)::int as n from app_user
+            where organization_id = ${auth.organization?.id ?? null}`)
+        ).rows[0]?.n ?? 0,
+      ),
     });
   }
 

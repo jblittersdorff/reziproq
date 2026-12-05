@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (39): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (127): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (128): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (129): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -280,6 +280,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/profil` | – | PLT-09 | bleibt |
 | `/profil/benachrichtigungen` | – | PLT-09 | bleibt |
 | `/profil/sprache` | – | PLT-09 | bleibt |
+| `/sprache` | – (Sprache) | K7-e | bleibt |
 | `/start` | `/heute` | K1-d | aktiv |
 | `/start/faellig` | `/heute?ansicht=alles` (beim Käufer schon Alles) | K5-b | geplant |
 | `/start/massnahmen` | `/heute?ansicht=alles` (Zusagen und Aufgaben) | K5-b | geplant |
