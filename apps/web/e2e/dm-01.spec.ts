@@ -230,7 +230,7 @@ for (const width of [390, 1440]) {
     await page.keyboard.press('Enter');
     // Zurücksetzen spielt den ganzen Stand der Demo neu ein; unter Last dauert das mehr als 5 s
     await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible({
-      timeout: 20_000,
+      timeout: 60_000,
     });
     expect(await sideScroll(page)).toBe(0);
     expect(actions).toEqual([

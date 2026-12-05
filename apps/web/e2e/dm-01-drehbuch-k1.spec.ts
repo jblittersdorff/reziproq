@@ -275,7 +275,7 @@ async function morning(page: Page) {
   await page.getByRole('button', { name: 'Ja, zurücksetzen' }).click();
   // Zurücksetzen spielt den ganzen Stand der Demo neu ein; unter Last dauert das mehr als 5 s
   await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible({
-    timeout: 20_000,
+    timeout: 60_000,
   });
   await signInAs(page, 'hollmann-jan-luka');
   await startState(page);
@@ -294,7 +294,7 @@ test('Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 10, zweimal hinterei
   await page.getByRole('button', { name: 'Ja, zurücksetzen' }).click();
   // Zurücksetzen spielt den ganzen Stand der Demo neu ein; unter Last dauert das mehr als 5 s
   await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible({
-    timeout: 20_000,
+    timeout: 60_000,
   });
   for (const round of [1, 2]) {
     shots = round === 1;

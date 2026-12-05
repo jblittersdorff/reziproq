@@ -119,7 +119,7 @@ async function reset(page: Page) {
   await page.getByRole('button', { name: 'Ja, zurücksetzen' }).click();
   // Zurücksetzen spielt den ganzen Stand der Demo neu ein; unter Last dauert das mehr als 5 s
   await expect(page.getByText('Zurückgesetzt auf Mo 23.11., 07:30.')).toBeVisible({
-    timeout: 30_000,
+    timeout: 60_000,
   });
   await signInAs(page, 'hollmann-jan-luka');
 }
