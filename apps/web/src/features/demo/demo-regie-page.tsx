@@ -33,6 +33,7 @@ import {
   loadDemoStand,
   openDemoLink,
   playDemoSignal,
+  playSimulatorStep,
   resetDemo,
   setDemoMode,
 } from '@/lib/api';
@@ -137,6 +138,14 @@ export function DemoRegiePage() {
         tone: 'warning',
       }),
   });
+  const simulator = useMutation({
+    mutationFn: () => playSimulatorStep(accessToken),
+    onSuccess: (step) => {
+      setStatus({ message: text.counterpart.played(step.action), tone: 'success' });
+      refresh();
+    },
+    onError: () => setStatus({ message: text.signals.failed, tone: 'warning' }),
+  });
   const signal = useMutation({
     mutationFn: (key: DemoSignalKey) => playDemoSignal(accessToken, key),
     onSuccess: (result, key) => {
@@ -152,11 +161,13 @@ export function DemoRegiePage() {
             ? text.signals.playedPrice(where)
             : key === 'eilabruf_rheintal'
               ? text.signals.playedRush
-              : key === 'annahmequote_setzen'
-                ? text.signals.playedQuota
-                : key === 'mail_8d_bericht'
-                  ? text.signals.playedReceipt(where)
-                  : text.signals.played(where),
+              : key === 'rheintal_schlaegt_deal_vor'
+                ? text.signals.playedDeal(result.status === 'applied')
+                : key === 'annahmequote_setzen'
+                  ? text.signals.playedQuota
+                  : key === 'mail_8d_bericht'
+                    ? text.signals.playedReceipt(where)
+                    : text.signals.played(where),
         tone: 'success',
       });
       refresh();
@@ -323,6 +334,14 @@ export function DemoRegiePage() {
               >
                 {text.signals.rush}
               </Button>
+              {/* SI-01 (K5-g.1): Drehbuch „Deal Rheintal“, Schritt 2 */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('rheintal_schlaegt_deal_vor')}
+              >
+                {text.signals.deal}
+              </Button>
               {/* K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“ */}
               <Button
                 variant="secondary"
@@ -481,8 +500,23 @@ export function DemoRegiePage() {
           <SectionCard label={text.counterpart.label}>
             <div className="flex flex-wrap items-center gap-2.5">
               <Badge variant="ink">{text.counterpart.one}</Badge>
+              {/* SI-01 (K5-g.1): Simulator spielt Kim Kaiser nach Drehbuch */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                loading={simulator.isPending}
+                onClick={() => simulator.mutate()}
+              >
+                {text.counterpart.step}
+              </Button>
             </div>
-            <p className="text-detail text-muted-foreground">{text.counterpart.later}</p>
+            <p className="text-detail text-muted-foreground">{text.counterpart.note}</p>
+            {/* SI-01 (K5-g.2): neuer Tab, damit die Regie im ersten bleibt */}
+            <Button variant="secondary" asChild>
+              <a href="/demo/zwei-fenster" target="_blank" rel="noopener">
+                {text.counterpart.twoWindows}
+              </a>
+            </Button>
           </SectionCard>
 
           <SectionCard label={text.ai.label}>

@@ -24,6 +24,7 @@ import { Route as AppMenuRouteImport } from './routes/_app/menu'
 import { Route as AddinOutlookRouteImport } from './routes/addin/outlook'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as BTokenRouteImport } from './routes/b/$token'
+import { Route as DemoZweiFensterRouteImport } from './routes/demo/zwei-fenster'
 import { Route as EinladungTokenRouteRouteImport } from './routes/einladung/$token/route'
 import { Route as FolienMeetingIdRouteImport } from './routes/folien/$meetingId'
 import { Route as ModerationMeetingIdRouteImport } from './routes/moderation/$meetingId'
@@ -340,6 +341,11 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
 const BTokenRoute = BTokenRouteImport.update({
   id: '/b/$token',
   path: '/b/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoZweiFensterRoute = DemoZweiFensterRouteImport.update({
+  id: '/demo/zwei-fenster',
+  path: '/demo/zwei-fenster',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EinladungTokenRouteRoute = EinladungTokenRouteRouteImport.update({
@@ -1772,6 +1778,7 @@ export interface FileRoutesByFullPath {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/demo/zwei-fenster': typeof DemoZweiFensterRoute
   '/folien/$meetingId': typeof FolienMeetingIdRoute
   '/moderation/$meetingId': typeof ModerationMeetingIdRoute
   '/umfrage/$token': typeof UmfrageTokenRoute
@@ -2030,6 +2037,7 @@ export interface FileRoutesByTo {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/demo/zwei-fenster': typeof DemoZweiFensterRoute
   '/folien/$meetingId': typeof FolienMeetingIdRoute
   '/moderation/$meetingId': typeof ModerationMeetingIdRoute
   '/umfrage/$token': typeof UmfrageTokenRoute
@@ -2288,6 +2296,7 @@ export interface FileRoutesById {
   '/addin/outlook': typeof AddinOutlookRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/b/$token': typeof BTokenRoute
+  '/demo/zwei-fenster': typeof DemoZweiFensterRoute
   '/folien/$meetingId': typeof FolienMeetingIdRoute
   '/moderation/$meetingId': typeof ModerationMeetingIdRoute
   '/umfrage/$token': typeof UmfrageTokenRoute
@@ -2549,6 +2558,7 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/demo/zwei-fenster'
     | '/folien/$meetingId'
     | '/moderation/$meetingId'
     | '/umfrage/$token'
@@ -2807,6 +2817,7 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/demo/zwei-fenster'
     | '/folien/$meetingId'
     | '/moderation/$meetingId'
     | '/umfrage/$token'
@@ -3064,6 +3075,7 @@ export interface FileRouteTypes {
     | '/addin/outlook'
     | '/auth/callback'
     | '/b/$token'
+    | '/demo/zwei-fenster'
     | '/folien/$meetingId'
     | '/moderation/$meetingId'
     | '/umfrage/$token'
@@ -3318,6 +3330,7 @@ export interface RootRouteChildren {
   AddinOutlookRoute: typeof AddinOutlookRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BTokenRoute: typeof BTokenRoute
+  DemoZweiFensterRoute: typeof DemoZweiFensterRoute
   FolienMeetingIdRoute: typeof FolienMeetingIdRoute
   ModerationMeetingIdRoute: typeof ModerationMeetingIdRoute
   UmfrageTokenRoute: typeof UmfrageTokenRoute
@@ -3429,6 +3442,13 @@ declare module '@tanstack/react-router' {
       path: '/b/$token'
       fullPath: '/b/$token'
       preLoaderRoute: typeof BTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo/zwei-fenster': {
+      id: '/demo/zwei-fenster'
+      path: '/demo/zwei-fenster'
+      fullPath: '/demo/zwei-fenster'
+      preLoaderRoute: typeof DemoZweiFensterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/einladung/$token': {
@@ -5822,6 +5842,7 @@ const rootRouteChildren: RootRouteChildren = {
   AddinOutlookRoute: AddinOutlookRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BTokenRoute: BTokenRoute,
+  DemoZweiFensterRoute: DemoZweiFensterRoute,
   FolienMeetingIdRoute: FolienMeetingIdRoute,
   ModerationMeetingIdRoute: ModerationMeetingIdRoute,
   UmfrageTokenRoute: UmfrageTokenRoute,

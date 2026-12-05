@@ -11,18 +11,35 @@ import { resetBusinessTime } from './clock';
 // und ein gescheiterter Start vergessen sie. Im Betrieb gibt es keine Demo-Sitzungen (die API
 // antwortet 404), also auch keinen Neustart.
 
-const storageKey = 'reziproq.demo-sitzung';
-const personKey = 'reziproq.demo-person';
+/**
+ * SI-01 (K5-g.2, E-K5-28): Im Modus „Zwei Fenster“ läuft die App zweimal in einem Tab (eingebettet,
+ * Fenstername reziproq-links bzw. reziproq-rechts). Beide teilen sich den sessionStorage des Tabs,
+ * also trägt der Schlüssel den Namen des Fensters: jedes Fenster hat seine eigene Sitzung.
+ */
+export function embeddedWindow(): 'links' | 'rechts' | null {
+  try {
+    const name = window.name;
+    return name === 'reziproq-links' ? 'links' : name === 'reziproq-rechts' ? 'rechts' : null;
+  } catch {
+    return null;
+  }
+}
+const scope = () => {
+  const pane = embeddedWindow();
+  return pane ? `.${pane}` : '';
+};
+const storageKeyBase = 'reziproq.demo-sitzung';
+const personKeyBase = 'reziproq.demo-person';
 /** So lange vor dem Ablauf startet die Sitzung neu, damit keine Anfrage am alten Token scheitert */
 const renewBeforeMs = 5 * 60_000;
 
 export function readDemoSession(now = new Date()): DemoSession | null {
   try {
-    const raw = window.sessionStorage.getItem(storageKey);
+    const raw = window.sessionStorage.getItem(`${storageKeyBase}${scope()}`);
     if (!raw) return null;
     const parsed = demoSessionSchema.safeParse(JSON.parse(raw));
     if (!parsed.success || new Date(parsed.data.expiresAt) <= now) {
-      window.sessionStorage.removeItem(storageKey);
+      window.sessionStorage.removeItem(`${storageKeyBase}${scope()}`);
       return null;
     }
     return parsed.data;
@@ -33,8 +50,8 @@ export function readDemoSession(now = new Date()): DemoSession | null {
 
 export function saveDemoSession(session: DemoSession) {
   try {
-    window.sessionStorage.setItem(storageKey, JSON.stringify(session));
-    window.localStorage.setItem(personKey, session.person.id);
+    window.sessionStorage.setItem(`${storageKeyBase}${scope()}`, JSON.stringify(session));
+    window.localStorage.setItem(`${personKeyBase}${scope()}`, session.person.id);
   } catch {
     // Ohne Speicher im Tab gibt es keine Demo-Sitzung; die Seite sagt es.
   }
@@ -43,7 +60,7 @@ export function saveDemoSession(session: DemoSession) {
 /** Beendet die Demo-Sitzung im Tab und mit ihr die Fachzeit der Demo-Uhr (K1-b.5) */
 export function clearDemoSession() {
   try {
-    window.sessionStorage.removeItem(storageKey);
+    window.sessionStorage.removeItem(`${storageKeyBase}${scope()}`);
   } catch {
     // nichts zu tun
   }
@@ -54,7 +71,7 @@ export function clearDemoSession() {
 /** Vergisst die zuletzt genutzte Person: nach dem Abmelden und wenn der Start scheitert */
 export function forgetDemoPerson() {
   try {
-    window.localStorage.removeItem(personKey);
+    window.localStorage.removeItem(`${personKeyBase}${scope()}`);
   } catch {
     // nichts zu tun
   }
@@ -63,10 +80,10 @@ export function forgetDemoPerson() {
 /** Person der Sitzung dieses Tabs, auch abgelaufen; sonst die zuletzt im Browser genutzte */
 export function demoPersonToRestart(): string | null {
   try {
-    const raw = window.sessionStorage.getItem(storageKey);
+    const raw = window.sessionStorage.getItem(`${storageKeyBase}${scope()}`);
     const parsed = raw ? demoSessionSchema.safeParse(JSON.parse(raw)) : null;
     if (parsed?.success) return parsed.data.person.id;
-    return window.localStorage.getItem(personKey);
+    return window.localStorage.getItem(`${personKeyBase}${scope()}`);
   } catch {
     return null;
   }

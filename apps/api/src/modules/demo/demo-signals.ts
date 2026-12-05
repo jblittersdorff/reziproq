@@ -39,9 +39,14 @@ export interface AutonomyQuotaSignal {
   person: string;
 }
 
+/** SI-01 (K5-g.1): Rheintal schlägt den Deal vor; der Simulator handelt als Kim Kaiser */
+export interface SimulatorSignal {
+  kind: 'simulator';
+}
+
 export const demoSignals: Record<
   DemoSignalKey,
-  ForwardSignal | CallOffSignal | AutonomyQuotaSignal
+  ForwardSignal | CallOffSignal | AutonomyQuotaSignal | SimulatorSignal
 > = {
   mail_kim_kaiser: {
     kind: 'forwarded_mail',
@@ -59,6 +64,7 @@ export const demoSignals: Record<
     from: { name: supplierPeople.tomWeber.name, email: supplierPeople.tomWeber.email },
     body: 'Hallo Herr von Blittersdorff, für 2027 können wir den Stückpreis um 4 % senken, wenn Hollmann uns eine verbindliche Prognose über 6 Monate gibt. Den Kapazitätsplan 2028 können wir bis 11.12. schicken. Viele Grüße Tom Weber',
   },
+  rheintal_schlaegt_deal_vor: { kind: 'simulator' },
   // K5-f.4 (AU-01): Quote, die das Angebot „Mehr Spielraum für Routineantworten?“ trägt
   annahmequote_setzen: { kind: 'autonomy_quota', person: hollmannPeople.janLuka.id },
   // K5-f.4 (AU-01): Unterlagen ohne Frage und ohne Zusage; Reziproq bestätigt den Empfang, auf

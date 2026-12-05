@@ -115,6 +115,8 @@ export const routeMoves: readonly RouteMove[] = [
   // DM-01, E-K0-05 (K1-b.2): Demo-Sitzung je Person, nur im Demo-Mandanten
   move('/demo/als/$person', '/demo/als/$person', 'K1-b.2', 'bleibt', 'Demo-Sitzung'),
   move('/demo', '/demo', 'K1-g.4', 'bleibt', 'Demo-Regie'),
+  // SI-01 (K5-g.2): Zwei Fenster, nur im Demo-Mandanten
+  move('/demo/zwei-fenster', '/demo/zwei-fenster', 'K5-g.2', 'bleibt', 'Zwei Fenster'),
   move('/kurz-pruefen', '/kurz-pruefen', 'K1-e.2', 'bleibt', 'Kurz prüfen'),
   move('/erledigt', '/erledigt', 'K1-e.3', 'bleibt', 'Erledigt im Hintergrund'),
   move('/warum/$id', '/warum/$id', 'K1-e.4', 'bleibt', 'Warum'),

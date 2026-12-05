@@ -10,9 +10,18 @@ import { routeTree } from './routeTree.gen';
 import './index.css';
 import { DemoAuthProvider } from '@/features/demo/demo-auth';
 import { startBusinessTime } from '@/lib/clock';
-import { demoRestartHref, startupDemoRestart, startupDemoSession } from '@/lib/demo-session';
+import {
+  demoRestartHref,
+  embeddedWindow,
+  startupDemoRestart,
+  startupDemoSession,
+} from '@/lib/demo-session';
 
-const queryClient = new QueryClient();
+// SI-01 (K5-g.2, E-K5-28): Im Modus „Zwei Fenster“ fragen die Seiten jede Sekunde nach, damit
+// etwas aus der Mitte im anderen Fenster in unter 2 Sekunden erscheint (T5-23)
+const queryClient = new QueryClient(
+  embeddedWindow() ? { defaultOptions: { queries: { refetchInterval: 1000 } } } : {},
+);
 
 const router = createRouter({
   routeTree,

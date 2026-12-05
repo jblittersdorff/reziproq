@@ -27,8 +27,10 @@ import {
   type DemoRegie,
   type DemoRun,
   type DemoRunKey,
+  type DemoScript,
   type DemoSignalKey,
   type DemoSignalResult,
+  type DemoSimulatorStep,
   type DemoStandKey,
   type DemoStandLoaded,
   type DemoTimeRequest,
@@ -37,6 +39,7 @@ import {
   demoMonthForwardEnd,
   demoMonthForwardSchema,
   demoRegieSchema,
+  demoScriptSchema,
   demoSignalResultSchema,
   demoStandLoadedSchema,
 } from '@reziproq/shared';
@@ -67,6 +70,7 @@ import { ValueReportService } from '../value/value-report.service.js';
 import { seedAutonomyQuota } from './demo-autonomy.js';
 import { dueRuns, nextMorningRun } from './demo-clock.js';
 import { type CallOffSignal, callOffItem, demoSignals, forwardedItem } from './demo-signals.js';
+import { DemoSimulatorService } from './demo-simulator.service.js';
 
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
 
@@ -115,7 +119,65 @@ export class DemoRegieService {
     @Inject(ValueFolderService) private readonly valueFolders: ValueFolderService,
     @Inject(PotentialInitiativeService)
     private readonly potentialInitiatives: PotentialInitiativeService,
+    @Inject(DemoSimulatorService) private readonly simulator: DemoSimulatorService,
   ) {}
+
+  /**
+   * SI-01 (K5-g.2): Stand des Drehbuchs „Deal Rheintal“ aus dem, was in der Mitte steht. Schritt 1
+   * beginnt am Do 10.12., 07:30 (Demo-Uhr); 2 und 3 mit dem Vorschlag (die Mandat-Prüfung läuft beim
+   * Eintreffen), 4 mit der Antwort von Hollmann, 5 wenn der Deal gilt, 6 mit den Zusagen daraus.
+   */
+  async script(auth: AuthContext): Promise<DemoScript> {
+    const session = await this.session(auth);
+    const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    const state = await this.simulator.dealState();
+    const started = demoNow.getTime() >= Date.parse('2026-12-10T06:30:00.000Z');
+    const proposed = state.dealId !== null;
+    const done = [
+      started || proposed,
+      proposed,
+      proposed,
+      proposed && state.status !== 'vorgeschlagen',
+      state.status === 'gilt',
+      state.followups > 0,
+    ];
+    const current = done.findIndex((entry) => !entry) + 1 || 6;
+    return demoScriptSchema.parse({
+      script: 'deal_rheintal',
+      steps: done.map((entry, index) => ({ step: index + 1, done: entry })),
+      current,
+      dealId: state.dealId,
+      status: state.status,
+      demoNow: demoNow.toISOString(),
+    });
+  }
+
+  /**
+   * SI-01 (K5-g.1): „Simulator spielt Kim Kaiser“, nächster Zug nach Drehbuch. Nur im
+   * Demo-Mandanten; protokolliert mit Drehbuch, Schritt und Handelndem (Simulator).
+   */
+  async simulatorStep(
+    auth: AuthContext,
+    options: { onlyRespond?: boolean } = {},
+  ): Promise<DemoSimulatorStep> {
+    const session = await this.session(auth);
+    const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    const step = await this.simulator.next(options);
+    if (step.action) {
+      await this.log(
+        session,
+        `simulator.${step.action}`,
+        {
+          script: 'deal_rheintal',
+          step: step.action === 'vorschlag' ? 2 : 5,
+          actor: 'simulator',
+          ...step,
+        },
+        demoNow,
+      );
+    }
+    return step;
+  }
 
   async state(auth: AuthContext, runs: DemoRun[] = []): Promise<DemoRegie> {
     const session = await this.session(auth);
@@ -522,6 +584,17 @@ export class DemoRegieService {
     const handler = this.handlers.get(signal.kind);
     const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
     const externalId = `demo-${key}-${randomUUID()}`;
+    // SI-01 (K5-g.1): Rheintal schlägt vor; der Simulator sendet als Kim Kaiser, wenn sie am Zug ist
+    if (signal.kind === 'simulator') {
+      const step = await this.simulator.next();
+      const result = demoSignalResultSchema.parse({
+        key,
+        status: step.action === 'vorschlag' ? 'applied' : 'ignored',
+        objectType: 'deal',
+      });
+      await this.log(session, `signal.${key}`, { ...result, step }, demoNow);
+      return result;
+    }
     // K5-f.4 (AU-01): Quote für das Angebot; das Angebot rechnet Heute wie im Betrieb
     if (signal.kind === 'autonomy_quota') {
       const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');

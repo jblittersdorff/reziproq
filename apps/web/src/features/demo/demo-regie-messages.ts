@@ -92,6 +92,12 @@ export const demoRegieMessages = defineMessages({
       // K4-d.4c (Drehbuch K1, Schritt 7)
       rush: 'Eilabruf Rheintal',
       // K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“
+      // SI-01 (K5-g.1): Drehbuch „Deal Rheintal“, Schritt 2
+      deal: 'Rheintal schlägt Deal vor',
+      playedDeal: (applied: boolean): string =>
+        applied
+          ? 'Rheintal hat „Prognose gegen Preis“ vorgeschlagen und die Spanne geteilt. Die Mappe liegt bei Jan-Luka in Heute.'
+          : 'Rheintal hat schon vorgeschlagen; es ist nichts Neues passiert.',
       quota: 'Annahmequote setzen',
       playedQuota:
         'Annahmequote gesetzt: Jan-Luka hat 45 von 46 Routineantworten unverändert gesendet. Das Angebot erscheint in Heute.',
@@ -208,10 +214,46 @@ export const demoRegieMessages = defineMessages({
       noLink: (name: string) => `${name} hat keinen offenen Link mehr.`,
       linkFailed: 'Der Link ließ sich nicht öffnen.',
     },
+    // SI-01 (K5-g.2, Vorlage K5-Zwei-Fenster)
+    two: {
+      title: 'Demo: Zwei-Fenster-Modus',
+      regie: 'Demo-Regie',
+      script: (step: number, total: number, when: string) =>
+        `Drehbuch „Deal Rheintal“ · Schritt ${step} von ${total} · ${when}`,
+      mode: 'Zwei Fenster',
+      simulator: 'Simulator spielt Kim Kaiser',
+      buyer: 'Käuferfenster',
+      buyerWho: 'Hollmann · Jan-Luka',
+      supplier: 'Lieferantenfenster',
+      supplierWho: 'Rheintal · Kim Kaiser',
+      checks: 'Prüfpunkte im Drehbuch',
+      done: 'erledigt',
+      steps: [
+        ['Reibung', 'Wertkonto zeigt 23 Eilabrufe, Rheintal teilt seine Spanne'],
+        ['Rheintal schlägt vor', 'Regie „Rheintal schlägt Deal vor“ · Mappe erscheint in Heute'],
+        ['Mandat prüft', 'ein Punkt außerhalb, Empfehlung „mit Bedingung“'],
+        ['Varianten', '1,8 % neu rechnen: für Rheintal womöglich ein Minus'],
+        ['Annehmen, Kim bestätigt', 'Bestätigung erscheint live im Käuferfenster'],
+        ['Folgen', 'Zusagen in der Akte, Initiative R3, Plan Version 3'],
+      ] as [string, string][],
+      note: 'Beide Fenster laufen auf demselben Demo-Mandanten. Was in der Mitte entsteht, erscheint auf beiden Seiten; Privates bleibt im eigenen Fenster. Ohne zweite Person spielt der Simulator Kim Kaiser nach Drehbuch.',
+      notDemo: 'Den Zwei-Fenster-Modus gibt es nur im Demo-Mandanten.',
+      back: 'Demo-Regie',
+    },
     counterpart: {
       label: 'Gegenüber',
       one: 'Ein Fenster',
-      later: 'Zwei Fenster und der Simulator für Kim Kaiser folgen mit K5 (SI-01).',
+      // SI-01 (K5-g.1): Simulator spielt Kim Kaiser nach Drehbuch
+      step: 'Simulator: Kim Kaiser ist am Zug',
+      // SI-01 (K5-g.2): Zwei Fenster öffnen
+      twoWindows: 'Zwei Fenster öffnen',
+      played: (action: 'vorschlag' | 'bestaetigung' | null): string =>
+        action === 'vorschlag'
+          ? 'Kim Kaiser hat den Deal vorgeschlagen und die Spanne geteilt.'
+          : action === 'bestaetigung'
+            ? 'Kim Kaiser hat bestätigt. Der Deal gilt.'
+            : 'Kim Kaiser ist gerade nicht am Zug.',
+      note: 'Ohne zweite Person spielt der Simulator Kim Kaiser nach Drehbuch, mit ihren Rechten und ihrer Kennzeichnung.',
     },
     ai: {
       label: 'Antworten der KI',
@@ -295,6 +337,11 @@ export const demoRegieMessages = defineMessages({
       mailPrice: 'Mail with price −4 %',
       note: 'Every signal runs through the same services as in production: triage, workers, drafts, done.',
       rush: 'Rheintal rush call-off',
+      deal: 'Rheintal proposes a deal',
+      playedDeal: (applied: boolean): string =>
+        applied
+          ? 'Rheintal proposed “Forecast for price” and shared its range. The folder is in Jan-Luka’s Today.'
+          : 'Rheintal has already proposed; nothing new happened.',
       quota: 'Set acceptance rate',
       playedQuota:
         'Acceptance rate set: Jan-Luka sent 45 of 46 routine replies unchanged. The offer appears in Today.',
@@ -405,10 +452,43 @@ export const demoRegieMessages = defineMessages({
       noLink: (name: string) => `${name} no longer has an open link.`,
       linkFailed: 'The link could not be opened.',
     },
+    two: {
+      title: 'Demo: two-window mode',
+      regie: 'Demo director',
+      script: (step: number, total: number, when: string) =>
+        `Script “Deal Rheintal” · step ${step} of ${total} · ${when}`,
+      mode: 'Two windows',
+      simulator: 'Simulator plays Kim Kaiser',
+      buyer: 'Buyer window',
+      buyerWho: 'Hollmann · Jan-Luka',
+      supplier: 'Supplier window',
+      supplierWho: 'Rheintal · Kim Kaiser',
+      checks: 'Checkpoints in the script',
+      done: 'done',
+      steps: [
+        ['Friction', 'Value account shows 23 rush call-offs, Rheintal shares its range'],
+        ['Rheintal proposes', 'Director “Rheintal proposes a deal” · folder appears in Today'],
+        ['Mandate checks', 'one point outside, recommendation “with condition”'],
+        ['Variants', 'recalculate 1.8 %: possibly a minus for Rheintal'],
+        ['Accept, Kim confirms', 'confirmation appears live in the buyer window'],
+        ['Consequences', 'commitments in the file, initiative R3, plan version 3'],
+      ] as [string, string][],
+      note: 'Both windows run on the same demo tenant. What arises in the shared space appears on both sides; private content stays in its own window. Without a second person, the simulator plays Kim Kaiser by script.',
+      notDemo: 'Two-window mode exists only in the demo tenant.',
+      back: 'Demo director',
+    },
     counterpart: {
       label: 'Counterpart',
       one: 'One window',
-      later: 'Two windows and the simulator for Kim Kaiser come with K5 (SI-01).',
+      step: 'Simulator: Kim Kaiser’s turn',
+      twoWindows: 'Open two windows',
+      played: (action: 'vorschlag' | 'bestaetigung' | null): string =>
+        action === 'vorschlag'
+          ? 'Kim Kaiser proposed the deal and shared the range.'
+          : action === 'bestaetigung'
+            ? 'Kim Kaiser confirmed. The deal applies.'
+            : 'It is not Kim Kaiser’s turn right now.',
+      note: 'Without a second person, the simulator plays Kim Kaiser by script, with her rights and her marking.',
     },
     ai: {
       label: 'AI answers',

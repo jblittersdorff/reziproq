@@ -125,8 +125,10 @@ import {
   demoMeetingEndedSchema,
   demoMonthForwardSchema,
   demoRegieSchema,
+  demoScriptSchema,
   demoSessionSchema,
   demoSignalResultSchema,
+  demoSimulatorStepSchema,
   demoStandLoadedSchema,
   deviationExplanationsSchema,
   doneListSchema,
@@ -2669,6 +2671,27 @@ export const resetDemo = (accessToken: string) =>
 /** Signal einspielen; läuft durch dieselben Dienste wie im Betrieb */
 export const playDemoSignal = (accessToken: string, key: DemoSignalKey) =>
   sendJson('POST', '/demo/regie/signal', { key }, demoSignalResultSchema, accessToken);
+
+/**
+ * SI-01 (K5-g.1): Simulator spielt Kim Kaiser, nächster Zug nach Drehbuch; im Zwei-Fenster-Modus
+ * nur antworten (K5-g.2)
+ */
+export const playSimulatorStep = (accessToken: string, onlyRespond = false) =>
+  sendJson(
+    'POST',
+    `/demo/regie/simulator${onlyRespond ? '?nur=antwort' : ''}`,
+    {},
+    demoSimulatorStepSchema,
+    accessToken,
+  );
+
+/** SI-01 (K5-g.2): Stand des Drehbuchs „Deal Rheintal“, jede Sekunde neu */
+export const demoScriptQueryOptions = (accessToken: string) =>
+  queryOptions({
+    queryKey: ['demo', 'drehbuch'],
+    queryFn: () => getJson('/demo/regie/drehbuch', demoScriptSchema, accessToken),
+    refetchInterval: 1000,
+  });
 
 /** E-K2-18 (K2-d.7c): neues Token für den offenen Link einer Person, für das zweite Fenster */
 export const openDemoLink = (accessToken: string, person: string) =>

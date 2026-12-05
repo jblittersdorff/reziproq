@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Put, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Put, Query, Res } from '@nestjs/common';
 import {
   businessTimeHeader,
   type DemoLink,
@@ -7,8 +7,10 @@ import {
   type DemoModeRequest,
   type DemoMonthForward,
   type DemoRegie,
+  type DemoScript,
   type DemoSignalRequest,
   type DemoSignalResult,
+  type DemoSimulatorStep,
   type DemoStandLoaded,
   type DemoStandRequest,
   type DemoTimeRequest,
@@ -55,6 +57,27 @@ export class DemoRegieController {
     @Body(new ZodValidationPipe(demoSignalRequestSchema)) body: DemoSignalRequest,
   ): Promise<DemoSignalResult> {
     return this.regie.signal(auth, body.key);
+  }
+
+  /**
+   * SI-01 (K5-g.1): Simulator spielt Kim Kaiser, nächster Zug nach Drehbuch; `?nur=antwort` (K5-g.2,
+   * Zwei Fenster): nur antworten, nie selbst vorschlagen
+   */
+  @Post('simulator')
+  @HttpCode(200)
+  @Requires('demo.regie')
+  simulator(
+    @CurrentUser() auth: AuthContext,
+    @Query('nur') nur?: string,
+  ): Promise<DemoSimulatorStep> {
+    return this.regie.simulatorStep(auth, { onlyRespond: nur === 'antwort' });
+  }
+
+  /** SI-01 (K5-g.2): Stand des Drehbuchs „Deal Rheintal“ für Regie-Leiste und Prüfpunkte */
+  @Get('drehbuch')
+  @Requires('demo.regie')
+  script(@CurrentUser() auth: AuthContext): Promise<DemoScript> {
+    return this.regie.script(auth);
   }
 
   /** E-K2-18 (K2-d.7c): Link-Seite einer Person des Gegenübers im zweiten Fenster */

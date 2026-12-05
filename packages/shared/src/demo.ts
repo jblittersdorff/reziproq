@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { aiModeValues } from './ai-gateway.js';
+import { dealStatuses } from './deals.js';
 import { orgRoles } from './permissions.js';
 
 // DM-01, E-K0-05 (K1-b.2): Demo-Sitzung je Person im Demo-Mandanten, ohne Zitadel. Nur lokal mit
@@ -175,6 +176,8 @@ export const demoSignalKeys = [
   // AU-01 (K5-f.4, DM-01 „Autonomie wird verdient“): Quote für das Angebot und eine Routine-Mail
   'annahmequote_setzen',
   'mail_8d_bericht',
+  // SI-01 (K5-g.1): Drehbuch „Deal Rheintal“, Schritt 2; der Simulator sendet als Kim Kaiser
+  'rheintal_schlaegt_deal_vor',
 ] as const;
 export type DemoSignalKey = (typeof demoSignalKeys)[number];
 
@@ -188,6 +191,33 @@ export const demoSignalResultSchema = z.object({
   objectType: z.string().nullable(),
 });
 export type DemoSignalResult = z.infer<typeof demoSignalResultSchema>;
+
+/**
+ * SI-01 (K5-g.1, E-K5-29): ein Zug des Simulators als Kim Kaiser im Drehbuch „Deal Rheintal“;
+ * action null, wenn sie nicht am Zug ist
+ */
+export const demoSimulatorStepSchema = z.object({
+  action: z.enum(['vorschlag', 'bestaetigung']).nullable(),
+  dealId: z.uuid().nullable(),
+  status: z.enum(dealStatuses).nullable(),
+});
+export type DemoSimulatorStep = z.infer<typeof demoSimulatorStepSchema>;
+
+/**
+ * SI-01 (K5-g.2): Stand des Drehbuchs „Deal Rheintal“ für die Regie-Leiste und die Prüfpunkte im
+ * Zwei-Fenster-Modus. Abgeleitet aus dem, was in der Mitte steht (Deal, Status, Zusagen daraus).
+ */
+export const demoScriptSchema = z.object({
+  script: z.literal('deal_rheintal'),
+  steps: z.array(z.object({ step: z.number().int().min(1).max(6), done: z.boolean() })),
+  /** Erster offener Schritt, sonst 6 */
+  current: z.number().int().min(1).max(6),
+  dealId: z.uuid().nullable(),
+  status: z.enum(dealStatuses).nullable(),
+  /** Uhr des Demo-Mandanten */
+  demoNow: z.iso.datetime({ offset: true }),
+});
+export type DemoScript = z.infer<typeof demoScriptSchema>;
 
 /** Antworten der KI für alle Organisationen der Demo (Regie) */
 export const demoModeRequestSchema = z.object({ mode: z.enum(aiModeValues) }).strict();

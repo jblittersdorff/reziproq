@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AgentsModule } from '../agents/agents.module.js';
 import { CommitmentsModule } from '../commitments/commitments.module.js';
+import { DealsModule } from '../deals/deals.module.js';
 import { DecksModule } from '../decks/decks.module.js';
 import { FeedbackModule } from '../feedback/feedback.module.js';
 import { HintsModule } from '../hints/hints.module.js';
@@ -18,6 +19,7 @@ import { ValueModule } from '../value/value.module.js';
 import { DemoController } from './demo.controller.js';
 import { DemoRegieController } from './demo-regie.controller.js';
 import { DemoRegieService } from './demo-regie.service.js';
+import { DemoSimulatorService } from './demo-simulator.service.js';
 
 /**
  * DM-01: Demo-Mandant und Demo-Regie (K1-b, K1-g); Demo-Tokens kommen aus dem Auth-Modul. Die Regie
@@ -43,8 +45,10 @@ import { DemoRegieService } from './demo-regie.service.js';
     TodayModule,
     // K4-f.1: Wertbericht entwerfen beim Vorrücken der Uhr
     ValueModule,
+    // SI-01 (K5-g.1): der Simulator handelt über den Deal-Dienst
+    DealsModule,
   ],
   controllers: [DemoController, DemoRegieController],
-  providers: [DemoRegieService],
+  providers: [DemoRegieService, DemoSimulatorService],
 })
 export class DemoModule {}
