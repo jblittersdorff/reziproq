@@ -170,6 +170,8 @@ describe('PLT-02 in der Datenbank', () => {
       'mandate',
       // DL-01 (K5-d.1): Prüfung einer Fassung gegen das Mandat
       'mandate_check',
+      // MV-01 (K6-d): Mandat-Vorschläge
+      'mandate_proposal',
       'material_group',
       'material_group_analysis',
       'material_group_approval',

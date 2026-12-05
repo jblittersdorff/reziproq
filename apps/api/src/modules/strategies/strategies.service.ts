@@ -9,8 +9,11 @@ import { currentTime, loadMaterialGroupDefaults, sql, type TenantTransaction } f
 import {
   confirmableParts,
   countsInStrategy,
+  deriveMandateProposal,
   distinctSources,
   draftStrategyFromFacts,
+  mandateGoalSchema,
+  mandateLimitSchema,
   type StrategyAnswer,
   type StrategyDecision,
   type StrategyFacts,
@@ -582,9 +585,67 @@ export class StrategiesService {
           insert into strategy_signoff (org_id, version_id, user_id, role, signed_at)
           values (${orgId}, ${versionId}, ${auth.userId}, 'lead', ${currentTime()})
           on conflict (version_id, user_id) do nothing`);
+        // MV-01 Ablauf 1: Erst die festgehaltene Freigabe erzeugt Mandat-Vorschläge
+        if (body.decision !== 'wiedervorlage') {
+          await this.proposeMandates(scope, versionId, orgId, lead?.id ?? auth.userId);
+        }
       }
       return this.folderIn(auth, scope, versionId, ref.version);
     });
+  }
+
+  /**
+   * MV-01 Ablauf 2 und 3 (E-K6-14): je Lieferant aus Teil 4 (Aussage „mandat“) ein Vorschlag gegen
+   * das geltende Mandat; zuständig ist die verantwortliche Person (SRO) der Beziehung, sonst der Lead.
+   */
+  private async proposeMandates(scope: Scope, versionId: string, orgId: string, lead: string) {
+    const { tx, group } = scope;
+    const items = (
+      await tx.execute<{ body: unknown }>(sql`
+        select i.body from strategy_item i join strategy_part p on p.id = i.part_id
+        where p.version_id = ${versionId} and i.kind = 'mandat'
+          and i.state in ('gewaehlt', 'bestaetigt')
+        order by i.position`)
+    ).rows;
+    if (items.length === 0) return;
+    const relationships = (
+      await tx.execute<{
+        id: string;
+        name: string;
+        sro: string | null;
+        mandate_id: string | null;
+        goals: unknown;
+        limits: unknown;
+      }>(sql`
+        select r.id, coalesce(side.display_name, o.name) as name,
+          (select m.user_id from relationship_member m where m.relationship_id = r.id
+            and m.org_id = ${orgId} and m.team_role = 'sro' order by m.user_id limit 1) as sro,
+          md.id as mandate_id, md.goals, md.limits
+        from relationship_material_group rg
+        join relationship r on r.id = rg.relationship_id and r.status = 'active'
+        join organization o on o.id = r.supplier_org_id
+        join relationship_side side on side.relationship_id = r.id and side.org_id = ${orgId}
+        left join mandate md on md.relationship_id = r.id and md.status = 'confirmed'
+        where rg.material_group_id = ${group.id} and rg.is_primary`)
+    ).rows;
+    for (const row of items) {
+      const body = strategyItemBodySchema.parse(row.body);
+      const relationship = relationships.find((entry) => entry.name === body.title);
+      if (!relationship || !body.points || body.points.length === 0) continue;
+      const goals = z.array(mandateGoalSchema).safeParse(relationship.goals);
+      const limits = z.array(mandateLimitSchema).safeParse(relationship.limits);
+      const mandate =
+        relationship.mandate_id && goals.success && limits.success
+          ? { goals: goals.data, limits: limits.data }
+          : null;
+      const points = deriveMandateProposal(mandate, body.points, body.keeps ?? []);
+      await tx.execute(sql`
+        insert into mandate_proposal (relationship_id, mandate_id, strategy_version_id, points,
+          owner_user_id, created_at)
+        values (${relationship.id}, ${relationship.mandate_id}, ${versionId},
+          ${JSON.stringify(points)}::jsonb, ${relationship.sro ?? lead}, ${currentTime()})
+        on conflict (relationship_id, strategy_version_id) do nothing`);
+    }
   }
 
   private async leadOf(scope: Scope) {

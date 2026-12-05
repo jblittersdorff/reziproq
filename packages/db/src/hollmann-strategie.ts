@@ -100,6 +100,143 @@ const swot = (code: string, title: string, source: string): ItemSeed => ({
   v3: 'gewaehlt',
 });
 
+const neverWithoutSara = {
+  label: 'Nie ohne Sara Ost',
+  kind: 'never_without' as const,
+  min: null,
+  max: null,
+  unit: null,
+  source: 'strategy',
+};
+const mandateItem = (
+  title: string,
+  detail: string,
+  points: NonNullable<StrategyItemBody['points']>,
+  keeps: NonNullable<StrategyItemBody['keeps']> = [],
+): ItemSeed => ({
+  part: 4,
+  kind: 'mandat',
+  body: { title, detail, points, keeps },
+  origin: 'reziproq',
+  sources: [data('Supplier Map 2026'), data('Mandate der Beziehungen')],
+  v3: 'gewaehlt',
+});
+const mandateItems: ItemSeed[] = [
+  mandateItem(
+    'Rheintal Elektronik',
+    'Anteil bis 52 %, Laminat, Kupfer',
+    [
+      {
+        key: 'ziel',
+        proposal: 'dazu: Anteil von 38 auf 52 % bis 2028',
+        reason: 'Supplier Map der Strategie',
+        apply: {
+          goals: [{ key: 'share', text: 'Anteil von 38 auf 52 % bis 2028', source: 'strategy' }],
+        },
+      },
+      {
+        key: 'menge',
+        proposal:
+          'Mengenzusage bis 52 % des Bedarfs 2028 erlaubt, nur gegen reservierte Kapazität; über 70 % weiter nie ohne Sara Ost',
+        reason: 'Hebel „Bedarfe bündeln“',
+        apply: {
+          limits: [
+            {
+              ...neverWithoutSara,
+              key: 'volume_guarantee',
+              text: 'Mengenzusage bis 52 % des Bedarfs 2028 nur gegen reservierte Kapazität; Volumengarantie über 70 %',
+            },
+          ],
+        },
+      },
+      {
+        key: 'rohstoffe',
+        proposal:
+          'Laminat kauft Hollmann ab Q3/2027 direkt, Rheintal ruft ab. Kupferklausel nur mit Basis 10/2026 und Schwelle 5 %, in beide Richtungen',
+        reason: 'Hebel „Second-Level Buying“ · Ziel 2 aus dem JBP',
+        apply: {
+          limits: [
+            {
+              key: 'copper_clause',
+              label: 'Rohstoffe',
+              kind: 'max',
+              min: null,
+              max: 5,
+              unit: 'percent',
+              text: 'Laminat ab Q3/2027 direkt, Rheintal ruft ab; Kupferklausel nur mit Basis 10/2026, Schwelle 5 %, in beide Richtungen',
+              source: 'strategy',
+            },
+          ],
+        },
+      },
+    ],
+    [
+      {
+        key: 'preis',
+        reason:
+          'Die Strategie hebt die Preisverbesserung auf 3,5 % im Jahr. Die kommt vor allem aus der Ausschreibung Mehrlagen; bei Rheintal haben Kapazität und Prognose Vorrang.',
+      },
+      {
+        key: 'prognose',
+        reason: 'Laminat direkt nimmt Rheintal das Materialrisiko; mehr Bindung ist nicht nötig.',
+      },
+    ],
+  ),
+  mandateItem('Saar Circuits', 'Mengenzusagen höchstens 25 %', [
+    {
+      key: 'menge',
+      proposal: 'Mengenzusagen höchstens 25 % des Bedarfs',
+      reason: 'Supplier Map der Strategie: Anteil 27 → 23 %',
+      apply: {
+        limits: [
+          {
+            key: 'volume_cap',
+            label: 'Menge',
+            kind: 'max',
+            min: null,
+            max: 25,
+            unit: 'percent',
+            text: 'Mengenzusagen höchstens 25 % des Bedarfs',
+            source: 'strategy',
+          },
+        ],
+      },
+    },
+  ]),
+  mandateItem('Donau Print', 'keine neuen Teile, Auslauf bis Q4/2027', [
+    {
+      key: 'menge',
+      proposal: 'keine neuen Teile, Auslauf bis Q4/2027',
+      reason: 'Supplier Map der Strategie: Ausstieg bis 2028',
+      apply: {
+        limits: [
+          {
+            ...neverWithoutSara,
+            key: 'volume_new_parts',
+            text: 'Neue Teile an Donau Print',
+          },
+        ],
+      },
+    },
+  ]),
+  mandateItem('Moldau PCB', 'Starrflex qualifizieren, Anteil bis 20 %', [
+    {
+      key: 'ziel',
+      proposal: 'Starrflex qualifizieren, Anteil bis 20 % bis 2028',
+      reason: 'Hebel „Neue Lieferanten einführen“',
+      apply: {
+        goals: [
+          {
+            key: 'share',
+            text: 'Starrflex qualifizieren, Anteil bis 20 % bis 2028',
+            source: 'strategy',
+          },
+        ],
+      },
+    },
+  ]),
+];
+
 const items: ItemSeed[] = [
   // Teil 1 · Rahmen und Ziele
   team('Sara Ost', 'Lead · BU Antriebe'),
@@ -565,23 +702,8 @@ const items: ItemSeed[] = [
       v3: 'gewaehlt',
     }),
   ),
-  ...(
-    [
-      ['Rheintal Elektronik', 'Anteil bis 52 %, Kupferklausel in beide Richtungen'],
-      ['Saar Circuits', 'Anteil 23 %, Preisgleitklausel prüfen'],
-      ['Donau Print', 'keine neuen Teile, Ausstieg bis 2028'],
-      ['Moldau PCB', 'Erstmuster Starrflex, Anteil bis 20 %'],
-    ] as const
-  ).map(
-    ([title, detail]): ItemSeed => ({
-      part: 4,
-      kind: 'mandat',
-      body: { title, detail },
-      origin: 'reziproq',
-      sources: [data('Supplier Map 2026'), data('Mandate der Beziehungen')],
-      v3: 'gewaehlt',
-    }),
-  ),
+  // Vorschau der Mandat-Vorschläge (MV-01, Demo Rheintal): was sich je Punkt ändert und was bleibt
+  ...mandateItems,
 ];
 
 const at = (iso: string) => new Date(iso);

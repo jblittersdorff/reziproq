@@ -1,6 +1,11 @@
-import { type Database, hollmannPeople } from '@reziproq/db';
-import { strategyFolderSchema, strategyViewSchema } from '@reziproq/shared';
+import { type Database, hollmannPeople, sql } from '@reziproq/db';
+import {
+  mandateProposalPointSchema,
+  strategyFolderSchema,
+  strategyViewSchema,
+} from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
 
@@ -91,6 +96,29 @@ describe('ST-01 Strategie freigeben', () => {
       ).toBe(200);
     }
 
+    // Das Mandat Rheintal gilt (wie nach dem Drehbuch K2); der Vorschlag rechnet gegen das geltende
+    const rheintal = '4e0a0000-0000-7000-8000-000000000301';
+    const mandate = (await call(janLuka.id, 'GET', `/beziehungen/${rheintal}/mandat`)).body as {
+      draft: { id: string } | null;
+    };
+    if (mandate.draft) {
+      const token = (
+        (
+          await call(janLuka.id, 'POST', `/beziehungen/${rheintal}/mandat/token`, {
+            versionId: mandate.draft.id,
+          })
+        ).body as { confirm: string }
+      ).confirm;
+      expect(
+        (
+          await call(janLuka.id, 'POST', `/beziehungen/${rheintal}/mandat/bestaetigen`, {
+            versionId: mandate.draft.id,
+            token,
+          })
+        ).status,
+      ).toBe(200);
+    }
+
     const folder = strategyFolderSchema.parse(
       (await call(saraOst.id, 'GET', `/mappe/strategie/${version3}`)).body,
     );
@@ -117,6 +145,38 @@ describe('ST-01 Strategie freigeben', () => {
     expect(valid.versions.map((entry) => [entry.version, entry.status])).toEqual([
       [3, 'freigegeben'],
       [2, 'abgeloest'],
+    ]);
+  });
+
+  it('MV-01: Mit der Freigabe entsteht je Lieferant ein Mandat-Vorschlag bei der zuständigen Person', async () => {
+    const rows = (
+      await db.execute<{ name: string; owner: string; state: string; points: unknown }>(sql`
+        select o.name, u.name as owner, p.state, p.points
+        from mandate_proposal p
+        join relationship r on r.id = p.relationship_id
+        join organization o on o.id = r.supplier_org_id
+        join app_user u on u.id = p.owner_user_id
+        where p.strategy_version_id = ${version3}
+        order by o.name`)
+    ).rows;
+    expect(rows.map((row) => row.name)).toEqual([
+      'Donau Print',
+      'Moldau PCB',
+      'Rheintal Elektronik',
+      'Saar Circuits',
+    ]);
+    expect(rows.every((row) => row.state === 'offen')).toBe(true);
+    const rheintal = rows.find((row) => row.name === 'Rheintal Elektronik');
+    expect(rheintal?.owner).toBe('Jan-Luka von Blittersdorff');
+    const points = z.array(mandateProposalPointSchema).parse(rheintal?.points);
+    expect(points.map((point) => [point.key, point.status])).toEqual([
+      ['ziel', 'geaendert'],
+      ['menge', 'geaendert'],
+      ['rohstoffe', 'neu'],
+      ['preis', 'bleibt'],
+      ['prognose', 'bleibt'],
+      ['laufzeit', 'bleibt'],
+      ['selbst', 'bleibt'],
     ]);
   });
 });

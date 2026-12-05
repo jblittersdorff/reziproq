@@ -11,7 +11,9 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { appUser } from './app-user.js';
 import { relationship } from './relationship.js';
+import { strategyVersion } from './strategy.js';
 
 export const mandateStatuses = ['draft', 'confirmed', 'superseded', 'discarded'] as const;
 
@@ -66,5 +68,49 @@ export const mandate = pgTable(
       .on(table.relationshipId)
       .where(sql`${table.status} = 'confirmed'`),
     index('mandate_relationship').on(table.relationshipId),
+  ],
+);
+
+export const mandateProposalStates = ['offen', 'uebernommen', 'teilweise', 'abgelehnt'] as const;
+
+/**
+ * MV-01 (K6-d, E-K6-14): Vorschlag für ein angepasstes Mandat nach der Freigabe einer Strategie, nur
+ * für den Käufer (buyer_private). Je Punkt heute, Vorschlag, Grund, Status und Entscheidung
+ * (`points`). Gültig wird er erst mit der Bestätigung der zuständigen Person, als neue
+ * Mandatsversion (`new_mandate_id`).
+ */
+export const mandateProposal = pgTable(
+  'mandate_proposal',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    relationshipId: uuid()
+      .notNull()
+      .references(() => relationship.id),
+    /** Das geltende Mandat beim Vorschlag; ohne Mandat leer */
+    mandateId: uuid().references(() => mandate.id),
+    strategyVersionId: uuid()
+      .notNull()
+      .references(() => strategyVersion.id, { onDelete: 'cascade' }),
+    points: jsonb().notNull(),
+    ownerUserId: text()
+      .notNull()
+      .references(() => appUser.id),
+    state: text({ enum: mandateProposalStates }).notNull().default('offen'),
+    decidedBy: text().references(() => appUser.id),
+    decidedAt: timestamp({ withTimezone: true }),
+    declineReason: text(),
+    newMandateId: uuid().references(() => mandate.id),
+    remindedAt: timestamp({ withTimezone: true }),
+    leadNotifiedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+  },
+  (table) => [
+    check(
+      'mandate_proposal_state',
+      sql`${table.state} in ('offen', 'uebernommen', 'teilweise', 'abgelehnt')`,
+    ),
+    check('mandate_proposal_points_list', sql`jsonb_typeof(${table.points}) = 'array'`),
+    unique('mandate_proposal_once').on(table.relationshipId, table.strategyVersionId),
+    index('mandate_proposal_owner').on(table.ownerUserId, table.state),
   ],
 );

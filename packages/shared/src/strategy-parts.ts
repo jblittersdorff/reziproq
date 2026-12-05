@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mandatePointChangeSchema, mandatePointKeepSchema } from './mandate-proposals.js';
 import { strategyValueBasisSchema, strategyValueTypes } from './strategy-value.js';
 
 // ST-01 (K6-a, E-K6-7 ff.): Warengruppenstrategie als Version in vier Teilen. Reziproq schlägt
@@ -99,6 +100,9 @@ export const strategyItemBodySchema = z.object({
   /** Wertart und Rechenweg einer Initiative für die Wert-Engine (K6-c, G-6) */
   valueType: z.enum(strategyValueTypes).optional(),
   basis: strategyValueBasisSchema.optional(),
+  /** Mandat-Vorschlag je Lieferant (Aussage „mandat“, MV-01): Änderungen und was bleibt */
+  points: z.array(mandatePointChangeSchema).optional(),
+  keeps: z.array(mandatePointKeepSchema).optional(),
   /** Volumen einer Vergabe in Cent (EUR) */
   volumeCents: z.number().int().min(0).optional(),
   /** Prüffragen je Zieldimension (Vergabe) */

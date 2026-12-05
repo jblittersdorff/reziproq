@@ -1201,6 +1201,16 @@ export const layerRegister: Record<string, LayerEntry> = {
       question: 'Probe?',
     }),
   },
+  // MV-01 (K6-d): Vorschläge für ein angepasstes Mandat, nur für den Käufer (nach den Versionen,
+  // auf die sie zeigen)
+  mandate_proposal: {
+    kind: 'buyer_private',
+    testValues: ({ buyer, probe }) => ({
+      strategy_version_id: buyer && probe('strategy_version', buyer),
+      points: '[]',
+      owner_user_id: 'demo-test-oem-1',
+    }),
+  },
   note: {
     kind: 'org_private',
     testValues: ({ orgUser }) => ({
