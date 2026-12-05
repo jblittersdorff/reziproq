@@ -187,7 +187,12 @@ export function DemoRegiePage() {
     mutationFn: (key: DemoStandKey) => loadDemoStand(accessToken, key),
     onMutate: (key) =>
       setStatus({
-        message: key === 'k5_vor5' ? text.reset.standK5Running : text.reset.standRunning,
+        message:
+          key === 'k5_vor5'
+            ? text.reset.standK5Running
+            : key === 'k6_freigabe'
+              ? text.reset.standK6Running
+              : text.reset.standRunning,
         tone: 'success',
       }),
     onSuccess: (next, key) => {
@@ -196,7 +201,9 @@ export function DemoRegiePage() {
         message:
           key === 'k5_vor5'
             ? text.reset.standK5Done(clock, next.stand.built)
-            : text.reset.standDone(clock, next.stand.built),
+            : key === 'k6_freigabe'
+              ? text.reset.standK6Done(clock, next.stand.built)
+              : text.reset.standDone(clock, next.stand.built),
         tone: 'success',
       });
       refresh(next);
@@ -584,6 +591,17 @@ export function DemoRegiePage() {
                 onConfirm={() => stand.mutate('k5_vor5')}
               >
                 {text.reset.standK5Action}
+              </ConfirmButton>
+            </div>
+            <p className="text-detail text-muted-foreground">{text.reset.standK6Text}</p>
+            <div>
+              <ConfirmButton
+                question={text.reset.standK6Question}
+                confirmLabel={text.reset.standConfirm}
+                cancelLabel={text.reset.cancel}
+                onConfirm={() => stand.mutate('k6_freigabe')}
+              >
+                {text.reset.standK6Action}
               </ConfirmButton>
             </div>
           </SectionCard>

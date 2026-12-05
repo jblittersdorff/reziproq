@@ -299,6 +299,16 @@ export const demoRegieMessages = defineMessages({
         built
           ? `Stand vor Schritt 5 aus den Schritten erzeugt und geladen, Uhr auf ${clock}.`
           : `Stand vor Schritt 5 geladen, Uhr auf ${clock}.`,
+      // K6-e.3 (DM-01 Drehbuch K6): Notfall nach der Freigabe der Strategie
+      standK6Text:
+        'Für das Drehbuch „Strategie wirkt“: den Stand nach der Freigabe laden (Kupfer-Signal übernommen, Strategie Leiterplatten Version 3 am Mi 09.12. freigegeben, Mandat-Vorschläge liegen bei Jan-Luka und Paul Hahn). Beim ersten Mal entsteht er aus den Schritten, das dauert etwa eine Minute.',
+      standK6Action: 'Stand laden: nach Freigabe (Strategie wirkt)',
+      standK6Question: 'Stand nach der Freigabe laden?',
+      standK6Running: 'Reziproq lädt den Stand nach der Freigabe …',
+      standK6Done: (clock: string, built: boolean) =>
+        built
+          ? `Stand nach der Freigabe aus den Schritten erzeugt und geladen, Uhr auf ${clock}.`
+          : `Stand nach der Freigabe geladen, Uhr auf ${clock}.`,
     },
   },
   en: {
@@ -547,6 +557,15 @@ export const demoRegieMessages = defineMessages({
         built
           ? `State before step 5 built from the steps and loaded, clock at ${clock}.`
           : `State before step 5 loaded, clock at ${clock}.`,
+      standK6Text:
+        'For the script “Strategy takes effect”: load the state after approval (copper signal adopted, PCB strategy version 3 approved on Wed 09.12., mandate suggestions with Jan-Luka and Paul Hahn). The first time it is built from the steps, which takes about a minute.',
+      standK6Action: 'Load state: after approval (Strategy takes effect)',
+      standK6Question: 'Load the state after approval?',
+      standK6Running: 'Reziproq is loading the state after approval …',
+      standK6Done: (clock: string, built: boolean) =>
+        built
+          ? `State after approval built from the steps and loaded, clock at ${clock}.`
+          : `State after approval loaded, clock at ${clock}.`,
     },
   },
 });

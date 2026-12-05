@@ -511,6 +511,8 @@ export class DemoRegieService {
       await this.reset(auth);
       if (key === 'k5_vor5') {
         await this.k5Steps(session);
+      } else if (key === 'k6_freigabe') {
+        await this.k6Steps(auth, session);
       } else {
         await this.k4Steps(session);
         await this.monthForward(auth);
@@ -548,6 +550,68 @@ export class DemoRegieService {
     const to = berlinTime('2026-12-10', 8, 40);
     if (to > from) await this.advanceTo(session, from, to);
     await this.simulator.next();
+  }
+
+  /**
+   * DM-01 Drehbuch K6 bis nach Schritt 4 (K6-e.3): Das Mandat Rheintal gilt (wie nach Drehbuch K2).
+   * Regie „Kupferpreis +8 %“, Jan-Luka übernimmt die Vorschläge des Signals und die zwei Hebel in
+   * Teil 3; Jonas Feld bestätigt die Teile 3 und 4; die Uhr rückt mit allen Läufen auf Mi 09.12.,
+   * 11:40; Sara Ost hält die Freigabe fest, mit Token. Danach liegen die Mandat-Vorschläge bereit.
+   */
+  private async k6Steps(auth: AuthContext, session: Session) {
+    const janLuka = await this.personAuth(hollmannPeople.janLuka.id);
+    const jonasFeld = await this.personAuth(hollmannPeople.jonasFeld.id);
+    const saraOst = await this.personAuth(hollmannPeople.saraOst.id);
+    const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal')?.relationshipId;
+    const group = hollmann.leiterplatten.id;
+    if (!rheintal) throw new ConflictException({ statusCode: 409, code: 'nur_hollmann' });
+    const mandate = await this.mandates.view(janLuka, rheintal);
+    if (!mandate.current && mandate.draft) {
+      const { confirm } = await this.mandates.token(janLuka, rheintal, mandate.draft.id);
+      await this.mandates.confirm(janLuka, rheintal, {
+        versionId: mandate.draft.id,
+        token: confirm,
+      });
+    }
+    await this.signal(auth, 'kupferpreis_plus_8');
+    const [signal] = await this.tenant.run(
+      session,
+      async (tx) =>
+        (
+          await tx.execute<{ id: string }>(sql`
+            select id from market_signal
+            where material_group_id = ${group} and kind = 'rohstoff' and state = 'neu'
+            order by detected_at desc limit 1`)
+        ).rows,
+      { readOnly: true },
+    );
+    if (signal) await this.market.decide(janLuka, signal.id, { decision: 'uebernehmen' });
+    const view = await this.strategies.view(janLuka, group);
+    for (const item of view.parts[2]?.items.filter((entry) => entry.state === 'vorschlag') ?? []) {
+      await this.strategies.decide(janLuka, group, item.id, { decision: 'uebernehmen' });
+    }
+    for (const part of [3, 4]) {
+      const current = await this.strategies.view(jonasFeld, group);
+      const id = current.parts.find((entry) => entry.part === part)?.id;
+      if (id) await this.strategies.confirm(jonasFeld, group, id);
+    }
+    const from = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    const to = berlinTime('2026-12-09', 11, 40);
+    if (to > from) await this.advanceTo(session, from, to);
+    const version = (await this.strategies.view(saraOst, group)).version;
+    if (!version) throw new ConflictException({ statusCode: 409, code: 'stand_fehlt' });
+    const { confirm } = await inOrgClock(this.accounts, session.organizationId, () =>
+      this.strategies.folderToken(saraOst, version.id),
+    );
+    await inOrgClock(this.accounts, session.organizationId, () =>
+      this.strategies.release(saraOst, version.id, {
+        decision: 'freigegeben',
+        board: 'Leitungsgremium Einkauf',
+        decidedAt: to.toISOString(),
+        note: 'Freigegeben im Leitungsgremium Einkauf',
+        token: confirm,
+      }),
+    );
   }
 
   /** Drehbuch K4 Schritte 2 und 3 als Jan-Luka, über dieselben Dienste wie die Oberfläche */

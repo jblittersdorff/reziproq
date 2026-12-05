@@ -158,7 +158,8 @@ export type DemoMonthForward = z.infer<typeof demoMonthForwardSchema>;
  * ersten Laden aus den Schritten 2 bis 4 und wird danach als Schnappschuss eingespielt.
  */
 // SI-01 (K5-g.4, T5-SI3): Drehbuch „Deal Rheintal“, Stand vor Schritt 5
-export const demoStands = ['k4_2112', 'k5_vor5'] as const;
+// K6-e.3 (DM-01 Drehbuch K6): „nach Freigabe“ mit fertigen Mandat-Vorschlägen
+export const demoStands = ['k4_2112', 'k5_vor5', 'k6_freigabe'] as const;
 export type DemoStandKey = (typeof demoStands)[number];
 export const demoStandRequestSchema = z.object({ stand: z.enum(demoStands) }).strict();
 export type DemoStandRequest = z.infer<typeof demoStandRequestSchema>;

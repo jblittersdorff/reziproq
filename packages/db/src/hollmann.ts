@@ -83,6 +83,8 @@ export const hollmann = {
   halder: { id: nid(2), name: 'Halder Maschinenbau', country: 'DE' },
   /** JBP mit Rheintal am Fr 04.12. (Drehbuch K3), für die Regie „Termin beenden“ */
   jbpMeeting: { id: nid(501) },
+  /** Warengruppe Leiterplatten (Drehbuch K6, Stand „nach Freigabe“) */
+  leiterplatten: { id: nid(101) },
 } as const;
 
 type Role = 'admin' | 'member' | 'viewer';
