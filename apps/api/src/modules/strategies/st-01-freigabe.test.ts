@@ -243,4 +243,22 @@ describe('ST-01 Strategie freigeben', () => {
       declineReason: 'Saar bekommt die Mehrlagen-Ausschreibung',
     });
   });
+
+  it('E-K6-3: Nach 10 Tagen ohne Entscheidung steht der Vorschlag auch beim Lead', async () => {
+    const dueOf = async (subject: string) =>
+      (
+        (await call(subject, 'GET', '/heute/alles')).body as {
+          forYou: { item?: { kind?: string; supplier?: string } }[];
+        }
+      ).forYou
+        .filter((topic) => topic.item?.kind === 'mandate_proposal')
+        .map((topic) => topic.item?.supplier);
+    // Donau Print und Moldau PCB liegen bei Paul Hahn; Sara Ost sieht sie erst nach 10 Tagen
+    expect(await dueOf(paulHahn.id)).toEqual(expect.arrayContaining(['Donau Print', 'Moldau PCB']));
+    expect(await dueOf(saraOst.id)).toEqual([]);
+    await db.execute(sql`
+      update mandate_proposal set created_at = created_at - interval '11 days'
+      where strategy_version_id = ${version3} and state = 'offen'`);
+    expect(await dueOf(saraOst.id)).toEqual(expect.arrayContaining(['Donau Print', 'Moldau PCB']));
+  });
 });

@@ -33,6 +33,8 @@ const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_b
 const iso = (value: Date | string | null) => (value ? new Date(value).toISOString() : null);
 /** E-K6-3: Erinnerung nach 5 Arbeitstagen; als Frist in Heute eine Woche */
 const dueDays = 7;
+/** E-K6-3: Hinweis an den Lead nach 10 Tagen */
+const leadAfterDays = 10;
 
 type Session = { tx: TenantTransaction; orgId: string };
 
@@ -300,7 +302,13 @@ export class MandateProposalsService {
             join organization o on o.id = r.supplier_org_id
             join relationship_side side on side.relationship_id = r.id
               and side.org_id = ${organization.id}
-            where p.state = 'offen' and p.owner_user_id = ${auth.userId}
+            join strategy_version v on v.id = p.strategy_version_id
+            join material_group g on g.id = v.material_group_id
+            where p.state = 'offen'
+              and (p.owner_user_id = ${auth.userId}
+                -- E-K6-3: nach 10 Tagen ohne Entscheidung auch beim Lead der Warengruppe
+                or (g.lead_user_id = ${auth.userId}
+                  and p.created_at <= ${new Date(currentTime().getTime() - leadAfterDays * 86_400_000)}))
             order by p.created_at, p.id`)
         ).rows,
       { readOnly: true },
