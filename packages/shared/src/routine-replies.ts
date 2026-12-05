@@ -2,8 +2,23 @@
 // kommt aus festen Bausteinen im Ton der Organisation; er enthält nie eine Zusage, Menge oder einen
 // Preis (KI-07). Alles, was nicht eindeutig Routine ist, bleibt ohne Antwort und damit beim Menschen.
 
+import { z } from 'zod';
+
 export const routineReplyKinds = ['routine_receipt', 'routine_meeting'] as const;
 export type RoutineReplyKind = (typeof routineReplyKinds)[number];
+
+/** Inhalt eines Entwurfs routine_receipt oder routine_meeting (ai_draft.content als JSON) */
+export const routineReplyContentSchema = z.object({
+  to: z.email(),
+  toName: z.string(),
+  subject: z.string(),
+  text: z.string(),
+  mailId: z.uuid(),
+});
+export type RoutineReplyContent = z.infer<typeof routineReplyContentSchema>;
+
+/** So lange wartet eine Antwort, die Reziproq selbst sendet, in der Ausgangspost (E-K5-27) */
+export const routineHoldMinutes = 15;
 
 export interface RoutineMail {
   subject: string;

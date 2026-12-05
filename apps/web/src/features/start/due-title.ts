@@ -44,6 +44,10 @@ export function dueTitle(t: ReturnType<typeof useT>, item: DueItem) {
   if (item.kind === 'validation') return t.start.dueValidation(item.detail);
   // DL-01 (K5-d.3)
   if (item.kind === 'deal_decide') return t.start.dueDealDecide(item.supplier);
+  if (item.kind === 'autonomy_reset') {
+    const key = item.detail ?? '';
+    return t.start.dueAutonomyReset(t.start.autonomyTasks[key] ?? key);
+  }
   if (item.kind === 'autonomy_offer') {
     const key = item.detail ?? '';
     return t.start.dueAutonomy(t.start.autonomyTasks[key] ?? key);

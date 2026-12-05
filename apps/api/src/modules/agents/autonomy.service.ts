@@ -37,6 +37,8 @@ const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_b
 
 /** Werkzeug für das Annehmen eines Angebots: nur ein Mensch, mit Token (AU-01 Werkzeuge) */
 export const autonomyAcceptTool = 'autonomy.accept';
+/** So lange nennt Heute den Grund eines Rücksetzens */
+const resetNoticeDays = 3;
 /** Acht Wochen wie die Übernahmequote in Mein Agent (MA-01) */
 const windowDays = 56;
 const day = 86_400_000;
@@ -184,12 +186,43 @@ export class AutonomyService {
     }
   }
 
-  /** „Mehr Spielraum für …?“ als Fokus-Thema in Heute, bis die Person entschieden hat */
+  /**
+   * „Mehr Spielraum für …?“ als Fokus-Thema in Heute, bis die Person entschieden hat; drei Tage nach
+   * einem Rücksetzen dazu der Grund (AU-01 Regel 5)
+   */
   async dueItems(auth: AuthContext): Promise<DueItem[]> {
     const session = this.buyerSession(auth);
     if (!session) return [];
     await this.refresh(auth);
-    return this.tenant.run(
+    const since = new Date(currentTime().getTime() - resetNoticeDays * day);
+    const resets = await this.tenant.run(
+      session,
+      async (tx) =>
+        (
+          await tx.execute<OfferRow & { reset_reason: 'zurueckgenommen' | 'korrigiert' }>(sql`
+            select * from autonomy_offer
+            where org_id = ${session.organizationId} and user_id = ${session.userId}
+              and reset_at >= ${since.toISOString()}::timestamptz
+            order by reset_at, id`)
+        ).rows.map(
+          (row): DueItem => ({
+            id: row.id,
+            kind: 'autonomy_reset',
+            supplier: '',
+            detail: row.agent_key,
+            dueDate: berlinDate(new Date(row.reset_at ?? row.offered_at)),
+            href: '/mein-agent',
+            autonomy: {
+              unchanged: 0,
+              decided: 0,
+              level: row.from_level,
+              reason: row.reset_reason,
+            },
+          }),
+        ),
+      { readOnly: true },
+    );
+    const offers = await this.tenant.run(
       session,
       async (tx) =>
         (
@@ -209,6 +242,7 @@ export class AutonomyService {
         })),
       { readOnly: true },
     );
+    return [...offers, ...resets];
   }
 
   /** Mappe des Angebots (Vorlage K5-Autonomie) */

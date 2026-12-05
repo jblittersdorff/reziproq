@@ -87,6 +87,21 @@ export const undoPayloadSchema = z.discriminatedUnion('kind', [
     /** Im eigenen Haus: wer die Benachrichtigung bekommt */
     userId: z.string().nullable(),
   }),
+  // AU-01 (K5-f.3, E-K5-27): Routineantwort, die Reziproq auf Erledigen selbst sendet. Sie wartet
+  // 15 Minuten in der Ausgangspost; so lange nimmt Erledigt sie zurück. Zurücknehmen setzt die Stufe
+  // der Aufgabe auf die vorige zurück (AU-01 Regel 5).
+  z.object({
+    kind: z.literal('routine_reply'),
+    draftId: z.uuid(),
+    outboxEventId: z.uuid(),
+    mailId: z.uuid(),
+    relationshipId: z.uuid(),
+    replyKind: z.enum(['routine_receipt', 'routine_meeting']),
+    /** Betreff der Mail, auf die Reziproq antwortet */
+    subject: z.string(),
+    /** Wer die Antwort bekommt, z. B. „Kim Kaiser“ */
+    recipient: z.string(),
+  }),
   // DK-01 (K3-d.3, E-K3-3): Deck nach der Frist gebaut (Aufgabe „Deck bauen“, Erledigen).
   // Zurücknehmen löscht den Entwurf, solange niemand ihn geteilt hat.
   z.object({
@@ -159,6 +174,8 @@ export const doneActions = [
   'deck_built',
   // DL-01 (K5-c.3): Zusagen aus einem geltenden Deal
   'deal_commitments',
+  // AU-01 (K5-f.3): Routineantwort von Reziproq gesendet
+  'routine_reply',
   'prepared',
   'run',
 ] as const;
@@ -186,6 +203,8 @@ export const doneRowSchema = z.object({
   /** K3-d.3: Folien und Lücken des gebauten Decks */
   slides: z.number().int().nullable().optional(),
   gaps: z.number().int().nullable().optional(),
+  /** K5-f.3: Art der Routineantwort (Empfang oder Termin bestätigt) */
+  replyKind: z.enum(['routine_receipt', 'routine_meeting']).nullable().optional(),
   /** K5-c.3: Zahl der Zusagen aus dem Deal */
   count: z.number().int().nullable().optional(),
   /** K5-d.6: Initiative aus dem Deal und ihre Reife */

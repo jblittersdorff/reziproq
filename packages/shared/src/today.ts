@@ -80,6 +80,8 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   deal_decide: 'entscheidung',
   // K5-f.1 (Vorlage K5-Autonomie): „Mehr Spielraum für …?“ ist eine Entscheidung der Person
   autonomy_offer: 'entscheidung',
+  // K5-f.3: Rücksetzen nach einer zurückgenommenen Antwort ist ein Hinweis
+  autonomy_reset: 'hinweis',
   // K4-c.5 (Vorlage Main): „Wirkung „<Initiative>“ freigeben“ trägt den Chip Freigabe; der Grund
   // an die verantwortliche Person ist Wert
   value_release: 'freigabe',

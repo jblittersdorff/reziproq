@@ -47,6 +47,8 @@ export const en: Messages = {
         counterpart
           ? `Commitments from deal with ${counterpart} created`
           : 'Commitments from deal created',
+      routine_reply: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Routine reply sent to ${counterpart}` : 'Routine reply sent',
       call_resolved: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `Call with ${person} no longer needed` : 'Call no longer needed',
       prepared: (_counterpart: string | null, task: string, _person: string | null) =>
@@ -107,6 +109,8 @@ export const en: Messages = {
     dueDealDecide: (supplier: string) => `Decide the ${supplier} deal`,
     dueAutonomy: (task: string) => `More leeway for ${task}?`,
     autonomyTasks: { routine_replies: 'routine replies' } as Record<string, string>,
+    dueAutonomyReset: (task: string) =>
+      `${task.charAt(0).toUpperCase()}${task.slice(1)} back to Prepare`,
     dueValueRelease: (detail: string | null) =>
       detail ? `Release the impact of “${detail}”` : 'Release impact',
     dueValueDeferred: (detail: string | null) =>

@@ -7,6 +7,8 @@ const join = (...parts: (string | null | undefined | false)[]) => parts.filter(B
 
 const kindsDe: Record<string, string> = {
   self_assessment: 'Selbstauskunft',
+  routine_receipt: 'Routineantwort · Empfang',
+  routine_meeting: 'Routineantwort · Termin',
   brief_situation: 'Briefing · Lage',
   brief_goals: 'Briefing · Ziele',
   brief_internal_questions: 'Briefing · Interne Fragen',
@@ -34,6 +36,8 @@ const kindsDe: Record<string, string> = {
 };
 const kindsEn: Record<string, string> = {
   self_assessment: 'Self-assessment',
+  routine_receipt: 'Routine reply · receipt',
+  routine_meeting: 'Routine reply · meeting',
   brief_situation: 'Briefing · Situation',
   brief_goals: 'Briefing · Goals',
   brief_internal_questions: 'Briefing · Internal questions',
@@ -177,7 +181,8 @@ export const reviewMessages = defineMessages({
     },
     never: {
       title: 'Nie aus Kurz prüfen',
-      text: 'Zusagen im Namen deiner Seite, Freigaben, Wertbestätigungen und alles, was an das Gegenüber geht. Sie kommen als Fokus-Thema.',
+      // K5-f.3 (E-K5-27): Routineantworten gehen aus Kurz prüfen hinaus, nur mit dem Knopf
+      text: 'Zusagen im Namen deiner Seite, Freigaben, Wertbestätigungen und alles, was dein Haus gegenüber dem Lieferanten bindet. Sie kommen als Fokus-Thema.',
     },
     // K5-e.5 (LA-01 KN-50, T5-LA4): Selbstauskunft beim Lieferanten; gesendet wird nur durch den
     // Menschen, dem der Entwurf gehört
@@ -200,6 +205,14 @@ export const reviewMessages = defineMessages({
     },
     supplierDoneText:
       'Gesendetes sieht der Kunde in eurer gemeinsamen Akte. Alles andere bleibt bei euch.',
+    // K5-f.3 (AU-01, E-K5-27): Routineantwort an das Gegenüber, nur mit dem Knopf
+    routine: {
+      send: (recipient: string) => `An ${recipient} senden`,
+      sendAdjusted: 'Angepasst senden',
+      to: (recipient: string, subject: string) => `An ${recipient} · ${subject}`,
+      effectSend: (recipient: string) =>
+        `Die Antwort geht sofort an ${recipient}, mit der Zeile „vorbereitet mit Reziproq“.`,
+    },
     supplierNever: {
       title: 'Nie aus Kurz prüfen',
       text: 'Zusagen, Preise und Freigaben gibt immer ein Mensch. An den Kunden geht nur, was du hier selbst sendest; Untergrenze, Marge und Herleitung bleiben bei euch.',
@@ -311,7 +324,7 @@ export const reviewMessages = defineMessages({
     },
     never: {
       title: 'Never in quick review',
-      text: 'Commitments on behalf of your side, approvals, value confirmations and anything that goes to the counterpart. They come as a focus topic.',
+      text: 'Commitments on behalf of your side, approvals, value confirmations and anything that binds your organisation towards the supplier. They come as a focus topic.',
     },
     selfAssessment: {
       send: (customer: string) => `Send to ${customer}`,
@@ -332,6 +345,13 @@ export const reviewMessages = defineMessages({
     },
     supplierDoneText:
       'The customer sees what you sent in your shared file. Everything else stays with you.',
+    routine: {
+      send: (recipient: string) => `Send to ${recipient}`,
+      sendAdjusted: 'Send adjusted',
+      to: (recipient: string, subject: string) => `To ${recipient} · ${subject}`,
+      effectSend: (recipient: string) =>
+        `The reply goes to ${recipient} right away, with the line “prepared with Reziproq”.`,
+    },
     supplierNever: {
       title: 'Never from quick review',
       text: 'Commitments, prices and approvals always come from a person. Only what you send here yourself goes to the customer; floor, margin and derivation stay with you.',

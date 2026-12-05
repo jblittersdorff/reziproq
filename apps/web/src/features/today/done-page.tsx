@@ -45,6 +45,12 @@ function rowText(text: Text, row: DoneRow) {
       row.meeting ?? null,
       row.side !== 'buyer',
     );
+  if (row.action === 'routine_reply' && row.status !== 'failed')
+    return text.text.routine_reply(
+      row.replyKind === 'routine_meeting',
+      row.recipient ?? null,
+      row.subject,
+    );
   if (row.action === 'deck_built' && row.status !== 'failed')
     return text.text.deck_built(row.subject, row.slides ?? null, row.gaps ?? null);
   if (row.action === 'deal_commitments')
@@ -117,6 +123,7 @@ export function DonePage() {
       text.chips.contribution_remind(count('contribution_remind')),
     count('deck_built') > 0 && text.chips.deck_built(count('deck_built')),
     count('deal_commitments') > 0 && text.chips.deal_commitments(count('deal_commitments')),
+    count('routine_reply') > 0 && text.chips.routine_reply(count('routine_reply')),
     count('inbound_assign') > 0 && text.chips.inbound_assign(count('inbound_assign')),
     count('prepared') > 0 && text.chips.prepared(count('prepared')),
     count('run') > 0 && text.chips.run(count('run')),

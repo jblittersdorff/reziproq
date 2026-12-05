@@ -181,6 +181,15 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
                     <Row title={text.accept} detail={text.effects.waveAccept} wrap />
                     <Row title={text.adjustRound} detail={text.effects.waveAdjust} wrap />
                   </>
+                ) : current?.routineReply ? (
+                  <>
+                    <Row
+                      title={text.routine.send(current.routineReply.recipient)}
+                      detail={text.routine.effectSend(current.routineReply.recipient)}
+                      wrap
+                    />
+                    <Row title={text.adjust} detail={text.effects.adjust} wrap />
+                  </>
                 ) : current?.selfAssessment ? (
                   // K5-e.5: Senden durch den Menschen; Anpassen kommt mit den Hilfen am Entwurf
                   <Row
@@ -346,7 +355,7 @@ function DraftCard({
   };
   // K5-e.5 (LA-01): Was an den Kunden geht, sendet nur der Knopf; Enter und Wischen nach rechts
   // übernehmen hier nicht, damit nichts aus Versehen hinausgeht
-  const quickAccept = !item.selfAssessment;
+  const quickAccept = !item.selfAssessment && !item.routineReply;
   const rating = item.rating;
   // Vorlage K2-Bewertung: Übernehmen, Anpassen, Später; verwerfen gibt es bei der Bewertung nicht
   const openDiscard = () => {
@@ -546,7 +555,7 @@ function DraftCard({
                 />
                 <div className="flex flex-wrap gap-2">
                   <Button type="submit" disabled={!edited.trim()} loading={decide.isPending}>
-                    {text.acceptAdjusted}
+                    {item.routineReply ? text.routine.sendAdjusted : text.acceptAdjusted}
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setMode('view')}>
                     {text.cancel}
@@ -579,7 +588,9 @@ function DraftCard({
                   >
                     {item.selfAssessment
                       ? text.selfAssessment.send(item.selfAssessment.customer)
-                      : text.accept}
+                      : item.routineReply
+                        ? text.routine.send(item.routineReply.recipient)
+                        : text.accept}
                   </Button>
                   {inbound ? (
                     <Button
@@ -665,6 +676,15 @@ function DraftCard({
           )}
           {/* K2-f.4 (T2-I24): Rolle, Ablauf des Links und die Mail */}
           {item.invitation && <InvitationPreviewDetails invitation={item.invitation} />}
+          {/* K5-f.3 (AU-01): an wen und was hinausgeht, genau so, wie es gesendet wird */}
+          {item.routineReply && (
+            <div className="flex flex-col gap-1 rounded-md bg-paper px-4.5 py-3.5">
+              <p className="text-detail text-muted-foreground">
+                {text.routine.to(item.routineReply.recipient, item.routineReply.subject)}
+              </p>
+              <p className="whitespace-pre-line text-base leading-relaxed">{item.text}</p>
+            </div>
+          )}
           {/* K5-e.5 (T5-LA4): je Antwort die Fundstelle, offene Fragen leer und markiert */}
           {item.selfAssessment && <SelfAssessmentDetails assessment={item.selfAssessment} />}
         </div>

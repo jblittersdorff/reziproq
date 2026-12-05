@@ -105,6 +105,8 @@ export const reviewItemSchema = z.object({
   invitation: invitationPreviewSchema.optional(),
   /** K5-e.5 (T5-LA4): vorausgefüllte Selbstauskunft beim Lieferanten */
   selfAssessment: selfAssessmentPreviewSchema.optional(),
+  /** AU-01 (K5-f.3): Routineantwort an das Gegenüber; gesendet wird nur mit dem Knopf */
+  routineReply: z.object({ recipient: z.string(), subject: z.string() }).optional(),
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 

@@ -83,6 +83,8 @@ export const doneMessages = defineMessages({
         `${n} ${plural(n, 'Erinnerung', 'Erinnerungen')} an Beiträge`,
       deck_built: (n: number) => `${n} ${plural(n, 'Deck', 'Decks')} gebaut`,
       deal_commitments: (n: number) => `${n} ${plural(n, 'Deal', 'Deals')} in Zusagen übertragen`,
+      // K5-f.3 (AU-01): Routineantworten, die Reziproq selbst gesendet hat
+      routine_reply: (n: number) => `${n} ${plural(n, 'Routineantwort', 'Routineantworten')}`,
       prepared: (n: number) => `${n} ${plural(n, 'Entwurf', 'Entwürfe')} vorbereitet`,
       run: (n: number) => `${n} ${plural(n, 'Lauf', 'Läufe')}`,
       failed: (n: number) => `${n} fehlgeschlagen`,
@@ -93,6 +95,11 @@ export const doneMessages = defineMessages({
     today: 'Heute',
     yesterday: 'Gestern',
     text: {
+      // K5-f.3 (AU-01, E-K5-27): mit Kennzeichnung „Von Reziproq für …“, 15 Minuten zurücknehmbar
+      routine_reply: (meeting: boolean, recipient: string | null, subject: string | null) =>
+        `${meeting ? 'Termin' : 'Empfang'} bestätigt an ${recipient ?? 'Lieferant'}${
+          subject ? ` („${subject}“)` : ''
+        }, als Nachricht von Reziproq`,
       inbound_assign: (subject: string | null, counterpart: string | null) =>
         counterpart
           ? `Termin „${subject ?? ''}“ der Beziehung ${counterpart} zugeordnet`
@@ -192,6 +199,7 @@ export const doneMessages = defineMessages({
       contribution_remind: (n: number) => `${n} contribution ${plural(n, 'reminder', 'reminders')}`,
       deck_built: (n: number) => `${n} ${plural(n, 'deck', 'decks')} built`,
       deal_commitments: (n: number) => `${n} ${plural(n, 'deal', 'deals')} turned into commitments`,
+      routine_reply: (n: number) => `${n} ${plural(n, 'routine reply', 'routine replies')}`,
       prepared: (n: number) => `${n} ${plural(n, 'draft', 'drafts')} prepared`,
       run: (n: number) => `${n} ${plural(n, 'run', 'runs')}`,
       failed: (n: number) => `${n} failed`,
@@ -202,6 +210,10 @@ export const doneMessages = defineMessages({
     today: 'Today',
     yesterday: 'Yesterday',
     text: {
+      routine_reply: (meeting: boolean, recipient: string | null, subject: string | null) =>
+        `${meeting ? 'Meeting' : 'Receipt'} confirmed to ${recipient ?? 'supplier'}${
+          subject ? ` (“${subject}”)` : ''
+        }, as a message from Reziproq`,
       inbound_assign: (subject: string | null, counterpart: string | null) =>
         counterpart
           ? `Meeting “${subject ?? ''}” assigned to ${counterpart}`

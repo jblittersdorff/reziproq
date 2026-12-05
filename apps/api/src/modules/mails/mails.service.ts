@@ -53,6 +53,7 @@ import {
   removeLinks,
   validSummary,
 } from './mail-text.js';
+import { considerRoutineReply } from './routine-replies.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -440,6 +441,8 @@ export class MailsService implements OnModuleInit {
           .update(schema.filedMail)
           .set({ extracted: { commitments: [] } })
           .where(eq(schema.filedMail.id, mailId));
+        // AU-01 (K5-f.3, E-K5-27): ohne Zusagen und Bedingungen vielleicht eine Routineantwort
+        await considerRoutineReply(tx, { orgId, userId, relationshipId, mailId, mail });
         return;
       }
       const contacts = (

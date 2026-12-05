@@ -24,9 +24,11 @@ import {
   workers,
 } from '@reziproq/shared';
 import { TenantDatabase } from '../../common/database.module.js';
+import { resetAutonomy } from '../agents/autonomy-reset.js';
 import { actorOf } from '../audit/actor.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { deckUnchanged, undoDeckBuilt } from '../decks/deck.service.js';
+import { routineReplyWaiting, takeBackRoutineReply } from '../mails/routine-replies.js';
 import {
   contributionReminderSent,
   undoContributionReminder,
@@ -122,9 +124,13 @@ export class DoneService {
                     payload.data.kind === 'contribution_remind' &&
                       (await contributionReminderSent(tx, payload.data))
                     ? 'gesendet'
-                    : (await changedSince(tx, payload.data, at))
-                      ? 'geaendert'
-                      : null;
+                    : // K5-f.3 (E-K5-27): Die Routineantwort hat die Ausgangspost verlassen
+                      payload.data.kind === 'routine_reply' &&
+                        !(await routineReplyWaiting(tx, payload.data))
+                      ? 'gesendet'
+                      : (await changedSince(tx, payload.data, at))
+                        ? 'geaendert'
+                        : null;
           const relationshipId = row.context_relationship_id;
           const counterpart = relationshipId ? (names.get(relationshipId) ?? null) : null;
           if (payload.success && payload.data.kind === 'inbound_assign') {
@@ -203,6 +209,26 @@ export class DoneService {
               side: remind.side,
               counterpart: names.get(remind.relationshipId) ?? counterpart,
               href: meetingHref(remind.meetingId, 'vorbereiten'),
+              openDrafts: 0,
+              undo: { possible: blocker === null, blocker },
+            });
+            continue;
+          }
+          // AU-01 (K5-f.3): Routineantwort von Reziproq; zurücknehmbar, solange sie wartet
+          if (payload.success && payload.data.kind === 'routine_reply') {
+            const reply = payload.data;
+            result.push({
+              id: row.id,
+              at: at.toISOString(),
+              task: row.task,
+              taskName: row.task_name,
+              status: row.undone_at ? 'undone' : row.status === 'failed' ? 'failed' : 'done',
+              action: 'routine_reply',
+              subject: reply.subject,
+              recipient: reply.recipient,
+              replyKind: reply.replyKind,
+              counterpart: names.get(reply.relationshipId) ?? counterpart,
+              href: `/beziehungen/${reply.relationshipId}?sicht=privat#mail-${reply.mailId}`,
               openDrafts: 0,
               undo: { possible: blocker === null, blocker },
             });
@@ -362,6 +388,20 @@ export class DoneService {
           throw new ConflictException({ statusCode: 409, code: 'gesendet' });
         }
       }
+      // K5-f.3 (AU-01 Regel 5): Routineantwort nur, solange sie wartet; dann gilt wieder die
+      // vorige Stufe, und Heute sagt warum
+      if (payload.data.kind === 'routine_reply') {
+        if (!(await takeBackRoutineReply(tx, payload.data))) {
+          throw new ConflictException({ statusCode: 409, code: 'gesendet' });
+        }
+        await resetAutonomy(tx, {
+          orgId: session.organizationId as string,
+          userId: auth.userId,
+          agentKey: 'routine_replies',
+          runId,
+          reason: 'zurueckgenommen',
+        });
+      }
       await undoPayload(tx, payload.data, auth.userId);
       await tx
         .update(schema.agentRun)
@@ -388,6 +428,8 @@ async function changedSince(
   payload: UndoPayload,
   at: Date,
 ): Promise<false | true | string> {
+  // K5-f.3: Eine Routineantwort ändert niemand; ob sie raus ist, sagt die Ausgangspost
+  if (payload.kind === 'routine_reply') return false;
   if (payload.kind === 'mail_assign') {
     // K1-g.2: Die Mail liegt unverändert beim Lieferanten, für das Team sichtbar
     const [mail] = (

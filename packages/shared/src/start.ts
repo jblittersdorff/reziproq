@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { nextMeetingSchema } from './meetings.js';
+import { workerLevelSchema } from './workers.js';
 
 // NAV-05: Start zeigt, was für die Person fällig ist. Jedes Modul meldet seine Aufgaben als DueItem.
 
@@ -65,6 +66,9 @@ export const dueKinds = [
   // AU-01 (K5-f.1, E-K5-25): Angebot verdienter Autonomie für die Person; führt in die Mappe
   // /mappe/autonomie/<Angebot>. detail ist der Schlüssel der Aufgabe, autonomy trägt die Zahlen
   'autonomy_offer',
+  // AU-01 Regel 5 (K5-f.3): Reziproq sagt in Heute, warum eine Stufe zurückgesetzt ist; führt zu
+  // Mein Agent. detail ist der Schlüssel der Aufgabe, note der Grund
+  'autonomy_reset',
   // WK-01 (K4-c.5, E-K4-16): Monate einer Initiative in Prüfung freigeben, beim SRO der Beziehung
   // (ohne SRO bei den Admins); führt in die Mappe „Wirkung freigeben“. detail ist die Initiative
   'value_release',
@@ -105,7 +109,13 @@ export const dueItemSchema = z.object({
   note: z.string().max(1000).optional(),
   /** AU-01 (K5-f.1): unverändert gesendete von entschiedenen Entwürfen, für den Satz in Heute */
   autonomy: z
-    .object({ unchanged: z.number().int().min(0), decided: z.number().int().min(0) })
+    .object({
+      unchanged: z.number().int().min(0),
+      decided: z.number().int().min(0),
+      /** K5-f.3: Stufe nach dem Rücksetzen und der Grund */
+      level: workerLevelSchema.optional(),
+      reason: z.enum(['zurueckgenommen', 'korrigiert']).optional(),
+    })
     .optional(),
   /** WK-01 (K4-d.4): Zahlen des Wertpotenzials fürs JBP für den Satz in Heute (G-6), in Cent */
   potential: z

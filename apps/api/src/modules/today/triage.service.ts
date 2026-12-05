@@ -928,7 +928,9 @@ async function draftsOf(tx: TenantTransaction, auth: AuthContext): Promise<Draft
       -- K2-e.4b: Ein Segment-Vorschlag (Stufe Vorschlagen) gehört in Linse und Segment-Mappe (E-K2-24)
       and d.kind not in ('hint_explanation', 'agent_result', 'segment_proposal')
       -- K2-e.1: Eine vorausgefüllte Bewertung gehört dem Bewerter, nicht der Beziehung
-      and (${admin} or d.kind in ('binding_request', 'rating_prefill') or exists (
+      -- K5-f.3: Routineantworten gehören der Person, die die Mail abgelegt hat
+      and (${admin} or d.kind in ('binding_request', 'rating_prefill', 'routine_receipt',
+          'routine_meeting') or exists (
         select 1 from relationship_member m
         where m.relationship_id = d.relationship_id and m.org_id = d.org_id
           and m.user_id = ${auth.userId} and (d.kind = 'share_request' or m.team_role = 'sro')))

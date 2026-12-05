@@ -125,6 +125,8 @@ const approvalDue = new Set<DueItem['kind']>([
 export function kindOfDue(kind: DueItem['kind']): FocusTopicKind {
   // Erwähnung und „Ruf <Person> an“ (K2-d.7) sind Gespräche
   if (kind === 'mention' || kind === 'call') return 'conversation';
+  // K5-f.3: Der Grund eines Rücksetzens ist eine Information von Reziproq
+  if (kind === 'autonomy_reset') return 'info';
   return approvalDue.has(kind) ? 'approval' : 'decision';
 }
 
@@ -303,6 +305,28 @@ function autonomyTitle(locale: Locale, item: DueItem) {
   return locale === 'de' ? `Mehr Spielraum für ${name}?` : `More leeway for ${name}?`;
 }
 
+const levelNames: Record<Locale, Record<string, string>> = {
+  de: { suggest: 'Vorschlagen', prepare: 'Vorbereiten', do: 'Erledigen' },
+  en: { suggest: 'Suggest', prepare: 'Prepare', do: 'Do' },
+};
+
+/** AU-01 Regel 5 (K5-f.3): „Routineantworten wieder auf Vorbereiten“ */
+function autonomyResetTitle(locale: Locale, item: DueItem) {
+  const name = autonomyTasks[item.detail ?? '']?.[locale] ?? item.detail ?? '';
+  const level = levelNames[locale][item.autonomy?.level ?? 'prepare'] ?? '';
+  const task = locale === 'de' ? name : name.charAt(0).toUpperCase() + name.slice(1);
+  return locale === 'de' ? `${task} wieder auf ${level}` : `${task} back to ${level}`;
+}
+
+/** Warum: die Person hat eine Antwort von Reziproq zurückgenommen oder korrigiert */
+function autonomyResetSentence(locale: Locale, item: DueItem) {
+  const corrected = item.autonomy?.reason === 'korrigiert';
+  if (locale === 'de') {
+    return `Du hast eine Antwort von Reziproq ${corrected ? 'korrigiert' : 'zurückgenommen'}. Bis zu einem neuen Angebot bereitet Reziproq sie wieder nur vor.`;
+  }
+  return `You ${corrected ? 'corrected' : 'took back'} a reply sent by Reziproq. Until a new offer, Reziproq only prepares them again.`;
+}
+
 /** „45 von 46 Entwürfen hast du in 8 Wochen unverändert gesendet.“, die Zahlen als Fakten */
 function autonomySentence(
   locale: Locale,
@@ -336,28 +360,32 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
   // vorhandene Fokus-Themen dieselben bleiben (Migration 0143 hat ihre Objektart umgestellt).
   const objectType = item.kind === 'action' ? 'task' : item.kind;
   const { sentence, facts } =
-    item.kind === 'autonomy_offer'
-      ? autonomySentence(locale, item, objectId)
-      : item.kind === 'call'
-        ? callSentence(locale, item, today, objectId)
-        : (item.kind === 'value_deferred' || item.kind === 'value_rejected') && item.note
-          ? reasonSentence(locale, item)
-          : item.kind === 'value_potential' && item.potential
-            ? potentialSentence(locale, item, objectId)
-            : dueSentence(locale, item.dueDate, today, { objectType, objectId });
+    item.kind === 'autonomy_reset'
+      ? { sentence: autonomyResetSentence(locale, item), facts: [] }
+      : item.kind === 'autonomy_offer'
+        ? autonomySentence(locale, item, objectId)
+        : item.kind === 'call'
+          ? callSentence(locale, item, today, objectId)
+          : (item.kind === 'value_deferred' || item.kind === 'value_rejected') && item.note
+            ? reasonSentence(locale, item)
+            : item.kind === 'value_potential' && item.potential
+              ? potentialSentence(locale, item, objectId)
+              : dueSentence(locale, item.dueDate, today, { objectType, objectId });
   return {
     sourceType: 'due',
     sourceId: sourceIdOf('due', `${item.kind}:${item.id}`),
     level: 'focus',
     kind: kindOfDue(item.kind),
     title:
-      item.kind === 'autonomy_offer'
-        ? autonomyTitle(locale, item)
-        : item.kind === 'call'
-          ? callTitle(locale, item)
-          : item.kind === 'value_potential'
-            ? potentialTitle(locale, item)
-            : titleOf(item.detail, item.supplier, item.kind),
+      item.kind === 'autonomy_reset'
+        ? autonomyResetTitle(locale, item)
+        : item.kind === 'autonomy_offer'
+          ? autonomyTitle(locale, item)
+          : item.kind === 'call'
+            ? callTitle(locale, item)
+            : item.kind === 'value_potential'
+              ? potentialTitle(locale, item)
+              : titleOf(item.detail, item.supplier, item.kind),
     sentence,
     facts,
     objectType,

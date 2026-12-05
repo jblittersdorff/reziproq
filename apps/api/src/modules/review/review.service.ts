@@ -27,8 +27,10 @@ import {
   type ReviewRating,
   type ReviewResult,
   type ReviewStack,
+  type RoutineReplyContent,
   reviewStackSchema,
   roundProposalContentSchema,
+  routineReplyContentSchema,
   selfAssessmentDraftContentSchema,
 } from '@reziproq/shared';
 import { AccountStore, TenantDatabase } from '../../common/database.module.js';
@@ -39,6 +41,7 @@ import { CustomersService } from '../customers/customers.service.js';
 import { wavePreview } from '../feedback/feedback-release.js';
 import { FeedbackThemesService } from '../feedback/feedback-themes.service.js';
 import { previewOf } from '../invitations/invitation-content.js';
+import { sendPreparedRoutineReply } from '../mails/routine-replies.js';
 import { MeetingBriefService } from '../meetings/meeting-brief.service.js';
 import { MeetingCaptureService } from '../meetings/meeting-capture.service.js';
 import { PreReadDraftService } from '../meetings/pre-read-draft.service.js';
@@ -116,6 +119,19 @@ interface DraftRecord {
   status: string;
 }
 
+/** AU-01 (K5-f.3): Routineantworten an das Gegenüber */
+const routineKinds = new Set(['routine_receipt', 'routine_meeting']);
+
+/** Inhalt einer Routineantwort, null bei altem oder kaputtem Inhalt */
+function routineContent(content: string | null): RoutineReplyContent | null {
+  try {
+    const parsed = routineReplyContentSchema.safeParse(JSON.parse(content ?? ''));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Was „Anpassen“ je Art heißt (siehe reviewAdjustKinds) */
 function adjustOf(kind: string): ReviewAdjust {
   // K2-e.1: vorausgefüllte Bewertung, je Kriterium mit Grund anpassbar
@@ -128,6 +144,8 @@ function adjustOf(kind: string): ReviewAdjust {
   if (kind === 'rules_share') return 'place';
   // K2-f.4 (E-K2-47): Anpassen ändert die persönliche Nachricht der Einladung
   if (kind === 'invitation') return 'text';
+  // K5-f.3 (AU-01): Anpassen ändert den Text der Routineantwort
+  if (routineKinds.has(kind)) return 'text';
   if (['plan_summary', 'deviation_explanation', 'pre_read', 'feedback_themes'].includes(kind)) {
     return 'text';
   }
@@ -340,11 +358,13 @@ export class ReviewService {
               text:
                 row.kind === 'invitation'
                   ? (invitationContent(row.content)?.message ?? '')
-                  : adjust === 'text'
-                    ? (row.content ?? '')
-                    : adjust === 'title'
-                      ? captureTitle(row.content)
-                      : null,
+                  : routineKinds.has(row.kind)
+                    ? (routineContent(row.content)?.text ?? '')
+                    : adjust === 'text'
+                      ? (row.content ?? '')
+                      : adjust === 'title'
+                        ? captureTitle(row.content)
+                        : null,
               href: row.href,
               canAccept: true,
               inbound: null,
@@ -357,6 +377,15 @@ export class ReviewService {
                       { buyer: organization.name, supplier: counterpart ?? '' },
                       locale,
                     ),
+                  }
+                : {}),
+              // K5-f.3: An wen die Routineantwort geht; gesendet wird nur mit dem Knopf
+              ...(routineKinds.has(row.kind) && routineContent(row.content)
+                ? {
+                    routineReply: {
+                      recipient: routineContent(row.content)?.toName ?? '',
+                      subject: routineContent(row.content)?.subject ?? '',
+                    },
                   }
                 : {}),
               ...(row.kind === 'invitation' && invitationContent(row.content)
@@ -703,6 +732,21 @@ export class ReviewService {
     // K2-f.2 (E-K2-35, E-K2-41): Übernehmen legt die Welle bereit; Anpassen öffnet den Ablauf
     if (record.kind === 'feedback_wave' && decision.decision === 'uebernehmen') {
       return this.acceptWave(auth, record, decision.asDraft === true);
+    }
+    // K5-f.3 (AU-01 KN-53): Senden geht sofort hinaus, gekennzeichnet „vorbereitet mit Reziproq“
+    if (routineKinds.has(record.kind) && decision.decision === 'uebernehmen') {
+      const session = this.session(auth);
+      const orgId = auth.organization?.id;
+      if (!session || !orgId) throw notFound();
+      await this.tenant.run(session, (tx) =>
+        sendPreparedRoutineReply(tx, {
+          orgId,
+          userId: auth.userId,
+          draftId: record.sourceId,
+          text: decision.text,
+        }),
+      );
+      return undefined;
     }
     // K2-f.4 (E-K2-47): Übernehmen legt die Einladung bereit; gesendet wird im Profil-Blatt
     if (record.kind === 'invitation' && decision.decision === 'uebernehmen') {

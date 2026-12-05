@@ -52,6 +52,9 @@ export const de = {
       // K5-c.3 (DL-01): Zusagen aus einem geltenden Deal
       deal_commitments: (counterpart: string | null, _task: string, _person: string | null) =>
         counterpart ? `Zusagen aus Deal mit ${counterpart} angelegt` : 'Zusagen aus Deal angelegt',
+      // K5-f.3 (AU-01): Routineantwort von Reziproq
+      routine_reply: (counterpart: string | null, _task: string, _person: string | null) =>
+        counterpart ? `Routineantwort an ${counterpart} gesendet` : 'Routineantwort gesendet',
       call_resolved: (_counterpart: string | null, _task: string, person: string | null) =>
         person ? `Anruf bei ${person} nicht mehr nötig` : 'Anruf nicht mehr nötig',
       prepared: (_counterpart: string | null, task: string, _person: string | null) =>
@@ -118,6 +121,8 @@ export const de = {
     // AU-01 (K5-f.2): Angebot verdienter Autonomie
     dueAutonomy: (task: string) => `Mehr Spielraum für ${task}?`,
     autonomyTasks: { routine_replies: 'Routineantworten' } as Record<string, string>,
+    // K5-f.3 (AU-01 Regel 5): Grund des Rücksetzens in Heute
+    dueAutonomyReset: (task: string) => `${task} wieder auf Vorbereiten`,
     dueValueRelease: (detail: string | null) =>
       detail ? `Wirkung „${detail}“ freigeben` : 'Wirkung freigeben',
     dueValueDeferred: (detail: string | null) =>
