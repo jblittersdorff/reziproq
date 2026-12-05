@@ -24,6 +24,8 @@ const tasksDe: Record<string, string> = {
   market_signals: 'Marktsignale',
   // K8-a.2 (WT-01): Annahmen und Ziele prüfen
   hypothesis_check: 'Hypothesen prüfen',
+  // K8-b.1 (WZ-01): Soll-Kosten
+  should_cost: 'Soll-Kosten rechnen',
   // K5-f (AU-01): Routineantworten
   routine_replies: 'Routineantworten',
   // K5-e.5 (LA-01): Aufgaben beim Lieferanten
@@ -51,6 +53,7 @@ const tasksEn: Record<string, string> = {
   value_finder: 'Value finder',
   market_signals: 'Market signals',
   hypothesis_check: 'Check hypotheses',
+  should_cost: 'Compute should cost',
   routine_replies: 'Routine replies',
   supplier_inbox: 'Assign customer mail',
   supplier_replies: 'Draft replies',

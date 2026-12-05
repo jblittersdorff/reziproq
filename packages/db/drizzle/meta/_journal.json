@@ -1492,6 +1492,13 @@
       "when": 1796501525445,
       "tag": "0212_k8a_hypothesen",
       "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1796504701514,
+      "tag": "0213_k8b_sollkosten",
+      "breakpoints": true
     }
   ]
 }

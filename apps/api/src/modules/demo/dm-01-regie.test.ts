@@ -135,6 +135,9 @@ describe('DM-01 Demo-Regie über die API (K1-g.1)', () => {
         // K6-e (MS-01, E-K6-18): Marktsignale prüfen, dann Strategien fortschreiben
         { key: 'marktsignale', at: '2026-11-24T05:00:00.000Z' },
         { key: 'strategie', at: '2026-11-24T05:00:00.000Z' },
+        // K8-b.1 (WZ-01), K8-a.2 (WT-01): Soll-Kosten rechnen, dann Annahmen und Ziele prüfen
+        { key: 'sollkosten', at: '2026-11-24T05:00:00.000Z' },
+        { key: 'hypothesen', at: '2026-11-24T05:00:00.000Z' },
         { key: 'triage', at: '2026-11-24T05:00:00.000Z' },
       ],
     });

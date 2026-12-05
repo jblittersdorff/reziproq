@@ -76,6 +76,7 @@ import {
   calendarChannelViewSchema,
   callPointsSchema,
   categoryBoardSchema,
+  categoryCostSchema,
   categoryLabelSchema,
   categoryOverviewSchema,
   categoryReviewSchema,
@@ -387,6 +388,7 @@ import {
   segmentModelResponseSchema,
   segmentRoundSchema,
   setAiModeSchema,
+  shouldCostViewSchema,
   snoozeResultSchema,
   spendOverviewSchema,
   ssoHintSchema,
@@ -6237,6 +6239,22 @@ export const hypothesisQueryOptions = (accessToken: string, groupId: string, cod
     queryKey: ['warengruppen', groupId, 'hypothesen', code],
     queryFn: () =>
       getJson(`/warengruppen/${groupId}/hypothesen/${code}`, hypothesisViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+// WZ-01 (K8-b.2): Abstand zu den Soll-Kosten und Blatt „Soll-Kosten“ einer Teilefamilie
+export const categoryCostQueryOptions = (accessToken: string, groupId: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'kosten'],
+    queryFn: () => getJson(`/warengruppen/${groupId}/kosten`, categoryCostSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const shouldCostQueryOptions = (accessToken: string, groupId: string, family: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'soll-kosten', family],
+    queryFn: () =>
+      getJson(`/warengruppen/${groupId}/soll-kosten/${family}`, shouldCostViewSchema, accessToken),
     retry: retryUnlessDenied,
   });
 

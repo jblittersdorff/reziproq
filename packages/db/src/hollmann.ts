@@ -12,6 +12,7 @@ import { seedPlanVersions } from './hollmann-plan.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
 import { seedFriction } from './hollmann-reibung.js';
 import { seedSelfAssessment } from './hollmann-selbstauskunft.js';
+import { seedShouldCost } from './hollmann-sollkosten.js';
 import { seedCategoryStrategies, seedStrategy } from './hollmann-strategie.js';
 import { seedJbp } from './hollmann-termin.js';
 import { seedValue, valueKeys } from './hollmann-wert.js';
@@ -1000,6 +1001,19 @@ export async function seedHollmann(
         saar: saar.relationshipId,
         moldau: byKey('moldau').relationshipId,
         donau: byKey('donau').relationshipId,
+      },
+    });
+    // WZ-01 (K8-b.1): Kostenmodell Mehrlagen und Ist je Lieferant
+    await seedShouldCost(tx, {
+      nid,
+      orgId: hollmann.org.id,
+      materialGroupId: groups.lp.id,
+      owner: hollmannPeople.jonasFeld.id,
+      relationships: {
+        rheintal: rheintal.relationshipId,
+        saar: saar.relationshipId,
+        moldau: byKey('moldau').relationshipId,
+        weser: byKey('weser').relationshipId,
       },
     });
     await seedRecordings(tx);

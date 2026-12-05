@@ -40,6 +40,9 @@ describe('MA-01 Registry der Aufgaben', () => {
       // K5-c.3 (E-K5-15): Folgen aus Deals
       'deal_followup',
       'strategy_update',
+      // K8-b.1 (WZ-01) und K8-a.2 (WT-01): Soll-Kosten rechnen, Hypothesen prüfen
+      'should_cost',
+      'hypothesis_check',
       'market_signals',
     ]);
   });

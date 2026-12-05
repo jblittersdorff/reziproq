@@ -64,6 +64,11 @@ const workerNames: Record<string, { name: string; description: string }> = {
     description:
       'Schlägt vierteljährlich ein anderes Segment vor, wenn Zusagen und Spend es ergeben.',
   },
+  // K8-b.1 (WZ-01): Soll-Kosten je Teilefamilie
+  should_cost: {
+    name: 'Soll-Kosten rechnen',
+    description: 'Rechnet Soll-Kosten und Treiber je Teilefamilie; nur für den Käufer.',
+  },
   // K8-a.2 (WT-01): Annahmen und Ziele der geltenden Strategien jeden Morgen
   hypothesis_check: {
     name: 'Hypothesen prüfen',

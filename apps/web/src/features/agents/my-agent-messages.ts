@@ -93,6 +93,11 @@ export const myAgentMessages = defineMessages({
         name: 'Marktsignale',
         does: 'Signale aus öffentlichen Quellen auf Beziehungen abbilden',
       },
+      // K8-b.1 (WZ-01): Soll-Kosten je Teilefamilie
+      should_cost: {
+        name: 'Soll-Kosten rechnen',
+        does: 'Soll-Kosten und Treiber je Teilefamilie, nur für euch',
+      },
       // K8-a.2 (WT-01): Annahmen und Ziele jeden Morgen um 06:00
       hypothesis_check: {
         name: 'Hypothesen prüfen',
@@ -249,6 +254,10 @@ export const myAgentMessages = defineMessages({
       market_signals: {
         name: 'Market signals',
         does: 'Map signals from public sources to relationships',
+      },
+      should_cost: {
+        name: 'Compute should cost',
+        does: 'Should cost and drivers per part family, only for you',
       },
       hypothesis_check: {
         name: 'Check hypotheses',

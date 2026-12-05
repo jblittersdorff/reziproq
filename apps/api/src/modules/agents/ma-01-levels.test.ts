@@ -56,6 +56,9 @@ describe('MA-01 Stufen je Aufgabe', () => {
       'deal_followup',
       // K6-e.3 (E-K6-18): Strategie fortschreiben wirkt auf Vorbereiten, mit Lauf um 06:00
       'strategy_update',
+      // K8-b.1 (WZ-01) und K8-a.2 (WT-01): Soll-Kosten rechnen, Hypothesen prüfen
+      'should_cost',
+      'hypothesis_check',
       'market_signals',
     ]);
     for (const worker of liveWorkers) {

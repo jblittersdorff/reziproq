@@ -6,6 +6,8 @@ import { HypothesesController } from './hypotheses.controller.js';
 import { HypothesesService } from './hypotheses.service.js';
 import { HypothesisCheckService } from './hypothesis-check.service.js';
 import { HypothesisCheckWorker } from './hypothesis-check.worker.js';
+import { ShouldCostService } from './should-cost.service.js';
+import { ShouldCostWorker } from './should-cost.worker.js';
 import {
   CategoryBoardController,
   StrategiesController,
@@ -28,7 +30,9 @@ import { StrategiesService } from './strategies.service.js';
     HypothesesService,
     HypothesisCheckService,
     HypothesisCheckWorker,
+    ShouldCostService,
+    ShouldCostWorker,
   ],
-  exports: [StrategiesService, HypothesesService, HypothesisCheckService],
+  exports: [StrategiesService, HypothesesService, HypothesisCheckService, ShouldCostService],
 })
 export class StrategiesModule {}

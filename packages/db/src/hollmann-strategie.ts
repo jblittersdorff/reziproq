@@ -1059,7 +1059,6 @@ export async function seedStrategy(tx: TenantTransaction, refs: StrategyRefs) {
     ['ppm_leiterplatten', '2027-01-15', 38, null, 'Wareneingang', null],
     ['umsatz_a', '2027-01-15', 74, null, 'Bewertungen', null],
     ['preisverbesserung', '2027-01-15', 0.8, null, 'ERP, Preise', null],
-    ['soll_abstand', '2027-01-15', 9, null, 'Kostenmodell', null],
     ['ultra_hdi_projekte', '2027-01-15', 2, null, 'Projekte Technologie', null],
     ['standard_umsatz', '2027-01-15', 91, null, 'Nachweise der Lieferanten', null],
     ['laminat_hersteller', '2026-12-15', 2, null, 'Freigaben Qualität', null],

@@ -67,6 +67,7 @@ import { PotentialInitiativeService } from '../opportunities/potential-initiativ
 import { ProtocolService } from '../protocol/protocol.service.js';
 import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
 import { HypothesisCheckService } from '../strategies/hypothesis-check.service.js';
+import { ShouldCostService } from '../strategies/should-cost.service.js';
 import { StrategiesService } from '../strategies/strategies.service.js';
 import { berlinTime } from '../today/berlin.js';
 import { TriageWorker } from '../today/triage.worker.js';
@@ -130,6 +131,7 @@ export class DemoRegieService {
     @Inject(MarketSignalsService) private readonly market: MarketSignalsService,
     @Inject(StrategiesService) private readonly strategies: StrategiesService,
     @Inject(HypothesisCheckService) private readonly hypothesisCheck: HypothesisCheckService,
+    @Inject(ShouldCostService) private readonly shouldCost: ShouldCostService,
   ) {}
 
   /**
@@ -964,7 +966,8 @@ export class DemoRegieService {
       // K6-e (MS-01, E-K6-16): Marktsignale prüfen; danach Strategien fortschreiben (E-K6-18)
       if (key === 'marktsignale') await this.market.runDaily(orgs);
       if (key === 'strategie') await this.strategies.runDaily(orgs);
-      // K8-a.2 (WT-01): Annahmen und Ziele der geltenden Strategien prüfen
+      // K8-b.1 (WZ-01): Soll-Kosten rechnen; danach Annahmen und Ziele prüfen (K8-a.2)
+      if (key === 'sollkosten') await this.shouldCost.runDaily(orgs);
       if (key === 'hypothesen') await this.hypothesisCheck.runDaily(orgs);
       if (key === 'hinweise') await this.hints.runDaily(orgs);
     } catch (error) {

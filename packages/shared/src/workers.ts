@@ -365,6 +365,18 @@ export const workers: readonly Worker[] = [
     reviewSeconds: 300,
     tools: [free('strategy.draft'), bindsInternally('strategy.release')],
   },
+  // WZ-01 (K8-b.1, E-K8-12): Soll-Kosten und Treiber je Teilefamilie, täglich und bei Preis- oder
+  // Indexänderung; nur beim Käufer, nie in einer Nachricht an Lieferanten (T8-06)
+  {
+    key: 'should_cost',
+    chapter: 8,
+    allowedLevels: ['do'],
+    defaultLevel: 'do',
+    liveLevels: ['do'],
+    enabledByDefault: true,
+    reviewSeconds: 30,
+    tools: [free('cost.should_cost'), free('cost.drivers')],
+  },
   // WT-01 (K8-a.2, E-K8-9): Annahmen und Ziele jeden Morgen um 06:00 prüfen; Senken wirkt, Anheben
   // nur als Vorschlag mit Bestätigung der verantwortlichen Person (T8-WT1)
   {

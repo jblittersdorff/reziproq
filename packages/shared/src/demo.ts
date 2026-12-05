@@ -73,6 +73,8 @@ export const demoRunKeys = [
   // K6-e (MS-01, E-K6-16): Marktsignale prüfen, danach Strategien fortschreiben (E-K6-18), 06:00
   'marktsignale',
   'strategie',
+  // K8-b.1 (WZ-01): Soll-Kosten rechnen, 06:00 vor den Hypothesen
+  'sollkosten',
   // K8-a.2 (WT-01): Annahmen und Ziele prüfen, 06:00 vor der Triage
   'hypothesen',
   'triage',

@@ -21,13 +21,36 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { HypothesesService } from './hypotheses.service.js';
+import { ShouldCostService } from './should-cost.service.js';
 
 const codeSchema = z.string().regex(/^H\d{1,3}$/);
+const familySchema = z.string().regex(/^[a-z0-9_-]{1,40}$/);
 
 /** WT-01 (K8-a): Warengruppe nach der Freigabe und Hypothesen, nur für den Käufer (T8-14) */
 @Controller('warengruppen')
 export class HypothesesController {
-  constructor(@Inject(HypothesesService) private readonly hypotheses: HypothesesService) {}
+  constructor(
+    @Inject(HypothesesService) private readonly hypotheses: HypothesesService,
+    @Inject(ShouldCostService) private readonly costs: ShouldCostService,
+  ) {}
+
+  /** WZ-01 (K8-b.2): Abstand zu den Soll-Kosten je Familie, nur für den Käufer (T8-06) */
+  @Get(':id/kosten')
+  @Requires('warengruppen.sehen')
+  cost(@CurrentUser() auth: AuthContext, @Param('id', ParseUUIDPipe) groupId: string) {
+    return this.costs.category(auth, groupId);
+  }
+
+  /** WZ-01 (K8-b.2): Blatt „Soll-Kosten“ einer Familie */
+  @Get(':id/soll-kosten/:familie')
+  @Requires('warengruppen.sehen')
+  shouldCost(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) groupId: string,
+    @Param('familie', new ZodValidationPipe(familySchema)) family: string,
+  ) {
+    return this.costs.view(auth, groupId, family);
+  }
 
   @Get(':id/steuerung')
   @Requires('warengruppen.sehen')

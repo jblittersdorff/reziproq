@@ -36,6 +36,7 @@ import { routerLink } from '@/features/shell/navigation';
 import { useDocumentTitle } from '@/features/shell/page-header';
 import {
   categoryBoardQueryOptions,
+  categoryCostQueryOptions,
   categoryOverviewQueryOptions,
   categorySteeringQueryOptions,
   materialGroupDetailQueryOptions,
@@ -44,6 +45,7 @@ import { type Locale, useLocale, useMessages, useT } from '@/lib/i18n';
 import { formatKilo, formatMoney, localeTags } from '@/lib/money';
 import { monogram } from '@/lib/monogram';
 import { categoryMessages } from './category-messages';
+import { CostSection, ShouldCostSheet } from './cost-section';
 import { SteeringSection } from './steering-section';
 
 // ST-01 (K6-f, E-K6-9), nach den Vorlagen WG-Uebersicht und WG-Start: Warengruppen mit Stand der
@@ -378,10 +380,13 @@ function ValueBars({ board, text, locale }: { board: CategoryBoard; text: Text; 
 export function CategoryPage({
   groupId,
   signalId = null,
+  costFamily = null,
 }: {
   groupId: string;
   /** MS-01 (K6-e.2): offenes Blatt „Marktsignal“ (`?signal=`) */
   signalId?: string | null;
+  /** WZ-01 (K8-b.2): offenes Blatt „Soll-Kosten“ (`?soll=`) */
+  costFamily?: string | null;
 }) {
   const text = useMessages(categoryMessages);
   const navigate = useNavigate();
@@ -401,6 +406,11 @@ export function CategoryPage({
     enabled: accessToken !== '',
   });
   const steers = Boolean(steering.data?.version);
+  // WZ-01 (K8-b.2): Abstand zu den Soll-Kosten je Lieferant
+  const cost = useQuery({
+    ...categoryCostQueryOptions(accessToken, groupId),
+    enabled: accessToken !== '',
+  });
   const data = query.data;
   useDocumentTitle(data?.group.name ?? text.loading);
   const back = (
@@ -501,6 +511,7 @@ export function CategoryPage({
               <Row title={text.noValue} />
             )}
           </RowGroup>
+          {cost.data && <CostSection groupId={groupId} cost={cost.data} />}
           <Signals signals={data.signals} withGroup={false} />
           <RowGroup label={text.team(data.team.length)}>
             {data.team.map((member) => (
@@ -517,6 +528,13 @@ export function CategoryPage({
       </div>
       <MarketSignalSheet
         signalId={signalId}
+        onClose={() =>
+          void navigate({ to: '/warengruppen/$id', params: { id: groupId }, search: {} })
+        }
+      />
+      <ShouldCostSheet
+        groupId={groupId}
+        family={costFamily}
         onClose={() =>
           void navigate({ to: '/warengruppen/$id', params: { id: groupId }, search: {} })
         }

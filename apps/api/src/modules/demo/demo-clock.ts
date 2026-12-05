@@ -35,6 +35,8 @@ const dailyRuns: DailyRun[] = [
   // K6-e (MS-01, E-K6-16, E-K6-18): Marktsignale prüfen, dann Strategien fortschreiben, 06:00
   { key: 'marktsignale', hour: 6, minute: 0 },
   { key: 'strategie', hour: 6, minute: 0 },
+  // K8-b.1 (WZ-01): Soll-Kosten rechnen, danach Annahmen und Ziele, 06:00 vor der Triage
+  { key: 'sollkosten', hour: 6, minute: 0 },
   // K8-a.2 (WT-01): Annahmen und Ziele der geltenden Strategien, 06:00 vor der Triage
   { key: 'hypothesen', hour: 6, minute: 0 },
   { key: 'triage', hour: 6, minute: 0 },

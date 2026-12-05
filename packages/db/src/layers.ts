@@ -1279,6 +1279,53 @@ export const layerRegister: Record<string, LayerEntry> = {
       sources: JSON.stringify([{ label: 'Probe', kind: 'daten' }]),
     }),
   },
+  // WZ-01 (K8-b.1): Soll-Kosten nur beim Käufer (T8-06)
+  cost_family: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      key: 'probe',
+      name: 'Probe',
+      description: 'Probe',
+      parts: 1,
+      parts_total: 1,
+      model: JSON.stringify({}),
+    }),
+  },
+  cost_price: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      family_id: org && probe('cost_family', org),
+      measured_on: '2027-01-15',
+      unit_cents: 100,
+      volume_cents: 100,
+      source: 'Probe',
+    }),
+  },
+  should_cost_model: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      family_id: org && probe('cost_family', org),
+      version: 1,
+      should_cents: 100,
+      blocks: JSON.stringify([]),
+      lines: JSON.stringify([]),
+      sources: JSON.stringify([]),
+      certainty: 'mittel',
+    }),
+  },
+  should_cost_line: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      model_id: org && probe('should_cost_model', org),
+      should_cents: 100,
+      actual_cents: 110,
+      gap_percent: 10,
+      volume_cents: 100,
+      drivers: JSON.stringify([]),
+      certainty: 'mittel',
+    }),
+  },
   // WT-01 (K8-a): Hypothesen, Annahmen, Zielwächter und Kennzahlen, nur beim Käufer
   hypothesis: {
     kind: 'org_private',

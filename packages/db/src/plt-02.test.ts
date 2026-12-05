@@ -125,6 +125,9 @@ describe('PLT-02 in der Datenbank', () => {
       'connection_secret',
       // BE-01 (K3-c): Beiträge je Agendapunkt
       'contribution',
+      // WZ-01 (K8-b.1): Soll-Kosten
+      'cost_family',
+      'cost_price',
       // LA-01 (K5-e.1): Kostenspanne des Lieferanten
       'cost_range',
       // LP-01 (K5-b.1): Kundenwert des Lieferanten
@@ -277,6 +280,8 @@ describe('PLT-02 in der Datenbank', () => {
       // LA-01 (K5-e.5): Selbstauskunft und Antworten
       'self_assessment',
       'self_assessment_response',
+      'should_cost_line',
+      'should_cost_model',
       'slide',
       'spend_period',
       'strategic_topic',
