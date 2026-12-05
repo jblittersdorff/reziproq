@@ -152,7 +152,11 @@ export function DemoRegiePage() {
             ? text.signals.playedPrice(where)
             : key === 'eilabruf_rheintal'
               ? text.signals.playedRush
-              : text.signals.played(where),
+              : key === 'annahmequote_setzen'
+                ? text.signals.playedQuota
+                : key === 'mail_8d_bericht'
+                  ? text.signals.playedReceipt(where)
+                  : text.signals.played(where),
         tone: 'success',
       });
       refresh();
@@ -318,6 +322,21 @@ export function DemoRegiePage() {
                 onClick={() => signal.mutate('eilabruf_rheintal')}
               >
                 {text.signals.rush}
+              </Button>
+              {/* K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“ */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('annahmequote_setzen')}
+              >
+                {text.signals.quota}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('mail_8d_bericht')}
+              >
+                {text.signals.mailReceipt}
               </Button>
             </div>
             <p className="text-detail text-muted-foreground">{text.signals.more}</p>

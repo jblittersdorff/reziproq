@@ -69,9 +69,17 @@ export const selfAssessmentResponse = pgTable(
     sentBy: text().notNull(),
     sentByName: text().notNull(),
     sentAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+    // AU-01 KN-53 (K5-f.4, T5-18): gesendet aus einem Entwurf von Reziproq heißt „mit Reziproq“
+    authorKind: text({ enum: ['mensch', 'mit_reziproq', 'reziproq'] })
+      .notNull()
+      .default('mensch'),
   },
   (table) => [
     check('self_assessment_response_antworten', sql`jsonb_typeof(${table.answers}) = 'array'`),
+    check(
+      'self_assessment_response_author_kind',
+      sql`${table.authorKind} in ('mensch', 'mit_reziproq', 'reziproq')`,
+    ),
     index('self_assessment_response_assessment').on(table.selfAssessmentId, table.sentAt),
   ],
 );

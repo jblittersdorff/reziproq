@@ -30,7 +30,19 @@ export interface CallOffSignal {
   leadDays: number;
 }
 
-export const demoSignals: Record<DemoSignalKey, ForwardSignal | CallOffSignal> = {
+/**
+ * AU-01 (K5-f.4, DM-01 „Autonomie wird verdient“): Jan-Luka hat in acht Wochen 46 Routineantworten
+ * entschieden, 45 unverändert (Empfang 24 von 24, Termin 21 von 22). Heute rechnet daraus das Angebot.
+ */
+export interface AutonomyQuotaSignal {
+  kind: 'autonomy_quota';
+  person: string;
+}
+
+export const demoSignals: Record<
+  DemoSignalKey,
+  ForwardSignal | CallOffSignal | AutonomyQuotaSignal
+> = {
   mail_kim_kaiser: {
     kind: 'forwarded_mail',
     forwardedBy: hollmannPeople.janLuka.id,
@@ -46,6 +58,17 @@ export const demoSignals: Record<DemoSignalKey, ForwardSignal | CallOffSignal> =
     subject: 'Preise 2027 und Prognose',
     from: { name: supplierPeople.tomWeber.name, email: supplierPeople.tomWeber.email },
     body: 'Hallo Herr von Blittersdorff, für 2027 können wir den Stückpreis um 4 % senken, wenn Hollmann uns eine verbindliche Prognose über 6 Monate gibt. Den Kapazitätsplan 2028 können wir bis 11.12. schicken. Viele Grüße Tom Weber',
+  },
+  // K5-f.4 (AU-01): Quote, die das Angebot „Mehr Spielraum für Routineantworten?“ trägt
+  annahmequote_setzen: { kind: 'autonomy_quota', person: hollmannPeople.janLuka.id },
+  // K5-f.4 (AU-01): Unterlagen ohne Frage und ohne Zusage; Reziproq bestätigt den Empfang, auf
+  // Erledigen selbst, gekennzeichnet „Von Reziproq für Hollmann Antriebe“
+  mail_8d_bericht: {
+    kind: 'forwarded_mail',
+    forwardedBy: hollmannPeople.janLuka.id,
+    subject: '8D-Bericht Charge 4711',
+    from: { name: supplierPeople.nilsOtt.name, email: supplierPeople.nilsOtt.email },
+    body: 'Hallo Herr von Blittersdorff,\nanbei der 8D-Bericht zur Charge 4711 wie besprochen.\nViele Grüße\nNils Ott',
   },
   // K4-d.4c: der 24. Eilabruf in 12 Monaten, Baureihe X mit 4 Tagen Vorlauf
   eilabruf_rheintal: {

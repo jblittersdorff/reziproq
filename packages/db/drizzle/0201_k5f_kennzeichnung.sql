@@ -1,0 +1,2 @@
+ALTER TABLE "self_assessment_response" ADD COLUMN "author_kind" text DEFAULT 'mensch' NOT NULL;--> statement-breakpoint
+ALTER TABLE "self_assessment_response" ADD CONSTRAINT "self_assessment_response_author_kind" CHECK ("self_assessment_response"."author_kind" in ('mensch', 'mit_reziproq', 'reziproq'));

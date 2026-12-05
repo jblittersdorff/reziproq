@@ -91,10 +91,21 @@ export const demoRegieMessages = defineMessages({
       mailPrice: 'Mail mit Preis −4 %',
       // K4-d.4c (Drehbuch K1, Schritt 7)
       rush: 'Eilabruf Rheintal',
+      // K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“
+      quota: 'Annahmequote setzen',
+      playedQuota:
+        'Annahmequote gesetzt: Jan-Luka hat 45 von 46 Routineantworten unverändert gesendet. Das Angebot erscheint in Heute.',
+      mailReceipt: 'Mail mit 8D-Bericht',
+      playedReceipt: (where: 'filed' | 'review' | 'other'): string =>
+        where === 'filed'
+          ? 'Mail mit 8D-Bericht ist da und zugeordnet. Die Empfangsbestätigung steht je nach Stufe in Erledigt oder Kurz prüfen.'
+          : where === 'review'
+            ? 'Mail mit 8D-Bericht ist da: Die Zuordnung wartet in Kurz prüfen.'
+            : 'Mail mit 8D-Bericht ist da.',
       playedRush:
         'Eilabruf Rheintal ist da: als Reibung gebucht, „Prognose gegen Preis“ ist nachgerechnet.',
       note: 'Jedes Signal läuft durch dieselben Dienste wie im Betrieb: Triage, Worker, Entwürfe, Erledigt.',
-      more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Rheintal schlägt Deal vor, Annahmequote setzen, Kupferpreis +8 %, Mail Kupferangebot, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
+      more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Rheintal schlägt Deal vor, Kupferpreis +8 %, Mail Kupferangebot, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail von Kim Kaiser ist da: Reziproq hat sie selbst zugeordnet (Erledigt).'
@@ -284,9 +295,19 @@ export const demoRegieMessages = defineMessages({
       mailPrice: 'Mail with price −4 %',
       note: 'Every signal runs through the same services as in production: triage, workers, drafts, done.',
       rush: 'Rheintal rush call-off',
+      quota: 'Set acceptance rate',
+      playedQuota:
+        'Acceptance rate set: Jan-Luka sent 45 of 46 routine replies unchanged. The offer appears in Today.',
+      mailReceipt: 'Mail with 8D report',
+      playedReceipt: (where: 'filed' | 'review' | 'other'): string =>
+        where === 'filed'
+          ? 'Mail with 8D report is in and assigned. Depending on the level, the receipt confirmation is under Done or in quick review.'
+          : where === 'review'
+            ? 'Mail with 8D report is in: the assignment waits in quick review.'
+            : 'Mail with 8D report is in.',
       playedRush:
         'Rheintal rush call-off is in: booked as friction, “Forecast for price” is recalculated.',
-      more: 'Silesia Guss delivery delay, Rheintal reports delivery performance, Rheintal proposes a deal, set acceptance rate, copper price +8 %, copper offer mail, Moldau first sample delayed and multilayer offers come with their chapters.',
+      more: 'Silesia Guss delivery delay, Rheintal reports delivery performance, Rheintal proposes a deal, copper price +8 %, copper offer mail, Moldau first sample delayed and multilayer offers come with their chapters.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail from Kim Kaiser is in: Reziproq assigned it itself (done).'

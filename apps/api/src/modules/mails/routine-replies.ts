@@ -15,6 +15,7 @@ import { workerLevelFor } from '../agents/worker-levels.js';
 import { createBuyerDraft, ownDraftSource } from '../ai-drafts/evidence.js';
 import { EmailService } from '../email/email.service.js';
 import { recordDone } from '../today/erledigt.js';
+import { fileSentMail } from './mail-sent.js';
 
 // MA-01 Routineantworten, AU-01 (K5-f.3, E-K5-27): Nach dem Ablegen einer Mail des Lieferanten ohne
 // Zusagen und ohne Bedingungen bestätigt Reziproq Empfang oder Termin. Auf Vorbereiten liegt die
@@ -87,7 +88,7 @@ async function enqueueReply(
     /** Wer sendet: die Person oder Reziproq für sie */
     actorUserId: string;
   },
-): Promise<string> {
+): Promise<{ outboxEventId: string; sentMailId: string }> {
   const line = authorLine(input.authorKind, {
     person: input.sender.name,
     organization: input.sender.organization,
@@ -134,7 +135,20 @@ async function enqueueReply(
     emailReplyTo: mail.replyTo ?? null,
     sendAfter: input.sendAfter,
   });
-  return outboxEventId;
+  // AU-01 KN-53 (T5-18): Die Antwort steht im Verlauf der Akte mit derselben Zeile wie beim
+  // Gegenüber (K2-d.6)
+  const sentMailId = await fileSentMail(tx, {
+    orgId: input.orgId,
+    relationshipId: input.relationshipId,
+    userId: input.actorUserId,
+    fromName: input.sender.name,
+    fromEmail: input.sender.email,
+    to: input.content.to,
+    subject: input.content.subject.slice(0, 140),
+    text: mail.message ?? input.content.text,
+    sentAt: input.sendAfter ?? currentTime(),
+  });
+  return { outboxEventId, sentMailId };
 }
 
 /**
@@ -157,17 +171,24 @@ export async function considerRoutineReply(
   const level = await levelIn(tx, input);
   if (level !== 'prepare' && level !== 'do') return null;
   const sender = await personOf(tx, input.orgId, input.userId);
+  // Ohne Namen in der Mail (z. B. weitergeleitet): der Ansprechpartner der Beziehung (wie PO-01)
+  const [contact] = (
+    await tx.execute<{ name: string }>(sql`
+      select name from supplier_contact
+      where relationship_id = ${input.relationshipId} and lower(email) = ${from} limit 1`)
+  ).rows;
+  const fromName = input.mail.fromName?.trim() || contact?.name || null;
   const reply = routineReplyOf({
     subject: input.mail.subject,
     body: input.mail.bodyText,
-    fromName: input.mail.fromName,
+    fromName,
     attachments: input.mail.attachments.map((attachment) => attachment.fileName),
     ownName: sender.name.trim().split(/\s+/u)[0] ?? sender.name,
   });
   if (!reply) return null;
   const content: RoutineReplyContent = {
     to: from,
-    toName: input.mail.fromName?.trim() || from,
+    toName: fromName ?? from,
     subject: reply.subject,
     text: reply.body,
     mailId: input.mailId,
@@ -201,7 +222,7 @@ export async function considerRoutineReply(
   if (level === 'prepare') return 'prepared';
 
   // Erledigen: Reziproq sendet selbst, nach der Wartezeit
-  const outboxEventId = await enqueueReply(tx, {
+  const { outboxEventId, sentMailId } = await enqueueReply(tx, {
     orgId: input.orgId,
     relationshipId: input.relationshipId,
     draftId,
@@ -220,6 +241,7 @@ export async function considerRoutineReply(
     replyKind: reply.kind as ReplyKind,
     subject: input.mail.subject,
     recipient: content.toName,
+    sentMailId,
   };
   const runId = await recordDone(tx, {
     orgId: input.orgId,
@@ -252,7 +274,7 @@ export async function sendPreparedRoutineReply(
       where id = ${input.draftId} and org_id = ${input.orgId}
         and kind in ('routine_receipt', 'routine_meeting')`)
   ).rows;
-  if (!draft || draft.status !== 'draft') throw new Error('Routineantwort nicht offen');
+  if (draft?.status !== 'draft') throw new Error('Routineantwort nicht offen');
   const stored = routineReplyContentSchema.parse(JSON.parse(draft.content));
   const text = input.text?.trim() || stored.text;
   const edited = text !== stored.text;
@@ -307,5 +329,9 @@ export async function takeBackRoutineReply(
   await tx.execute(sql`
     update ai_draft set status = 'discarded', dismiss_reason = 'zurueckgenommen'
     where id = ${payload.draftId}`);
+  // Nicht gesendet: auch nicht im Verlauf der Akte
+  if (payload.sentMailId) {
+    await tx.execute(sql`delete from filed_mail where id = ${payload.sentMailId}`);
+  }
   return true;
 }

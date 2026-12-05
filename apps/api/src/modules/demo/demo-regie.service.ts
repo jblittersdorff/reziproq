@@ -64,6 +64,7 @@ import { TriageWorker } from '../today/triage.worker.js';
 import { TranscriptsService } from '../transcripts/transcripts.service.js';
 import { ValueFolderService } from '../value/value-folder.service.js';
 import { ValueReportService } from '../value/value-report.service.js';
+import { seedAutonomyQuota } from './demo-autonomy.js';
 import { dueRuns, nextMorningRun } from './demo-clock.js';
 import { type CallOffSignal, callOffItem, demoSignals, forwardedItem } from './demo-signals.js';
 
@@ -521,6 +522,26 @@ export class DemoRegieService {
     const handler = this.handlers.get(signal.kind);
     const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
     const externalId = `demo-${key}-${randomUUID()}`;
+    // K5-f.4 (AU-01): Quote für das Angebot; das Angebot rechnet Heute wie im Betrieb
+    if (signal.kind === 'autonomy_quota') {
+      const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal');
+      if (!rheintal) throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
+      await this.tenant.run(session, (tx) =>
+        seedAutonomyQuota(tx, {
+          orgId: session.organizationId,
+          userId: signal.person,
+          relationshipId: rheintal.relationshipId,
+          now: demoNow,
+        }),
+      );
+      const result = demoSignalResultSchema.parse({
+        key,
+        status: 'applied',
+        objectType: 'ai_draft',
+      });
+      await this.log(session, `signal.${key}`, result, demoNow);
+      return result;
+    }
     let item: ProviderItem | null = null;
     let domains: string[] = [];
     if (signal.kind === 'erp_call_off') {

@@ -172,6 +172,9 @@ export const demoSignalKeys = [
   'mail_kim_kaiser',
   'mail_preis_rheintal',
   'eilabruf_rheintal',
+  // AU-01 (K5-f.4, DM-01 „Autonomie wird verdient“): Quote für das Angebot und eine Routine-Mail
+  'annahmequote_setzen',
+  'mail_8d_bericht',
 ] as const;
 export type DemoSignalKey = (typeof demoSignalKeys)[number];
 

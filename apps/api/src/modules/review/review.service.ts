@@ -557,10 +557,10 @@ export class ReviewService {
           const actor = await actorOf(tx, auth, orgId);
           await tx.execute(sql`
             insert into self_assessment_response (relationship_id, owner_org_id, visibility,
-              self_assessment_id, answers, sent_by, sent_by_name, sent_at)
+              self_assessment_id, answers, sent_by, sent_by_name, sent_at, author_kind)
             values (${customer.relationshipId}, ${orgId}, 'shared', ${row.object_id},
               ${JSON.stringify(content.answers)}::jsonb, ${auth.userId}, ${actor.name},
-              ${now.toISOString()}::timestamptz)`);
+              ${now.toISOString()}::timestamptz, 'mit_reziproq')`);
         }
         await tx
           .update(schema.aiDraft)

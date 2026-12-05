@@ -17,6 +17,7 @@ import {
   type TenantTransaction,
 } from '@reziproq/db';
 import {
+  authorLine,
   type DueItem,
   type MailApprovalTokens,
   type MailApprove,
@@ -529,6 +530,12 @@ export class MailDraftsService {
         });
       }
 
+      // AU-01 KN-53 (K5-f.4, T5-18): Reziproq hat die Antwort entworfen, die Person sendet; beide
+      // Seiten sehen dieselbe Zeile unter der Nachricht
+      const marked = `${content.reply.text}\n\n${authorLine('mit_reziproq', {
+        person: me?.name ?? actor.name,
+        organization: organization.name,
+      })}`;
       // E-K2-15: Die Antwort im Namen der Person, Antworten an ihre Adresse; sie steht danach im
       // Verlauf der Akte wie jede über Reziproq gesendete Mail (K2-d.6)
       await fileSentMail(tx, {
@@ -539,7 +546,7 @@ export class MailDraftsService {
         fromEmail: me?.email ?? '',
         to: content.reply.to,
         subject: content.reply.subject.slice(0, 140),
-        text: content.reply.text,
+        text: marked,
         sentAt: now,
       });
       const outcome: Outcome = {
@@ -558,6 +565,7 @@ export class MailDraftsService {
             status: 'accepted',
             decidedBy: userId,
             decidedAt: now,
+            authorKind: 'mit_reziproq',
             content: JSON.stringify({ ...content, outcome } satisfies StoredContent),
           })
           .where(eq(schema.aiDraft.id, draft.id))
@@ -574,7 +582,7 @@ export class MailDraftsService {
             locale: /^(hello|dear|hi)\b/i.test(content.reply.text.trim()) ? 'en' : 'de',
             recipient: content.reply.to,
             title: content.reply.subject.slice(0, 140),
-            message: content.reply.text,
+            message: marked,
             sender: signer,
             replyTo: me?.email ?? '',
           }),

@@ -1408,6 +1408,13 @@
       "when": 1796420722161,
       "tag": "0200_k5f_autonomie",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1796452105663,
+      "tag": "0201_k5f_kennzeichnung",
+      "breakpoints": true
     }
   ]
 }

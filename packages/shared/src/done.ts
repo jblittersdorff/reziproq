@@ -101,6 +101,8 @@ export const undoPayloadSchema = z.discriminatedUnion('kind', [
     subject: z.string(),
     /** Wer die Antwort bekommt, z. B. „Kim Kaiser“ */
     recipient: z.string(),
+    /** K5-f.4 (T5-18): die Antwort im Verlauf der Akte; Zurücknehmen entfernt sie dort */
+    sentMailId: z.uuid().optional(),
   }),
   // DK-01 (K3-d.3, E-K3-3): Deck nach der Frist gebaut (Aufgabe „Deck bauen“, Erledigen).
   // Zurücknehmen löscht den Entwurf, solange niemand ihn geteilt hat.

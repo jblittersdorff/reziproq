@@ -73,13 +73,16 @@ describe('LA-01 Selbstauskunft und Mein Agent beim Lieferanten', () => {
       { userId: henrik, organizationId: hollmann.halder.id },
       async (tx) =>
         (
-          await tx.execute<{ answers: { key: string; value: string | null }[] }>(
-            sql`select answers from self_assessment_response`,
-          )
+          await tx.execute<{
+            answers: { key: string; value: string | null }[];
+            author_kind: string;
+          }>(sql`select answers, author_kind from self_assessment_response`)
         ).rows,
     );
     expect(atHalder).toHaveLength(1);
     expect(atHalder[0]?.answers.filter((answer) => answer.value !== null)).toHaveLength(31);
+    // AU-01 KN-53 (K5-f.4, T5-18): beide Seiten sehen „mit Reziproq“
+    expect(atHalder[0]?.author_kind).toBe('mit_reziproq');
     const atHollmann = await withTenant(
       app.adminDb,
       { userId: hollmannPeople.janLuka.id, organizationId: hollmann.org.id },

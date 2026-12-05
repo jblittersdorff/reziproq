@@ -170,6 +170,15 @@ describe('AU-01 Routineantworten', () => {
       send_after: null,
     });
     expect(mail?.email_message).toContain('Anna Berg, vorbereitet mit Reziproq');
+    // T5-18: Im Verlauf der Akte steht dieselbe Zeile wie beim Gegenüber
+    const filed = (
+      await db.execute<{ body_text: string }>(sql`
+        select body_text from filed_mail
+        where relationship_id = ${relationshipId} and source = 'sent'
+          and subject = 'Re: 8D-Bericht Charge 4711'`)
+    ).rows;
+    expect(filed).toHaveLength(1);
+    expect(filed[0]?.body_text).toBe(mail?.email_message);
   });
 
   it('keine Routine: Preise, Fragen und Mails der eigenen Leute bekommen keine Antwort', async () => {
@@ -216,7 +225,17 @@ describe('AU-01 Routineantworten', () => {
       subject: 'Qualitätsgespräch',
       undo: { possible: true, blocker: null },
     });
+    const sentCopy = async () =>
+      (
+        await db.execute<{ body_text: string }>(sql`
+          select body_text from filed_mail
+          where relationship_id = ${relationshipId} and source = 'sent'
+            and subject = 'Re: Qualitätsgespräch'`)
+      ).rows;
+    expect((await sentCopy())[0]?.body_text).toContain('Von Reziproq für');
     expect((await call('POST', `/erledigt/${row?.id}/zuruecknehmen`)).status).toBe(200);
+    // Nicht gesendet: auch nicht im Verlauf der Akte
+    expect(await sentCopy()).toEqual([]);
     const [held] = await outbox(draft?.id as string);
     expect(held).toMatchObject({ email_template: null });
     expect(held?.processed_at).not.toBeNull();
