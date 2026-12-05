@@ -11,6 +11,7 @@ export * from './audit.js';
 export * from './autonomy.js';
 export * from './calendar.js';
 export * from './call-points.js';
+export * from './category-pages.js';
 export * from './clock.js';
 export * from './comments.js';
 export * from './commitments.js';

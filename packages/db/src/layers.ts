@@ -1149,6 +1149,15 @@ export const layerRegister: Record<string, LayerEntry> = {
       strategy_id: org && probe('material_group_strategy', org),
     }),
   },
+  // ST-01 (K6-f, E-K0-18): EBIT-Ziel je Warengruppe und Jahr
+  material_group_target: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      year: nextProbeYear(),
+      ebit_target_cents: 100,
+    }),
+  },
   // ST-01 (K6-a): Strategie in vier Teilen, nur die eigene Organisation (T6-ST2)
   strategy_version: {
     kind: 'org_private',

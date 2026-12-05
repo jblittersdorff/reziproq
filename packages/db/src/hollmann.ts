@@ -11,7 +11,7 @@ import { seedPlanVersions } from './hollmann-plan.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
 import { seedFriction } from './hollmann-reibung.js';
 import { seedSelfAssessment } from './hollmann-selbstauskunft.js';
-import { seedStrategy } from './hollmann-strategie.js';
+import { seedCategoryStrategies, seedStrategy } from './hollmann-strategie.js';
 import { seedJbp } from './hollmann-termin.js';
 import { seedValue, valueKeys } from './hollmann-wert.js';
 import { seedValueReports } from './hollmann-wertbericht.js';
@@ -959,6 +959,19 @@ export async function seedHollmann(
       materialGroupId: groups.lp.id,
       saraOst: hollmannPeople.saraOst.id,
       jonasFeld: hollmannPeople.jonasFeld.id,
+    });
+    // ST-01 (K6-f, E-K0-18): Ziele je Warengruppe, Strategien Guss (gilt) und Kunststoff (Entwurf)
+    await seedCategoryStrategies(tx, {
+      nid,
+      orgId: hollmann.org.id,
+      groups: { lp: groups.lp.id, gu: groups.gu.id, ku: groups.ku.id, lo: groups.lo.id },
+      people: {
+        paulHahn: hollmannPeople.paulHahn.id,
+        maxKlein: hollmannPeople.maxKlein.id,
+        idaRoth: hollmannPeople.idaRoth.id,
+        tomBerg: hollmannPeople.tomBerg.id,
+        jonasFeld: hollmannPeople.jonasFeld.id,
+      },
     });
     await seedRecordings(tx);
     await tx.execute(sql`select app_demo_schnappschuss(${hollmann.org.id}::uuid, 'start')`);

@@ -1429,6 +1429,13 @@
       "when": 1796458155525,
       "tag": "0203_k6a_strategie",
       "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1796461368538,
+      "tag": "0204_k6f_warengruppe",
+      "breakpoints": true
     }
   ]
 }

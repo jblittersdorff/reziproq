@@ -194,6 +194,8 @@ describe('PLT-02 in der Datenbank', () => {
       'material_group_summary',
       'material_group_supplier_map_row',
       'material_group_swot_item',
+      // ST-01 (K6-f): Ziel je Warengruppe (E-K0-18)
+      'material_group_target',
       'material_group_view_assignment',
       'material_group_view_comment',
       'maturity_step',

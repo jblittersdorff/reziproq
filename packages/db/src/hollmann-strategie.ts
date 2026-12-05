@@ -1,5 +1,11 @@
 import type { StrategyItemBody, StrategySource } from '@reziproq/shared';
-import { strategyItem, strategyPart, strategyVersion, teamQuestion } from './schema/index.js';
+import {
+  materialGroupTarget,
+  strategyItem,
+  strategyPart,
+  strategyVersion,
+  teamQuestion,
+} from './schema/index.js';
 import type { TenantTransaction } from './tenant.js';
 
 // ST-01 (K6-a, E-K6-7, Vorlage K6-Strategie): Strategie Leiterplatten 2027 im Demo-Mandanten.
@@ -673,4 +679,198 @@ export async function seedStrategy(tx: TenantTransaction, refs: StrategyRefs) {
       askedAt: at('2026-11-20T06:00:00+01:00'),
     },
   ]);
+}
+
+export interface CategoryRefs {
+  nid: (n: number) => string;
+  orgId: string;
+  groups: { lp: string; gu: string; ku: string; lo: string };
+  people: {
+    paulHahn: string;
+    maxKlein: string;
+    idaRoth: string;
+    tomBerg: string;
+    jonasFeld: string;
+  };
+}
+
+/**
+ * ST-01 (K6-f, E-K0-18, Vorlage WG-Uebersicht): Ziele 2026 je Warengruppe (Leiterplatten 180,
+ * Guss 220, Kunststoff 120, Logistik 80 T€, zusammen 600 T€) und die Stände der übrigen Strategien:
+ * Guss gilt (Version 1, Review Mo 15.02.2027), Kunststoff ist ein Entwurf von Reziproq mit fünf
+ * Fragen an das Team, Logistik hat noch keine Strategie.
+ */
+export async function seedCategoryStrategies(tx: TenantTransaction, refs: CategoryRefs) {
+  const { nid, orgId, groups, people } = refs;
+  await tx.insert(materialGroupTarget).values(
+    (
+      [
+        [groups.lp, 180],
+        [groups.gu, 220],
+        [groups.ku, 120],
+        [groups.lo, 80],
+      ] as const
+    ).map(([materialGroupId, thousands], index) => ({
+      id: nid(3350 + index),
+      orgId,
+      materialGroupId,
+      year: 2026,
+      ebitTargetCents: thousands * 100_000,
+      createdAt: at('2025-12-10T10:00:00+01:00'),
+    })),
+  );
+  const guss = nid(3360);
+  const kunststoff = nid(3370);
+  await tx.insert(strategyVersion).values([
+    {
+      id: guss,
+      orgId,
+      materialGroupId: groups.gu,
+      year: 2027,
+      version: 1,
+      status: 'freigegeben',
+      releasePlannedOn: '2026-10-15',
+      releasedBy: people.paulHahn,
+      releasedAt: at('2026-10-15T11:00:00+02:00'),
+      releaseNote: 'In der Einkaufsrunde freigegeben',
+      board: 'Einkaufsrunde',
+      reviewOn: '2027-02-15',
+      createdBy: people.paulHahn,
+      createdAt: at('2026-09-28T09:00:00+02:00'),
+    },
+    {
+      id: kunststoff,
+      orgId,
+      materialGroupId: groups.ku,
+      year: 2027,
+      version: 1,
+      status: 'entwurf',
+      continuedAt: at('2026-11-20T06:00:00+01:00'),
+      continuedNote: 'Entwurf aus euren Daten, 5 Fragen an das Team',
+      createdAt: at('2026-11-20T06:00:00+01:00'),
+    },
+  ]);
+  const gussParts = ([1, 2, 3, 4] as const).map((part) => ({ id: nid(3360 + part), part }));
+  const kunststoffParts = ([1, 2, 3, 4] as const).map((part) => ({ id: nid(3370 + part), part }));
+  await tx.insert(strategyPart).values([
+    ...gussParts.map((part) => ({
+      id: part.id,
+      orgId,
+      versionId: guss,
+      part: part.part,
+      state: 'bestaetigt' as const,
+      confirmedBy: people.paulHahn,
+      confirmedAt: at('2026-10-13T15:00:00+02:00'),
+    })),
+    ...kunststoffParts.map((part) => ({
+      id: part.id,
+      orgId,
+      versionId: kunststoff,
+      part: part.part,
+      state: part.part === 1 ? ('jetzt' as const) : ('entwurf' as const),
+    })),
+  ]);
+  const item = (
+    n: number,
+    partId: string,
+    kind: ItemSeed['kind'],
+    body: StrategyItemBody,
+    state: 'vorschlag' | 'bestaetigt',
+    source: string,
+  ) => ({
+    id: nid(n),
+    orgId,
+    partId,
+    kind,
+    position: n,
+    body,
+    origin: state === 'vorschlag' ? ('reziproq' as const) : ('human' as const),
+    sources: [data(source)],
+    state,
+  });
+  const gp = (part: number) => gussParts[part - 1]?.id as string;
+  const kp = (part: number) => kunststoffParts[part - 1]?.id as string;
+  await tx.insert(strategyItem).values([
+    item(
+      3380,
+      gp(1),
+      'ziel',
+      {
+        title: 'Ausschuss Gussteile senken',
+        dimension: 'qualitaet',
+        metric: 'Ausschussquote',
+        ist: '4,1 %',
+        next: '3,0 %',
+        soll: '2,5 %',
+        due: '2027-12-31',
+      },
+      'bestaetigt',
+      'Zielbild Einkauf 2027',
+    ),
+    item(
+      3381,
+      gp(2),
+      'lage',
+      { title: 'Legierungszuschläge schwanken stark', section: 'markt' },
+      'bestaetigt',
+      'Branchenbericht Guss 2026',
+    ),
+    item(
+      3382,
+      gp(3),
+      'hebel',
+      { title: 'Preisgleitklausel Legierung', pairing: ['S1', 'T1'] },
+      'bestaetigt',
+      'Hebelkatalog',
+    ),
+    item(
+      3383,
+      gp(4),
+      'initiative',
+      { title: 'Preis Gussteile 2027', certainty: 'hoch' },
+      'bestaetigt',
+      'Lieferantenplan Nordwerk',
+    ),
+    item(
+      3390,
+      kp(1),
+      'ziel',
+      {
+        title: 'Zweite Quelle für Gehäuse',
+        dimension: 'lieferkette',
+        metric: 'Teile mit zwei Quellen',
+        ist: '40 %',
+        soll: '80 %',
+        due: '2028-12-31',
+      },
+      'vorschlag',
+      'ERP, Spend 12 Monate',
+    ),
+    item(
+      3391,
+      kp(2),
+      'lage',
+      { title: 'Granulatpreise folgen dem Ölpreis mit drei Monaten Verzug', section: 'markt' },
+      'vorschlag',
+      'Kunststoffindex (Demo-Daten)',
+    ),
+  ]);
+  const questions = [
+    [people.idaRoth, 'Welche Gehäuse brauchen eine Freigabe für Lebensmittelkontakt?'],
+    [people.maxKlein, 'Wie viele Werkzeuge gehören euch, wie viele den Lieferanten?'],
+    [people.tomBerg, 'Welche Teile kommen 2027 neu dazu?'],
+    [people.jonasFeld, 'Ab welcher Menge lohnt sich ein zweites Werkzeug?'],
+    [people.paulHahn, 'Welche Recyclingquote verlangen eure Kunden?'],
+  ] as const;
+  await tx.insert(teamQuestion).values(
+    questions.map(([toUserId, question], index) => ({
+      id: nid(3395 + index),
+      orgId,
+      versionId: kunststoff,
+      topic: 'den Entwurf',
+      toUserId,
+      question,
+      askedAt: at('2026-11-20T06:00:00+01:00'),
+    })),
+  );
 }

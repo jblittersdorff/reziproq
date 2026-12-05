@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -73,6 +74,8 @@ export const strategyVersion = pgTable(
     /** Lauf: zuletzt fortgeschrieben (Reziproq) und was dabei geschah */
     continuedAt: timestamp({ withTimezone: true }),
     continuedNote: text(),
+    /** Nächstes Review der geltenden Version (Termine der Warengruppe, K6-f) */
+    reviewOn: date(),
     createdBy: text().references(() => appUser.id),
     createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
   },
@@ -210,4 +213,29 @@ export const teamQuestion = pgTable(
     answeredAt: timestamp({ withTimezone: true }),
   },
   (table) => [index('team_question_version').on(table.versionId)],
+);
+
+/**
+ * E-K0-18 (K6-f): EBIT-Ziel je Warengruppe und Jahr in Cent. Fehlt es, gilt die Summe der Ziele
+ * ihrer Beziehungen. Nur in der Organisation des Käufers.
+ */
+export const materialGroupTarget = pgTable(
+  'material_group_target',
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    orgId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    materialGroupId: uuid()
+      .notNull()
+      .references(() => materialGroup.id, { onDelete: 'cascade' }),
+    year: integer().notNull(),
+    ebitTargetCents: bigint({ mode: 'number' }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
+  },
+  (table) => [
+    check('material_group_target_amount', sql`${table.ebitTargetCents} > 0`),
+    check('material_group_target_year', sql`${table.year} between 2000 and 2100`),
+    unique('material_group_target_once').on(table.materialGroupId, table.year),
+  ],
 );

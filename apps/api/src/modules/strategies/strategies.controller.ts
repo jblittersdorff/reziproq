@@ -15,6 +15,7 @@ import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
+import { CategoriesService } from './categories.service.js';
 import { StrategiesService } from './strategies.service.js';
 
 const versionSchema = z.coerce.number().int().min(1).optional();
@@ -22,7 +23,17 @@ const versionSchema = z.coerce.number().int().min(1).optional();
 /** ST-01 (K6-a): Strategie einer Warengruppe in vier Teilen */
 @Controller('warengruppen')
 export class StrategiesController {
-  constructor(@Inject(StrategiesService) private readonly strategies: StrategiesService) {}
+  constructor(
+    @Inject(StrategiesService) private readonly strategies: StrategiesService,
+    @Inject(CategoriesService) private readonly categories: CategoriesService,
+  ) {}
+
+  /** K6-f: eine Warengruppe nach Vorlage WG-Start */
+  @Get(':id/ueberblick')
+  @Requires('warengruppen.sehen')
+  overview(@CurrentUser() auth: AuthContext, @Param('id', ParseUUIDPipe) groupId: string) {
+    return this.categories.overview(auth, groupId);
+  }
 
   @Get(':id/strategie/teile')
   @Requires('warengruppen.sehen')
@@ -55,5 +66,17 @@ export class StrategiesController {
     @Param('partId', ParseUUIDPipe) partId: string,
   ) {
     return this.strategies.confirm(auth, groupId, partId);
+  }
+}
+
+/** K6-f: Warengruppen nach Vorlage WG-Uebersicht (eigener Pfad, damit `/warengruppen/:id` frei bleibt) */
+@Controller('warengruppen-stand')
+export class CategoryBoardController {
+  constructor(@Inject(CategoriesService) private readonly categories: CategoriesService) {}
+
+  @Get()
+  @Requires('warengruppen.sehen')
+  board(@CurrentUser() auth: AuthContext) {
+    return this.categories.board(auth);
   }
 }
