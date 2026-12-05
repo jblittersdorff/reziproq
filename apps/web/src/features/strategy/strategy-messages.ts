@@ -140,7 +140,21 @@ export const strategyMessages = defineMessages({
     trendOut: 'aus',
     // Teil 4
     initiatives: 'Initiativen',
-    valueLater: 'Den Wert rechnet die Wert-Engine mit der Freigabe-Mappe.',
+    valueLabel: 'Wert der Strategie · gerechnet von der Wert-Engine',
+    range: (low: string, high: string) => (low === high ? low : `${low} bis ${high}`),
+    basisVolume: (volume: string, low: string, high: string) =>
+      `${volume} × ${low === high ? low : `${low} bis ${high}`} %`,
+    basisShare: (amount: string, percent: string, of: string) => `${amount} × ${percent} % ${of}`,
+    total: (type: string) => `Zusammen, ${type} · gerundet`,
+    valueTypes: {
+      ebit: 'EBIT',
+      kostenvermeidung: 'Kostenvermeidung',
+      cash: 'Cash',
+      versorgung: 'Versorgung',
+    },
+    uncounted: (titles: string) =>
+      `${titles} mit Sicherheit niedrig ${titles.includes(',') ? 'stehen' : 'steht'} nicht in der Summe.`,
+    approx: (text: string) => `≈ ${text}`,
     awards: 'Vergaben',
     checks: (list: string) => `Prüffragen: ${list}`,
     mandates: 'Vorschau der Mandat-Änderungen',
@@ -358,7 +372,21 @@ export const strategyMessages = defineMessages({
     trendUp: 'rises',
     trendOut: 'out',
     initiatives: 'Initiatives',
-    valueLater: 'The value engine calculates the value with the approval folder.',
+    valueLabel: 'Value of the strategy · calculated by the value engine',
+    range: (low: string, high: string) => (low === high ? low : `${low} to ${high}`),
+    basisVolume: (volume: string, low: string, high: string) =>
+      `${volume} × ${low === high ? low : `${low} to ${high}`} %`,
+    basisShare: (amount: string, percent: string, of: string) => `${amount} × ${percent} % ${of}`,
+    total: (type: string) => `Together, ${type} · rounded`,
+    valueTypes: {
+      ebit: 'EBIT',
+      kostenvermeidung: 'Cost avoidance',
+      cash: 'Cash',
+      versorgung: 'Supply',
+    },
+    uncounted: (titles: string) =>
+      `${titles} with low certainty ${titles.includes(',') ? 'are' : 'is'} not in the sum.`,
+    approx: (text: string) => `≈ ${text}`,
     awards: 'Awards',
     checks: (list: string) => `Checks: ${list}`,
     mandates: 'Preview of mandate changes',

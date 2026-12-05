@@ -8,6 +8,7 @@ import {
 import { currentTime, loadMaterialGroupDefaults, sql, type TenantTransaction } from '@reziproq/db';
 import {
   confirmableParts,
+  countsInStrategy,
   distinctSources,
   draftStrategyFromFacts,
   type StrategyAnswer,
@@ -22,6 +23,7 @@ import {
   strategyReadinessSchema,
   strategySourceSchema,
   strategyStepParts,
+  strategyValueOf,
   strategyViewSchema,
 } from '@reziproq/shared';
 import { z } from 'zod';
@@ -504,6 +506,7 @@ export class StrategiesService {
         versions: list,
         parts: [],
         questions: [],
+        value: { lines: [], totals: [] },
         guide: [[], [], [], []],
         can: { decide: false, confirm: false, continue: false },
       });
@@ -575,6 +578,7 @@ export class StrategiesService {
             (row.to_id === auth.userId || scope.leads),
         };
       }),
+      value: valueOfParts(parts),
       guide: await this.guide(tx),
       can: {
         decide: mayDecide,
@@ -662,4 +666,38 @@ export class StrategiesService {
         })),
     }));
   }
+}
+
+/** K6-c (T6-18): Wert der Strategie aus den übernommenen Initiativen mit Rechenweg */
+function valueOfParts(parts: Omit<StrategyPart, 'confirmable'>[]) {
+  const initiatives = parts
+    .flatMap((part) => part.items)
+    .filter(
+      (item) =>
+        item.kind === 'initiative' &&
+        countsInStrategy(item) &&
+        item.body.basis !== undefined &&
+        item.body.certainty !== undefined,
+    );
+  const value = strategyValueOf(
+    initiatives.map((item) => ({
+      title: item.body.title,
+      valueType: item.body.valueType ?? 'ebit',
+      certainty: item.body.certainty ?? 'niedrig',
+      basis: item.body.basis as NonNullable<typeof item.body.basis>,
+    })),
+  );
+  return {
+    lines: value.lines.map((line, index) => ({
+      itemId: initiatives[index]?.id as string,
+      title: line.title,
+      valueType: line.valueType,
+      certainty: line.certainty,
+      basis: line.basis,
+      lowCents: line.lowCents,
+      highCents: line.highCents,
+      counted: line.counted,
+    })),
+    totals: value.totals,
+  };
 }

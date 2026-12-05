@@ -1,4 +1,10 @@
-import type { StrategyItem, StrategyPart, StrategyQuestion, StrategyView } from '@reziproq/shared';
+import {
+  roundedThousands,
+  type StrategyItem,
+  type StrategyPart,
+  type StrategyQuestion,
+  type StrategyView,
+} from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -554,6 +560,16 @@ function PartView({
       {text.itemStates[item.state]}
     </Badge>
   );
+  /** K6-c: Initiativen mit Rechenweg zeigen ihre Spanne, die übrigen ihren Stand */
+  const valueOrState = (item: StrategyItem) => {
+    const line = view.value.lines.find((entry) => entry.itemId === item.id);
+    if (!line) return stateChip(item);
+    return (
+      <span className={line.counted ? 'font-semibold text-ink' : 'text-muted-foreground'}>
+        {text.range(kilo(line.lowCents, locale), kilo(line.highCents, locale))}
+      </span>
+    );
+  };
   /** KI-Entwurf in der Zeile: „Entwurf von Reziproq“ und Quellen (Designsprache Regel 4) */
   const draftLine = (item: StrategyItem) =>
     item.state === 'vorschlag' && item.origin !== 'human'
@@ -777,11 +793,7 @@ function PartView({
       {part.part === 4 && (
         <>
           {of('initiative').length > 0 && (
-            <RowGroup
-              label={text.initiatives}
-              level={3}
-              intro={<p className="px-1 text-muted-foreground text-sm">{text.valueLater}</p>}
-            >
+            <RowGroup label={text.initiatives} level={3}>
               {of('initiative').map((item) => (
                 <Row
                   key={item.id}
@@ -796,13 +808,14 @@ function PartView({
                     item.body.certainty === 'niedrig' ? text.lowCertainty : null,
                     draftLine(item),
                   )}
-                  value={stateChip(item)}
+                  value={valueOrState(item)}
                   control={actions(item)}
                   wrap
                 />
               ))}
             </RowGroup>
           )}
+          <ValueSummary view={view} text={text} locale={locale} />
           {of('vergabe').length > 0 && (
             <RowGroup label={text.awards} level={3}>
               {of('vergabe').map((item) => (
@@ -997,5 +1010,60 @@ function AnswerForm({
         </Button>
       </div>
     </div>
+  );
+}
+
+const kilo = (cents: number, locale: Locale) =>
+  formatKilo({ amountCents: cents, currency: 'EUR' }, locale);
+
+/** K6-c (T6-18): Wert der Strategie mit Rechenweg je Initiative, Summe je Wertart */
+function ValueSummary({ view, text, locale }: { view: StrategyView; text: Text; locale: Locale }) {
+  if (view.value.lines.length === 0) return null;
+  const basisText = (line: StrategyView['value']['lines'][number]) => {
+    const { basis } = line;
+    if (basis.kind === 'volume') {
+      return text.basisVolume(
+        formatMoney({ amountCents: basis.volumeCents, currency: 'EUR' }, locale, { compact: true }),
+        String(basis.lowPercent).replace('.', ','),
+        String(basis.highPercent).replace('.', ','),
+      );
+    }
+    if (basis.kind === 'share') {
+      return text.basisShare(kilo(basis.amountCents, locale), String(basis.sharePercent), basis.of);
+    }
+    return basis.source;
+  };
+  const uncounted = view.value.lines.filter((line) => !line.counted);
+  return (
+    <RowGroup label={text.valueLabel} level={3}>
+      {view.value.lines.map((line) => (
+        <Row
+          key={line.itemId}
+          title={line.title}
+          detail={basisText(line)}
+          value={text.range(kilo(line.lowCents, locale), kilo(line.highCents, locale))}
+          valueTone={line.counted ? 'strong' : 'muted'}
+          wrap
+        />
+      ))}
+      {view.value.totals.map((total) => (
+        <Row
+          key={total.valueType}
+          title={text.total(text.valueTypes[total.valueType])}
+          value={text.approx(
+            text.range(
+              `${roundedThousands(total.lowCents)} T€`,
+              `${roundedThousands(total.highCents)} T€`,
+            ),
+          )}
+          valueTone="accent"
+        />
+      ))}
+      {uncounted.length > 0 && (
+        <p className="px-5 py-3 text-muted-foreground text-sm">
+          {text.uncounted(uncounted.map((line) => line.title).join(', '))}
+        </p>
+      )}
+    </RowGroup>
   );
 }

@@ -1,5 +1,5 @@
 import { type Database, hollmannPeople, sql, supplierPeople, withTenant } from '@reziproq/db';
-import { type StrategyView, strategyViewSchema } from '@reziproq/shared';
+import { roundedThousands, type StrategyView, strategyViewSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -180,5 +180,19 @@ describe('ST-01 Strategie in vier Teilen', () => {
     expect(part(after, 3).items.every((item) => item.state === 'bestaetigt')).toBe(true);
     // Danach ist Teil 4 dran und lässt sich bestätigen
     expect(part(after, 4)).toMatchObject({ state: 'jetzt', confirmable: true });
+  });
+
+  it('T6-18: Der Wert zählt übernommene Initiativen mit Sicherheit hoch und mittel, je Wertart', async () => {
+    // Nach der Übernahme beider Hebel (Test davor): ≈ 210 bis 310 T€ EBIT wie in der Vorlage K6-Freigabe
+    const data = await view(janLuka);
+    expect(data.value.totals.map((total) => total.valueType)).toEqual(['ebit']);
+    const [ebit] = data.value.totals;
+    expect([roundedThousands(ebit?.lowCents ?? 0), roundedThousands(ebit?.highCents ?? 0)]).toEqual(
+      [210, 310],
+    );
+    expect(ebit?.initiatives).toBe(4);
+    expect(data.value.lines.filter((line) => !line.counted).map((line) => line.title)).toEqual([
+      'Starrflex auf Marktstandard',
+    ]);
   });
 });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { strategyValueBasisSchema, strategyValueTypes } from './strategy-value.js';
 
 // ST-01 (K6-a, E-K6-7 ff.): Warengruppenstrategie als Version in vier Teilen. Reziproq schlägt
 // Aussagen vor, das Team übernimmt oder verwirft sie, Lead oder Commodity Manager bestätigen Teil
@@ -95,6 +96,9 @@ export const strategyItemBodySchema = z.object({
   // Umsetzung. Den Wert rechnet die Wert-Engine (G-6, K6-c), nicht die Aussage
   certainty: z.enum(strategyCertainties).optional(),
   period: z.string().min(1).optional(),
+  /** Wertart und Rechenweg einer Initiative für die Wert-Engine (K6-c, G-6) */
+  valueType: z.enum(strategyValueTypes).optional(),
+  basis: strategyValueBasisSchema.optional(),
   /** Volumen einer Vergabe in Cent (EUR) */
   volumeCents: z.number().int().min(0).optional(),
   /** Prüffragen je Zieldimension (Vergabe) */
@@ -182,6 +186,29 @@ export const strategyViewSchema = z.object({
   ),
   parts: z.array(strategyPartSchema),
   questions: z.array(strategyQuestionSchema),
+  /** Wert der Strategie aus den übernommenen Initiativen (K6-c, T6-18) */
+  value: z.object({
+    lines: z.array(
+      z.object({
+        itemId: z.uuid(),
+        title: z.string(),
+        valueType: z.enum(strategyValueTypes),
+        certainty: z.enum(strategyCertainties),
+        basis: strategyValueBasisSchema,
+        lowCents: z.number().int(),
+        highCents: z.number().int(),
+        counted: z.boolean(),
+      }),
+    ),
+    totals: z.array(
+      z.object({
+        valueType: z.enum(strategyValueTypes),
+        lowCents: z.number().int(),
+        highCents: z.number().int(),
+        initiatives: z.number().int(),
+      }),
+    ),
+  }),
   /** Leitfragen je Teil (Index 0 bis 3) aus den bisherigen Schritten (WG-01 bis WG-20) */
   guide: z.array(z.array(z.string())).length(4),
   can: z.object({
