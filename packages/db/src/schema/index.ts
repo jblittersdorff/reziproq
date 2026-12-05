@@ -38,6 +38,7 @@ export * from './org-setting.js';
 export * from './organization.js';
 export * from './playbook.js';
 export * from './relationship.js';
+export * from './roadmap.js';
 export * from './rounds.js';
 export * from './rule-set.js';
 export * from './segment.js';

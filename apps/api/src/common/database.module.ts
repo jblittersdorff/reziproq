@@ -458,7 +458,7 @@ export interface LinkRow {
   credentials: StoredCredential[];
   commitments: StoredCommitment[] | null;
   /** BE-01 (K3-c.3): Zweck des Links und bei Beiträgen die Anfragen der Person */
-  purpose: 'commitment' | 'contribution' | 'value_confirmation';
+  purpose: 'commitment' | 'contribution' | 'value_confirmation' | 'roadmap';
   contributions: Record<string, unknown>[] | null;
   /** WK-01 (K4-c.4): beim Wert die Anfrage (initiative_validation), nur mit Sitzung */
   objects: string[] | null;

@@ -262,6 +262,8 @@ describe('PLT-02 in der Datenbank', () => {
       'relationship_spend',
       'relationship_target',
       'reminder_sent',
+      // WZ-01 (K8-b.3): Roadmap-Anfrage
+      'roadmap_request',
       'role_description',
       'rule_catalog_item',
       'rule_set',

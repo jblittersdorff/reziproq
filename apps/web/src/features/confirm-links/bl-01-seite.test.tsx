@@ -50,6 +50,7 @@ const base: ConfirmLinkView = {
   meetingTitle: null,
   meetingStartsAt: null,
   value: null,
+  roadmap: null,
 };
 
 /** BE-01 (K3-c.3): Anfrage für einen Beitrag, wie Tom Weber sie sieht (K3-Beitrag-Mobil) */

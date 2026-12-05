@@ -14,6 +14,9 @@ import {
   certaintyDecisionSchema,
   type HypothesisUpdate,
   hypothesisUpdateSchema,
+  type RoadmapRelease,
+  roadmapPrepareSchema,
+  roadmapReleaseSchema,
 } from '@reziproq/shared';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -21,6 +24,7 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { HypothesesService } from './hypotheses.service.js';
+import { RoadmapService } from './roadmap.service.js';
 import { ShouldCostService } from './should-cost.service.js';
 
 const codeSchema = z.string().regex(/^H\d{1,3}$/);
@@ -32,7 +36,51 @@ export class HypothesesController {
   constructor(
     @Inject(HypothesesService) private readonly hypotheses: HypothesesService,
     @Inject(ShouldCostService) private readonly costs: ShouldCostService,
+    @Inject(RoadmapService) private readonly roadmaps: RoadmapService,
   ) {}
+
+  /** WZ-01 (K8-b.3): Roadmaps der Lieferanten der Warengruppe (Teil 2 der Strategie) */
+  @Get(':id/roadmaps')
+  @Requires('warengruppen.sehen')
+  roadmapList(@CurrentUser() auth: AuthContext, @Param('id', ParseUUIDPipe) groupId: string) {
+    return this.roadmaps.list(auth, groupId);
+  }
+
+  /** `roadmap.request` (Vorbereiten): Entwurf von Reziproq, nur intern */
+  @Post(':id/roadmaps')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  roadmapPrepare(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) groupId: string,
+    @Body(new ZodValidationPipe(roadmapPrepareSchema)) body: { relationshipId: string },
+  ) {
+    return this.roadmaps.prepare(auth, groupId, body.relationshipId);
+  }
+
+  @Post(':id/roadmaps/:requestId/token')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  roadmapToken(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) groupId: string,
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+  ) {
+    return this.roadmaps.token(auth, groupId, requestId);
+  }
+
+  /** Freigeben mit Token: geteilt, Link an die Person (T8-16) */
+  @Post(':id/roadmaps/:requestId/freigabe')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  roadmapRelease(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) groupId: string,
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+    @Body(new ZodValidationPipe(roadmapReleaseSchema)) body: RoadmapRelease,
+  ) {
+    return this.roadmaps.release(auth, groupId, requestId, body);
+  }
 
   /** WZ-01 (K8-b.2): Abstand zu den Soll-Kosten je Familie, nur für den Käufer (T8-06) */
   @Get(':id/kosten')

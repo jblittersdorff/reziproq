@@ -39,6 +39,7 @@ import { type Locale, useLocale, useMessages } from '@/lib/i18n';
 import { formatKilo, formatMoney, localeTags } from '@/lib/money';
 import { useNarrow } from '@/lib/use-narrow';
 import { AuthorSheet } from './author-sheet';
+import { RoadmapSection } from './roadmap-section';
 import { strategyMessages } from './strategy-messages';
 
 // ST-01 (K6-a, E-K6-7, E-K6-8), nach Vorlage K6-Strategie: eine Version der Strategie in vier
@@ -715,6 +716,8 @@ function PartView({
                 ))}
             </RowGroup>
           ))}
+      {/* WZ-01 (K8-b.3): Roadmaps der Lieferanten als Quelle für Teil 2 */}
+      {part.part === 2 && <RoadmapSection groupId={view.group.id} />}
       {part.part === 3 && (
         <>
           {of('swot').length > 0 && (

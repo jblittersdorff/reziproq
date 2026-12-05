@@ -29,6 +29,7 @@ const base: ConfirmLinkView = {
   meetingTitle: null,
   meetingStartsAt: null,
   value: null,
+  roadmap: null,
 };
 const commitments: NonNullable<ConfirmLinkView['commitments']> = [
   {

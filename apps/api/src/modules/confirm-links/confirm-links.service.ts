@@ -9,7 +9,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { auditedChange, sql } from '@reziproq/db';
+import { auditedChange, currentTime, sql } from '@reziproq/db';
 import {
   type ConfirmAuthentication,
   type ConfirmCodeSent,
@@ -18,6 +18,7 @@ import {
   type ConfirmSession,
   type ConfirmValue,
   confirmLinkViewSchema,
+  type RoadmapAnswer,
 } from '@reziproq/shared';
 import { ConfirmLinkStore, type LinkRow, TenantDatabase } from '../../common/database.module.js';
 import { FILE_STORE, type FileStore } from '../../common/file-store.js';
@@ -235,6 +236,41 @@ export class ConfirmLinksService {
     const row = await this.row(token, session);
     const view = this.present(row);
     const validationId = row.objects?.[0];
+    // WZ-01 (K8-b.3): Roadmap-Anfrage im Mandanten der Käuferseite, nur der freigegebene Text
+    if (row.purpose === 'roadmap' && validationId) {
+      const roadmap = await this.tenant.run(
+        { userId: systemUser, organizationId: row.org_id },
+        async (tx) =>
+          (
+            await tx.execute<{
+              title: string;
+              question: string;
+              fields: unknown;
+              due_on: string;
+              status: string;
+              answer: unknown;
+            }>(sql`
+              select title, question, fields, due_on::text as due_on, status, answer
+              from roadmap_request
+              where id = ${validationId} and relationship_id = ${row.relationship_id}
+                and visibility = 'shared'`)
+          ).rows[0] ?? null,
+      );
+      return confirmLinkViewSchema.parse({
+        ...view,
+        roadmap: roadmap
+          ? {
+              title: roadmap.title,
+              buyer: row.buyer,
+              question: roadmap.question,
+              fields: roadmap.fields,
+              dueOn: roadmap.due_on,
+              status: roadmap.status,
+              answer: roadmap.answer ?? null,
+            }
+          : null,
+      });
+    }
     if (row.purpose !== 'value_confirmation' || !validationId) return view;
     // WK-01 (K4-c.4): die Mappe „Wirkung freigeben“ im Mandanten der Käuferseite, nur mit Sitzung
     const value = await this.tenant.run(
@@ -298,6 +334,54 @@ export class ConfirmLinksService {
         input.result === 'declined' ? input.reason : null,
       ),
     );
+    return this.view(token, null);
+  }
+
+  /**
+   * WZ-01 (K8-b.3, T8-16): Antwort auf die Roadmap-Anfrage per Link, nur mit Sitzung, einmal. Die
+   * Antwort steht danach als Quelle in Teil 2 der Strategie und als Beleg der Annahmen.
+   */
+  async answerRoadmap(
+    token: string,
+    session: string | null,
+    input: RoadmapAnswer,
+  ): Promise<ConfirmLinkView> {
+    if (!tokenPattern.test(token)) throw notFound();
+    if (!session) throw databaseErrors.confirm_session?.() ?? notFound();
+    const row = await this.row(token, session);
+    this.open(row);
+    const requestId = row.objects?.[0];
+    if (row.purpose !== 'roadmap') throw databaseErrors.confirm_result_invalid?.() ?? notFound();
+    if (row.stage !== 'ready' || !requestId) throw databaseErrors.confirm_session?.() ?? notFound();
+    const answered = await this.tenant.run(
+      { userId: systemUser, organizationId: row.org_id },
+      async (tx) => {
+        const [request] = (
+          await tx.execute<{ fields: unknown }>(sql`
+            select fields from roadmap_request
+            where id = ${requestId} and relationship_id = ${row.relationship_id}
+              and status = 'angefragt' and visibility = 'shared'`)
+        ).rows;
+        if (!request) return false;
+        // Nur Felder der Anfrage, leere weglassen
+        const keys = new Set(
+          (Array.isArray(request.fields) ? request.fields : []).flatMap((field) =>
+            typeof field === 'object' && field && 'key' in field ? [String(field.key)] : [],
+          ),
+        );
+        const answer = Object.fromEntries(
+          Object.entries(input.answer).filter(([key, value]) => keys.has(key) && value !== ''),
+        );
+        if (Object.keys(answer).length === 0) return false;
+        await tx.execute(sql`
+          update roadmap_request set status = 'beantwortet', answer = ${JSON.stringify(answer)}::jsonb,
+            answered_at = ${currentTime()}, answered_by = ${row.name}
+          where id = ${requestId}`);
+        return true;
+      },
+    );
+    if (!answered) throw databaseErrors.confirm_result_invalid?.() ?? notFound();
+    await translated(() => this.store.finishValue(hash(token), hash(session), 'confirmed', null));
     return this.view(token, null);
   }
 

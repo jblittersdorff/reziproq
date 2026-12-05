@@ -296,6 +296,7 @@ import {
   type RequestValidation,
   type ResolveConflict,
   type ReviewDecision,
+  type RoadmapRelease,
   ratingAssignmentListSchema,
   ratingDetailSchema,
   relationshipSegmentsSchema,
@@ -303,6 +304,7 @@ import {
   releasedFeedbackWaveSchema,
   reviewResultSchema,
   reviewStackSchema,
+  roadmapListSchema,
   roleDescriptionSchema,
   roundCandidatesSchema,
   roundDetailSchema,
@@ -2593,6 +2595,14 @@ export const confirmLogin = (token: string, response: Record<string, unknown>) =
 
 export const confirmAllCommitments = (token: string, session: string) =>
   confirmLinkJson('POST', linkPath(token, '/bestaetigen'), confirmLinkViewSchema, session, {});
+
+/** WZ-01 (K8-b.3, T8-16): Antwort auf die Roadmap-Anfrage per Link */
+export const answerRoadmapByLink = (
+  token: string,
+  session: string,
+  answer: Record<string, string>,
+) =>
+  confirmLinkJson('POST', linkPath(token, '/roadmap'), confirmLinkViewSchema, session, { answer });
 
 /** BE-01 (K3-c.3): „Beitrag senden“ mit den Werten je Anfrage */
 export async function sendContribution(
@@ -6257,6 +6267,46 @@ export const shouldCostQueryOptions = (accessToken: string, groupId: string, fam
       getJson(`/warengruppen/${groupId}/soll-kosten/${family}`, shouldCostViewSchema, accessToken),
     retry: retryUnlessDenied,
   });
+
+// WZ-01 (K8-b.3): Roadmaps der Lieferanten in Teil 2: vorbereiten, Token, freigeben
+export const roadmapListQueryOptions = (accessToken: string, groupId: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'roadmaps'],
+    queryFn: () => getJson(`/warengruppen/${groupId}/roadmaps`, roadmapListSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const prepareRoadmap = (accessToken: string, groupId: string, relationshipId: string) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/roadmaps`,
+    { relationshipId },
+    roadmapListSchema,
+    accessToken,
+  );
+
+export const roadmapToken = (accessToken: string, groupId: string, requestId: string) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/roadmaps/${requestId}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+
+export const releaseRoadmap = (
+  accessToken: string,
+  groupId: string,
+  requestId: string,
+  body: RoadmapRelease,
+) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/roadmaps/${requestId}/freigabe`,
+    body,
+    roadmapListSchema,
+    accessToken,
+  );
 
 /** Anheben bestätigen oder verwerfen, nur die verantwortliche Person (T8-WT1) */
 export const decideCertainty = (

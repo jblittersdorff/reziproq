@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { EmailModule } from '../email/email.module.js';
 import { MarketModule } from '../market/market.module.js';
 import { ValueModule } from '../value/value.module.js';
 import { CategoriesService } from './categories.service.js';
@@ -6,6 +7,7 @@ import { HypothesesController } from './hypotheses.controller.js';
 import { HypothesesService } from './hypotheses.service.js';
 import { HypothesisCheckService } from './hypothesis-check.service.js';
 import { HypothesisCheckWorker } from './hypothesis-check.worker.js';
+import { RoadmapService } from './roadmap.service.js';
 import { ShouldCostService } from './should-cost.service.js';
 import { ShouldCostWorker } from './should-cost.worker.js';
 import {
@@ -17,7 +19,7 @@ import { StrategiesService } from './strategies.service.js';
 
 /** ST-01 (K6-a, K6-f): Strategie in vier Teilen, Warengruppen und Warengruppe; WT-01 (K8-a) */
 @Module({
-  imports: [ValueModule, MarketModule],
+  imports: [ValueModule, MarketModule, EmailModule],
   controllers: [
     StrategiesController,
     CategoryBoardController,
@@ -32,6 +34,7 @@ import { StrategiesService } from './strategies.service.js';
     HypothesisCheckWorker,
     ShouldCostService,
     ShouldCostWorker,
+    RoadmapService,
   ],
   exports: [StrategiesService, HypothesesService, HypothesisCheckService, ShouldCostService],
 })

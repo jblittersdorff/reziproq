@@ -835,6 +835,19 @@ export const layerRegister: Record<string, LayerEntry> = {
     }),
   },
   // JBP-05: Zusagen einer Seite.
+  // WZ-01 (K8-b.3): Roadmap-Anfrage; als Entwurf intern, angefragt geteilt
+  roadmap_request: {
+    kind: 'shared',
+    testValues: ({ visibility }) => ({
+      group_name: 'Probe',
+      title: 'Probe',
+      question: 'Probe',
+      fields: JSON.stringify([]),
+      status: visibility === 'internal' ? 'entwurf' : 'angefragt',
+      due_on: '2027-03-31',
+      created_by: 'demo-test-oem-1',
+    }),
+  },
   commitment: {
     kind: 'shared',
     testValues: ({ buyer, probe }) => ({

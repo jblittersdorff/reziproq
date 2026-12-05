@@ -28,6 +28,8 @@ import {
   confirmSessionHeader,
   confirmValueSchema,
   maxDocumentBytes,
+  type RoadmapAnswer,
+  roadmapAnswerSchema,
   sendContributionSchema,
 } from '@reziproq/shared';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -110,6 +112,17 @@ export class ConfirmLinksController {
     @Body(new ZodValidationPipe(confirmValueSchema)) body: ConfirmValue,
   ): Promise<ConfirmLinkView> {
     return this.links.confirmValue(token, session ?? null, body);
+  }
+
+  /** WZ-01 (K8-b.3, T8-16): Antwort auf die Roadmap-Anfrage */
+  @Post(':token/roadmap')
+  @HttpCode(200)
+  answerRoadmap(
+    @Param('token') token: string,
+    @Headers(confirmSessionHeader) session: string | undefined,
+    @Body(new ZodValidationPipe(roadmapAnswerSchema)) body: RoadmapAnswer,
+  ): Promise<ConfirmLinkView> {
+    return this.links.answerRoadmap(token, session ?? null, body);
   }
 
   /**

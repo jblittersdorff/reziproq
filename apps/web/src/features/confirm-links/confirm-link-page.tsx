@@ -3,6 +3,7 @@ import {
   type ConfirmLinkContribution,
   type ConfirmLinkView,
   maxDocumentBytes,
+  type RoadmapLinkView,
   type ValueFolder,
 } from '@reziproq/shared';
 import {
@@ -15,6 +16,7 @@ import { LinkIcon } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import { Logo } from '@/components/ui/brand-mark';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
@@ -34,6 +36,7 @@ import { useKilo } from '@/features/value/results-page';
 import { valueMessages } from '@/features/value/value-messages';
 import {
   ApiError,
+  answerRoadmapByLink,
   checkConfirmCode,
   confirmAllCommitments,
   confirmLinkQueryOptions,
@@ -49,6 +52,7 @@ import { useLocale, useMessages } from '@/lib/i18n';
 import { localeTags } from '@/lib/money';
 import { confirmLinkMessages } from './confirm-link-messages';
 import { contributionLinkMessages } from './contribution-link-messages';
+import { roadmapLinkMessages } from './roadmap-link-messages';
 import { valueLinkMessages } from './value-link-messages';
 
 /**
@@ -82,6 +86,22 @@ function useLinkTexts(view: ConfirmLinkView | null) {
   const base = useMessages(confirmLinkMessages);
   const contribution = useMessages(contributionLinkMessages);
   const value = useMessages(valueLinkMessages);
+  const roadmap = useMessages(roadmapLinkMessages);
+  // WZ-01 (K8-b.3): Roadmap-Anfrage
+  if (view?.purpose === 'roadmap') {
+    return {
+      ...base,
+      documentTitle: roadmap.documentTitle,
+      askTitle: roadmap.askTitle,
+      codeIntro: roadmap.codeIntro,
+      loginIntro: roadmap.loginIntro,
+      privacy: roadmap.privacy,
+      doneTitle: roadmap.doneTitle,
+      doneDetail: roadmap.doneDetail,
+      expiredTitle: roadmap.expiredTitle,
+      expiredDetail: roadmap.expiredDetail,
+    };
+  }
   if (view?.purpose === 'value_confirmation') {
     return {
       ...base,
@@ -250,6 +270,19 @@ function LinkState({
         session={session}
         remember={remember}
       />
+    );
+  }
+  if (view.purpose === 'roadmap') {
+    return view.stage === 'ready' && view.roadmap && session ? (
+      <RoadmapAnswer
+        view={view}
+        roadmap={view.roadmap}
+        token={token}
+        session={session}
+        remember={remember}
+      />
+    ) : (
+      <SignIn view={view} token={token} remember={remember} />
     );
   }
   if (view.purpose === 'contribution') {
@@ -578,6 +611,90 @@ function Commitments({
  * Feldern und Vorschau, wie der Beitrag im Termin erscheint. „Beitrag senden“ legt ihn vor; danach
  * ist der Link geschlossen.
  */
+/** WZ-01 (K8-b.3, T8-16): nur der freigegebene Text der Anfrage und je Feld eine Antwort */
+function RoadmapAnswer({
+  view,
+  roadmap,
+  token,
+  session,
+  remember,
+}: {
+  view: ConfirmLinkView;
+  roadmap: RoadmapLinkView;
+  token: string;
+  session: string;
+  remember: (value: string | null) => void;
+}) {
+  const own = useMessages(roadmapLinkMessages);
+  const client = useQueryClient();
+  const [values, setValues] = useState<Record<string, string>>(() => ({
+    ...(roadmap.answer ?? {}),
+  }));
+  const [message, setMessage] = useState<string | null>(null);
+  const send = useMutation({
+    mutationFn: () => answerRoadmapByLink(token, session, values),
+    onSuccess: (result) => {
+      client.setQueryData(confirmLinkQueryOptions(token, null).queryKey, result);
+      remember(null);
+    },
+    onError: (error) => {
+      if (codeOf(error) === 'sitzung_abgelaufen') {
+        remember(null);
+        return;
+      }
+      setMessage(own.failed);
+    },
+  });
+  const filled = Object.values(values).some((value) => value.trim() !== '');
+  const due = `${roadmap.dueOn.slice(8, 10)}.${roadmap.dueOn.slice(5, 7)}.${roadmap.dueOn.slice(0, 4)}`;
+  return (
+    <Frame supplier={view.supplier}>
+      <h1 className="text-balance font-bold font-display text-title-phone tracking-title">
+        {roadmap.title}
+      </h1>
+      <Card className="flex flex-col gap-3 p-4">
+        <p className="text-muted-foreground text-sm">{own.asks(roadmap.buyer)}</p>
+        <p className="text-pretty text-base">{roadmap.question}</p>
+        <p className="text-muted-foreground text-sm">{own.due(due)}</p>
+      </Card>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!filled) {
+            setMessage(own.needsValue);
+            return;
+          }
+          send.mutate();
+        }}
+      >
+        {roadmap.fields.map((field) => (
+          <FormField
+            key={field.key}
+            label={field.unit ? `${field.label} (${field.unit})` : field.label}
+          >
+            {(props) => (
+              <Textarea
+                {...props}
+                value={values[field.key] ?? ''}
+                maxLength={1000}
+                rows={3}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, [field.key]: event.target.value }))
+                }
+              />
+            )}
+          </FormField>
+        ))}
+        {message && <StatusLine message={message} tone="warning" />}
+        <Button type="submit" size="touch" loading={send.isPending}>
+          {own.send}
+        </Button>
+      </form>
+    </Frame>
+  );
+}
+
 function Contributions({
   view,
   contributions,

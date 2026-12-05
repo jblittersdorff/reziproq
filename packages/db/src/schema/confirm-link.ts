@@ -21,7 +21,13 @@ import { supplierContact } from './supplier-contact.js';
  * Wofür ein Link gilt (BL-01): Zusagen bestätigen, Beiträge liefern (BE-01, K3-c.2), Wert bestätigen
  * durch das Controlling (WK-01, E-K4-1, K4-c.1)
  */
-export const confirmLinkPurposes = ['commitment', 'contribution', 'value_confirmation'] as const;
+export const confirmLinkPurposes = [
+  'commitment',
+  'contribution',
+  'value_confirmation',
+  // WZ-01 (K8-b.3): Roadmap-Anfrage an einen strategischen Lieferanten
+  'roadmap',
+] as const;
 export const confirmLinkResults = ['confirmed', 'declined'] as const;
 
 /**
@@ -78,7 +84,7 @@ export const confirmLink = pgTable(
   (table) => [
     check(
       'confirm_link_purpose',
-      sql`${table.purpose} in ('commitment', 'contribution', 'value_confirmation')`,
+      sql`${table.purpose} in ('commitment', 'contribution', 'value_confirmation', 'roadmap')`,
     ),
     check(
       'confirm_link_result',

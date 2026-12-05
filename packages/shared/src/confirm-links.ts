@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { roadmapLinkViewSchema } from './roadmap.js';
 import { valueFolderSchema } from './value.js';
 
 // BL-01 (K2-d.5): Bestätigen per Link ohne Konto (/b/<token>). Erst ein Einmalcode an die Adresse
@@ -80,13 +81,17 @@ export const confirmLinkViewSchema = z.object({
   /** Nur mit Passkey-Sitzung (T2-BL1); sonst null */
   commitments: z.array(confirmLinkCommitmentSchema).nullable(),
   /** BE-01 (K3-c.3): wofür der Link gilt; bei Beiträgen die Anfragen der Person */
-  purpose: z.enum(['commitment', 'contribution', 'value_confirmation']).default('commitment'),
+  purpose: z
+    .enum(['commitment', 'contribution', 'value_confirmation', 'roadmap'])
+    .default('commitment'),
   contributions: z.array(confirmLinkContributionSchema).nullable().default(null),
   /** PR-01 (K3-e.4): Zusagen aus dem Protokoll eines Termins („aus dem JBP am 04.12.“) */
   meetingTitle: z.string().nullable().default(null),
   meetingStartsAt: z.string().nullable().default(null),
   /** WK-01 (K4-c.4): beim Controlling die Mappe „Wirkung freigeben“, nur mit Sitzung */
   value: valueFolderSchema.nullable().default(null),
+  /** WZ-01 (K8-b.3): Roadmap-Anfrage, nur der freigegebene Text, nur mit Sitzung */
+  roadmap: roadmapLinkViewSchema.nullable().default(null),
 });
 export type ConfirmLinkView = z.infer<typeof confirmLinkViewSchema>;
 

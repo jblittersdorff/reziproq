@@ -194,6 +194,26 @@ export class HypothesisCheckService {
     if (rule.source === 'initiative') {
       return { observation: { kind: 'initiative', level: hypothesis.maturity } };
     }
+    // WZ-01 (K8-b.3, E-K8-13): Die beantwortete Roadmap-Anfrage ist der Lieferantenplan der Beziehung
+    if (rule.source === 'lieferantenplan' && rule.relationshipId) {
+      const [roadmap] = (
+        await tx.execute<{ title: string; answered_at: Date | string }>(sql`
+          select title, answered_at from roadmap_request
+          where relationship_id = ${rule.relationshipId} and status = 'beantwortet'
+            and answered_at <= ${currentTime()}
+          order by answered_at desc limit 1`)
+      ).rows;
+      if (roadmap) {
+        return {
+          observation: {
+            kind: 'zusage',
+            status: 'gehalten',
+            title: roadmap.title,
+            on: berlinDate(new Date(roadmap.answered_at)),
+          },
+        };
+      }
+    }
     return { observation: null };
   }
 
