@@ -352,14 +352,15 @@ export const workers: readonly Worker[] = [
     reviewSeconds: 30,
     tools: [free('deal.commitments')],
   },
-  // ST-01 (K6-b.2, E-K6-10): „Strategie fortschreiben“ wirkt auf Vorbereiten: Reziproq entwirft,
-  // das Team übernimmt und bestätigt; die Freigabe bindet nur mit Token (K6-c)
+  // ST-01 (E-K6-10): „Strategie fortschreiben“ wird wirksam, sobald es einen Lauf im Hintergrund
+  // gibt (K6-e); heute entwirft Reziproq auf Knopfdruck im Blatt „Strategie entwerfen lassen“.
+  // Eine wirksame Aufgabe ohne Lauf hielte „Uhr vorrücken“ in der Regie an.
   {
     key: 'strategy_update',
     chapter: 6,
     allowedLevels: ['prepare'],
     defaultLevel: 'prepare',
-    liveLevels: ['prepare'],
+    liveLevels: [],
     enabledByDefault: true,
     reviewSeconds: 300,
     tools: [free('strategy.draft'), bindsInternally('strategy.release')],
