@@ -14,10 +14,13 @@ import {
   type StrategyAnswer,
   type StrategyDecision,
   type StrategyFacts,
+  type StrategyFolder,
   type StrategyItem,
   type StrategyPart,
   type StrategyReadiness,
+  type StrategyRelease,
   type StrategyView,
+  strategyFolderSchema,
   strategyItemBodySchema,
   strategyPartsDueOn,
   strategyReadinessSchema,
@@ -28,8 +31,10 @@ import {
 } from '@reziproq/shared';
 import { z } from 'zod';
 import { TenantDatabase } from '../../common/database.module.js';
+import { consumeConfirmToken } from '../agents/binding-guard.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
+import { issueConfirmToken } from '../spaces/share-guard.js';
 import { berlinDate } from '../today/berlin.js';
 
 // ST-01 (K6-a, E-K6-7, E-K6-8): Warengruppenstrategie als Version in vier Teilen, nur in der
@@ -49,6 +54,8 @@ const day = (value: Date | string | null) =>
 
 /** Offene Versionen lassen sich bearbeiten; geltende und abgelöste nur lesen */
 const openStatuses = ['entwurf', 'vorgelegt', 'wiedervorlage'];
+/** ST-01 Werkzeuge: strategy.release bindet, nur Lead oder Vertretung, mit Token (E-K6-2) */
+export const strategyReleaseTool = 'strategy.release';
 
 type VersionRow = {
   id: string;
@@ -466,6 +473,182 @@ export class StrategiesService {
       blocked: open ? 'entwurf_offen' : spendPresent ? null : 'spend_fehlt',
     };
     return facts;
+  }
+
+  /** Warengruppe und Nummer einer Version (für die Mappe, die über die Version adressiert ist) */
+  private async versionRef(auth: AuthContext, versionId: string) {
+    const organization = auth.organization;
+    if (!organization?.buyer || !can(auth, 'warengruppen.sehen')) throw notFound();
+    const [row] = await this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      async (tx) =>
+        (
+          await tx.execute<{ material_group_id: string; version: number; year: number }>(sql`
+            select material_group_id, version, year from strategy_version where id = ${versionId}`)
+        ).rows,
+    );
+    if (!row) throw notFound();
+    return row;
+  }
+
+  /** Mappe „Strategie freigeben“ (K6-c.2, Vorlage K6-Freigabe) */
+  async folder(auth: AuthContext, versionId: string): Promise<StrategyFolder> {
+    const ref = await this.versionRef(auth, versionId);
+    return this.scope(auth, ref.material_group_id, (scope) =>
+      this.folderIn(auth, scope, versionId, ref.version),
+    );
+  }
+
+  async folderToken(auth: AuthContext, versionId: string): Promise<{ confirm: string }> {
+    const ref = await this.versionRef(auth, versionId);
+    return this.scope(auth, ref.material_group_id, async (scope) => {
+      const lead = await this.leadOf(scope);
+      if (lead?.id !== auth.userId) throw forbidden();
+      const orgId = auth.organization?.id;
+      if (!orgId) throw forbidden();
+      return {
+        confirm: await issueConfirmToken(scope.tx, {
+          orgId,
+          userId: auth.userId,
+          purpose: strategyReleaseTool,
+          objectType: 'strategy_version',
+          objectId: versionId,
+        }),
+      };
+    });
+  }
+
+  /**
+   * Beschluss festhalten (E-K6-2, T6-ST1): freigegeben oder mit Auflagen nur mit vier bestätigten
+   * Teilen, durch den Lead, mit Token; die vorige geltende Version wird abgelöst. Wiedervorlage mit
+   * Datum lässt die Version im Entwurf.
+   */
+  async release(
+    auth: AuthContext,
+    versionId: string,
+    body: StrategyRelease,
+  ): Promise<StrategyFolder> {
+    const ref = await this.versionRef(auth, versionId);
+    return this.scope(auth, ref.material_group_id, async (scope) => {
+      const { tx } = scope;
+      const lead = await this.leadOf(scope);
+      if (lead?.id !== auth.userId || !can(auth, 'warengruppenstrategie.bearbeiten')) {
+        throw forbidden();
+      }
+      const [version] = (
+        await tx.execute<{ status: string }>(sql`
+          select status from strategy_version where id = ${versionId}`)
+      ).rows;
+      if (!version || !openStatuses.includes(version.status)) {
+        throw new ConflictException({ statusCode: 409, code: 'nicht_offen' });
+      }
+      const parts = await this.parts(tx, versionId);
+      const allConfirmed = parts.length === 4 && parts.every((part) => part.state === 'bestaetigt');
+      if (body.decision !== 'wiedervorlage' && !allConfirmed) {
+        throw new ConflictException({ statusCode: 409, code: 'teile_offen' });
+      }
+      if (
+        !(await consumeConfirmToken(
+          tx,
+          body.token,
+          strategyReleaseTool,
+          'strategy_version',
+          versionId,
+        ))
+      ) {
+        throw new ForbiddenException({ statusCode: 403, code: 'token_fehlt' });
+      }
+      const decidedAt = new Date(body.decidedAt);
+      if (body.decision === 'wiedervorlage') {
+        await tx.execute(sql`
+          update strategy_version set status = 'wiedervorlage', board = ${body.board},
+            release_note = ${body.note ?? null}, resubmit_on = ${body.resubmitOn ?? null}
+          where id = ${versionId}`);
+      } else {
+        await tx.execute(sql`
+          update strategy_version set status = 'abgeloest'
+          where material_group_id = ${scope.group.id} and year = ${ref.year}
+            and status = 'freigegeben'`);
+        await tx.execute(sql`
+          update strategy_version set status = 'freigegeben', released_by = ${auth.userId},
+            released_at = ${decidedAt}, board = ${body.board}, release_note = ${body.note ?? null},
+            conditions = ${body.decision === 'auflagen' ? JSON.stringify(body.conditions ?? []) : null}::jsonb,
+            resubmit_on = null
+          where id = ${versionId}`);
+      }
+      const orgId = auth.organization?.id;
+      if (orgId) {
+        await tx.execute(sql`
+          insert into strategy_signoff (org_id, version_id, user_id, role, signed_at)
+          values (${orgId}, ${versionId}, ${auth.userId}, 'lead', ${currentTime()})
+          on conflict (version_id, user_id) do nothing`);
+      }
+      return this.folderIn(auth, scope, versionId, ref.version);
+    });
+  }
+
+  private async leadOf(scope: Scope) {
+    const [lead] = (
+      await scope.tx.execute<{ id: string; name: string }>(sql`
+        select u.id, u.name from material_group g join app_user u on u.id = g.lead_user_id
+        where g.id = ${scope.group.id}`)
+    ).rows;
+    return lead ?? null;
+  }
+
+  private async folderIn(
+    auth: AuthContext,
+    scope: Scope,
+    versionId: string,
+    version: number,
+  ): Promise<StrategyFolder> {
+    const { tx } = scope;
+    const [row] = (
+      await tx.execute<{
+        status: StrategyFolder['view']['versions'][number]['status'];
+        board: string | null;
+        released_at: Date | string | null;
+        released_by: string | null;
+        release_note: string | null;
+        conditions: unknown;
+        resubmit_on: string | Date | null;
+        presenter: string | null;
+        year: number;
+      }>(sql`
+        select v.status, v.board, v.released_at, r.name as released_by, v.release_note,
+          v.conditions, v.resubmit_on, c.name as presenter, v.year
+        from strategy_version v
+        left join app_user r on r.id = v.released_by
+        left join app_user c on c.id = v.created_by
+        where v.id = ${versionId}`)
+    ).rows;
+    if (!row) throw notFound();
+    const lead = await this.leadOf(scope);
+    const view = await this.load(auth, scope, version);
+    const allConfirmed =
+      view.parts.length === 4 && view.parts.every((part) => part.state === 'bestaetigt');
+    const decided = !openStatuses.includes(row.status) || row.status === 'wiedervorlage';
+    return strategyFolderSchema.parse({
+      view,
+      lead,
+      presenter: row.presenter,
+      allConfirmed,
+      canRelease:
+        openStatuses.includes(row.status) &&
+        lead?.id === auth.userId &&
+        can(auth, 'warengruppenstrategie.bearbeiten'),
+      decision: decided
+        ? {
+            status: row.status,
+            board: row.board,
+            releasedAt: iso(row.released_at),
+            releasedBy: row.released_by,
+            note: row.release_note,
+            conditions: Array.isArray(row.conditions) ? row.conditions.map(String) : [],
+            resubmitOn: day(row.resubmit_on),
+          }
+        : null,
+    });
   }
 
   private mayDecide(auth: AuthContext, scope: Scope) {

@@ -233,3 +233,40 @@ test('alte Schritt- und Review-Adressen führen auf die Strategie', async ({ pag
     'Strategie Leiterplatten 2027',
   );
 });
+
+// K6-c.2 (T6-ST1, Vorlage K6-Freigabe): Jonas Feld bestätigt Teil 4; Sara Ost hält in der Mappe die
+// Freigabe fest. Danach gilt Version 3, Version 2 ist abgelöst.
+test('Strategie freigeben (1440): Mappe nach Vorlage K6-Freigabe, Beschluss mit Token', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await signInAs(page, 'hollmann-jonas-feld');
+  await page.goto(page_);
+  const main = page.locator('#inhalt');
+  await expect(main.getByRole('heading', { name: 'Teil 4 „Umsetzung“ bestätigen' })).toBeVisible();
+  await main.getByRole('button', { name: 'Bestätigen' }).click();
+  await expect(
+    main.getByRole('heading', { name: 'Alle vier Teile bestätigt: Strategie freigeben' }),
+  ).toBeVisible();
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await signInAs(page, 'hollmann-sara-ost');
+  await page.goto(page_);
+  await main.getByRole('link', { name: 'Mappe öffnen' }).click();
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(
+    'Strategie Leiterplatten freigeben',
+  );
+  await expect(main.getByRole('region', { name: /^Wert der Strategie/ })).toContainText(
+    '≈ 210 bis 310 T€',
+  );
+  await expect(main.getByRole('region', { name: 'Unterschriften' })).toContainText('Jonas Feld');
+  await expect(main.getByRole('region', { name: 'Mandat-Vorschläge · Vorschau' })).toContainText(
+    'Rheintal Elektronik',
+  );
+  await shot(page, 'freigabe-1440');
+  await main.getByRole('button', { name: 'Freigegeben festhalten' }).click();
+  await expect(main.getByRole('status')).toContainText('Strategie freigegeben. Sie gilt ab jetzt.');
+  await expect(main).toContainText('Freigegeben am');
+  await page.goto(page_);
+  await expect(main).toContainText('Version 3 · gilt');
+});

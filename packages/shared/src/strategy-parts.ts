@@ -448,3 +448,53 @@ export function draftStrategyFromFacts(facts: StrategyFacts): {
     .map((key) => ({ key, ...asks[key] }));
   return { items, questions };
 }
+
+// ——— K6-c.2 (E-K6-2, E-K6-13, T6-ST1): Mappe „Strategie freigeben“
+
+export const strategyDecisions2 = ['freigegeben', 'auflagen', 'wiedervorlage'] as const;
+export type StrategyReleaseDecision = (typeof strategyDecisions2)[number];
+
+/** GET /api/mappe/strategie/:versionId */
+export const strategyFolderSchema = z.object({
+  view: strategyViewSchema,
+  lead: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** Vorlage von: wer die Version angelegt hat, sonst Reziproq */
+  presenter: z.string().nullable(),
+  /** Vier Teile bestätigt (T6-ST1) */
+  allConfirmed: z.boolean(),
+  /** Nur der Lead der Warengruppe hält den Beschluss fest (E-K6-2) */
+  canRelease: z.boolean(),
+  decision: z
+    .object({
+      status: z.enum(strategyVersionStatuses),
+      board: z.string().nullable(),
+      releasedAt: z.iso.datetime({ offset: true }).nullable(),
+      releasedBy: z.string().nullable(),
+      note: z.string().nullable(),
+      conditions: z.array(z.string()),
+      resubmitOn: z.iso.date().nullable(),
+    })
+    .nullable(),
+});
+export type StrategyFolder = z.infer<typeof strategyFolderSchema>;
+
+/** POST /api/mappe/strategie/:versionId/beschluss: bindend nur mit Token (strategy.release) */
+export const strategyReleaseSchema = z
+  .object({
+    decision: z.enum(strategyDecisions2),
+    board: z.string().trim().min(1).max(120),
+    decidedAt: z.iso.datetime({ offset: true }),
+    note: z.string().trim().max(2000).optional(),
+    conditions: z.array(z.string().trim().min(1).max(500)).max(10).optional(),
+    resubmitOn: z.iso.date().optional(),
+    token: z.string().min(1),
+  })
+  .refine((body) => body.decision !== 'auflagen' || (body.conditions?.length ?? 0) > 0, {
+    message: 'Auflagen fehlen',
+    path: ['conditions'],
+  })
+  .refine((body) => body.decision !== 'wiedervorlage' || Boolean(body.resubmitOn), {
+    message: 'Datum der Wiedervorlage fehlt',
+    path: ['resubmitOn'],
+  });
+export type StrategyRelease = z.infer<typeof strategyReleaseSchema>;

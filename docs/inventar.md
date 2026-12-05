@@ -172,6 +172,8 @@ Nicht gezeichnet, in LP-01 beschrieben: Mein Agent und Einstellungen beim Liefer
 
 **Stand K6-b.3 (05.12.2026):** Die Schritt-Seiten (WG-Aufsetzen bis WG-Freigabe) und das Quartals-Review führen auf die Strategie in vier Teilen; ihre Inhalte stehen dort als Aussagen der Teile (T6-01 bis T6-09, T6-12, T6-14). Offen bleibt T6-10 (Mappe „Strategie freigeben“, K6-c). Die Schnittstellen und Tabellen der Schritte bleiben, bis ein Aufräumen sie entfernt; keine Seite nutzt sie mehr. Nachweis: E2E `st-01-strategie.spec.ts`, Weiterleitungen `docs/weiterleitungen.md`.
 
+**Stand K6-c (05.12.2026):** T6-10 umgesetzt: Mappe „Strategie freigeben“ (Vorlage K6-Freigabe) mit Kernaussage, Wert mit Rechenweg, Änderungen, Unterschriften, Folgen und Vorschau der Mandate. Damit stehen T6-01 bis T6-14 an ihren neuen Stellen. Nachweis: E2E `st-01-strategie.spec.ts`.
+
 Nicht gezeichnet, in ST-01 und MV-01 beschrieben: Teile 1, 2 und 4 aufgeklappt, Mandat-Vorschläge für Saar Circuits, Donau Print und Moldau PCB, Strategie mobil. Die Leitfragen je Schritt stehen als Hilfe am jeweiligen Teil (Fragezeichen neben der Teilüberschrift).
 
 ## Kapitel 7 · Kanäle (KA-01, Tests T7-01 bis T7-06)

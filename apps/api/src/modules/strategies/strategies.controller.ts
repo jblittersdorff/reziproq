@@ -12,8 +12,10 @@ import {
 import {
   type StrategyAnswer,
   type StrategyDecision,
+  type StrategyRelease,
   strategyAnswerSchema,
   strategyDecisionSchema,
+  strategyReleaseSchema,
 } from '@reziproq/shared';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -115,5 +117,35 @@ export class CategoryBoardController {
   @Requires('warengruppen.sehen')
   board(@CurrentUser() auth: AuthContext) {
     return this.categories.board(auth);
+  }
+}
+
+/** K6-c.2: Mappe „Strategie freigeben“ je Version (Vorlage K6-Freigabe) */
+@Controller('mappe/strategie')
+export class StrategyFolderController {
+  constructor(@Inject(StrategiesService) private readonly strategies: StrategiesService) {}
+
+  @Get(':versionId')
+  @Requires('warengruppen.sehen')
+  folder(@CurrentUser() auth: AuthContext, @Param('versionId', ParseUUIDPipe) versionId: string) {
+    return this.strategies.folder(auth, versionId);
+  }
+
+  @Post(':versionId/token')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  token(@CurrentUser() auth: AuthContext, @Param('versionId', ParseUUIDPipe) versionId: string) {
+    return this.strategies.folderToken(auth, versionId);
+  }
+
+  @Post(':versionId/beschluss')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  release(
+    @CurrentUser() auth: AuthContext,
+    @Param('versionId', ParseUUIDPipe) versionId: string,
+    @Body(new ZodValidationPipe(strategyReleaseSchema)) body: StrategyRelease,
+  ) {
+    return this.strategies.release(auth, versionId, body);
   }
 }

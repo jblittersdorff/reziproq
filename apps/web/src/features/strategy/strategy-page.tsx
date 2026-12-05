@@ -442,7 +442,22 @@ function Next({
   confirming: boolean;
   onConfirm: (part: StrategyPart) => void;
 }) {
-  if (!nowPart || !view.version) return null;
+  if (!view.version) return null;
+  if (!nowPart) {
+    // K6-c.2: Alle vier Teile bestätigt; der Lead hält die Freigabe in der Mappe fest
+    const release = view.version.releasePlannedOn
+      ? weekdayDay(view.version.releasePlannedOn, locale)
+      : null;
+    return (
+      <NextCard
+        kicker={text.folderKicker(release)}
+        title={text.folderTitle}
+        text={text.folderText(text.folderLead)}
+        action={{ label: text.openFolder, href: `/mappe/strategie/${view.version.id}` }}
+        renderLink={routerLink}
+      />
+    );
+  }
   const due = view.version.partsDueOn ? weekdayDay(view.version.partsDueOn, locale) : null;
   const name = text.parts[nowPart.part - 1] ?? '';
   const suggestions = nowPart.items.filter((item) => item.state === 'vorschlag');
@@ -566,7 +581,7 @@ function PartView({
     if (!line) return stateChip(item);
     return (
       <span className={line.counted ? 'font-semibold text-ink' : 'text-muted-foreground'}>
-        {text.range(kilo(line.lowCents, locale), kilo(line.highCents, locale))}
+        {kiloRange(line.lowCents, line.highCents, text, locale)}
       </span>
     );
   };
@@ -855,7 +870,7 @@ function PartView({
   );
 }
 
-function Changes({
+export function Changes({
   base,
   view,
   text,
@@ -1016,14 +1031,37 @@ function AnswerForm({
 const kilo = (cents: number, locale: Locale) =>
   formatKilo({ amountCents: cents, currency: 'EUR' }, locale);
 
+/** Spanne wie in der Vorlage: „27 bis 63 T€“, gleiche Werte nur einmal: „47 T€“ */
+function kiloRange(low: number, high: number, text: Text, locale: Locale) {
+  const number = (cents: number) =>
+    new Intl.NumberFormat(localeTags[locale]).format(Math.round(cents / 100_000));
+  const unit = locale === 'de' ? '\u00a0T€' : 'k€';
+  return `${text.range(number(low), number(high))}${unit}`;
+}
+
+/** Volumen in Millionen mit einer Stelle: „0,9 Mio. €“, „3,6 Mio. €“ */
+const millionsOf = (cents: number, locale: Locale) =>
+  `${new Intl.NumberFormat(localeTags[locale], {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(cents / 100_000_000)}${locale === 'de' ? '\u00a0Mio.\u00a0€' : 'm €'}`;
+
 /** K6-c (T6-18): Wert der Strategie mit Rechenweg je Initiative, Summe je Wertart */
-function ValueSummary({ view, text, locale }: { view: StrategyView; text: Text; locale: Locale }) {
+export function ValueSummary({
+  view,
+  text,
+  locale,
+}: {
+  view: StrategyView;
+  text: Text;
+  locale: Locale;
+}) {
   if (view.value.lines.length === 0) return null;
   const basisText = (line: StrategyView['value']['lines'][number]) => {
     const { basis } = line;
     if (basis.kind === 'volume') {
       return text.basisVolume(
-        formatMoney({ amountCents: basis.volumeCents, currency: 'EUR' }, locale, { compact: true }),
+        millionsOf(basis.volumeCents, locale),
         String(basis.lowPercent).replace('.', ','),
         String(basis.highPercent).replace('.', ','),
       );
@@ -1041,7 +1079,7 @@ function ValueSummary({ view, text, locale }: { view: StrategyView; text: Text; 
           key={line.itemId}
           title={line.title}
           detail={basisText(line)}
-          value={text.range(kilo(line.lowCents, locale), kilo(line.highCents, locale))}
+          value={kiloRange(line.lowCents, line.highCents, text, locale)}
           valueTone={line.counted ? 'strong' : 'muted'}
           wrap
         />
@@ -1051,10 +1089,7 @@ function ValueSummary({ view, text, locale }: { view: StrategyView; text: Text; 
           key={total.valueType}
           title={text.total(text.valueTypes[total.valueType])}
           value={text.approx(
-            text.range(
-              `${roundedThousands(total.lowCents)} T€`,
-              `${roundedThousands(total.highCents)} T€`,
-            ),
+            `${text.range(String(roundedThousands(total.lowCents)), String(roundedThousands(total.highCents)))}${locale === 'de' ? '\u00a0T€' : 'k€'}`,
           )}
           valueTone="accent"
         />

@@ -354,6 +354,7 @@ import {
   type StrategyAnswer,
   type StrategyAssessment,
   type StrategyDecision,
+  type StrategyRelease,
   type SubmitSurvey,
   type SummaryRequest,
   type SupplierMapUpdate,
@@ -378,6 +379,7 @@ import {
   startSchema,
   strategyAssessmentSchema,
   strategyContextResponseSchema,
+  strategyFolderSchema,
   strategyLeverSchema,
   strategyOverviewSchema,
   strategyReadinessSchema,
@@ -6250,3 +6252,32 @@ export const draftStrategy = (accessToken: string, groupId: string) =>
     strategyViewSchema,
     accessToken,
   );
+
+// ST-01 (K6-c.2): Mappe „Strategie freigeben“
+export const strategyFolderQueryOptions = (accessToken: string, versionId: string) =>
+  queryOptions({
+    queryKey: ['mappe', 'strategie', versionId],
+    queryFn: () => getJson(`/mappe/strategie/${versionId}`, strategyFolderSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export async function releaseStrategy(
+  accessToken: string,
+  versionId: string,
+  body: Omit<StrategyRelease, 'token'>,
+) {
+  const { confirm } = await sendJson(
+    'POST',
+    `/mappe/strategie/${versionId}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/mappe/strategie/${versionId}/beschluss`,
+    { ...body, token: confirm },
+    strategyFolderSchema,
+    accessToken,
+  );
+}

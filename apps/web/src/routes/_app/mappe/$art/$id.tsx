@@ -3,6 +3,7 @@ import { AutonomyPage } from '@/features/agents/autonomy-page';
 import { DealFolderPage } from '@/features/deals/deal-folder-page';
 import { MailDraftPage } from '@/features/postfach/mail-draft-page';
 import { SegmentMappePage } from '@/features/relationships/segment-mappe-page';
+import { StrategyFolderPage } from '@/features/strategy/strategy-folder-page';
 import { MapPage } from '@/features/today/map-page';
 import { ValueFolderPage } from '@/features/value/folder-page';
 import { PotentialFolderPage } from '@/features/value/potential-folder-page';
@@ -23,6 +24,8 @@ export const Route = createFileRoute('/_app/mappe/$art/$id')({
     if (art === 'deal') return <DealFolderPage key={id} dealId={id} />;
     // AU-01 (K5-f.2): Mappe „Mehr Spielraum für …?“ je Angebot
     if (art === 'autonomie') return <AutonomyPage key={id} id={id} />;
+    // ST-01 (K6-c.2): Mappe „Strategie freigeben“ je Version
+    if (art === 'strategie') return <StrategyFolderPage key={id} versionId={id} />;
     return <MapPage id={id} />;
   },
 });

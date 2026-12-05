@@ -1,0 +1,122 @@
+import { type Database, hollmannPeople } from '@reziproq/db';
+import { strategyFolderSchema, strategyViewSchema } from '@reziproq/shared';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
+import { startTestApp } from '../../testing/test-app.js';
+
+// ST-01 (K6-c.2, T6-ST1, E-K6-2): Mappe „Strategie freigeben“. Freigegeben festhalten geht nur mit
+// vier bestätigten Teilen, durch den Lead, mit Token; die vorige Version wird abgelöst.
+
+const leiterplatten = '4e0a0000-0000-7000-8000-000000000101';
+const version3 = '4e0a0000-0000-7000-8000-000000003010';
+
+describe('ST-01 Strategie freigeben', () => {
+  let app: Awaited<ReturnType<typeof startTestApp>>;
+  let db: Database;
+  let release: (() => Promise<void>) | undefined;
+  const { janLuka, jonasFeld, saraOst } = hollmannPeople;
+
+  async function call(subject: string, method: string, path: string, body?: unknown) {
+    const response = await fetch(`${app.baseUrl}/api${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${await app.signToken({ subject })}`,
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, body: (await response.json().catch(() => null)) as unknown };
+  }
+  const decide = async (subject: string, token: string) =>
+    call(subject, 'POST', `/mappe/strategie/${version3}/beschluss`, {
+      decision: 'freigegeben',
+      board: 'Leitungsgremium Einkauf',
+      decidedAt: '2026-12-09T10:00:00.000Z',
+      note: 'Zugestimmt',
+      token,
+    });
+  const tokenOf = async (subject: string) =>
+    (await call(subject, 'POST', `/mappe/strategie/${version3}/token`)) as {
+      status: number;
+      body: { confirm: string };
+    };
+
+  beforeAll(async () => {
+    app = await startTestApp();
+    db = app.adminDb;
+    release = await seedHollmannExclusive(db);
+  }, hollmannTimeout);
+
+  afterAll(async () => {
+    try {
+      await release?.();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('T6-ST1: nicht mit offenen Teilen, nur der Lead, nur mit Token; danach gilt Version 3', async () => {
+    // Teile 3 und 4 sind offen: kein Beschluss
+    const early = await tokenOf(saraOst.id);
+    expect(early.status).toBe(200);
+    expect((await decide(saraOst.id, early.body.confirm)).status).toBe(409);
+
+    // Hebel übernehmen, Teile 3 und 4 bestätigen (Jonas Feld, Commodity Manager)
+    const view = strategyViewSchema.parse(
+      (await call(janLuka.id, 'GET', `/warengruppen/${leiterplatten}/strategie/teile`)).body,
+    );
+    for (const item of view.parts[2]?.items.filter((entry) => entry.state === 'vorschlag') ?? []) {
+      await call(
+        janLuka.id,
+        'POST',
+        `/warengruppen/${leiterplatten}/strategie/aussagen/${item.id}/entscheiden`,
+        {
+          decision: 'uebernehmen',
+        },
+      );
+    }
+    for (const part of [3, 4]) {
+      const current = strategyViewSchema.parse(
+        (await call(jonasFeld.id, 'GET', `/warengruppen/${leiterplatten}/strategie/teile`)).body,
+      );
+      const id = current.parts.find((entry) => entry.part === part)?.id;
+      expect(
+        (
+          await call(
+            jonasFeld.id,
+            'POST',
+            `/warengruppen/${leiterplatten}/strategie/teile/${id}/bestaetigen`,
+          )
+        ).status,
+      ).toBe(200);
+    }
+
+    const folder = strategyFolderSchema.parse(
+      (await call(saraOst.id, 'GET', `/mappe/strategie/${version3}`)).body,
+    );
+    expect(folder).toMatchObject({ allConfirmed: true, canRelease: true, decision: null });
+    expect(folder.lead?.name).toBe('Sara Ost');
+    // Nur der Lead: Jan-Luka bekommt keinen Token, ohne gültigen Token kein Beschluss
+    expect((await tokenOf(janLuka.id)).status).toBe(403);
+    expect((await decide(saraOst.id, '01a245a4-0000-7000-8000-000000000000')).status).toBe(403);
+
+    const decided = await decide(saraOst.id, (await tokenOf(saraOst.id)).body.confirm);
+    expect(decided.status).toBe(200);
+    const after = strategyFolderSchema.parse(decided.body);
+    expect(after.decision).toMatchObject({
+      status: 'freigegeben',
+      board: 'Leitungsgremium Einkauf',
+      releasedBy: 'Sara Ost',
+      releasedAt: '2026-12-09T10:00:00.000Z',
+    });
+    expect(after.canRelease).toBe(false);
+    const valid = strategyViewSchema.parse(
+      (await call(janLuka.id, 'GET', `/warengruppen/${leiterplatten}/strategie/teile`)).body,
+    );
+    expect(valid.version).toMatchObject({ version: 3, status: 'freigegeben' });
+    expect(valid.versions.map((entry) => [entry.version, entry.status])).toEqual([
+      [3, 'freigegeben'],
+      [2, 'abgeloest'],
+    ]);
+  });
+});

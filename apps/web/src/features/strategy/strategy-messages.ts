@@ -189,6 +189,74 @@ export const strategyMessages = defineMessages({
     draftCreated: (version: number) => `Version ${version} als Entwurf angelegt.`,
     unknownNote:
       '„Weiß ich nicht“ ist eine gültige Antwort. Reziproq markiert die Stelle dann als offen.',
+    folder: {
+      title: (group: string) => `Strategie ${group} freigeben`,
+      where: (
+        board: string | null,
+        date: string | null,
+        version: number,
+        presenter: string | null,
+      ) =>
+        [board, date, `Version ${version}`, presenter ? `Vorlage von ${presenter}` : null]
+          .filter(Boolean)
+          .join(' · '),
+      kicker: 'Als Nächstes · Beschluss festhalten',
+      title2: (version: number) =>
+        `Das Gremium hat zugestimmt: Version ${version} als freigegeben festhalten`,
+      text: (count: number) =>
+        `Mit deinem Klick gilt die Strategie. Reziproq leitet danach Mandat-Vorschläge für ${count} Lieferanten ab; die zuständigen Personen bestätigen sie einzeln.`,
+      release: 'Freigegeben festhalten',
+      conditionsAction: 'Mit Auflagen festhalten',
+      resubmitAction: 'Wiedervorlage festhalten',
+      decision: 'Beschluss',
+      board: 'Gremium',
+      boardDefault: 'Leitungsgremium Einkauf',
+      date: 'Datum',
+      time: 'Uhrzeit',
+      note: 'Notiz (optional)',
+      conditions: 'Auflagen, eine je Zeile',
+      resubmitOn: 'Wiedervorlage am',
+      notReady: 'Erst wenn alle vier Teile bestätigt sind, lässt sich die Freigabe festhalten.',
+      toStrategy: 'Zur Strategie',
+      onlyLead: (lead: string) => `Den Beschluss hält ${lead} fest, der Lead der Warengruppe.`,
+      released: (date: string, board: string | null) =>
+        `Freigegeben am ${date}${board ? ` · ${board}` : ''}`,
+      withConditions: (list: string) => `Mit Auflagen: ${list}`,
+      resubmit: (date: string) => `Wiedervorlage am ${date}`,
+      core: 'Entwurf von Reziproq · aus euren bestätigten Teilen, ohne neue Inhalte',
+      today: 'Heute',
+      goal: 'Ziel',
+      way: 'Weg',
+      signoffs: 'Unterschriften',
+      confirmedPart: (part: string, date: string) => `bestätigt ${part} · ${date}`,
+      after: 'Was danach passiert',
+      afterRows: {
+        release: ['Freigabe festhalten', 'du, jetzt'],
+        mandates: (count: number) => [
+          `Mandat-Vorschläge für ${count} Lieferanten`,
+          'Reziproq, gleich danach',
+        ],
+        plans: ['Lieferantenpläne und Vergaben', 'folgen der Strategie'],
+        review: (date: string | null) => ['Quartals-Review', date ?? 'Termin folgt'],
+      },
+      mandates: 'Mandat-Vorschläge · Vorschau',
+      guardrail: 'Leitplanke',
+      guardrailChip: 'Regel',
+      guardrailText:
+        'Die Freigabe ist bindend und braucht deine Bestätigung. Mandate entstehen nur als Vorschläge; gültig werden sie erst mit der Bestätigung der zuständigen Person.',
+      done: {
+        freigegeben: 'Strategie freigegeben. Sie gilt ab jetzt.',
+        auflagen: 'Mit Auflagen freigegeben.',
+        wiedervorlage: 'Wiedervorlage festgehalten.',
+      },
+      failed: 'Hat nicht geklappt. Bitte noch einmal.',
+    },
+    openFolder: 'Mappe öffnen',
+    folderLead: 'Der Lead der Warengruppe',
+    folderKicker: (date: string | null) => `Als Nächstes · Freigabe${date ? ` ${date}` : ''}`,
+    folderTitle: 'Alle vier Teile bestätigt: Strategie freigeben',
+    folderText: (lead: string) =>
+      `${lead} hält den Beschluss in der Mappe fest; erst dann gilt die Strategie.`,
     author: {
       emptyTitle: (group: string) => `Für ${group} gibt es noch keine Strategie`,
       emptyText:
@@ -419,6 +487,73 @@ export const strategyMessages = defineMessages({
     continueAction: 'Continue draft',
     draftCreated: (version: number) => `Version ${version} created as draft.`,
     unknownNote: '“Don’t know” is a valid answer. Reziproq then marks the spot as open.',
+    folder: {
+      title: (group: string) => `Approve strategy ${group}`,
+      where: (
+        board: string | null,
+        date: string | null,
+        version: number,
+        presenter: string | null,
+      ) =>
+        [board, date, `Version ${version}`, presenter ? `submitted by ${presenter}` : null]
+          .filter(Boolean)
+          .join(' · '),
+      kicker: 'Next · record the decision',
+      title2: (version: number) => `The board agreed: record version ${version} as approved`,
+      text: (count: number) =>
+        `With your click the strategy is valid. Reziproq then derives mandate suggestions for ${count} suppliers; the people responsible confirm them one by one.`,
+      release: 'Record approval',
+      conditionsAction: 'Record with conditions',
+      resubmitAction: 'Record resubmission',
+      decision: 'Decision',
+      board: 'Board',
+      boardDefault: 'Purchasing leadership board',
+      date: 'Date',
+      time: 'Time',
+      note: 'Note (optional)',
+      conditions: 'Conditions, one per line',
+      resubmitOn: 'Resubmit on',
+      notReady: 'The approval can only be recorded once all four parts are confirmed.',
+      toStrategy: 'To the strategy',
+      onlyLead: (lead: string) => `${lead}, the lead of the category, records the decision.`,
+      released: (date: string, board: string | null) =>
+        `Approved on ${date}${board ? ` · ${board}` : ''}`,
+      withConditions: (list: string) => `With conditions: ${list}`,
+      resubmit: (date: string) => `Resubmission on ${date}`,
+      core: 'Draft by Reziproq · from your confirmed parts, no new content',
+      today: 'Today',
+      goal: 'Goal',
+      way: 'Way',
+      signoffs: 'Sign-offs',
+      confirmedPart: (part: string, date: string) => `confirmed ${part} · ${date}`,
+      after: 'What happens next',
+      afterRows: {
+        release: ['Record approval', 'you, now'],
+        mandates: (count: number) => [
+          `Mandate suggestions for ${count} suppliers`,
+          'Reziproq, right after',
+        ],
+        plans: ['Supplier plans and awards', 'follow the strategy'],
+        review: (date: string | null) => ['Quarterly review', date ?? 'date follows'],
+      },
+      mandates: 'Mandate suggestions · preview',
+      guardrail: 'Guardrail',
+      guardrailChip: 'Rule',
+      guardrailText:
+        'The approval is binding and needs your confirmation. Mandates only arise as suggestions; they become valid once the person responsible confirms them.',
+      done: {
+        freigegeben: 'Strategy approved. It is valid from now on.',
+        auflagen: 'Approved with conditions.',
+        wiedervorlage: 'Resubmission recorded.',
+      },
+      failed: 'That did not work. Please try again.',
+    },
+    openFolder: 'Open folder',
+    folderLead: 'The lead of the category',
+    folderKicker: (date: string | null) => `Next · approval${date ? ` ${date}` : ''}`,
+    folderTitle: 'All four parts confirmed: approve the strategy',
+    folderText: (lead: string) =>
+      `${lead} records the decision in the folder; only then is the strategy valid.`,
     author: {
       emptyTitle: (group: string) => `There is no strategy for ${group} yet`,
       emptyText:
