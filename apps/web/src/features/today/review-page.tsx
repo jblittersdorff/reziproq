@@ -1,4 +1,4 @@
-import type { ReviewDecision, ReviewItem, ReviewRating } from '@reziproq/shared';
+import type { ReviewCascade, ReviewDecision, ReviewItem, ReviewRating } from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -8,6 +8,7 @@ import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingState } from '@/components/ui/loading-state';
+import { Monogram } from '@/components/ui/monogram';
 import { NativeSelect } from '@/components/ui/native-select';
 import { PageTitle } from '@/components/ui/page-title';
 import { PrivateNote } from '@/components/ui/private-note';
@@ -150,7 +151,20 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
   }
   return (
     <div className="flex flex-col gap-5.5">
-      {header(items.length > 0 ? text.where(items.length, minutes) : undefined)}
+      {header(
+        current?.cascade
+          ? // K8-c.3 (Vorlage K8-Weitergabe): woher die Entwürfe kommen und wie viele dir gehören
+            text.cascade.where(
+              current.cascade.title,
+              current.cascade.by,
+              current.cascade.entries.filter((entry) => entry.mine).length,
+              current.cascade.entries.length,
+              minutes,
+            )
+          : items.length > 0
+            ? text.where(items.length, minutes)
+            : undefined,
+      )}
       <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5.5">
           {items.length === 0 ? (
@@ -168,6 +182,8 @@ export function ReviewPage({ start }: { start?: string | undefined }) {
         <aside className="flex min-w-0 flex-col gap-5.5">
           {current?.rating ? (
             <RatingAside rating={current.rating} />
+          ) : current?.cascade ? (
+            <CascadeAside cascade={current.cascade} text={text} />
           ) : (
             <>
               <RowGroup label={text.effects.label}>
@@ -388,13 +404,22 @@ function DraftCard({
   const lines = inboundLines(text, t.meetings.types as Record<string, string>, locale, item);
   const context = rating
     ? text.rating.context(rating.round.name, rating.openCount)
-    : [
-        item.counterpart,
-        (inbound?.kind === 'mail' ? text.kinds.inbound_mail : text.kinds[item.kind]) ?? null,
-        item.subject,
-      ]
-        .filter(Boolean)
-        .join(' · ');
+    : item.cascade
+      ? // K8-c.3: Lieferant, Art der Folge und die Entscheidung als Herkunft
+        [
+          item.counterpart,
+          text.cascade.kinds[item.cascade.kind],
+          text.cascade.from(item.cascade.option),
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : [
+          item.counterpart,
+          (inbound?.kind === 'mail' ? text.kinds.inbound_mail : text.kinds[item.kind]) ?? null,
+          item.subject,
+        ]
+          .filter(Boolean)
+          .join(' · ');
   const reasonValid = reason.trim().length >= 3;
 
   return (
@@ -838,6 +863,45 @@ function RatingAdjust({
 }
 
 /** Rechte Spalte der Bewertung: Warum nicht leer, eigene Bewertungen der Runde, privat */
+/**
+ * K8-c.3 (SZ-01 Weitergabe, Vorlage K8-Weitergabe): was Übernehmen bewirkt, alle Entwürfe aus der
+ * Entscheidung mit Person und Stand und was der Lieferant davon sieht
+ */
+function CascadeAside({ cascade, text }: { cascade: ReviewCascade; text: Text }) {
+  const mine = cascade.entries.filter((entry) => entry.mine && entry.state === 'offen');
+  return (
+    <>
+      <RowGroup label={text.effects.label}>
+        <Row title={text.accept} detail={text.cascade.accept[cascade.kind]} wrap />
+        <Row title={text.adjust} detail={text.cascade.adjust} wrap />
+        <Row title={text.discard} detail={text.effects.discard} wrap />
+      </RowGroup>
+      <RowGroup label={text.cascade.all(cascade.entries.length)}>
+        {cascade.entries.map((entry) => (
+          <Row
+            key={entry.id}
+            lead={<Monogram name={entry.supplier ?? cascade.title} />}
+            title={entry.title}
+            detail={entry.mine ? text.cascade.you(entry.current) : entry.person}
+            value={
+              entry.mine && entry.state === 'offen'
+                ? text.cascade.position(mine.indexOf(entry) + 1, mine.length)
+                : text.cascade.states[entry.state]
+            }
+            wrap
+          />
+        ))}
+      </RowGroup>
+      <p className="px-1 text-muted-foreground text-sm">{text.cascade.until(cascade.lead)}</p>
+      <PrivateNote
+        title={cascade.supplier ? text.cascade.sees(cascade.supplier) : text.cascade.seesNone}
+      >
+        {text.cascade.seesText}
+      </PrivateNote>
+    </>
+  );
+}
+
 function RatingAside({ rating }: { rating: ReviewRating }) {
   const text = useMessages(reviewMessages);
   const { locale } = useLocale();

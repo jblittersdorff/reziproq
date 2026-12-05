@@ -89,6 +89,9 @@ export const aiDraftKinds = [
   // K5-f (AU-01, E-K5-27): Routineantworten
   'routine_receipt',
   'routine_meeting',
+  // SZ-01 Weitergabe (K8-c.3, E-K8-16): Folge einer Entscheidung über Anteile bei der zuständigen
+  // Person (object_type scenario_run); Übernehmen legt an, was er vorschlägt
+  'cascade_draft',
 ] as const;
 export const aiDraftStatuses = ['draft', 'accepted', 'discarded'] as const;
 /** AU-01: Kennzeichnung beim Senden in die Mitte */
@@ -129,7 +132,7 @@ export const aiDraft = pgTable(
   (table) => [
     check(
       'ai_draft_kind',
-      sql`${table.kind} in ('deviation_explanation', 'feedback_themes', 'plan_summary', 'pre_read', 'market_analysis', 'data_request', 'qbr_topics', 'qbr_risks', 'qbr_open_points', 'hint_explanation', 'brief_situation', 'brief_goals', 'brief_agenda', 'brief_internal_questions', 'brief_supplier_questions', 'brief_expected_questions', 'brief_risks', 'brief_open_points', 'capture_commitment', 'capture_action', 'capture_decision', 'capture_question', 'capture_commitment_change', 'capture_goal_check', 'mail_summary', 'agent_result', 'share_request', 'binding_request', 'commitment_from_mail', 'rating_prefill', 'segment_proposal', 'round_proposal', 'feedback_wave', 'rules_share', 'invitation', 'self_assessment', 'routine_receipt', 'routine_meeting')`,
+      sql`${table.kind} in ('deviation_explanation', 'feedback_themes', 'plan_summary', 'pre_read', 'market_analysis', 'data_request', 'qbr_topics', 'qbr_risks', 'qbr_open_points', 'hint_explanation', 'brief_situation', 'brief_goals', 'brief_agenda', 'brief_internal_questions', 'brief_supplier_questions', 'brief_expected_questions', 'brief_risks', 'brief_open_points', 'capture_commitment', 'capture_action', 'capture_decision', 'capture_question', 'capture_commitment_change', 'capture_goal_check', 'mail_summary', 'agent_result', 'share_request', 'binding_request', 'commitment_from_mail', 'rating_prefill', 'segment_proposal', 'round_proposal', 'feedback_wave', 'rules_share', 'invitation', 'self_assessment', 'routine_receipt', 'routine_meeting', 'cascade_draft')`,
     ),
     check('ai_draft_status', sql`${table.status} in ('draft', 'accepted', 'discarded')`),
     check(

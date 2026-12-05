@@ -683,7 +683,7 @@ export class StrategiesService {
           owner_user_id, created_at)
         values (${relationship.id}, ${relationship.mandate_id}, ${versionId},
           ${JSON.stringify(points)}::jsonb, ${relationship.sro ?? lead}, ${currentTime()})
-        on conflict (relationship_id, strategy_version_id) do nothing`);
+        on conflict on constraint mandate_proposal_once do nothing`);
     }
   }
 
@@ -990,7 +990,7 @@ function valueOfParts(parts: Omit<StrategyPart, 'confirmable'>[]) {
  * Teile sind neu zu bestätigen, Teil 1 ist dran. Übernommene Marktsignale ohne Version kommen mit
  * (E-K6-17). null, wenn schon ein Entwurf offen ist.
  */
-async function createDraftFrom(
+export async function createDraftFrom(
   tx: TenantTransaction,
   groupId: string,
   valid: { id: string; org_id: string; year: number; version: number },

@@ -329,6 +329,10 @@ export const shareFolderSchema = z.object({
       supplier: z.string().nullable(),
       person: z.object({ id: z.string(), name: z.string() }).nullable(),
       draftId: z.uuid().nullable(),
+      /** K8-c.3: Stand des Entwurfs in Kurz prüfen; vor der Entscheidung null */
+      state: z.enum(['offen', 'uebernommen', 'verworfen']).nullable(),
+      /** Eigener offener Entwurf: Kurz prüfen; übernommen: wo es weitergeht */
+      href: z.string().nullable(),
     }),
   ),
   lead: z.object({ id: z.string(), name: z.string() }).nullable(),

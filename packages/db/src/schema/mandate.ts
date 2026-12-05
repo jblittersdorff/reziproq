@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { appUser } from './app-user.js';
 import { relationship } from './relationship.js';
+import { shareDecision } from './share.js';
 import { strategyVersion } from './strategy.js';
 
 export const mandateStatuses = ['draft', 'confirmed', 'superseded', 'discarded'] as const;
@@ -100,6 +101,8 @@ export const mandateProposal = pgTable(
     decidedAt: timestamp({ withTimezone: true }),
     declineReason: text(),
     newMandateId: uuid().references(() => mandate.id),
+    /** SZ-01 (K8-c.3, E-K8-16): Vorschlag aus einer Entscheidung über Anteile (Weitergabe) */
+    fromShareDecision: uuid().references(() => shareDecision.id, { onDelete: 'set null' }),
     remindedAt: timestamp({ withTimezone: true }),
     leadNotifiedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().default(sql`app_now()`),
@@ -110,7 +113,10 @@ export const mandateProposal = pgTable(
       sql`${table.state} in ('offen', 'uebernommen', 'teilweise', 'abgelehnt')`,
     ),
     check('mandate_proposal_points_list', sql`jsonb_typeof(${table.points}) = 'array'`),
-    unique('mandate_proposal_once').on(table.relationshipId, table.strategyVersionId),
+    // Je Beziehung und Version ein Vorschlag aus der Freigabe; dazu je Entscheidung über Anteile einer
+    unique('mandate_proposal_once')
+      .on(table.relationshipId, table.strategyVersionId, table.fromShareDecision)
+      .nullsNotDistinct(),
     index('mandate_proposal_owner').on(table.ownerUserId, table.state),
   ],
 );

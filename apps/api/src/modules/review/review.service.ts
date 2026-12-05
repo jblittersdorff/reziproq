@@ -22,6 +22,7 @@ import {
   feedbackWaveDraftContentSchema,
   invitationDraftContentSchema,
   type ReviewAdjust,
+  type ReviewCascade,
   type ReviewDecision,
   type ReviewItem,
   type ReviewRating,
@@ -51,6 +52,12 @@ import { prefillReview } from '../ratings/rating-prefill.js';
 import { RatingsService } from '../ratings/ratings.service.js';
 import { RoundsService } from '../rounds/rounds.service.js';
 import { visibleRelationships } from '../start/my-day-data.js';
+import {
+  acceptCascadeDraft,
+  cascadeContentOf,
+  cascadeDraftKind,
+  reviewCascadeOf,
+} from '../strategies/share-cascade.js';
 import { PlanSummaryDraftService } from '../supplier-plans/plan-summary-draft.service.js';
 import { nextMorning } from '../today/berlin.js';
 import { TriageService } from '../today/triage.service.js';
@@ -146,6 +153,8 @@ function adjustOf(kind: string): ReviewAdjust {
   if (kind === 'invitation') return 'text';
   // K5-f.3 (AU-01): Anpassen ändert den Text der Routineantwort
   if (routineKinds.has(kind)) return 'text';
+  // K8-c.3 (SZ-01): Anpassen ändert, was die Folge der Entscheidung vorschlägt
+  if (kind === cascadeDraftKind) return 'text';
   if (['plan_summary', 'deviation_explanation', 'pre_read', 'feedback_themes'].includes(kind)) {
     return 'text';
   }
@@ -270,6 +279,15 @@ export class ReviewService {
           const rating = await prefillReview(tx, organization.id, auth.userId, row);
           if (rating) ratings.set(row.id, rating);
         }
+        // K8-c.3 (SZ-01 Weitergabe): alle Entwürfe derselben Entscheidung, mit Person und Stand
+        const cascades = new Map<string, ReviewCascade>();
+        for (const row of rows.rows) {
+          if (row.kind !== cascadeDraftKind) continue;
+          const content = cascadeContentOf(row.content);
+          if (content) {
+            cascades.set(row.id, await reviewCascadeOf(tx, auth.userId, row.source_id, content));
+          }
+        }
         let seconds = 0;
         const items: ReviewItem[] = rows.rows.flatMap((row): ReviewItem[] => {
           const createdAt = new Date(
@@ -356,19 +374,22 @@ export class ReviewService {
               reviewSeconds,
               adjust,
               text:
-                row.kind === 'invitation'
-                  ? (invitationContent(row.content)?.message ?? '')
-                  : routineKinds.has(row.kind)
-                    ? (routineContent(row.content)?.text ?? '')
-                    : adjust === 'text'
-                      ? (row.content ?? '')
-                      : adjust === 'title'
-                        ? captureTitle(row.content)
-                        : null,
+                row.kind === cascadeDraftKind
+                  ? (cascadeContentOf(row.content)?.text ?? '')
+                  : row.kind === 'invitation'
+                    ? (invitationContent(row.content)?.message ?? '')
+                    : routineKinds.has(row.kind)
+                      ? (routineContent(row.content)?.text ?? '')
+                      : adjust === 'text'
+                        ? (row.content ?? '')
+                        : adjust === 'title'
+                          ? captureTitle(row.content)
+                          : null,
               href: row.href,
               canAccept: true,
               inbound: null,
               ...(rating ? { rating } : {}),
+              ...(cascades.has(row.id) ? { cascade: cascades.get(row.id) } : {}),
               ...(row.kind === 'feedback_wave'
                 ? {
                     wave: wavePreview(
@@ -752,6 +773,24 @@ export class ReviewService {
     if (record.kind === 'invitation' && decision.decision === 'uebernehmen') {
       await this.acceptInvitation(auth, record, decision.text);
       return undefined;
+    }
+    // K8-c.3 (SZ-01 Weitergabe): Übernehmen legt an, was die Folge vorschlägt, und führt dorthin
+    if (record.kind === cascadeDraftKind) {
+      if (decision.decision !== 'uebernehmen') {
+        await this.decideOwn(auth, record.sourceId, false, reason);
+        return undefined;
+      }
+      const session = this.session(auth);
+      const orgId = auth.organization?.id;
+      if (!session || !orgId) throw notFound();
+      return this.tenant.run(session, (tx) =>
+        acceptCascadeDraft(tx, {
+          orgId,
+          userId: auth.userId,
+          draftId: record.sourceId,
+          text: decision.text,
+        }),
+      );
     }
     // K2-f.3 (E-K2-43): Übernehmen gibt die Spielregeln intern frei; geteilt wird im Blatt
     if (record.kind === 'rules_share' && decision.decision === 'uebernehmen') {

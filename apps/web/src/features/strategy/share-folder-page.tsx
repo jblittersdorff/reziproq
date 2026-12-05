@@ -355,6 +355,7 @@ export function ShareFolderPage({ runId }: { runId: string }) {
               {folder.cascade.map((entry) => (
                 <Row
                   key={`${entry.kind}-${entry.supplier ?? ''}`}
+                  {...(entry.href ? { href: entry.href, renderLink: routerLink } : {})}
                   lead={<Monogram name={entry.supplier ?? folder.group.name} />}
                   title={text.cascadeTitle(
                     text.cascadeKinds[entry.kind],
@@ -365,7 +366,11 @@ export function ShareFolderPage({ runId }: { runId: string }) {
                     .filter(Boolean)
                     .join(' · ')}
                   wrap
-                  value={<Badge variant="neutral">{text.draft}</Badge>}
+                  value={
+                    <Badge variant={entry.state === 'uebernommen' ? 'success' : 'neutral'}>
+                      {entry.state ? text.states[entry.state] : text.draft}
+                    </Badge>
+                  }
                 />
               ))}
             </RowGroup>

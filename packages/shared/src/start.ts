@@ -96,6 +96,10 @@ export const dueKinds = [
   // Warengruppe und verantwortlicher Person; führt auf die Hypothese (bis K8-c die Mappe „Anteile
   // anpassen“ bringt). detail ist „<Code> · <Behauptung>“, hypothesis trägt Annahme und Sicherheit
   'hypothesis_risk',
+  // SZ-01 Weitergabe (K8-c.3, E-K8-16, E-K6-3): Entwurf aus einer Entscheidung über Anteile liegt
+  // seit einer Woche (Erinnerung bei der Person, führt in Kurz prüfen) oder seit 10 Tagen (Hinweis
+  // an den Lead, führt in die Mappe). detail ist der Titel des Entwurfs, holder die Person
+  'cascade_open',
 ] as const;
 
 export const dueItemSchema = z.object({
@@ -121,6 +125,8 @@ export const dueItemSchema = z.object({
       folder: z.object({ year: z.number().int() }).optional(),
     })
     .optional(),
+  /** SZ-01 (K8-c.3): bei wem ein Entwurf der Weitergabe liegt (Hinweis an den Lead) */
+  holder: z.string().optional(),
   /** Person beim Gegenüber (K2-d.7: „Ruf <Person> an“) */
   person: z.string().optional(),
   /** K2-d.7 (E-K2-16): Erinnerungen von Reziproq zur selben Frist, ohne neuen Termin */

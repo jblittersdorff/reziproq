@@ -8,6 +8,7 @@ import {
 import { currentTime, sql, type TenantTransaction } from '@reziproq/db';
 import {
   type CascadeKind,
+  type DueItem,
   runScenario,
   type ScenarioOption,
   type ScenarioPath,
@@ -27,11 +28,12 @@ import { consumeConfirmToken } from '../agents/binding-guard.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
+import { cascadeDraftsOf, cascadeReminders, draftCascade } from './share-cascade.js';
 
 // SZ-01 (K8-c.1, K8-c.2, E-K8-14, E-K8-15): `scenario.run` und `share.prepare` legen die Mappe
 // „Anteile anpassen“ an, sobald eine Hypothese mit Wirkung auf Versorgung oder Einzelquelle gefährdet
 // ist. Entscheiden nur der Lead mit Token (`share.decide`, T8-05); danach gilt nichts automatisch,
-// die Weitergabe legt nur Entwürfe an (K8-c.3).
+// die Weitergabe legt nur Entwürfe in Kurz prüfen an (K8-c.3, `share-cascade.ts`).
 
 export const shareDecideTool = 'share.decide';
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -158,6 +160,7 @@ export class SharesService {
         lead_user_id: string | null;
         lead_name: string | null;
         model_id: string;
+        version_id: string | null;
         trigger_hypothesis_id: string | null;
         rules: unknown;
         combinations: number;
@@ -166,7 +169,8 @@ export class SharesService {
         run_at: Date | string;
       }>(sql`
         select r.id, r.material_group_id, g.name as group_name, g.lead_user_id,
-          u.name as lead_name, r.model_id, r.trigger_hypothesis_id, r.rules, r.combinations,
+          u.name as lead_name, r.model_id, r.version_id, r.trigger_hypothesis_id, r.rules,
+          r.combinations,
           r.valid, r.options, r.run_at
         from scenario_run r
         join material_group g on g.id = r.material_group_id
@@ -202,6 +206,17 @@ export class SharesService {
         order by u.name limit 1`)
     ).rows;
     return sro ?? lead;
+  }
+
+  /** SZ-01 (K8-c.3, E-K8-16): liegen gebliebene Entwürfe der Weitergabe in Heute */
+  async dueItems(auth: AuthContext): Promise<DueItem[]> {
+    const organization = auth.organization;
+    if (!organization?.buyer) return [];
+    return this.tenant.run(
+      { userId: auth.userId, organizationId: organization.id },
+      (tx) => cascadeReminders(tx, auth.userId),
+      { readOnly: true },
+    );
   }
 
   folder(auth: AuthContext, runId: string): Promise<ShareFolder> {
@@ -278,6 +293,7 @@ export class SharesService {
       z
         .array(z.object({ kind: z.string(), supplier: z.string().nullable(), draftId: z.uuid() }))
         .safeParse(decision?.cascade).data ?? [];
+    const made = decision ? await cascadeDraftsOf(tx, runId) : [];
     const cascade = [];
     for (const hint of path?.cascade ?? []) {
       const supplier = hint.supplier
@@ -291,14 +307,26 @@ export class SharesService {
         trigger ? { owner: trigger.owner_user_id, relationshipId: trigger.relationship_id } : null,
         lead,
       );
+      const draftId =
+        drafts.find((entry) => entry.kind === hint.kind && entry.supplier === hint.supplier)
+          ?.draftId ?? null;
+      const draft = made.find((entry) => entry.id === draftId);
       cascade.push({
         kind: hint.kind,
         title: hint.text,
         supplier: supplier?.name ?? null,
-        person,
-        draftId:
-          drafts.find((entry) => entry.kind === hint.kind && entry.supplier === hint.supplier)
-            ?.draftId ?? null,
+        // Nach der Entscheidung die Person, bei der der Entwurf liegt
+        person: draft ? draft.person : person,
+        draftId,
+        state: draft?.state ?? null,
+        // Eigener offener Entwurf: Kurz prüfen; übernommen: wo es weitergeht
+        href: !draft
+          ? null
+          : draft.state === 'uebernommen'
+            ? draft.result
+            : draft.state === 'offen' && draft.person.id === auth.userId
+              ? `/kurz-pruefen?entwurf=${draft.id}`
+              : null,
       });
     }
     const stress = chosen
@@ -394,12 +422,68 @@ export class SharesService {
             select paths from share_model where id = ${run.model_id}`)
         ).rows;
         const path = pathsOf(model?.paths).find((entry) => entry.key === option.key);
-        await tx.execute(sql`
-          insert into share_decision (org_id, material_group_id, scenario_run_id,
-            trigger_hypothesis_id, option_code, shares, valid_until, decided_by, decided_at)
-          values (${orgId}, ${run.material_group_id}, ${runId}, ${run.trigger_hypothesis_id},
-            ${option.key}, ${JSON.stringify(option.shares)}::jsonb, ${path?.validUntil ?? null},
-            ${auth.userId}, ${currentTime()})`);
+        const [decision] = (
+          await tx.execute<{ id: string }>(sql`
+            insert into share_decision (org_id, material_group_id, scenario_run_id,
+              trigger_hypothesis_id, option_code, shares, valid_until, decided_by, decided_at)
+            values (${orgId}, ${run.material_group_id}, ${runId}, ${run.trigger_hypothesis_id},
+              ${option.key}, ${JSON.stringify(option.shares)}::jsonb, ${path?.validUntil ?? null},
+              ${auth.userId}, ${currentTime()})
+            returning id`)
+        ).rows;
+        // SZ-01 Weitergabe (K8-c.3, E-K8-16): je Folge ein Entwurf bei der zuständigen Person
+        if (decision && path) {
+          const [model] = (
+            await tx.execute<{ suppliers: unknown; year: number }>(sql`
+              select suppliers, year from share_model where id = ${run.model_id}`)
+          ).rows;
+          const [trigger] = run.trigger_hypothesis_id
+            ? (
+                await tx.execute<{
+                  owner_user_id: string | null;
+                  relationship_id: string | null;
+                }>(sql`
+                  select h.owner_user_id,
+                    (select nullif(a.rule ->> 'relationshipId', '')::uuid from assumption a
+                      where a.hypothesis_id = h.id and a.rule ? 'relationshipId'
+                      order by a.code limit 1) as relationship_id
+                  from hypothesis h where h.id = ${run.trigger_hypothesis_id}`)
+              ).rows
+            : [];
+          const [decider] = (
+            await tx.execute<{ name: string }>(sql`
+              select name from app_user where id = ${auth.userId}`)
+          ).rows;
+          const lead =
+            run.lead_user_id && run.lead_name
+              ? { id: run.lead_user_id, name: run.lead_name }
+              : null;
+          const drafts = await draftCascade(tx, {
+            orgId,
+            run,
+            year: model?.year ?? 0,
+            decisionId: decision.id,
+            option: option.key,
+            path,
+            decidedBy: decider?.name ?? '',
+            lead,
+            suppliers: suppliersSchema.safeParse(model?.suppliers).data ?? [],
+            personFor: (kind, relationshipId) =>
+              this.personFor(
+                tx,
+                orgId,
+                kind,
+                relationshipId,
+                trigger
+                  ? { owner: trigger.owner_user_id, relationshipId: trigger.relationship_id }
+                  : null,
+                lead,
+              ),
+          });
+          await tx.execute(sql`
+            update share_decision set cascade = ${JSON.stringify(drafts)}::jsonb
+            where id = ${decision.id}`);
+        }
         return this.load(auth, tx, orgId, runId);
       },
       false,

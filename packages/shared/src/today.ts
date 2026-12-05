@@ -97,6 +97,7 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   value_report: 'freigabe',
   // K8-a.2 (WT-01, Vorlage K8-Mobil): Hypothese gefährdet braucht eine Entscheidung
   hypothesis_risk: 'entscheidung',
+  cascade_open: 'entscheidung',
 };
 
 /** Art aus der Frist des Moduls; ohne Frist aus der Art des Fokus-Themas */

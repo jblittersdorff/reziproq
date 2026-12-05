@@ -6,6 +6,8 @@ import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 // Regie „Stand laden: nach Freigabe“, Station Mo 18.01.2027, „Erstmuster Moldau verschoben“. Sara
 // Ost hat in Heute „Anteile Leiterplatten 2028 anpassen“; die Mappe zeigt A bis C nebeneinander, B
 // empfohlen; das Blatt „Szenarien“ zeigt Rechner und Belastungsprobe; B entscheiden mit Token.
+// K8-c.3 (Vorlage K8-Weitergabe): Jan-Luka hat danach zwei der fünf Entwürfe in Kurz prüfen, rechts
+// alle mit Person; Übernehmen des Mandats führt in die Mappe des Mandats.
 
 test.use({ locale: 'de-DE', colorScheme: 'light' });
 test.describe.configure({ mode: 'serial' });
@@ -168,4 +170,46 @@ test('Anteile anpassen (390): Mappe ohne seitliches Scrollen', async ({ context,
   await page.waitForLoadState('networkidle');
   expect(await sideScroll(page)).toBe(0);
   await shot(page, 'mappe-390');
+});
+
+test('Weitergabe (1440, 390): Kurz prüfen bei Jan-Luka, Mandat übernehmen', async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(slow);
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await useRealApi(context, page);
+  if (!testApp) throw new Error('Die API für den Test läuft nicht.');
+  const { sql } = await import('../../../packages/db/src/index.js');
+  const drafts = await testApp.adminDb.execute<{ id: string }>(sql`
+    select id from ai_draft where kind = 'cascade_draft' and status = 'draft'
+      and content::jsonb ->> 'kind' = 'mandat'
+    order by created_at desc limit 1`);
+  const draftId = drafts.rows[0]?.id;
+  expect(draftId).toBeDefined();
+  await signInAs(page, 'hollmann-jan-luka');
+  await page.goto(`/kurz-pruefen?entwurf=${draftId}`);
+  const main = page.locator('#inhalt');
+  await expect(main).toContainText(
+    'Aus der Entscheidung „Anteile Leiterplatten 2028“ von Sara Ost',
+    { timeout: 30_000 },
+  );
+  await expect(main).toContainText('2 von 5 Entwürfen sind für dich');
+  await expect(main).toContainText(
+    'Mandat Rheintal Elektronik: Menge bis 56 % befristet bis 31.12.2028',
+  );
+  await expect(main).toContainText('Rheintal Elektronik · Mandat · aus Entscheidung B');
+  await expect(main).toContainText('Alle Entwürfe aus der Entscheidung · 5');
+  await expect(main).toContainText('Tom Berg');
+  await expect(main).toContainText('Paul Hahn');
+  await expect(main).toContainText('Was Rheintal Elektronik sieht');
+  await page.waitForLoadState('networkidle');
+  await shot(page, 'weitergabe-1440');
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await sideScroll(page)).toBe(0);
+  await shot(page, 'weitergabe-390');
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await main.getByRole('button', { name: 'Übernehmen', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/mappe\/mandat\//, { timeout: 30_000 });
+  await page.waitForLoadState('networkidle');
 });

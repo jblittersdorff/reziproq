@@ -65,6 +65,8 @@ export const shareMessages = defineMessages({
     cascadeTitle: (kind: string, supplier: string | null, text: string) =>
       supplier ? `${kind} ${supplier}: ${text}` : `${kind}: ${text}`,
     draft: 'Entwurf',
+    // K8-c.3: Stand des Entwurfs bei der zuständigen Person
+    states: { offen: 'Entwurf offen', uebernommen: 'übernommen', verworfen: 'verworfen' },
     planned: 'nach der Entscheidung',
     nextSteps: 'So geht es weiter',
     steps: {
@@ -161,6 +163,7 @@ export const shareMessages = defineMessages({
     cascadeTitle: (kind: string, supplier: string | null, text: string) =>
       supplier ? `${kind} ${supplier}: ${text}` : `${kind}: ${text}`,
     draft: 'Draft',
+    states: { offen: 'Draft open', uebernommen: 'accepted', verworfen: 'discarded' },
     planned: 'after the decision',
     nextSteps: 'How it continues',
     steps: {

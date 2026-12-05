@@ -271,6 +271,19 @@ function hypothesisTitle(locale: Locale, item: DueItem): string {
     : `Hypothesis ${code} at risk: ${claim}`;
 }
 
+/** SZ-01 (K8-c.3, E-K8-16): Erinnerung bei der Person, Hinweis an den Lead */
+function cascadeTitle(locale: Locale, item: DueItem): string {
+  const detail = item.detail ?? '';
+  if (item.holder) {
+    return locale === 'de'
+      ? `Entwurf bei ${item.holder} liegt noch: ${detail}`
+      : `Draft still with ${item.holder}: ${detail}`;
+  }
+  return locale === 'de'
+    ? `Entwurf aus der Entscheidung prüfen: ${detail}`
+    : `Review the draft from the decision: ${detail}`;
+}
+
 const certaintyWords: Record<Locale, Record<'hoch' | 'mittel' | 'niedrig', string>> = {
   de: { hoch: 'hoch', mittel: 'mittel', niedrig: 'niedrig' },
   en: { hoch: 'high', mittel: 'medium', niedrig: 'low' },
@@ -447,7 +460,9 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
               ? potentialTitle(locale, item)
               : item.kind === 'hypothesis_risk'
                 ? hypothesisTitle(locale, item)
-                : titleOf(item.detail, item.supplier, item.kind),
+                : item.kind === 'cascade_open'
+                  ? cascadeTitle(locale, item)
+                  : titleOf(item.detail, item.supplier, item.kind),
     sentence,
     facts,
     objectType,

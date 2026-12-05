@@ -130,6 +130,11 @@ export const de = {
     dueHypothesisRisk: (detail: string | null) =>
       `Hypothese gefährdet${detail ? `: ${detail}` : ''}`,
     dueSharesAdjust: (group: string, year: number) => `Anteile ${group} ${year} anpassen`,
+    // SZ-01 (K8-c.3): Entwurf aus einer Entscheidung über Anteile liegt
+    dueCascadeOpen: (detail: string | null, holder: string | null) =>
+      holder
+        ? `Entwurf bei ${holder} liegt noch: ${detail ?? ''}`
+        : `Entwurf aus der Entscheidung prüfen: ${detail ?? ''}`,
     dueDealDecide: (supplier: string) => `Deal ${supplier} entscheiden`,
     // AU-01 (K5-f.2): Angebot verdienter Autonomie
     dueAutonomy: (task: string) => `Mehr Spielraum für ${task}?`,
@@ -247,6 +252,7 @@ export const de = {
       // K4-f.2 (WB-01)
       value_report: 'Wertbericht senden',
       hypothesis_risk: 'Hypothese gefährdet',
+      cascade_open: 'Entwurf aus Entscheidung',
       mention: 'Erwähnung',
       feedback: 'Feedback geben',
       strategy: 'Warengruppenstrategie',

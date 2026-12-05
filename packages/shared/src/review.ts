@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { feedbackWavePreviewSchema } from './feedback-wave-draft.js';
 import { invitationPreviewSchema } from './invitations.js';
 import { reviewRatingSchema } from './ratings.js';
+import { cascadeKinds } from './share-scenarios.js';
 
 // HE-01 Kurz prüfen (K1-e.2): ein Entwurf von Reziproq nach dem anderen, mit Kontext, Text und
 // Quellen; Übernehmen, Anpassen, Verwerfen mit Grund, Später. Nie in Kurz prüfen: Zusagen im Namen
@@ -53,6 +54,34 @@ export const selfAssessmentDraftContentSchema = z.object({
   ),
 });
 export type SelfAssessmentDraftContent = z.infer<typeof selfAssessmentDraftContentSchema>;
+
+/**
+ * SZ-01 Weitergabe (K8-c.3, Vorlage K8-Weitergabe): ein Entwurf aus einer Entscheidung über Anteile
+ * kennt alle Entwürfe derselben Entscheidung, mit Person und Stand
+ */
+export const reviewCascadeSchema = z.object({
+  /** „Anteile Leiterplatten 2028“ */
+  title: z.string(),
+  by: z.string(),
+  option: z.string(),
+  runId: z.uuid(),
+  lead: z.string().nullable(),
+  /** Lieferant des Entwurfs; null bei der Strategie */
+  supplier: z.string().nullable(),
+  kind: z.enum(cascadeKinds),
+  entries: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      supplier: z.string().nullable(),
+      person: z.string(),
+      mine: z.boolean(),
+      current: z.boolean(),
+      state: z.enum(['offen', 'uebernommen', 'verworfen']),
+    }),
+  ),
+});
+export type ReviewCascade = z.infer<typeof reviewCascadeSchema>;
 
 export const reviewItemSchema = z.object({
   /** Fokus-Thema der Stufe review */
@@ -107,6 +136,8 @@ export const reviewItemSchema = z.object({
   selfAssessment: selfAssessmentPreviewSchema.optional(),
   /** AU-01 (K5-f.3): Routineantwort an das Gegenüber; gesendet wird nur mit dem Knopf */
   routineReply: z.object({ recipient: z.string(), subject: z.string() }).optional(),
+  /** SZ-01 (K8-c.3): Entwurf aus einer Entscheidung über Anteile, mit allen Entwürfen daraus */
+  cascade: reviewCascadeSchema.optional(),
 });
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 

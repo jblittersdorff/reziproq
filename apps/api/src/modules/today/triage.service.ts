@@ -924,7 +924,9 @@ async function draftsOf(tx: TenantTransaction, auth: AuthContext): Promise<Draft
       -- MA-01 (K1-f.2): Ein bindendes Werkzeug ohne Token kann auch ohne Beziehung wirken
       -- (z. B. Wertbericht senden); es gehört der Person, für die der Lauf handelte.
       -- K2-e.4c: der Vorschlag einer Bewertungsrunde gilt dem ganzen Portfolio (E-K2-26)
-      and (d.relationship_id is not null or d.kind in ('binding_request', 'round_proposal'))
+      -- K8-c.3: die Folge „Strategie“ einer Entscheidung über Anteile gehört der Warengruppe
+      and (d.relationship_id is not null
+        or d.kind in ('binding_request', 'round_proposal', 'cascade_draft'))
       and (d.kind in ('share_request', 'binding_request') or d.claims is not null)
       -- Die Begründung eines Hinweises gehört zum Hinweis (Warum), nicht in Kurz prüfen (K1-e.2).
       -- Ergebnisse eigener Agenten: KI-09 ist aus (E-K0-13, K1-f.5).
@@ -932,8 +934,9 @@ async function draftsOf(tx: TenantTransaction, auth: AuthContext): Promise<Draft
       and d.kind not in ('hint_explanation', 'agent_result', 'segment_proposal')
       -- K2-e.1: Eine vorausgefüllte Bewertung gehört dem Bewerter, nicht der Beziehung
       -- K5-f.3: Routineantworten gehören der Person, die die Mail abgelegt hat
+      -- K8-c.3: die Folgen einer Entscheidung über Anteile der zuständigen Person (SZ-01)
       and (${admin} or d.kind in ('binding_request', 'rating_prefill', 'routine_receipt',
-          'routine_meeting') or exists (
+          'routine_meeting', 'cascade_draft') or exists (
         select 1 from relationship_member m
         where m.relationship_id = d.relationship_id and m.org_id = d.org_id
           and m.user_id = ${auth.userId} and (d.kind = 'share_request' or m.team_role = 'sro')))
@@ -964,14 +967,17 @@ async function draftsOf(tx: TenantTransaction, auth: AuthContext): Promise<Draft
             : relationshipId
               ? preparedHref(row.kind, row.object_id, relationshipId)
               : null
-          : !relationshipId
-            ? null
-            : row.kind === 'commitment_from_mail'
-              ? // PO-01 (K2-d.3b): eigene Seite zum Entwurf „Zusagen aus Mail“
-                `/mappe/mail/${row.id}`
-              : meetingPage
-                ? meetingHref(row.object_id, 'danach')
-                : preparedHref(row.kind, row.object_id, relationshipId),
+          : row.kind === 'cascade_draft'
+            ? // K8-c.3: Herkunft ist die Mappe „Anteile anpassen“
+              `/mappe/anteile/${row.object_id}`
+            : !relationshipId
+              ? null
+              : row.kind === 'commitment_from_mail'
+                ? // PO-01 (K2-d.3b): eigene Seite zum Entwurf „Zusagen aus Mail“
+                  `/mappe/mail/${row.id}`
+                : meetingPage
+                  ? meetingHref(row.object_id, 'danach')
+                  : preparedHref(row.kind, row.object_id, relationshipId),
     };
   });
 }

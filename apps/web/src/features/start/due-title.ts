@@ -54,6 +54,8 @@ export function dueTitle(t: ReturnType<typeof useT>, item: DueItem) {
       ? t.start.dueSharesAdjust(item.hypothesis.group, folder.year)
       : t.start.dueHypothesisRisk(item.detail);
   }
+  // SZ-01 (K8-c.3): Entwurf der Weitergabe liegt (Erinnerung, beim Lead der Hinweis)
+  if (item.kind === 'cascade_open') return t.start.dueCascadeOpen(item.detail, item.holder ?? null);
   if (item.kind === 'autonomy_reset') {
     const key = item.detail ?? '';
     return t.start.dueAutonomyReset(t.start.autonomyTasks[key] ?? key);

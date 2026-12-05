@@ -40,6 +40,12 @@ import { StrategiesService } from './strategies.service.js';
     RoadmapService,
     SharesService,
   ],
-  exports: [StrategiesService, HypothesesService, HypothesisCheckService, ShouldCostService],
+  exports: [
+    StrategiesService,
+    HypothesesService,
+    HypothesisCheckService,
+    ShouldCostService,
+    SharesService,
+  ],
 })
 export class StrategiesModule {}

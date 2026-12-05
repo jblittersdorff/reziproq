@@ -116,6 +116,10 @@ export const en: Messages = {
     dueHypothesisRisk: (detail: string | null) =>
       `Hypothesis at risk${detail ? `: ${detail}` : ''}`,
     dueSharesAdjust: (group: string, year: number) => `Adjust ${group} shares ${year}`,
+    dueCascadeOpen: (detail: string | null, holder: string | null) =>
+      holder
+        ? `Draft still with ${holder}: ${detail ?? ''}`
+        : `Review the draft from the decision: ${detail ?? ''}`,
     dueDealDecide: (supplier: string) => `Decide the ${supplier} deal`,
     dueAutonomy: (task: string) => `More leeway for ${task}?`,
     autonomyTasks: { routine_replies: 'routine replies' } as Record<string, string>,
@@ -224,6 +228,7 @@ export const en: Messages = {
       plan_release: 'Release joint plan',
       value_report: 'Send value report',
       hypothesis_risk: 'Hypothesis at risk',
+      cascade_open: 'Draft from decision',
       mention: 'Mention',
       feedback: 'Give feedback',
       strategy: 'Material group strategy',

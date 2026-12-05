@@ -1513,6 +1513,13 @@
       "when": 1796508728710,
       "tag": "0215_k8c_anteile",
       "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1796512191668,
+      "tag": "0216_k8c_weitergabe",
+      "breakpoints": true
     }
   ]
 }

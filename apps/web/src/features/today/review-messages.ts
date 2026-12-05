@@ -217,6 +217,44 @@ export const reviewMessages = defineMessages({
       title: 'Nie aus Kurz prüfen',
       text: 'Zusagen, Preise und Freigaben gibt immer ein Mensch. An den Kunden geht nur, was du hier selbst sendest; Untergrenze, Marge und Herleitung bleiben bei euch.',
     },
+    // K8-c.3 (SZ-01 Weitergabe, Vorlage K8-Weitergabe): Entwürfe aus einer Entscheidung über Anteile
+    cascade: {
+      where: (title: string, by: string, mine: number, total: number, minutes: number) =>
+        join(
+          `Aus der Entscheidung „${title}“ von ${by}`,
+          `${mine} von ${total} Entwürfen ${mine === 1 ? 'ist' : 'sind'} für dich`,
+          `ca. ${minutes} ${plural(minutes, 'Minute', 'Minuten')}`,
+        ),
+      from: (option: string) => `aus Entscheidung ${option}`,
+      kinds: {
+        mandat: 'Mandat',
+        plan: 'Lieferantenplan',
+        jbp: 'JBP-Thema',
+        anfrage: 'Anfrage',
+        strategie: 'Strategie',
+      },
+      accept: {
+        mandat:
+          'Legt den Vorschlag für das Mandat an. Er gilt erst, wenn du ihn in der Mappe des Mandats bestätigst.',
+        plan: 'Legt die Aufgabe in der Akte an, bei dir, fällig in einer Woche.',
+        jbp: 'Legt die Aufgabe in der Akte an, bei dir, fällig in einer Woche.',
+        anfrage: 'Legt die Aufgabe in der Akte an, bei dir, fällig in einer Woche.',
+        strategie:
+          'Legt den Entwurf der nächsten Version an. Die geltende Version bleibt, bis die neue freigegeben ist.',
+      },
+      adjust: 'Du änderst, was der Entwurf vorschlägt; dann gilt er als übernommen.',
+      all: (count: number) => `Alle Entwürfe aus der Entscheidung · ${count}`,
+      you: (current: boolean): string => (current ? 'du · jetzt' : 'du · danach'),
+      position: (index: number, total: number) => `${index} von ${total}`,
+      states: { offen: 'offen', uebernommen: 'übernommen', verworfen: 'verworfen' },
+      // E-K8-16 (wie E-K6-3): Erinnerung nach einer Woche, Hinweis an den Lead nach 10 Tagen
+      until: (lead: string | null) =>
+        `Bleibt ein Entwurf 5 Arbeitstage liegen, erinnert Reziproq; nach 10 Tagen erfährt es ${lead ?? 'der Lead'}. Bis dahin gilt, was heute gilt.`,
+      sees: (supplier: string) => `Was ${supplier} sieht`,
+      seesNone: 'Was Lieferanten sehen',
+      seesText:
+        'Nichts davon. Ein JBP-Thema erscheint erst in der gemeinsamen Akte, wenn du es dort teilst.',
+    },
   },
   en: {
     title: 'Quick review',
@@ -355,6 +393,41 @@ export const reviewMessages = defineMessages({
     supplierNever: {
       title: 'Never from quick review',
       text: 'Commitments, prices and approvals always come from a person. Only what you send here yourself goes to the customer; floor, margin and derivation stay with you.',
+    },
+    cascade: {
+      where: (title: string, by: string, mine: number, total: number, minutes: number) =>
+        join(
+          `From the decision “${title}” by ${by}`,
+          `${mine} of ${total} drafts ${mine === 1 ? 'is' : 'are'} for you`,
+          `about ${minutes} ${plural(minutes, 'minute', 'minutes')}`,
+        ),
+      from: (option: string) => `from decision ${option}`,
+      kinds: {
+        mandat: 'Mandate',
+        plan: 'Supplier plan',
+        jbp: 'JBP topic',
+        anfrage: 'Request',
+        strategie: 'Strategy',
+      },
+      accept: {
+        mandat:
+          'Creates the mandate proposal. It applies only once you confirm it in the mandate folder.',
+        plan: 'Creates the task in the file, assigned to you, due in one week.',
+        jbp: 'Creates the task in the file, assigned to you, due in one week.',
+        anfrage: 'Creates the task in the file, assigned to you, due in one week.',
+        strategie:
+          'Creates the draft of the next version. The current version applies until the new one is approved.',
+      },
+      adjust: 'You change what the draft proposes; then it counts as accepted.',
+      all: (count: number) => `All drafts from the decision · ${count}`,
+      you: (current: boolean) => (current ? 'you · now' : 'you · next'),
+      position: (index: number, total: number) => `${index} of ${total}`,
+      states: { offen: 'open', uebernommen: 'accepted', verworfen: 'discarded' },
+      until: (lead: string | null) =>
+        `If a draft sits for 5 working days, Reziproq reminds; after 10 days ${lead ?? 'the lead'} hears about it. Until then, what applies today still applies.`,
+      sees: (supplier: string) => `What ${supplier} sees`,
+      seesNone: 'What suppliers see',
+      seesText: 'None of it. A JBP topic only appears in the shared file once you share it there.',
     },
   },
 });
