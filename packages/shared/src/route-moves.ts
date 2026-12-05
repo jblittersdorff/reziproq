@@ -408,8 +408,10 @@ export const routeMoves: readonly RouteMove[] = [
 
   // Warengruppen (ST-01, nach K5-g, G-9)
   move('/warengruppen', '/warengruppen', 'WG-01', 'bleibt'),
-  move('/warengruppen/$id/strategie/*', '/warengruppen/$id/strategie', 'K6-a', 'geplant'),
-  move('/warengruppen/$id/review/*', null, 'K6-a', 'geplant'),
+  // E-K6-7 (K6-a): Die Strategie in vier Teilen steht unter /warengruppen/$id/strategie; Schritte
+  // und Reviews leiten weiter, sobald Reziproq Entwürfe erstellt und das Team Aussagen bearbeitet
+  move('/warengruppen/$id/strategie/*', '/warengruppen/$id/strategie', 'K6-b', 'geplant'),
+  move('/warengruppen/$id/review/*', null, 'K6-b', 'geplant'),
   move('/warengruppen/$id/segmentierung', null, 'K6-f', 'geplant'),
   move('/warengruppen/$id', '/warengruppen/$id', 'WG-01', 'bleibt'),
 

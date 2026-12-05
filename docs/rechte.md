@@ -51,7 +51,7 @@ gibt später GuV-Wirkungen frei (PNL-06). Entschieden wird allein im Backend üb
 | `suche.nutzen` | Lieferanten, Initiativen und Maßnahmen per Suchwort finden, nur im Sichtbaren (beide Seiten; Lieferant im aktuellen Kunden) | ja | ja | ja | ja |
 | `warengruppen.sehen` | Warengruppen mit Team, Produktgruppen und Lieferanten sehen (nur Käufer) | ja | ja | ja | ja |
 | `warengruppen.team` | Team und Produktgruppen einer Warengruppe pflegen (Admin oder Lead der Warengruppe) | ja | ja | nein | nein |
-| `warengruppenstrategie.bearbeiten` | Warengruppenstrategie anlegen und bearbeiten (Lead und Commodity Manager alle Schritte, Einkauf im Team die Schritte 2 bis 9) | ja | ja | nein | nein |
+| `warengruppenstrategie.bearbeiten` | Warengruppenstrategie anlegen und bearbeiten (Lead und Commodity Manager alle Schritte, Einkauf im Team die Schritte 2 bis 9); in der Strategie in vier Teilen übernimmt das Team Vorschläge, Teile bestätigen Lead und Commodity Manager (E-K6-8) | ja | ja | nein | nein |
 | `warengruppen.segmentieren` | Bewertungsrunde je Warengruppe starten und das Segment in der Warengruppe festlegen (Lead, Commodity Manager, Admin) | ja | ja | nein | nein |
 | `aktivitaeten.sehen` | Aktivitäten eines Lieferanten sehen: Termine, Notizen, Hinweise und Entwürfe von Reziproq (nur Käufer; private Notizen nur die Autorin) | ja | ja | ja | ja |
 | `notizen.schreiben` | Notizen zu einem Lieferanten schreiben, für das Team oder nur für sich; ändern und löschen nur die eigenen (nur Käufer) | ja | ja | nein | nein |

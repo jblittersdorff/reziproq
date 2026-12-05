@@ -1149,6 +1149,49 @@ export const layerRegister: Record<string, LayerEntry> = {
       strategy_id: org && probe('material_group_strategy', org),
     }),
   },
+  // ST-01 (K6-a): Strategie in vier Teilen, nur die eigene Organisation (T6-ST2)
+  strategy_version: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      year: nextProbeYear(),
+      version: 1,
+    }),
+  },
+  strategy_part: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      version_id: org && probe('strategy_version', org),
+      part: 1,
+    }),
+  },
+  strategy_item: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      part_id: org && probe('strategy_part', org),
+      kind: 'lage',
+      body: JSON.stringify({ title: 'Probe' }),
+      origin: 'human',
+      sources: JSON.stringify([{ label: 'Probe', kind: 'daten' }]),
+      state: 'gewaehlt',
+    }),
+  },
+  strategy_signoff: {
+    kind: 'org_private',
+    testValues: ({ org, orgUser, probe }) => ({
+      version_id: org && probe('strategy_version', org),
+      user_id: orgUser,
+      role: 'lead',
+    }),
+  },
+  team_question: {
+    kind: 'org_private',
+    testValues: ({ org, orgUser, probe }) => ({
+      version_id: org && probe('strategy_version', org),
+      to_user_id: orgUser,
+      question: 'Probe?',
+    }),
+  },
   note: {
     kind: 'org_private',
     testValues: ({ orgUser }) => ({

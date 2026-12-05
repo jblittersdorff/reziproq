@@ -1,0 +1,59 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { type StrategyDecision, strategyDecisionSchema } from '@reziproq/shared';
+import { z } from 'zod';
+import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
+import type { AuthContext } from '../auth/auth.guard.js';
+import { CurrentUser } from '../auth/current-user.decorator.js';
+import { Requires } from '../auth/requires.decorator.js';
+import { StrategiesService } from './strategies.service.js';
+
+const versionSchema = z.coerce.number().int().min(1).optional();
+
+/** ST-01 (K6-a): Strategie einer Warengruppe in vier Teilen */
+@Controller('warengruppen')
+export class StrategiesController {
+  constructor(@Inject(StrategiesService) private readonly strategies: StrategiesService) {}
+
+  @Get(':id/strategie/teile')
+  @Requires('warengruppen.sehen')
+  view(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) groupId: string,
+    @Query('version', new ZodValidationPipe(versionSchema)) version: number | undefined,
+  ) {
+    return this.strategies.view(auth, groupId, version);
+  }
+
+  @Post(':id/strategie/aussagen/:itemId/entscheiden')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  decide(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) groupId: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
+    @Body(new ZodValidationPipe(strategyDecisionSchema)) body: StrategyDecision,
+  ) {
+    return this.strategies.decide(auth, groupId, itemId, body);
+  }
+
+  @Post(':id/strategie/teile/:partId/bestaetigen')
+  @HttpCode(200)
+  @Requires('warengruppenstrategie.bearbeiten')
+  confirm(
+    @CurrentUser() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) groupId: string,
+    @Param('partId', ParseUUIDPipe) partId: string,
+  ) {
+    return this.strategies.confirm(auth, groupId, partId);
+  }
+}

@@ -56,6 +56,7 @@ import { SearchModule } from './modules/search/search.module.js';
 import { SegmentModelModule } from './modules/segment-model/segment-model.module.js';
 import { SsoModule } from './modules/sso/sso.module.js';
 import { StartModule } from './modules/start/start.module.js';
+import { StrategiesModule } from './modules/strategies/strategies.module.js';
 import { SupplierPlansModule } from './modules/supplier-plans/supplier-plans.module.js';
 import { SupplierTodayModule } from './modules/supplier-today/supplier-today.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
@@ -108,6 +109,7 @@ const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
     InvitationsModule,
     // MD-01 (K2-g): Mandat je Beziehung
     MandatesModule,
+    StrategiesModule,
     ConfirmLinksModule,
     CustomersModule,
     PlaybookModule,

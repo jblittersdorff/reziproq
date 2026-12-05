@@ -203,7 +203,7 @@ export const permissions: Record<Action, Permission> = {
   },
   'warengruppenstrategie.bearbeiten': {
     description:
-      'Warengruppenstrategie anlegen und bearbeiten (Lead und Commodity Manager alle Schritte, Einkauf im Team die Schritte 2 bis 9)',
+      'Warengruppenstrategie anlegen und bearbeiten (Lead und Commodity Manager alle Schritte, Einkauf im Team die Schritte 2 bis 9); in der Strategie in vier Teilen übernimmt das Team Vorschläge, Teile bestätigen Lead und Commodity Manager (E-K6-8)',
     roles: ['admin', 'member'],
   },
   'aktivitaeten.sehen': {

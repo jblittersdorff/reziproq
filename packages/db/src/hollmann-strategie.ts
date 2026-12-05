@@ -1,0 +1,676 @@
+import type { StrategyItemBody, StrategySource } from '@reziproq/shared';
+import { strategyItem, strategyPart, strategyVersion, teamQuestion } from './schema/index.js';
+import type { TenantTransaction } from './tenant.js';
+
+// ST-01 (K6-a, E-K6-7, Vorlage K6-Strategie): Strategie Leiterplatten 2027 im Demo-Mandanten.
+// Version 2 gilt seit Fr 30.10. Version 3 hat Sara Ost am Fr 06.11. zum Fortschreiben angelegt;
+// Teile 1 und 2 sind am Sa 14.11. bestätigt. Am Fr 20.11. hat Reziproq die Ist-Werte aktualisiert
+// und zwei Hebel vorgeschlagen (S2 · T2 „Bedarfe bündeln“, W2 · O2 „Marktstandard“); Teil 3 ist
+// jetzt dran, die Teile sind bis Fr 04.12. fällig, die Freigabe ist für Mi 09.12. geplant. Das
+// Risiko T3 Kupfer kommt erst mit dem Marktsignal (MS-01, Drehbuch K6 Schritt 2).
+
+export interface StrategyRefs {
+  nid: (n: number) => string;
+  orgId: string;
+  /** Leiterplatten, Lead Sara Ost, Commodity Manager Jonas Feld */
+  materialGroupId: string;
+  saraOst: string;
+  jonasFeld: string;
+}
+
+type ItemState = 'vorschlag' | 'gewaehlt' | 'bestaetigt';
+interface ItemSeed {
+  part: 1 | 2 | 3 | 4;
+  kind: (typeof strategyItem.$inferInsert)['kind'];
+  code?: string;
+  body: StrategyItemBody;
+  origin: 'human' | 'reziproq' | 'signal';
+  sources: StrategySource[];
+  /** Stand in Version 3; in Version 2 ist alles bestätigt */
+  v3: ItemState;
+  /** Neu in Version 3 (nicht in Version 2) */
+  onlyV3?: boolean;
+  /** Geändert gegenüber Version 2: so stand es dort, und was sich geändert hat */
+  v2Body?: StrategyItemBody;
+  changeNote?: string;
+}
+
+const data = (label: string): StrategySource => ({ label, kind: 'daten' });
+const pub = (label: string): StrategySource => ({ label, kind: 'oeffentlich' });
+const mio = (value: number) => Math.round(value * 100_000_000);
+
+const team = (title: string, role: string): ItemSeed => ({
+  part: 1,
+  kind: 'team',
+  body: { title, role },
+  origin: 'human',
+  sources: [data('Team der Warengruppe')],
+  v3: 'bestaetigt',
+});
+const goal = (
+  dimension: NonNullable<StrategyItemBody['dimension']>,
+  title: string,
+  metric: string,
+  values: [string, string | null, string],
+  due: string,
+  deferredReason?: string,
+): ItemSeed => ({
+  part: 1,
+  kind: 'ziel',
+  body: {
+    title,
+    dimension,
+    metric,
+    ist: values[0],
+    ...(values[1] ? { next: values[1] } : {}),
+    soll: values[2],
+    due,
+    ...(deferredReason ? { deferredReason } : {}),
+  },
+  origin: 'human',
+  sources: [data('Zielbild Einkauf 2027')],
+  v3: 'bestaetigt',
+});
+const situation = (
+  section: NonNullable<StrategyItemBody['section']>,
+  title: string,
+  sources: StrategySource[],
+  extra: Partial<StrategyItemBody> = {},
+): ItemSeed => ({
+  part: 2,
+  kind: 'lage',
+  body: { title, section, ...extra },
+  origin: 'reziproq',
+  sources,
+  v3: 'bestaetigt',
+});
+const swot = (code: string, title: string, source: string): ItemSeed => ({
+  part: 3,
+  kind: 'swot',
+  code,
+  body: { title, quadrant: code[0]?.toLowerCase() as 's' | 'w' | 'o' | 't' },
+  origin: 'reziproq',
+  sources: [data(source)],
+  v3: 'gewaehlt',
+});
+
+const items: ItemSeed[] = [
+  // Teil 1 · Rahmen und Ziele
+  team('Sara Ost', 'Lead · BU Antriebe'),
+  team('Jonas Feld', 'Commodity Manager'),
+  team('Jan-Luka von Blittersdorff', 'SRO Rheintal Elektronik'),
+  team('Ida Roth', 'Qualität'),
+  team('Paul Hahn', 'Einkauf'),
+  ...(
+    [
+      ['Mehrlagen-Leiterplatten', '6 bis 16 Lagen, Antriebe und Steuerungen'],
+      ['HDI', 'Microvias, Steuerungen'],
+      ['Starrflex', 'Bedienteile und Sensorik'],
+      ['Einfache Leiterplatten', '1 bis 2 Lagen, Service und Ersatzteile'],
+    ] as const
+  ).map(
+    ([title, detail]): ItemSeed => ({
+      part: 1,
+      kind: 'produktgruppe',
+      body: { title, detail },
+      origin: 'human',
+      sources: [data('Stammdaten Warengruppe')],
+      v3: 'bestaetigt',
+    }),
+  ),
+  ...(
+    [
+      ['Lage bestätigt', '2026-11-14'],
+      ['Freigabe der Strategie 2027', '2026-12-09'],
+      ['Vergabe Mehrlagen', '2027-02-05'],
+      ['Quartals-Review', '2027-03-03'],
+    ] as const
+  ).map(
+    ([title, due]): ItemSeed => ({
+      part: 1,
+      kind: 'meilenstein',
+      body: { title, due },
+      origin: 'human',
+      sources: [data('Jahresplan Einkauf')],
+      v3: 'bestaetigt',
+    }),
+  ),
+  // Ziele nach Vorlage WG-Start: Ist → 2027 → Ziel
+  goal(
+    'lieferkette',
+    'Kapazität für den Anlauf 2028',
+    'bestätigte Kapazität',
+    ['82 %', '90 %', '100 %'],
+    '2028-12-31',
+  ),
+  goal(
+    'qualitaet',
+    'Reklamationen halbieren',
+    'ppm, umsatzgewichtet',
+    ['42', '30', '20'],
+    '2028-06-30',
+  ),
+  goal(
+    'qualitaet',
+    'Mehr Umsatz bei A-Bewertung',
+    'Umsatzanteil',
+    ['71 %', '80 %', '90 %'],
+    '2028-12-31',
+  ),
+  goal('kosten', 'Preisverbesserung erhöhen', 'im Jahr', ['3,0 %', null, '3,5 %'], '2027-03-31'),
+  goal(
+    'kosten',
+    'Näher an die Soll-Kalkulation',
+    'Abweichung',
+    ['9 %', '7 %', '4 %'],
+    '2028-12-31',
+  ),
+  goal('technologie', 'Ultra-HDI mit Lieferanten', 'Projekte', ['2', '3', '4'], '2030-06-30'),
+  goal(
+    'nachhaltigkeit',
+    'Alle erfüllen den Standard',
+    'Umsatzanteil',
+    ['88 %', '95 %', '100 %'],
+    '2027-12-31',
+  ),
+  goal(
+    'kosten',
+    'Zahlungsziel 90 Tage',
+    'Tage',
+    ['60', null, '90'],
+    '2027-12-31',
+    'erst nach der Vergabe Mehrlagen',
+  ),
+  goal(
+    'lieferkette',
+    'Konsignationslager bei Rheintal',
+    'Wochen Bestand',
+    ['0', null, '4'],
+    '2028-06-30',
+    'Lagerfläche fehlt bis 2028',
+  ),
+  goal(
+    'nachhaltigkeit',
+    'Bleifreie Oberflächen überall',
+    'Umsatzanteil',
+    ['70 %', null, '100 %'],
+    '2028-12-31',
+    'Freigaben der Kunden fehlen noch',
+  ),
+  {
+    part: 1,
+    kind: 'begruendung',
+    body: {
+      title:
+        'Kosten und Lieferkette zuerst: 65 % des Umsatzes liegen bei zwei Lieferanten, Donau Print ist finanziell kritisch. Technologie folgt mit Ultra-HDI.',
+    },
+    origin: 'human',
+    sources: [data('Workshop Leiterplatten 14.11.')],
+    v3: 'bestaetigt',
+  },
+  // Teil 2 · Lage: intern, Lieferanten, Markt
+  situation(
+    'intern',
+    'Umsatz 2026 nach Produktgruppe: Mehrlagen 58 %, HDI 18 %, Einfache 15 %, Starrflex 9 %',
+    [data('ERP, Spend 12 Monate')],
+  ),
+  situation('intern', 'Bedarf nach Business Unit: Antriebe 61 %, Steuerungen 29 %, Service 10 %', [
+    data('ERP, Bestellungen 12 Monate'),
+  ]),
+  situation(
+    'intern',
+    'Mindestanforderungen: IPC-6012 Klasse 3, UL-Listung, Erstmuster nach PPAP Stufe 3',
+    [data('Qualitätsvorgaben Hollmann')],
+  ),
+  situation(
+    'intern',
+    'Unterscheidungsmerkmale: bis 16 Lagen, Starrflex für Bedienteile, kurze Lieferzeit bei Eilabrufen',
+    [data('Technische Spezifikationen')],
+  ),
+  situation(
+    'lieferanten',
+    'Segmente aus der Bewertungsrunde: Rheintal strategisch, Saar Circuits Leistung, Donau Print und Moldau PCB Entwicklung',
+    [data('Bewertungsrunde Herbst 2026')],
+  ),
+  situation(
+    'lieferanten',
+    'Umsatzverteilung: Rheintal 38 %, Saar Circuits 27 %, Donau Print 18 %, Moldau PCB 9 %, drei kleinere 8 %',
+    [data('ERP, Spend 12 Monate')],
+  ),
+  situation('lieferanten', 'Finanzielle Stabilität: Donau Print kritisch, die übrigen stabil', [
+    data('Lieferantenanalyse'),
+    pub('Bonitätsauskunft (Demo-Daten)'),
+  ]),
+  situation(
+    'lieferanten',
+    'Kapazität laut Vertrag und Abruf: Rheintal zu 90 % abgerufen, Saar Circuits zu 70 %, Moldau PCB frei',
+    [data('Rahmenverträge'), data('ERP, Abrufe')],
+  ),
+  situation(
+    'markt',
+    'Verhandlungsmacht der Lieferanten',
+    [pub('Branchenbericht Leiterplatten Europa 2026')],
+    {
+      today: 'hoch: wenige Hersteller in der EU',
+      future: 'steigt: Kapazität geht ab 2028 an Automotive',
+    },
+  ),
+  situation(
+    'markt',
+    'Verhandlungsmacht der Endkunden',
+    [pub('Konjunkturumfrage Maschinenbau 2026')],
+    {
+      today: 'mittel: Antriebe mit festen Preisen bis 2027',
+      future: 'steigt mit dem Preisdruck im Maschinenbau',
+    },
+  ),
+  situation('markt', 'Neue Anbieter', [pub('Pressemitteilung Moldau PCB')], {
+    today: 'Moldau PCB baut Kapazität in der EU auf',
+    future: 'zwei weitere Werke in Osteuropa geplant',
+  }),
+  situation('markt', 'Ersatzprodukte', [pub('Marktstudie HDI 2026')], {
+    today: 'gering',
+    future: 'Ultra-HDI senkt die Zahl der Lagen',
+  }),
+  situation('markt', 'Umfeld', [pub('Kupferindex (Demo-Daten)'), pub('Lieferkettengesetz')], {
+    today: 'Kupfer und Laminat schwanken stark',
+    future: 'Nachweise bis zur zweiten Stufe der Lieferkette',
+  }),
+  situation(
+    'markt',
+    'Wettbewerb unter Lieferanten',
+    [pub('Branchenbericht Leiterplatten Europa 2026')],
+    {
+      today: 'hoch bei einfachen Leiterplatten',
+      future: 'Konsolidierung bei Mehrlagen',
+    },
+  ),
+  // Teil 3 · Richtung
+  swot('S1', 'Guter Draht zu den Laminat-Herstellern', 'Lieferkettensicht'),
+  swot('S2', 'Bedarf über drei Business Units bündelbar', 'Volumensicht'),
+  swot('W1', '65 % des Umsatzes bei zwei Lieferanten', 'Lieferantenanalyse'),
+  swot('W2', 'Spezifikationen über Marktstandard', 'Kostensicht'),
+  swot('O1', 'Moldau PCB baut Kapazität in der EU auf', 'Footprint'),
+  swot('O2', 'Ultra-HDI senkt die Zahl der Lagen', 'Technologie'),
+  swot('T1', 'Donau Print ist finanziell kritisch', 'Lieferantenanalyse'),
+  swot('T2', 'Neue Abnehmer binden Kapazität ab 2028', 'Marktsignale'),
+  {
+    part: 3,
+    kind: 'hebel',
+    body: {
+      title: 'Second-Level Buying bei Subkomponenten',
+      short: 'Second-Level Buying',
+      pairing: ['S1', 'T1'],
+      detail:
+        'Laminat ab Q3/2027 direkt kaufen; ein Ausfall auf Stufe 1 stoppt die Versorgung nicht',
+    },
+    origin: 'human',
+    sources: [data('Hebelkatalog'), data('Lieferkettensicht')],
+    v3: 'gewaehlt',
+  },
+  {
+    part: 3,
+    kind: 'hebel',
+    body: {
+      title: 'Neue Lieferanten einführen',
+      pairing: ['W1', 'O1'],
+      detail: 'Moldau PCB für Starrflex aufbauen, Abhängigkeit von zwei Lieferanten senken',
+    },
+    origin: 'human',
+    sources: [data('Hebelkatalog'), data('Footprint')],
+    v3: 'gewaehlt',
+  },
+  {
+    part: 3,
+    kind: 'hebel',
+    body: {
+      title: 'Bedarfe bündeln',
+      pairing: ['S2', 'T2'],
+      detail: 'als Ankerkunde Kapazität ab 2028 vertraglich sichern',
+    },
+    origin: 'reziproq',
+    sources: [data('Hebelkatalog'), data('Volumensicht'), data('Marktsignale')],
+    v3: 'vorschlag',
+    onlyV3: true,
+  },
+  {
+    part: 3,
+    kind: 'hebel',
+    body: {
+      title: 'Anforderungen auf Marktstandard',
+      short: 'Marktstandard',
+      pairing: ['W2', 'O2'],
+      detail: 'mit Ultra-HDI Lagen sparen, Sonderanforderungen streichen',
+      certainty: 'niedrig',
+    },
+    origin: 'reziproq',
+    sources: [data('Hebelkatalog'), data('Kostensicht'), pub('Marktstudie HDI 2026')],
+    v3: 'vorschlag',
+    onlyV3: true,
+  },
+  // Supplier Map in der Reihenfolge der Vorlage: Rheintal, Saar, Donau Print, Moldau, drei kleinere
+  ...(
+    [
+      ['Rheintal Elektronik', 38, 52, 'hoch', 'stark'],
+      ['Saar Circuits', 27, 23, 'mittel', 'stark'],
+    ] as const
+  ).map(
+    ([title, shareNow, shareTarget, targetType, relation]): ItemSeed => ({
+      part: 3,
+      kind: 'map',
+      body: { title, shareNow, shareTarget, targetType, relation },
+      origin: 'reziproq',
+      sources: [data('Supplier Map 2026'), data('Feedback-Welle Oktober')],
+      v3: 'gewaehlt',
+    }),
+  ),
+  {
+    part: 3,
+    kind: 'map',
+    body: {
+      title: 'Donau Print',
+      shareNow: 18,
+      shareTarget: 0,
+      targetType: 'beenden',
+      relation: 'schwach',
+    },
+    v2Body: {
+      title: 'Donau Print',
+      shareNow: 18,
+      shareTarget: 5,
+      targetType: 'niedrig',
+      relation: 'schwach',
+    },
+    changeNote: 'Ausstieg bis 2028 bestätigt',
+    origin: 'reziproq',
+    sources: [data('Supplier Map 2026'), data('Lieferantenanalyse')],
+    v3: 'gewaehlt',
+  },
+  {
+    part: 3,
+    kind: 'map',
+    body: {
+      title: 'Moldau PCB',
+      shareNow: 9,
+      shareTarget: 20,
+      targetType: 'hoch',
+      relation: 'ausbaufaehig',
+    },
+    origin: 'reziproq',
+    sources: [data('Supplier Map 2026'), data('Feedback-Welle Oktober')],
+    v3: 'gewaehlt',
+  },
+  {
+    part: 3,
+    kind: 'map',
+    code: '+3',
+    body: {
+      title: 'Drei kleinere',
+      shareNow: 8,
+      shareTarget: 5,
+      targetType: 'niedrig',
+      relation: 'stark',
+    },
+    origin: 'reziproq',
+    sources: [data('Supplier Map 2026'), data('Feedback-Welle Oktober')],
+    v3: 'gewaehlt',
+  },
+  // Teil 4 · Umsetzung: Initiativen je Hebel (Wert aus der Wert-Engine, K6-c), Vergaben, Mandate
+  {
+    part: 4,
+    kind: 'initiative',
+    body: {
+      title: 'Laminat direkt',
+      pairing: ['S1', 'T1'],
+      detail: 'Laminat ab Q3/2027 bei zwei Herstellern',
+      certainty: 'mittel',
+    },
+    origin: 'reziproq',
+    sources: [data('Hebel Second-Level Buying'), data('ERP, Spend 12 Monate')],
+    v3: 'gewaehlt',
+  },
+  {
+    part: 4,
+    kind: 'initiative',
+    body: {
+      title: 'Kupferklausel Rheintal',
+      detail: 'Preisgleitklausel in beide Richtungen',
+      certainty: 'hoch',
+    },
+    origin: 'reziproq',
+    sources: [data('Lieferantenplan Rheintal 2027')],
+    v3: 'gewaehlt',
+  },
+  {
+    part: 4,
+    kind: 'initiative',
+    body: {
+      title: 'Prognose gegen Preis',
+      detail: 'Prognose für 6 Monate gegen Nachlass, mit Rheintal in Verhandlung',
+      certainty: 'hoch',
+    },
+    origin: 'reziproq',
+    sources: [data('Lieferantenplan Rheintal 2027'), data('Wertfinder')],
+    v3: 'gewaehlt',
+  },
+  {
+    part: 4,
+    kind: 'initiative',
+    body: {
+      title: 'Rahmenvertrag Mehrlagen',
+      pairing: ['S2', 'T2'],
+      detail: 'Bedarf der drei Business Units als Ankerkunde ab 2028',
+      certainty: 'mittel',
+    },
+    origin: 'reziproq',
+    sources: [data('Hebel Bedarfe bündeln'), data('ERP, Bestellungen 12 Monate')],
+    v3: 'vorschlag',
+    onlyV3: true,
+  },
+  {
+    part: 4,
+    kind: 'initiative',
+    body: {
+      title: 'Starrflex auf Marktstandard',
+      pairing: ['W2', 'O2'],
+      detail: 'Sonderanforderungen streichen, Lagen mit Ultra-HDI sparen',
+      certainty: 'niedrig',
+    },
+    origin: 'reziproq',
+    sources: [data('Hebel Marktstandard'), pub('Marktstudie HDI 2026')],
+    v3: 'vorschlag',
+    onlyV3: true,
+  },
+  ...(
+    [
+      [
+        'Mehrlagen-Leiterplatten',
+        '2027 bis 2029',
+        3.6,
+        [
+          ['kosten', 'Preis je dm² unter dem Marktschnitt?'],
+          ['lieferkette', 'Kapazität 2028 vertraglich gesichert?'],
+          ['qualitaet', 'Reklamationen unter 20 ppm?'],
+        ],
+      ],
+      [
+        'Starrflex',
+        'ab Q2/2027',
+        0.6,
+        [
+          ['lieferkette', 'Erstmuster Moldau PCB freigegeben?'],
+          ['technologie', 'Starrflex bis 8 Lagen?'],
+        ],
+      ],
+      [
+        'Laminat',
+        'ab Q3/2027',
+        0.9,
+        [
+          ['kosten', 'Rahmenpreis mit Kupferbezug?'],
+          ['lieferkette', 'zwei Hersteller freigegeben?'],
+        ],
+      ],
+      ['HDI', '2027', 1.1, [['technologie', 'Ultra-HDI-Muster bis Q4/2027?']]],
+      [
+        'Einfache Leiterplatten',
+        '2027 bis 2028',
+        0.9,
+        [['nachhaltigkeit', 'Nachweise bis zur zweiten Stufe?']],
+      ],
+    ] as const
+  ).map(
+    ([title, period, volume, checks]): ItemSeed => ({
+      part: 4,
+      kind: 'vergabe',
+      body: {
+        title,
+        period,
+        volumeCents: mio(volume),
+        checks: checks.map(([dimension, question]) => ({ dimension, question })),
+      },
+      origin: 'reziproq',
+      sources: [data('Vergabeplan 2027'), data('ERP, Spend 12 Monate')],
+      v3: 'gewaehlt',
+    }),
+  ),
+  ...(
+    [
+      ['Rheintal Elektronik', 'Anteil bis 52 %, Kupferklausel in beide Richtungen'],
+      ['Saar Circuits', 'Anteil 23 %, Preisgleitklausel prüfen'],
+      ['Donau Print', 'keine neuen Teile, Ausstieg bis 2028'],
+      ['Moldau PCB', 'Erstmuster Starrflex, Anteil bis 20 %'],
+    ] as const
+  ).map(
+    ([title, detail]): ItemSeed => ({
+      part: 4,
+      kind: 'mandat',
+      body: { title, detail },
+      origin: 'reziproq',
+      sources: [data('Supplier Map 2026'), data('Mandate der Beziehungen')],
+      v3: 'gewaehlt',
+    }),
+  ),
+];
+
+const at = (iso: string) => new Date(iso);
+
+export async function seedStrategy(tx: TenantTransaction, refs: StrategyRefs) {
+  const { nid, orgId, materialGroupId } = refs;
+  const v2 = nid(3000);
+  const v3 = nid(3010);
+  await tx.insert(strategyVersion).values([
+    {
+      id: v2,
+      orgId,
+      materialGroupId,
+      year: 2027,
+      version: 2,
+      status: 'freigegeben',
+      releasePlannedOn: '2026-10-30',
+      releasedBy: refs.saraOst,
+      releasedAt: at('2026-10-30T11:00:00+01:00'),
+      releaseNote: 'In der Einkaufsrunde freigegeben',
+      board: 'Einkaufsrunde',
+      createdBy: refs.saraOst,
+      createdAt: at('2026-10-30T09:00:00+01:00'),
+    },
+    {
+      id: v3,
+      orgId,
+      materialGroupId,
+      year: 2027,
+      version: 3,
+      status: 'entwurf',
+      previousId: v2,
+      releasePlannedOn: '2026-12-09',
+      continuedAt: at('2026-11-20T06:00:00+01:00'),
+      continuedNote: 'Ist-Werte aktualisiert, 2 Hebel neu',
+      createdBy: refs.saraOst,
+      createdAt: at('2026-11-06T10:00:00+01:00'),
+    },
+  ]);
+  const parts = (version: string, offset: number) =>
+    ([1, 2, 3, 4] as const).map((part) => ({ id: nid(offset + part), version, part }));
+  const v2Parts = parts(v2, 3000);
+  const v3Parts = parts(v3, 3010);
+  await tx.insert(strategyPart).values([
+    ...v2Parts.map((part) => ({
+      id: part.id,
+      orgId,
+      versionId: v2,
+      part: part.part,
+      state: 'bestaetigt' as const,
+      confirmedBy: part.part === 2 ? refs.jonasFeld : refs.saraOst,
+      confirmedAt: at('2026-10-28T15:00:00+01:00'),
+    })),
+    ...v3Parts.map((part) => ({
+      id: part.id,
+      orgId,
+      versionId: v3,
+      part: part.part,
+      state:
+        part.part <= 2
+          ? ('bestaetigt' as const)
+          : part.part === 3
+            ? ('jetzt' as const)
+            : ('entwurf' as const),
+      confirmedBy: part.part === 1 ? refs.saraOst : part.part === 2 ? refs.jonasFeld : null,
+      confirmedAt: part.part <= 2 ? at('2026-11-14T16:00:00+01:00') : null,
+    })),
+  ]);
+  const partId = (list: typeof v2Parts, part: number) =>
+    list.find((entry) => entry.part === part)?.id as string;
+  const v2Items = items
+    .filter((item) => !item.onlyV3)
+    .map((item, index) => ({
+      id: nid(3100 + index),
+      orgId,
+      partId: partId(v2Parts, item.part),
+      kind: item.kind,
+      code: item.code ?? null,
+      position: index,
+      body: item.v2Body ?? item.body,
+      origin: item.origin,
+      sources: item.sources,
+      state: 'bestaetigt' as const,
+      createdAt: at('2026-10-30T09:00:00+01:00'),
+    }));
+  const v3Items = items.map((item, index) => ({
+    id: nid(3200 + index),
+    orgId,
+    partId: partId(v3Parts, item.part),
+    kind: item.kind,
+    code: item.code ?? null,
+    position: index,
+    body: item.body,
+    origin: item.origin,
+    sources: item.sources,
+    state: item.v3,
+    changedSincePrevious: Boolean(item.onlyV3 || item.changeNote),
+    changeNote: item.changeNote ?? null,
+    createdAt: at(item.onlyV3 ? '2026-11-20T06:00:00+01:00' : '2026-11-06T10:00:00+01:00'),
+  }));
+  await tx.insert(strategyItem).values([...v2Items, ...v3Items]);
+  const bundle = v3Items.find((item) => item.body.title === 'Bedarfe bündeln')?.id ?? null;
+  await tx.insert(teamQuestion).values([
+    {
+      id: nid(3300),
+      orgId,
+      versionId: v3,
+      itemId: bundle,
+      toUserId: refs.jonasFeld,
+      question: 'Wie viel Kapazität 2028 braucht ihr bei Rheintal genau?',
+      askedAt: at('2026-11-20T06:00:00+01:00'),
+    },
+    {
+      id: nid(3301),
+      orgId,
+      versionId: v3,
+      topic: 'den Vergabeplan',
+      toUserId: refs.saraOst,
+      question: 'Ab wann dürft ihr Laminat selbst kaufen?',
+      askedAt: at('2026-11-20T06:00:00+01:00'),
+    },
+  ]);
+}

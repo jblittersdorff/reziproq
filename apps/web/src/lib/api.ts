@@ -350,6 +350,7 @@ import {
   type StrategicTopicOrder,
   type StrategicTopicRequest,
   type StrategyAssessment,
+  type StrategyDecision,
   type SubmitSurvey,
   type SummaryRequest,
   type SupplierMapUpdate,
@@ -377,6 +378,7 @@ import {
   strategyLeverSchema,
   strategyOverviewSchema,
   strategyStepSchema,
+  strategyViewSchema,
   supplierCategoriesSchema,
   supplierContactSchema,
   supplierContributionsSchema,
@@ -6142,3 +6144,43 @@ export const valueReportSettingQueryOptions = (accessToken: string) =>
 
 export const saveValueReportRecipient = (accessToken: string, userId: string | null) =>
   sendJson('PUT', '/einstellungen/wert/bericht', { userId }, valueReportSettingSchema, accessToken);
+
+// ST-01 (K6-a): Strategie einer Warengruppe in vier Teilen
+export const strategyPartsQueryOptions = (
+  accessToken: string,
+  groupId: string,
+  version: number | undefined,
+) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'strategie', 'teile', version ?? 'aktuell'],
+    queryFn: () =>
+      getJson(
+        `/warengruppen/${groupId}/strategie/teile${version ? `?version=${version}` : ''}`,
+        strategyViewSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
+
+export const decideStrategyItem = (
+  accessToken: string,
+  groupId: string,
+  itemId: string,
+  decision: StrategyDecision['decision'],
+) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/strategie/aussagen/${itemId}/entscheiden`,
+    { decision },
+    strategyViewSchema,
+    accessToken,
+  );
+
+export const confirmStrategyPart = (accessToken: string, groupId: string, partId: string) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/strategie/teile/${partId}/bestaetigen`,
+    {},
+    strategyViewSchema,
+    accessToken,
+  );

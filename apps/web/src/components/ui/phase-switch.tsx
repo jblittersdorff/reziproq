@@ -5,13 +5,16 @@ export interface PhaseItem {
   key: string;
   label: string;
   href: string;
+  /** Erledigt, z. B. ein bestätigter Teil der Strategie (ST-01): Haken in Petrol statt Nummer */
+  done?: boolean;
 }
 
 /**
  * Phasen-Umschalter eines Objekts mit Schrittkreisen (TE-01, Vorlage Termin-Briefing): Links auf
  * der Fläche `track`, die gezeigte Phase weiß mit Schatten. Der Kreis der Phase, die nach der Uhr
  * dran ist, steht in Tinte mit Mint und trägt aria-current="step"; die übrigen Kreise haben einen
- * grauen Ring. Auf Telefonbreite bleiben Kreis und Text, die Segmente teilen sich die Breite.
+ * grauen Ring, erledigte (ST-01, Vorlage K6-Strategie: bestätigte Teile) einen Haken in Petrol. Auf
+ * Telefonbreite bleiben Kreis und Text, die Segmente teilen sich die Breite.
  */
 function PhaseSwitch({
   label,
@@ -19,6 +22,7 @@ function PhaseSwitch({
   shown,
   current,
   currentLabel,
+  doneLabel,
   renderLink = defaultRenderLink,
   className,
 }: {
@@ -30,6 +34,8 @@ function PhaseSwitch({
   current: string;
   /** Für Screenreader am Kreis der Phase nach der Uhr, z. B. „jetzt“ */
   currentLabel: string;
+  /** Für Screenreader an erledigten Einträgen, z. B. „bestätigt“ */
+  doneLabel?: string;
   renderLink?: RenderLink;
   className?: string;
 }) {
@@ -59,13 +65,18 @@ function PhaseSwitch({
                       'inline-flex size-5.5 shrink-0 items-center justify-center rounded-full font-display font-semibold text-micro',
                       isCurrent
                         ? 'bg-ink text-mint'
-                        : 'text-muted-strong ring-2 ring-ring-open ring-inset',
+                        : item.done
+                          ? 'bg-petrol text-primary-foreground'
+                          : 'text-muted-strong ring-2 ring-ring-open ring-inset',
                     )}
                   >
-                    <span aria-hidden>{index + 1}</span>
+                    <span aria-hidden>{item.done && !isCurrent ? '✓' : index + 1}</span>
                   </span>
                   <span className="min-w-0 text-balance">{item.label}</span>
                   {isCurrent && <span className="sr-only">({currentLabel})</span>}
+                  {item.done && doneLabel && !isCurrent && (
+                    <span className="sr-only">({doneLabel})</span>
+                  )}
                 </>
               ),
             })}

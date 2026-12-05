@@ -289,10 +289,10 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/umfrage/$token` | – (ohne Rahmen) | PUL-01 | bleibt |
 | `/warengruppen` | – | WG-01 | bleibt |
 | `/warengruppen/$id` | – | WG-01 | bleibt |
-| `/warengruppen/$id/review/$reviewId` | offen | K6-a | geplant |
+| `/warengruppen/$id/review/$reviewId` | offen | K6-b | geplant |
 | `/warengruppen/$id/segmentierung` | offen | K6-f | geplant |
-| `/warengruppen/$id/strategie` | `/warengruppen/$id/strategie` | K6-a | geplant |
-| `/warengruppen/$id/strategie/$step` | `/warengruppen/$id/strategie` | K6-a | geplant |
+| `/warengruppen/$id/strategie` | `/warengruppen/$id/strategie` | K6-b | geplant |
+| `/warengruppen/$id/strategie/$step` | `/warengruppen/$id/strategie` | K6-b | geplant |
 | `/warum/$id` | – (Warum) | K1-e.4 | bleibt |
 | `/wert` | – (seit K4-b.3 Ergebnisse nach WK-01) | K1-d | bleibt |
 | `/wert/bericht/$monat` | – (Wertbericht (WB-01)) | K4-f.2 | bleibt |

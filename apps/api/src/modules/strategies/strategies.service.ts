@@ -1,0 +1,366 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { currentTime, loadMaterialGroupDefaults, sql, type TenantTransaction } from '@reziproq/db';
+import {
+  confirmableParts,
+  distinctSources,
+  type StrategyDecision,
+  type StrategyItem,
+  type StrategyPart,
+  type StrategyView,
+  strategyItemBodySchema,
+  strategyPartsDueOn,
+  strategySourceSchema,
+  strategyStepParts,
+  strategyViewSchema,
+} from '@reziproq/shared';
+import { z } from 'zod';
+import { TenantDatabase } from '../../common/database.module.js';
+import type { AuthContext } from '../auth/auth.guard.js';
+import { can } from '../auth/can.js';
+
+// ST-01 (K6-a, E-K6-7, E-K6-8): Warengruppenstrategie als Version in vier Teilen, nur in der
+// Organisation des Käufers. Das Team der Warengruppe übernimmt oder verwirft Vorschläge von
+// Reziproq; Lead oder Commodity Manager bestätigen einen Teil, wenn er keine offenen Vorschläge hat
+// und die Teile davor bestätigt sind (E-K0-28). Lieferanten erreichen nichts davon (T6-ST2).
+
+const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
+const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
+const iso = (value: Date | string | null) => (value ? new Date(value).toISOString() : null);
+const day = (value: Date | string | null) =>
+  value
+    ? typeof value === 'string'
+      ? value.slice(0, 10)
+      : value.toISOString().slice(0, 10)
+    : null;
+
+/** Offene Versionen lassen sich bearbeiten; geltende und abgelöste nur lesen */
+const openStatuses = ['entwurf', 'vorgelegt', 'wiedervorlage'];
+
+type VersionRow = {
+  id: string;
+  year: number;
+  version: number;
+  status: StrategyView['versions'][number]['status'];
+  previous_id: string | null;
+  release_planned_on: string | Date | null;
+  released_at: Date | string | null;
+  continued_at: Date | string | null;
+  continued_note: string | null;
+  created_at: Date | string;
+};
+
+type Scope = {
+  tx: TenantTransaction;
+  group: { id: string; name: string };
+  /** Im Team der Warengruppe (jede Rolle) */
+  team: boolean;
+  /** Lead oder Commodity Manager der Warengruppe (E-K0-28) */
+  leads: boolean;
+};
+
+@Injectable()
+export class StrategiesService {
+  constructor(@Inject(TenantDatabase) private readonly tenant: TenantDatabase) {}
+
+  private scope<T>(auth: AuthContext, groupId: string, work: (scope: Scope) => Promise<T>) {
+    const organization = auth.organization;
+    // T6-ST2: Für Lieferanten gibt es keine Warengruppe und keine Strategie
+    if (!organization?.buyer || !can(auth, 'warengruppen.sehen')) throw notFound();
+    return this.tenant.run({ userId: auth.userId, organizationId: organization.id }, async (tx) => {
+      const [group] = (
+        await tx.execute<{ id: string; name: string; team: boolean; leads: boolean }>(sql`
+          select g.id, g.name,
+            exists (select 1 from material_group_member m
+              where m.material_group_id = g.id and m.user_id = ${auth.userId}) as team,
+            (g.lead_user_id = ${auth.userId} or g.commodity_manager_user_id = ${auth.userId}
+              or exists (select 1 from material_group_member m
+                where m.material_group_id = g.id and m.user_id = ${auth.userId}
+                  and m.role in ('lead', 'commodity_manager'))) as leads
+          from material_group g where g.id = ${groupId}`)
+      ).rows;
+      if (!group) throw notFound();
+      return work({
+        tx,
+        group: { id: group.id, name: group.name },
+        team: group.team || group.leads,
+        leads: group.leads,
+      });
+    });
+  }
+
+  view(auth: AuthContext, groupId: string, version?: number): Promise<StrategyView> {
+    return this.scope(auth, groupId, (scope) => this.load(auth, scope, version));
+  }
+
+  /** Vorschlag übernehmen oder verwerfen; ein Hebel nimmt seine vorgeschlagenen Initiativen mit */
+  decide(
+    auth: AuthContext,
+    groupId: string,
+    itemId: string,
+    body: StrategyDecision,
+  ): Promise<StrategyView> {
+    return this.scope(auth, groupId, async (scope) => {
+      if (!this.mayDecide(auth, scope)) throw forbidden();
+      const { tx } = scope;
+      const [item] = (
+        await tx.execute<{
+          id: string;
+          kind: string;
+          state: string;
+          body: unknown;
+          version_id: string;
+          version: number;
+          part_state: string;
+        }>(sql`
+          select i.id, i.kind, i.state, i.body, p.version_id, v.version, p.state as part_state
+          from strategy_item i
+          join strategy_part p on p.id = i.part_id
+          join strategy_version v on v.id = p.version_id
+          where i.id = ${itemId} and v.material_group_id = ${groupId}
+            and v.status in ('entwurf', 'vorgelegt', 'wiedervorlage')`)
+      ).rows;
+      if (!item) throw notFound();
+      if (item.state !== 'vorschlag' || item.part_state === 'bestaetigt') {
+        throw new ConflictException({ statusCode: 409, code: 'schon_entschieden' });
+      }
+      const state = body.decision === 'uebernehmen' ? 'gewaehlt' : 'verworfen';
+      const now = currentTime();
+      await tx.execute(sql`
+        update strategy_item set state = ${state}, decided_by = ${auth.userId}, decided_at = ${now}
+        where id = ${item.id}`);
+      const pairing = strategyItemBodySchema.safeParse(item.body).data?.pairing;
+      if (item.kind === 'hebel' && pairing && pairing.length > 0) {
+        // Initiativen zum Hebel (Teil 4) folgen seiner Entscheidung
+        await tx.execute(sql`
+          update strategy_item i set state = ${state}, decided_by = ${auth.userId},
+            decided_at = ${now}
+          from strategy_part p
+          where p.id = i.part_id and p.version_id = ${item.version_id} and p.part = 4
+            and i.kind = 'initiative' and i.state = 'vorschlag'
+            and i.body -> 'pairing' = ${JSON.stringify(pairing)}::jsonb`);
+      }
+      return this.load(auth, scope, item.version);
+    });
+  }
+
+  /** Teil bestätigen (strategy.confirm_part, nur Mensch): Lead oder Commodity Manager */
+  confirm(auth: AuthContext, groupId: string, partId: string): Promise<StrategyView> {
+    return this.scope(auth, groupId, async (scope) => {
+      if (!this.mayConfirm(auth, scope)) throw forbidden();
+      const { tx } = scope;
+      const [part] = (
+        await tx.execute<{ id: string; part: number; version_id: string; version: number }>(sql`
+          select p.id, p.part, p.version_id, v.version
+          from strategy_part p join strategy_version v on v.id = p.version_id
+          where p.id = ${partId} and v.material_group_id = ${groupId}
+            and v.status in ('entwurf', 'vorgelegt', 'wiedervorlage')`)
+      ).rows;
+      if (!part) throw notFound();
+      const parts = await this.parts(tx, part.version_id);
+      if (!confirmableParts(parts).includes(part.part)) {
+        throw new ConflictException({ statusCode: 409, code: 'nicht_bestaetigbar' });
+      }
+      const now = currentTime();
+      await tx.execute(sql`
+        update strategy_part set state = 'bestaetigt', confirmed_by = ${auth.userId},
+          confirmed_at = ${now}
+        where id = ${part.id}`);
+      await tx.execute(sql`
+        update strategy_item set state = 'bestaetigt'
+        where part_id = ${part.id} and state = 'gewaehlt'`);
+      // Danach ist der nächste offene Teil dran
+      await tx.execute(sql`
+        update strategy_part set state = 'jetzt'
+        where version_id = ${part.version_id} and part = ${part.part + 1} and state = 'entwurf'`);
+      return this.load(auth, scope, part.version);
+    });
+  }
+
+  private mayDecide(auth: AuthContext, scope: Scope) {
+    return can(auth, 'warengruppenstrategie.bearbeiten') && scope.team;
+  }
+
+  private mayConfirm(auth: AuthContext, scope: Scope) {
+    return can(auth, 'warengruppenstrategie.bearbeiten') && scope.leads;
+  }
+
+  private async load(auth: AuthContext, scope: Scope, wanted?: number): Promise<StrategyView> {
+    const { tx, group } = scope;
+    const versions = (
+      await tx.execute<VersionRow>(sql`
+        select id, year, version, status, previous_id, release_planned_on, released_at,
+          continued_at, continued_note, created_at
+        from strategy_version where material_group_id = ${group.id}
+        order by year desc, version desc`)
+    ).rows;
+    const newestYear = versions[0]?.year;
+    const ofYear = versions.filter((row) => row.year === newestYear);
+    const chosen =
+      wanted !== undefined
+        ? ofYear.find((row) => row.version === wanted)
+        : (ofYear.find((row) => openStatuses.includes(row.status)) ??
+          ofYear.find((row) => row.status === 'freigegeben') ??
+          ofYear[0]);
+    if (wanted !== undefined && !chosen) throw notFound();
+    const list = versions.map((row) => ({
+      version: row.version,
+      year: row.year,
+      status: row.status,
+    }));
+    if (!chosen) {
+      return strategyViewSchema.parse({
+        group,
+        version: null,
+        versions: list,
+        parts: [],
+        questions: [],
+        guide: [[], [], [], []],
+        can: { decide: false, confirm: false },
+      });
+    }
+    const open = openStatuses.includes(chosen.status);
+    const mayDecide = open && this.mayDecide(auth, scope);
+    const mayConfirm = open && this.mayConfirm(auth, scope);
+    const parts = await this.parts(tx, chosen.id);
+    const confirmable = mayConfirm ? confirmableParts(parts) : [];
+    const previous = chosen.previous_id
+      ? versions.find((row) => row.id === chosen.previous_id)
+      : undefined;
+    const questions = (
+      await tx.execute<{
+        id: string;
+        question: string;
+        to_id: string;
+        to_name: string;
+        topic: string | null;
+        item_body: unknown;
+        answer: string | null;
+        unknown: boolean;
+        answered_at: Date | string | null;
+      }>(sql`
+        select q.id, q.question, u.id as to_id, u.name as to_name, q.topic, i.body as item_body,
+          q.answer, q.unknown, q.answered_at
+        from team_question q
+        join app_user u on u.id = q.to_user_id
+        left join strategy_item i on i.id = q.item_id
+        where q.version_id = ${chosen.id}
+        order by q.asked_at, q.id`)
+    ).rows;
+    return strategyViewSchema.parse({
+      group,
+      version: {
+        id: chosen.id,
+        year: chosen.year,
+        version: chosen.version,
+        status: chosen.status,
+        previous: previous
+          ? { version: previous.version, createdAt: iso(previous.created_at) }
+          : null,
+        releasePlannedOn: day(chosen.release_planned_on),
+        releasedAt: iso(chosen.released_at),
+        partsDueOn: open ? strategyPartsDueOn(day(chosen.release_planned_on)) : null,
+        continuedAt: iso(chosen.continued_at),
+        continuedNote: chosen.continued_note,
+        sources: distinctSources(parts.flatMap((part) => part.items)),
+      },
+      versions: list,
+      parts: parts.map((part) => ({ ...part, confirmable: confirmable.includes(part.part) })),
+      questions: questions.map((row) => {
+        const title = strategyItemBodySchema.safeParse(row.item_body).data?.title;
+        return {
+          id: row.id,
+          question: row.question,
+          to: { id: row.to_id, name: row.to_name },
+          topic: title ? `„${title}“` : row.topic,
+          answer: row.answer,
+          unknown: row.unknown,
+          answeredAt: iso(row.answered_at),
+        };
+      }),
+      guide: await this.guide(tx),
+      can: { decide: mayDecide, confirm: mayConfirm },
+    });
+  }
+
+  /**
+   * Leitfragen je Teil aus den Schritten der bisherigen Strategie (ST-01: Hilfe am Teil): die der
+   * Organisation, sonst die Startdaten; allgemeine vor denen einer Sicht, höchstens acht je Teil.
+   */
+  private async guide(tx: TenantTransaction): Promise<string[][]> {
+    const own = (
+      await tx.execute<{ step: number; view: string | null; text: string }>(sql`
+        select step, view, text from material_group_question order by step, position`)
+    ).rows;
+    const questions = own.length > 0 ? own : loadMaterialGroupDefaults().questions;
+    return ([1, 2, 3, 4] as const).map((part) =>
+      questions
+        .filter((question) => strategyStepParts[question.step] === part)
+        .sort((a, b) => Number(a.view !== null) - Number(b.view !== null))
+        .slice(0, 8)
+        .map((question) => question.text),
+    );
+  }
+
+  private async parts(
+    tx: TenantTransaction,
+    versionId: string,
+  ): Promise<Omit<StrategyPart, 'confirmable'>[]> {
+    const parts = (
+      await tx.execute<{
+        id: string;
+        part: 1 | 2 | 3 | 4;
+        state: StrategyPart['state'];
+        confirmed_at: Date | string | null;
+        confirmed_by: string | null;
+      }>(sql`
+        select p.id, p.part, p.state, p.confirmed_at, u.name as confirmed_by
+        from strategy_part p left join app_user u on u.id = p.confirmed_by
+        where p.version_id = ${versionId} order by p.part`)
+    ).rows;
+    const items = (
+      await tx.execute<{
+        id: string;
+        part_id: string;
+        kind: StrategyItem['kind'];
+        code: string | null;
+        body: unknown;
+        origin: StrategyItem['origin'];
+        state: StrategyItem['state'];
+        sources: unknown;
+        changed_since_previous: boolean;
+        change_note: string | null;
+      }>(sql`
+        select i.id, i.part_id, i.kind, i.code, i.body, i.origin, i.state, i.sources,
+          i.changed_since_previous, i.change_note
+        from strategy_item i join strategy_part p on p.id = i.part_id
+        where p.version_id = ${versionId}
+        order by i.position, i.created_at, i.id`)
+    ).rows;
+    return parts.map((part) => ({
+      id: part.id,
+      part: part.part,
+      state: part.state,
+      confirmedAt: iso(part.confirmed_at),
+      confirmedBy: part.confirmed_by,
+      items: items
+        .filter((item) => item.part_id === part.id)
+        .map((item) => ({
+          id: item.id,
+          kind: item.kind,
+          code: item.code,
+          body: strategyItemBodySchema.parse(item.body),
+          origin: item.origin,
+          state: item.state,
+          sources: z.array(strategySourceSchema).parse(item.sources),
+          changedSincePrevious: item.changed_since_previous,
+          changeNote: item.change_note,
+        })),
+    }));
+  }
+}

@@ -1,0 +1,841 @@
+import type { StrategyItem, StrategyPart, StrategyQuestion, StrategyView } from '@reziproq/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { BackLink } from '@/components/ui/back-link';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
+import { GuideQuestions } from '@/components/ui/guide-questions';
+import { LoadingState } from '@/components/ui/loading-state';
+import { Monogram } from '@/components/ui/monogram';
+import { NextCard } from '@/components/ui/next-card';
+import { PageTitle } from '@/components/ui/page-title';
+import { PhaseSwitch } from '@/components/ui/phase-switch';
+import { Row, RowGroup } from '@/components/ui/row-group';
+import { SectionCard } from '@/components/ui/section-card';
+import { StatusLine } from '@/components/ui/status-line';
+import { dayMonth } from '@/features/akte/akte-view';
+import { StrategyEntryPage } from '@/features/material-groups/strategy-pages';
+import { useToken } from '@/features/ratings/use-rating';
+import { routerLink } from '@/features/shell/navigation';
+import { useDocumentTitle } from '@/features/shell/page-header';
+import { confirmStrategyPart, decideStrategyItem, strategyPartsQueryOptions } from '@/lib/api';
+import { useHashScroll } from '@/lib/hash-scroll';
+import { type Locale, useLocale, useMessages } from '@/lib/i18n';
+import { formatKilo, formatMoney, localeTags } from '@/lib/money';
+import { useNarrow } from '@/lib/use-narrow';
+import { cn } from '@/lib/utils';
+import { strategyMessages } from './strategy-messages';
+
+// ST-01 (K6-a, E-K6-7, E-K6-8), nach Vorlage K6-Strategie: eine Version der Strategie in vier
+// Teilen. Kopf mit Version, Status, Vorgänger und Freigabe; Teile-Umschalter mit Stand je Teil; Als
+// Nächstes; der gezeigte Teil offen, die übrigen als Zeile mit Zusammenfassung; rechts „Seit Version
+// x geändert“, Fragen an das Team, die Regel und der Lauf. Unter 760 px wird der Umschalter eine Liste
+// der Teile, ein Teil öffnet als eigene Ansicht, die rechte Spalte steht darunter (NAV-10, Regel 5).
+//
+// Bewusste Abweichungen: Den Wert der Strategie (Vorlage: „Hebel, Initiativen und Wert“) rechnet erst
+// die Wert-Engine mit der Freigabe-Mappe (K6-c, G-6); bis dahin nennt Teil 4 Initiativen ohne Wert.
+// Gibt es für die Warengruppe noch keine Version, bleibt der bisherige Einstieg in die Schritte, bis
+// Reziproq Entwürfe erstellt (K6-b, E-K6-7).
+
+type Text = (typeof strategyMessages)['de'];
+type PartNumber = StrategyPart['part'];
+
+/** Adresse der Seite mit Teil und Version; der Router braucht den ganzen Pfad, nicht nur „?teil=“ */
+const strategyHref = (
+  base: string,
+  options: { part?: number; version?: number | undefined; hash?: string } = {},
+) => {
+  const search = [
+    options.version ? `version=${options.version}` : null,
+    options.part ? `teil=${options.part}` : null,
+  ].filter(Boolean);
+  return `${base}${search.length > 0 ? `?${search.join('&')}` : ''}${options.hash ? `#${options.hash}` : ''}`;
+};
+
+/** Volumen einer Vergabe: ab einer Million „3,6 Mio. €“, darunter „600 T€“ */
+const volume = (cents: number, locale: Locale) =>
+  cents >= 100_000_000
+    ? formatMoney({ amountCents: cents, currency: 'EUR' }, locale, { compact: true })
+    : formatKilo({ amountCents: cents, currency: 'EUR' }, locale);
+
+/** Termin eines Ziels als Quartal, „Q4/2028“ (Vorlage WG-Start) */
+const quarter = (date: string) =>
+  `Q${Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1}/${date.slice(0, 4)}`;
+
+/** „Mi 09.12.“ für einen Tag (JJJJ-MM-TT) */
+function weekdayDay(date: string, locale: Locale) {
+  const at = new Date(`${date}T12:00:00Z`);
+  const weekday = new Intl.DateTimeFormat(localeTags[locale], {
+    weekday: 'short',
+    timeZone: 'Europe/Berlin',
+  })
+    .format(at)
+    .replace('.', '');
+  return `${weekday} ${dayMonth(at.toISOString(), locale)}`;
+}
+
+export function StrategyPage({
+  groupId,
+  version,
+  part,
+}: {
+  groupId: string;
+  version: number | undefined;
+  part: number | undefined;
+}) {
+  const text = useMessages(strategyMessages);
+  const { locale } = useLocale();
+  const accessToken = useToken();
+  const narrow = useNarrow();
+  const base = `/warengruppen/${groupId}/strategie`;
+  const queryClient = useQueryClient();
+  const options = strategyPartsQueryOptions(accessToken, groupId, version);
+  const query = useQuery({ ...options, enabled: accessToken !== '' });
+  const [message, setMessage] = useState<{ text: string; tone?: 'warning' } | null>(null);
+  const view = query.data;
+  const title = view?.version
+    ? text.title(view.group.name, view.version.year)
+    : (view?.group.name ?? text.titleLoading);
+  useDocumentTitle(title);
+  useHashScroll(Boolean(view));
+
+  const done = (next: StrategyView, note: string) => {
+    queryClient.setQueryData(options.queryKey, next);
+    setMessage({ text: note });
+  };
+  const failed = () => setMessage({ text: text.retryFailed, tone: 'warning' });
+  const decide = useMutation({
+    mutationFn: (input: { item: StrategyItem; decision: 'uebernehmen' | 'verwerfen' }) =>
+      decideStrategyItem(accessToken, groupId, input.item.id, input.decision),
+    onSuccess: (next, input) => done(next, text.decided[input.decision](input.item.body.title)),
+    onError: failed,
+  });
+  const confirm = useMutation({
+    mutationFn: (input: { part: StrategyPart }) =>
+      confirmStrategyPart(accessToken, groupId, input.part.id),
+    onSuccess: (next, input) => done(next, text.confirmed(input.part.part)),
+    onError: failed,
+  });
+
+  const back = (
+    <BackLink
+      label={view?.group.name ?? text.titleLoading}
+      href={`/warengruppen/${groupId}`}
+      renderLink={routerLink}
+    />
+  );
+  if (query.isError) {
+    return (
+      <div className="flex flex-col gap-5.5">
+        <PageTitle title={text.titleLoading} back={back} />
+        <ErrorState title={text.failed} />
+      </div>
+    );
+  }
+  if (!view) {
+    return (
+      <div className="flex flex-col gap-5.5">
+        <PageTitle title={text.titleLoading} back={back} />
+        <LoadingState label={text.loading} />
+      </div>
+    );
+  }
+  // Ohne Version bleibt der bisherige Einstieg in die Schritte (E-K6-7)
+  if (!view.version) return <StrategyEntryPage groupId={groupId} />;
+
+  const current = view.version;
+  const open = ['entwurf', 'vorgelegt', 'wiedervorlage'].includes(current.status);
+  const shownVersion = version;
+  const nowPart =
+    view.parts.find((entry) => entry.state === 'jetzt') ??
+    view.parts.find((entry) => entry.state !== 'bestaetigt');
+  const shown = (part ?? nowPart?.part ?? 1) as PartNumber;
+  // Telefon: ohne gewählten Teil die Liste der Teile, mit Teil nur dieser (eigene Ansicht)
+  const listOnly = narrow && part === undefined;
+  const sub = [
+    text.version(current.version),
+    text.statuses[current.status],
+    current.status === 'freigegeben' && current.releasedAt
+      ? text.released(dayMonth(current.releasedAt, locale))
+      : null,
+    open && current.previous
+      ? text.from(current.previous.version, dayMonth(current.previous.createdAt, locale))
+      : null,
+    open && current.releasePlannedOn
+      ? text.release(weekdayDay(current.releasePlannedOn, locale))
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  // Eine frühere Version führt als Pille zur aktuellen zurück
+  const latest = Math.max(...view.versions.map((entry) => entry.version));
+  const toLatest =
+    shownVersion !== undefined && shownVersion !== latest
+      ? routerLink({
+          href: base,
+          className: buttonVariants({ variant: 'secondary' }),
+          children: text.newer(latest),
+        })
+      : undefined;
+
+  const summaryRow = (entry: StrategyPart) => (
+    <Row
+      key={entry.id}
+      href={strategyHref(base, { part: entry.part, version: shownVersion })}
+      renderLink={routerLink}
+      title={text.partHeading(entry.part, text.parts[entry.part - 1] ?? '')}
+      detail={partSummary(entry, text)}
+      value={<PartChip part={entry} text={text} locale={locale} />}
+      wrap
+    />
+  );
+  const before = view.parts.filter((entry) => entry.part < shown);
+  const after = view.parts.filter((entry) => entry.part > shown);
+  const shownPart = view.parts.find((entry) => entry.part === shown);
+
+  return (
+    <div className="flex flex-col gap-5.5">
+      <PageTitle title={title} where={sub} back={back} {...(toLatest ? { aside: toLatest } : {})} />
+      {!narrow && (
+        <PhaseSwitch
+          label={text.partsLabel}
+          items={view.parts.map((entry) => ({
+            key: String(entry.part),
+            label: text.parts[entry.part - 1] ?? '',
+            href: strategyHref(base, { part: entry.part, version: shownVersion }),
+            done: entry.state === 'bestaetigt',
+          }))}
+          shown={String(shown)}
+          current={String(nowPart?.part ?? 0)}
+          currentLabel={text.partNow}
+          doneLabel={text.partDone}
+          renderLink={routerLink}
+          className="max-w-190"
+        />
+      )}
+      {message && (
+        <StatusLine
+          message={message.text}
+          {...(message.tone ? { tone: message.tone } : {})}
+          onHidden={() => setMessage(null)}
+        />
+      )}
+      <div className="grid gap-5.5 wide:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5.5">
+          {open && (!narrow || listOnly) && (
+            <Next
+              base={base}
+              view={view}
+              nowPart={nowPart}
+              text={text}
+              locale={locale}
+              version={shownVersion}
+              confirming={confirm.isPending}
+              onConfirm={(entry) => confirm.mutate({ part: entry })}
+            />
+          )}
+          {listOnly ? (
+            <RowGroup label={text.partsLabel}>{view.parts.map(summaryRow)}</RowGroup>
+          ) : (
+            <>
+              {narrow
+                ? routerLink({
+                    href: strategyHref(base, { version: shownVersion }),
+                    className: buttonVariants({ variant: 'secondary', className: 'self-start' }),
+                    children: text.partsLabel,
+                  })
+                : before.length > 0 && <RowGroup>{before.map(summaryRow)}</RowGroup>}
+              {shownPart && (
+                <PartView
+                  part={shownPart}
+                  view={view}
+                  text={text}
+                  locale={locale}
+                  guide={view.guide[shownPart.part - 1] ?? []}
+                  busy={decide.isPending}
+                  onDecide={(item, decision) => decide.mutate({ item, decision })}
+                />
+              )}
+              {!narrow && after.length > 0 && <RowGroup>{after.map(summaryRow)}</RowGroup>}
+            </>
+          )}
+        </div>
+        <aside className="flex min-w-0 flex-col gap-5.5">
+          <Changes base={base} view={view} text={text} version={shownVersion} />
+          <Questions questions={view.questions} text={text} />
+          <SectionCard label={text.rule}>
+            <div className="flex flex-col gap-2">
+              <Badge variant="neutral">{text.ruleChip}</Badge>
+              <p className="text-sm">{text.ruleText}</p>
+            </div>
+          </SectionCard>
+          <RowGroup label={text.run}>
+            <Row
+              title={
+                current.continuedAt
+                  ? text.continued(dayMonth(current.continuedAt, locale))
+                  : text.notContinued
+              }
+              detail={text.runDetail(current.continuedNote, current.sources)}
+              wrap
+            />
+          </RowGroup>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function PartChip({ part, text, locale }: { part: StrategyPart; text: Text; locale: Locale }) {
+  if (part.state === 'bestaetigt' && part.confirmedAt) {
+    return (
+      <Badge variant="success">
+        {text.partStates.confirmed(dayMonth(part.confirmedAt, locale))}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant={part.state === 'jetzt' ? 'ink' : 'shared'}>
+      {part.state === 'jetzt' ? text.partStates.jetzt : text.partStates.entwurf}
+    </Badge>
+  );
+}
+
+/** Zusammenfassung eines Teils für die Zeile (Vorlage: „Team 5, 4 Produktgruppen, …“) */
+function partSummary(part: StrategyPart, text: Text) {
+  const live = part.items.filter((item) => item.state !== 'verworfen');
+  if (live.length === 0) return text.summary.empty;
+  const count = (kind: StrategyItem['kind']) => live.filter((item) => item.kind === kind).length;
+  if (part.part === 1) {
+    const goals = live.filter((item) => item.kind === 'ziel');
+    const active = goals.filter((item) => !item.body.deferredReason);
+    return text.summary.frame(
+      count('team'),
+      count('produktgruppe'),
+      active.length,
+      new Set(active.map((item) => item.body.dimension)).size,
+      goals.length - active.length,
+    );
+  }
+  if (part.part === 2) {
+    const publicSources = new Set(
+      live.flatMap((item) =>
+        item.sources
+          .filter((source) => source.kind === 'oeffentlich')
+          .map((source) => source.label),
+      ),
+    );
+    return text.summary.situation(publicSources.size);
+  }
+  if (part.part === 3) {
+    return text.summary.direction(
+      count('swot'),
+      count('hebel'),
+      live.filter((item) => item.state === 'vorschlag').length,
+    );
+  }
+  return text.summary.execution(
+    count('initiative'),
+    count('vergabe'),
+    count('mandat'),
+    live.every((item) => item.origin !== 'human'),
+  );
+}
+
+function Next({
+  base,
+  view,
+  nowPart,
+  text,
+  locale,
+  version,
+  confirming,
+  onConfirm,
+}: {
+  base: string;
+  view: StrategyView;
+  nowPart: StrategyPart | undefined;
+  text: Text;
+  locale: Locale;
+  version: number | undefined;
+  confirming: boolean;
+  onConfirm: (part: StrategyPart) => void;
+}) {
+  if (!nowPart || !view.version) return null;
+  const due = view.version.partsDueOn ? weekdayDay(view.version.partsDueOn, locale) : null;
+  const name = text.parts[nowPart.part - 1] ?? '';
+  const suggestions = nowPart.items.filter((item) => item.state === 'vorschlag');
+  const questions =
+    view.questions.length > 0
+      ? routerLink({
+          href: strategyHref(base, { part: nowPart.part, version, hash: 'fragen' }),
+          className: buttonVariants({
+            variant: 'dark',
+            size: 'lg',
+            className: 'w-full shell:w-auto',
+          }),
+          children: text.next.questions(view.questions.length),
+        })
+      : undefined;
+  if (suggestions.length > 0) {
+    const levers = suggestions.every((item) => item.kind === 'hebel');
+    const pairs = suggestions
+      .map((item) => item.body.pairing?.join(' · '))
+      .filter((pair): pair is string => Boolean(pair));
+    return (
+      <NextCard
+        kicker={text.next.kicker(due)}
+        title={text.next.suggestions(suggestions.length, levers)}
+        text={text.next.suggestionsText(
+          pairs.length > 0 ? pairs.join(locale === 'de' ? ' und ' : ' and ') : null,
+          nowPart.part,
+        )}
+        action={{
+          label: text.next.review,
+          href: strategyHref(base, { part: nowPart.part, version, hash: 'vorschlaege' }),
+        }}
+        renderLink={routerLink}
+        {...(questions ? { secondary: questions } : {})}
+      />
+    );
+  }
+  if (nowPart.confirmable) {
+    return (
+      <NextCard
+        kicker={text.next.kicker(due)}
+        title={text.next.confirmTitle(nowPart.part, name)}
+        text={text.next.confirmText}
+        action={{
+          label: text.next.confirm,
+          onClick: () => onConfirm(nowPart),
+          loading: confirming,
+        }}
+        {...(questions ? { secondary: questions } : {})}
+      />
+    );
+  }
+  return (
+    <NextCard
+      kicker={text.next.kicker(due)}
+      title={text.next.waitTitle(nowPart.part, name)}
+      text={text.next.waitText}
+      action={{ label: text.next.look, href: strategyHref(base, { part: nowPart.part, version }) }}
+      renderLink={routerLink}
+      {...(questions ? { secondary: questions } : {})}
+    />
+  );
+}
+
+function PartView({
+  part,
+  view,
+  text,
+  locale,
+  guide,
+  busy,
+  onDecide,
+}: {
+  part: StrategyPart;
+  view: StrategyView;
+  text: Text;
+  locale: Locale;
+  guide: string[];
+  busy: boolean;
+  onDecide: (item: StrategyItem, decision: 'uebernehmen' | 'verwerfen') => void;
+}) {
+  const [help, setHelp] = useState(false);
+  const name = text.parts[part.part - 1] ?? '';
+  const live = part.items.filter((item) => item.state !== 'verworfen');
+  const of = (kind: StrategyItem['kind']) => live.filter((item) => item.kind === kind);
+  const actions = (item: StrategyItem) =>
+    item.state === 'vorschlag' && view.can.decide && part.state !== 'bestaetigt' ? (
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          aria-label={text.takeLabel(item.body.title)}
+          onClick={() => onDecide(item, 'uebernehmen')}
+        >
+          {text.take}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          aria-label={text.discardLabel(item.body.title)}
+          onClick={() => onDecide(item, 'verwerfen')}
+        >
+          {text.discard}
+        </Button>
+      </div>
+    ) : undefined;
+  const stateChip = (item: StrategyItem) => (
+    <Badge
+      variant={
+        item.state === 'vorschlag' ? 'shared' : item.state === 'verworfen' ? 'neutral' : 'success'
+      }
+    >
+      {text.itemStates[item.state]}
+    </Badge>
+  );
+  /** KI-Entwurf in der Zeile: „Entwurf von Reziproq“ und Quellen (Designsprache Regel 4) */
+  const draftLine = (item: StrategyItem) =>
+    item.state === 'vorschlag' && item.origin !== 'human'
+      ? `${text.fromReziproq} · ${text.sources(item.sources.map((source) => source.label).join(', '))}`
+      : null;
+  const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+  return (
+    <section
+      id={`teil-${part.part}`}
+      aria-labelledby={`teil-${part.part}-titel`}
+      className="flex scroll-mt-6 flex-col gap-4"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <h2
+          id={`teil-${part.part}-titel`}
+          className="font-semibold text-muted-foreground text-sm uppercase tracking-label"
+        >
+          {text.partHeading(part.part, name)}
+          {part.part === 3 && ` · ${text.richtungLong}`}
+        </h2>
+        <PartChip part={part} text={text} locale={locale} />
+        {guide.length > 0 && (
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-expanded={help}
+            aria-label={text.guide(part.part)}
+            onClick={() => setHelp((value) => !value)}
+          >
+            ?
+          </Button>
+        )}
+      </div>
+      {help && <GuideQuestions title={text.guideTitle} questions={guide} headingAs="h3" />}
+      {part.part === 1 && (
+        <>
+          <RowGroup label={text.team} level={3}>
+            {of('team').map((item) => (
+              <Row
+                key={item.id}
+                lead={<Monogram name={item.body.title} />}
+                title={item.body.title}
+                detail={item.body.role}
+              />
+            ))}
+          </RowGroup>
+          <RowGroup label={text.productGroups} level={3}>
+            {of('produktgruppe').map((item) => (
+              <Row key={item.id} title={item.body.title} detail={item.body.detail} wrap />
+            ))}
+          </RowGroup>
+          <RowGroup label={text.milestones} level={3}>
+            {of('meilenstein').map((item) => (
+              <Row
+                key={item.id}
+                title={item.body.title}
+                value={item.body.due ? weekdayDay(item.body.due, locale) : null}
+              />
+            ))}
+          </RowGroup>
+          <RowGroup label={text.goals} level={3}>
+            {of('ziel')
+              .filter((item) => !item.body.deferredReason)
+              .map((item) => (
+                <Row
+                  key={item.id}
+                  title={item.body.title}
+                  detail={text.goal(
+                    item.body.metric ?? null,
+                    [item.body.ist, item.body.next, item.body.soll].filter(Boolean).join(' → '),
+                    item.body.due ? quarter(item.body.due) : null,
+                  )}
+                  value={item.body.dimension ? text.dimensions[item.body.dimension] : null}
+                  wrap
+                />
+              ))}
+          </RowGroup>
+          <RowGroup label={text.deferred} level={3}>
+            {of('ziel')
+              .filter((item) => item.body.deferredReason)
+              .map((item) => (
+                <Row
+                  key={item.id}
+                  title={item.body.title}
+                  detail={text.deferredBecause(item.body.deferredReason ?? '')}
+                  value={item.body.dimension ? text.dimensions[item.body.dimension] : null}
+                  wrap
+                />
+              ))}
+          </RowGroup>
+          {of('begruendung').map((item) => (
+            <SectionCard key={item.id} label={text.reason}>
+              <p>{item.body.title}</p>
+            </SectionCard>
+          ))}
+        </>
+      )}
+      {part.part === 2 &&
+        (['intern', 'lieferanten', 'markt'] as const).map((section) => (
+          <RowGroup key={section} label={text.sections[section]} level={3}>
+            {of('lage')
+              .filter((item) => item.body.section === section)
+              .map((item) => (
+                <Row
+                  key={item.id}
+                  title={item.body.title}
+                  detail={join(
+                    item.body.today && item.body.future
+                      ? text.force(item.body.today, item.body.future)
+                      : null,
+                    text.sources(item.sources.map((source) => source.label).join(', ')),
+                  )}
+                  wrap
+                />
+              ))}
+          </RowGroup>
+        ))}
+      {part.part === 3 && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {(['s', 'w', 'o', 't'] as const).map((quadrant) => (
+              <RowGroup
+                key={quadrant}
+                level={3}
+                label={text.quadrants[quadrant].label}
+                intro={
+                  <p className="px-1 text-muted-foreground text-sm">
+                    {text.quadrants[quadrant].intro}
+                  </p>
+                }
+              >
+                {of('swot')
+                  .filter((item) => item.body.quadrant === quadrant)
+                  .map((item) => (
+                    <Row
+                      key={item.id}
+                      lead={<Badge variant="neutral">{item.code}</Badge>}
+                      title={item.body.title}
+                      detail={draftLine(item) ?? item.sources[0]?.label}
+                      {...(item.state === 'vorschlag' ? { value: stateChip(item) } : {})}
+                      control={actions(item)}
+                      wrap
+                    />
+                  ))}
+              </RowGroup>
+            ))}
+          </div>
+          <RowGroup id="vorschlaege" label={text.levers(of('hebel').length)} level={3}>
+            {of('hebel').map((item) => (
+              <Row
+                key={item.id}
+                lead={<Badge variant="neutral">{item.body.pairing?.join(' · ')}</Badge>}
+                title={item.body.title}
+                detail={join(
+                  item.body.detail,
+                  item.body.certainty === 'niedrig' ? text.lowCertainty : null,
+                  draftLine(item),
+                )}
+                value={stateChip(item)}
+                control={actions(item)}
+                wrap
+              />
+            ))}
+          </RowGroup>
+          <p className="px-1 text-muted-foreground text-sm">{text.pairingNote}</p>
+          <RowGroup label={text.map(view.version ? view.version.year + 1 : 0)} level={3}>
+            {of('map').map((item) => {
+              const now = item.body.shareNow ?? 0;
+              const target = item.body.shareTarget ?? 0;
+              const year = view.version ? view.version.year + 1 : 0;
+              const ended = item.body.targetType === 'beenden';
+              return (
+                <Row
+                  key={item.id}
+                  lead={<Monogram name={item.body.title} label={item.code ?? undefined} />}
+                  title={item.body.title}
+                  detail={join(
+                    text.share(now, target),
+                    ended
+                      ? text.ended(year)
+                      : item.body.targetType
+                        ? text.targetTypes[item.body.targetType]
+                        : null,
+                    !ended && item.body.relation ? text.relations[item.body.relation] : null,
+                  )}
+                  value={
+                    ended ? (
+                      <Badge variant="warning">{text.trendOut}</Badge>
+                    ) : target > now ? (
+                      <Badge variant="success" aria-label={text.trendUp}>
+                        ↑
+                      </Badge>
+                    ) : null
+                  }
+                  wrap
+                />
+              );
+            })}
+          </RowGroup>
+        </>
+      )}
+      {part.part === 4 && (
+        <>
+          <RowGroup
+            label={text.initiatives}
+            level={3}
+            intro={<p className="px-1 text-muted-foreground text-sm">{text.valueLater}</p>}
+          >
+            {of('initiative').map((item) => (
+              <Row
+                key={item.id}
+                lead={
+                  item.body.pairing ? (
+                    <Badge variant="neutral">{item.body.pairing.join(' · ')}</Badge>
+                  ) : undefined
+                }
+                title={item.body.title}
+                detail={join(
+                  item.body.detail,
+                  item.body.certainty === 'niedrig' ? text.lowCertainty : null,
+                  draftLine(item),
+                )}
+                value={stateChip(item)}
+                control={actions(item)}
+                wrap
+              />
+            ))}
+          </RowGroup>
+          <RowGroup label={text.awards} level={3}>
+            {of('vergabe').map((item) => (
+              <Row
+                key={item.id}
+                title={item.body.title}
+                detail={join(
+                  item.body.period,
+                  item.body.volumeCents !== undefined
+                    ? volume(item.body.volumeCents, locale)
+                    : null,
+                  item.body.checks && item.body.checks.length > 0
+                    ? text.checks(item.body.checks.map((check) => check.question).join(' '))
+                    : null,
+                )}
+                wrap
+              />
+            ))}
+          </RowGroup>
+          <RowGroup label={text.mandates} level={3}>
+            {of('mandat').map((item) => (
+              <Row
+                key={item.id}
+                lead={<Monogram name={item.body.title} />}
+                title={item.body.title}
+                detail={item.body.detail}
+                wrap
+              />
+            ))}
+          </RowGroup>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Changes({
+  base,
+  view,
+  text,
+  version,
+}: {
+  base: string;
+  view: StrategyView;
+  text: Text;
+  version: number | undefined;
+}) {
+  const previous = view.version?.previous;
+  if (!previous) return null;
+  const all = view.parts.flatMap((part) =>
+    part.items
+      .filter((item) => item.changedSincePrevious && item.state !== 'verworfen')
+      .map((item) => ({ item, part: part.part })),
+  );
+  // Initiativen eines neuen Hebels stehen mit dem Hebel in der Liste, nicht einzeln (Vorlage)
+  const pairOf = (item: StrategyItem) => item.body.pairing?.join('·') ?? null;
+  const leverPairs = new Set(
+    all.filter(({ item }) => item.kind === 'hebel').map(({ item }) => pairOf(item)),
+  );
+  const changed = all.filter(
+    ({ item }) => !(item.kind === 'initiative' && pairOf(item) && leverPairs.has(pairOf(item))),
+  );
+  const name = (item: StrategyItem) => item.body.short ?? item.body.title;
+  return (
+    <RowGroup label={text.changes(previous.version, changed.length)}>
+      {changed.length === 0 ? (
+        <Row title={text.noChanges} />
+      ) : (
+        changed.map(({ item, part }) => (
+          <Row
+            key={item.id}
+            href={strategyHref(base, { part, version })}
+            renderLink={routerLink}
+            title={
+              item.kind === 'hebel'
+                ? text.changeTitle.hebel(name(item))
+                : item.kind === 'initiative'
+                  ? text.changeTitle.initiative(name(item))
+                  : item.kind === 'swot' && item.body.quadrant && item.code
+                    ? text.changeTitle.swot(
+                        text.quadrants[item.body.quadrant].name,
+                        item.code,
+                        name(item),
+                      )
+                    : name(item)
+            }
+            detail={
+              item.changeNote ??
+              [
+                text.change.newItem,
+                item.state === 'vorschlag' ? text.itemStates.vorschlag : null,
+                item.origin === 'signal' ? text.change.fromSignal : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            }
+            wrap
+          />
+        ))
+      )}
+      <Row
+        href={strategyHref(base, { version: previous.version })}
+        renderLink={routerLink}
+        title={text.viewVersion(previous.version)}
+      />
+    </RowGroup>
+  );
+}
+
+function Questions({ questions, text }: { questions: StrategyQuestion[]; text: Text }) {
+  if (questions.length === 0) return null;
+  return (
+    <RowGroup id="fragen" label={text.questions(questions.length)}>
+      {questions.map((question) => (
+        <Row
+          key={question.id}
+          lead={<Monogram name={question.to.name} />}
+          title={question.question}
+          detail={[
+            text.questionTo(question.to.name, question.topic),
+            question.unknown ? text.unknown : question.answer ? text.answer(question.answer) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          wrap
+        />
+      ))}
+      <p className={cn('px-5 py-3 text-muted-foreground text-sm')}>{text.unknownNote}</p>
+    </RowGroup>
+  );
+}

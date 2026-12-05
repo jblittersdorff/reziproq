@@ -328,6 +328,20 @@ function StepsExample() {
         current="0"
         currentLabel={s.phaseNow}
       />
+      {/* ST-01 (K6-a, Vorlage K6-Strategie): bestätigte Teile mit Haken */}
+      <PhaseSwitch
+        label={s.partsLabel}
+        items={s.parts.map((label, index) => ({
+          key: String(index),
+          label,
+          href: `#teil-${index + 1}`,
+          done: index < 2,
+        }))}
+        shown="2"
+        current="2"
+        currentLabel={s.phaseNow}
+        doneLabel={s.partDone}
+      />
     </div>
   );
 }

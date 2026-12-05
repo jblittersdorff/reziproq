@@ -11,6 +11,7 @@ import { seedPlanVersions } from './hollmann-plan.js';
 import { seedPortfolio } from './hollmann-portfolio.js';
 import { seedFriction } from './hollmann-reibung.js';
 import { seedSelfAssessment } from './hollmann-selbstauskunft.js';
+import { seedStrategy } from './hollmann-strategie.js';
 import { seedJbp } from './hollmann-termin.js';
 import { seedValue, valueKeys } from './hollmann-wert.js';
 import { seedValueReports } from './hollmann-wertbericht.js';
@@ -950,6 +951,14 @@ export async function seedHollmann(
       plan: nid(850),
       sponsor: named(hollmannPeople.maraWeiss),
       supplierLead: named(supplierPeople.kimKaiser),
+    });
+    // ST-01 (K6-a, E-K6-7): Strategie Leiterplatten 2027, Version 2 gilt, Version 3 im Entwurf
+    await seedStrategy(tx, {
+      nid,
+      orgId: hollmann.org.id,
+      materialGroupId: groups.lp.id,
+      saraOst: hollmannPeople.saraOst.id,
+      jonasFeld: hollmannPeople.jonasFeld.id,
     });
     await seedRecordings(tx);
     await tx.execute(sql`select app_demo_schnappschuss(${hollmann.org.id}::uuid, 'start')`);

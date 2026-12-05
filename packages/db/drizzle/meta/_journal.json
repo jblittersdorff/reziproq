@@ -1422,6 +1422,13 @@
       "when": 1796454781942,
       "tag": "0202_k5g_stand_vor5",
       "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1796458155525,
+      "tag": "0203_k6a_strategie",
+      "breakpoints": true
     }
   ]
 }

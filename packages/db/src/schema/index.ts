@@ -40,6 +40,7 @@ export * from './rule-set.js';
 export * from './segment.js';
 export * from './self-assessment.js';
 export * from './sso.js';
+export * from './strategy.js';
 export * from './supplier-account.js';
 export * from './supplier-contact.js';
 export * from './supplier-friction.js';
