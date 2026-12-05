@@ -200,22 +200,8 @@ beforeEach(() => {
 afterEach(tearDownApp);
 
 describe('WG-04 Strategie und Ablauf', () => {
-  it('die Übersicht zeigt die nächste Aufgabe und je Warengruppe Umsatz, Lieferanten, Lead, Ringe und Stand', async () => {
-    renderAt('/warengruppen');
-    expect(
-      await screen.findByText('Dein nächster Schritt · Leiterplatten, Schritt 2 von 10'),
-    ).toBeTruthy();
-    expect(screen.getByText('Messbare Ziele setzen')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Öffnen/ }).getAttribute('href')).toBe(
-      `/warengruppen/${group}/strategie/2`,
-    );
-    const list = screen.getByRole('region', { name: 'Strategien 2027' });
-    expect(within(list).getByText('1 von 2 freigegeben')).toBeTruthy();
-    expect(within(list).getByRole('img', { name: '1 von 10 Schritten fertig' })).toBeTruthy();
-    expect(within(list).getByText('Entwurf')).toBeTruthy();
-    expect(within(list).getByText('noch nicht begonnen')).toBeTruthy();
-    expect(within(list).getByText(/7 Lieferanten · Lead Anna Schmidt/)).toBeTruthy();
-  });
+  // K6-f: Die Übersicht der Strategien ist der Liste der Warengruppen gewichen (Vorlage
+  // WG-Uebersicht); sie prüfen st-01-warengruppen.test.ts und st-01-warengruppen.spec.ts
 
   it('die Ablauf-Leiste zeigt den Stand jedes Schritts als Text; jeder Schritt ist anspringbar', async () => {
     renderAt(`/warengruppen/${group}/strategie/7`);

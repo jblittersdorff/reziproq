@@ -6,11 +6,13 @@ import type {
   CategoryStrategyState,
 } from '@reziproq/shared';
 import { useQuery } from '@tanstack/react-query';
+import { BoxesIcon } from 'lucide-react';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Collapsible } from '@/components/ui/collapsible';
 import { DateList } from '@/components/ui/date-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingState } from '@/components/ui/loading-state';
 import { MeterBar } from '@/components/ui/meter-bar';
@@ -33,7 +35,7 @@ import {
   categoryOverviewQueryOptions,
   materialGroupDetailQueryOptions,
 } from '@/lib/api';
-import { type Locale, useLocale, useMessages } from '@/lib/i18n';
+import { type Locale, useLocale, useMessages, useT } from '@/lib/i18n';
 import { formatKilo, formatMoney, localeTags } from '@/lib/money';
 import { monogram } from '@/lib/monogram';
 import { categoryMessages } from './category-messages';
@@ -163,6 +165,7 @@ function Dates({ dates, text, locale }: { dates: CategoryDate[]; text: Text; loc
 /** Warengruppen (`/warengruppen`, Vorlage WG-Uebersicht) */
 export function CategoryBoardPage() {
   const text = useMessages(categoryMessages);
+  const groupsText = useT().materialGroupsPage;
   const { locale } = useLocale();
   const accessToken = useToken();
   const query = useQuery({
@@ -184,6 +187,38 @@ export function CategoryBoardPage() {
       <div className="flex flex-col gap-5.5">
         <PageTitle title={text.loading} />
         <LoadingState label={text.loading} />
+      </div>
+    );
+  }
+  if (board.groups.length === 0) {
+    // Ohne Warengruppen zwei Wege: anlegen oder importieren (WG-01), sonst der Hinweis auf den Admin
+    return (
+      <div className="flex flex-col gap-5.5">
+        <PageTitle title={board.label.plural} />
+        <EmptyState
+          size="lg"
+          icon={<BoxesIcon aria-hidden />}
+          title={groupsText.emptyTitle}
+          description={board.canManage ? groupsText.emptyText : groupsText.emptyReadOnly}
+          {...(board.canManage
+            ? {
+                action: (
+                  <div className="flex flex-wrap gap-2">
+                    {routerLink({
+                      href: '/einstellungen/warengruppen/neu',
+                      className: buttonVariants(),
+                      children: groupsText.create,
+                    })}
+                    {routerLink({
+                      href: '/einstellungen/warengruppen/import',
+                      className: buttonVariants({ variant: 'secondary' }),
+                      children: groupsText.import,
+                    })}
+                  </div>
+                ),
+              }
+            : {})}
+        />
       </div>
     );
   }

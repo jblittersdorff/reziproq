@@ -97,6 +97,11 @@ beforeEach(() => {
   };
   api.handle = (request) => {
     if (request.url === '/api/warengruppen') return Response.json(overview);
+    // K6-f: Liste und Warengruppe nach WG-Uebersicht und WG-Start
+    if (request.url === '/api/warengruppen-stand') return Response.json(boardOf(overview));
+    if (request.url === `/api/warengruppen/${uuid(10)}/ueberblick`) {
+      return Response.json(overviewOf(detail));
+    }
     // WG-04: Die Übersicht zeigt die Strategien je Warengruppe.
     if (request.url === '/api/warengruppen/strategien') {
       return Response.json({
@@ -155,6 +160,77 @@ beforeEach(() => {
 
 afterEach(tearDownApp);
 
+const noStrategy = {
+  kind: 'keine',
+  year: null,
+  version: null,
+  releasePlannedOn: null,
+  reviewOn: null,
+  openSuggestions: 0,
+  questions: 0,
+  draftByReziproq: false,
+};
+
+/** K6-f: Liste der Warengruppen aus der bisherigen Übersicht */
+function boardOf(source: typeof overview) {
+  const roots = source.groups.filter((entry) => entry.parentId === null);
+  return {
+    label: source.label,
+    canManage: source.canManage,
+    year: 2026,
+    currency: 'EUR',
+    totals: { groups: roots.length, spendCents: 0, securedCents: 0, targetCents: 0 },
+    groups: roots.map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      code: entry.code,
+      lead: entry.lead ? { id: entry.lead.userId, name: entry.lead.name } : null,
+      spendCents: 0,
+      suppliers: entry.supplierCount,
+      strategy: noStrategy,
+      value: null,
+    })),
+    next: null,
+    dates: [],
+  };
+}
+
+/** K6-f: Warengruppe aus dem bisherigen Detail */
+function overviewOf(source: typeof detail) {
+  return {
+    label: source.label,
+    year: 2026,
+    currency: 'EUR',
+    group: {
+      id: source.group.id,
+      name: source.group.name,
+      code: source.group.code,
+      lead: source.group.lead
+        ? { id: source.group.lead.userId, name: source.group.lead.name }
+        : null,
+    },
+    spendCents: 0,
+    suppliers: source.suppliers.length,
+    strategy: noStrategy,
+    next: null,
+    map: null,
+    supplierRows: source.suppliers.map((entry) => ({
+      relationshipId: entry.relationshipId,
+      name: entry.name,
+      spendCents: 0,
+      mandate: 'keins',
+    })),
+    goals: [],
+    value: null,
+    team: source.members.map((member) => ({
+      userId: member.userId,
+      name: member.name,
+      role: member.role,
+    })),
+    dates: [],
+  };
+}
+
 describe('WG-01 Warengruppen in der Oberfläche', () => {
   it('Kunde A mit „Werkstoffgruppe“ sieht das Wort in Navigation und Titeln, Kunde B „Warengruppe“', async () => {
     api.me = {
@@ -176,7 +252,9 @@ describe('WG-01 Warengruppen in der Oberfläche', () => {
     api.me = { ...anna, orgRole: 'admin' };
     api.permissions = actionsFor.admin;
     api.handle = (request) =>
-      request.url === '/api/warengruppen' ? Response.json({ ...overview, label }) : undefined;
+      request.url === '/api/warengruppen-stand'
+        ? Response.json(boardOf({ ...overview, label }))
+        : undefined;
     renderAt('/warengruppen');
     expect(await screen.findByRole('heading', { level: 1, name: 'Warengruppen' })).toBeTruthy();
   });
@@ -196,9 +274,11 @@ describe('WG-01 Warengruppen in der Oberfläche', () => {
   it('der Lead pflegt Team und Produktgruppen', async () => {
     renderAt(`/warengruppen/${uuid(10)}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Elektronik' })).toBeTruthy();
-    const suppliers = screen.getByRole('region', { name: 'Lieferanten' });
-    expect(within(suppliers).getByText('aus Spend')).toBeTruthy();
+    const suppliers = screen.getByRole('region', { name: /^Lieferanten · / });
+    expect(within(suppliers).getByText(detail.suppliers[0]?.name ?? '')).toBeTruthy();
 
+    // K6-f: Team und Produktgruppen pflegen steht aufklappbar unter der Warengruppe
+    fireEvent.click(await screen.findByText('Team und Produktgruppen pflegen'));
     fireEvent.click(screen.getByRole('button', { name: 'Team bearbeiten' }));
     fireEvent.click(screen.getByRole('button', { name: 'Person hinzufügen' }));
     fireEvent.change(screen.getByLabelText('Person'), { target: { value: 'ben' } });
@@ -220,11 +300,13 @@ describe('WG-01 Warengruppen in der Oberfläche', () => {
     expect(await screen.findByText('Steuergeräte')).toBeTruthy();
   });
 
-  it('ohne Recht sieht man Team und Produktgruppen, aber keine Knöpfe', async () => {
+  it('ohne Recht sieht man das Team, aber nichts zum Pflegen', async () => {
     detail = { ...detail, canEdit: false };
     api.permissions = actionsFor.viewer;
     renderAt(`/warengruppen/${uuid(10)}`);
-    expect(await screen.findByText('Leiterplatten')).toBeTruthy();
+    const team = await screen.findByRole('region', { name: /^Team · / });
+    expect(within(team).getByText(detail.members[0]?.name ?? '')).toBeTruthy();
+    expect(screen.queryByText('Team und Produktgruppen pflegen')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Team bearbeiten' })).toBeNull();
     expect(screen.queryByLabelText('Produktgruppe anlegen')).toBeNull();
   });
