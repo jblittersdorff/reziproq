@@ -39,6 +39,7 @@ import { appNow } from '@/lib/clock';
 import { useLocale, useMessages } from '@/lib/i18n';
 import { localeTags } from '@/lib/money';
 import { mailDraftMessages } from './mail-draft-messages';
+import { OfferCheckCard } from './offer-check-card';
 
 /**
  * PO-01 (K2-d.3b, K2-d.4b): Entwurf „Zusagen aus Mail“ nach der Vorlage K2-Mail-Zusage. Die Seite
@@ -319,6 +320,8 @@ function Draft({ data, back }: { data: MailCommitmentsView; back: React.ReactNod
                   name={counterpart}
                 />
               )}
+              {/* K7-b.1 (PO-01 Ablauf 7, T7-12): Angebot gegen Zusage und Protokoll */}
+              {data.offer && <OfferCheckCard offer={data.offer} />}
               {!data.mandate?.blocked && (
                 <AiDraft
                   heading={text.reply(data.ownOrganization)}

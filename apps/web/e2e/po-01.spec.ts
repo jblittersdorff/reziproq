@@ -69,6 +69,7 @@ const view: MailCommitmentsView = {
     text: 'Guten Tag Kim Kaiser,\n\ndanke für die Rückmeldung. So halten wir es fest:\n- Musterteile Starrflex bis Fr 11.12. (Kim Kaiser)\n- 8D-Bericht Charge 4711 bis Fr 27.11. (Nils Ott)\n- Zeichnung Rev. C bis Mo 30.11. (Jan-Luka von Blittersdorff)\n\nAlle Punkte stehen jetzt in Reziproq; bitte bestätigen Sie sie kurz über den Link, den Sie gleich bekommen.\n\nViele Grüße\nJan-Luka von Blittersdorff',
   },
   mandate: null,
+  offer: null,
   canDecide: true,
   outcome: null,
 };

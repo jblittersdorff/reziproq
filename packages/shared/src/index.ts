@@ -77,6 +77,7 @@ export * from './my-agent.js';
 export * from './my-day.js';
 export * from './next-cycle.js';
 export * from './notifications.js';
+export * from './offer-check.js';
 export * from './opportunities.js';
 export * from './organization.js';
 export * from './permissions.js';

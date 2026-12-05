@@ -43,7 +43,13 @@ import { mandateForCheck, workerLevelForRelationship } from '../mandates/mandate
 import { ownRelationship, sroOf } from '../suppliers/team.service.js';
 import { recordDone } from '../today/erledigt.js';
 import { assignConfidence, autoAssignThreshold } from './assign-confidence.js';
-import { type MailCommitmentsContent, replyText, resolveCommitments } from './mail-commitments.js';
+import {
+  type MailCommitmentsContent,
+  monthOf,
+  offerReplyText,
+  replyText,
+  resolveCommitments,
+} from './mail-commitments.js';
 import { type MailItem, mailExtractionSchema, parseMailLocally } from './mail-extract.js';
 import { mailTermsSchema, mailTermsSystem, parseTermsLocally } from './mail-terms.js';
 import {
@@ -53,6 +59,7 @@ import {
   removeLinks,
   validSummary,
 } from './mail-text.js';
+import { offerCheckIn } from './offer-check-data.js';
 import { considerRoutineReply } from './routine-replies.js';
 
 const forbidden = () => new ForbiddenException({ statusCode: 403, code: 'keine_berechtigung' });
@@ -436,7 +443,9 @@ export class MailsService implements OnModuleInit {
     const terms =
       basis.version !== null || basis.focus ? await this.findTerms(orgId, userId, mail) : [];
     await this.tenant.run({ userId, organizationId: orgId }, async (tx) => {
-      if (items.length === 0 && terms.length === 0) {
+      // PO-01 Ablauf 7 (K7-b.1, T7-12): Angebot gegen offene Zusagen, Protokoll und Notizen
+      const offer = await offerCheckIn(tx, relationshipId, mail.bodyText);
+      if (items.length === 0 && terms.length === 0 && !offer) {
         await tx
           .update(schema.filedMail)
           .set({ extracted: { commitments: [] } })
@@ -486,6 +495,7 @@ export class MailsService implements OnModuleInit {
       // Ohne bestätigtes Mandat bei einem Fokuslieferanten keine Antwort (MD-01 Pflicht)
       const missing = basis.version === null && basis.focus && terms.length > 0;
       const blocked = missing || checks.some((check) => check.status === 'outside');
+      const deviates = offer?.status === 'abweichung';
       const content: MailCommitmentsContent = {
         sender,
         commitments,
@@ -493,8 +503,13 @@ export class MailsService implements OnModuleInit {
           to: mail.fromEmail,
           subject: `AW: ${mail.subject || 'Ihre Mail'}`.slice(0, 200),
           // Eine Antwort, die eine Grenze überschreitet, bereitet Reziproq nicht vor (MD-01)
-          text: blocked ? '' : replyText({ sender: sender.name, commitments, signer }),
+          text: blocked
+            ? ''
+            : offer && deviates
+              ? offerReplyText({ sender: sender.name, offer, signer })
+              : replyText({ sender: sender.name, commitments, signer }),
         },
+        ...(offer ? { offer } : {}),
         ...(terms.length > 0
           ? {
               mandate: {
@@ -522,7 +537,9 @@ export class MailsService implements OnModuleInit {
           objectId: mailId,
           subject: (blocked
             ? `Mail von ${sender.name}: Antwort nicht vorbereitet, außerhalb des Mandats`
-            : `Zusagen aus der Mail von ${sender.name}`
+            : offer && deviates
+              ? `Angebot von ${sender.name}: Basis ${monthOf(offer.offeredBase)} statt ${monthOf(offer.agreedBase)}`
+              : `Zusagen aus der Mail von ${sender.name}`
           ).slice(0, 200),
           content: JSON.stringify(content),
           model: 'reziproq',
@@ -541,6 +558,21 @@ export class MailsService implements OnModuleInit {
             text: `${check.status === 'outside' ? 'Antwort nicht vorbereitet · ' : ''}${checkSentence(check)}`,
             sources: mandateSources,
           })),
+          ...(offer && deviates
+            ? [
+                {
+                  text: `Angebot weicht ab: Basis ${monthOf(offer.offeredBase)} statt ${monthOf(offer.agreedBase)}${
+                    offer.amountCents !== null &&
+                    offer.volumeCents !== null &&
+                    offer.costSharePercent !== null &&
+                    offer.changePercent !== null
+                      ? `; ${offer.volumeCents / 100} € × ${offer.costSharePercent} % × ${offer.changePercent} % = ${offer.amountCents / 100} € Mehrkosten im Jahr`
+                      : ''
+                  }`,
+                  sources: [mailSource],
+                },
+              ]
+            : []),
           ...commitments.map((entry) => ({
             text: `${entry.title}${entry.dueOn ? ` bis ${entry.dueOn}` : ''} (${entry.ownerName})`,
             sources: [mailSource],

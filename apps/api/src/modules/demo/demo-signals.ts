@@ -15,6 +15,11 @@ export interface ForwardSignal {
   subject: string;
   from: { name: string; email: string };
   body: string;
+  /**
+   * K7-b.1 (E-K7-8): Monatswert einer Reihe, der zur Mail feststeht (endgültiger Monatswert statt
+   * des vorläufigen); die Regie schreibt ihn vor der Mail
+   */
+  series?: { source: string; period: string; value: number };
 }
 
 /**
@@ -82,6 +87,16 @@ export const demoSignals: Record<
     subject: '8D-Bericht Charge 4711',
     from: { name: supplierPeople.nilsOtt.name, email: supplierPeople.nilsOtt.email },
     body: 'Hallo Herr von Blittersdorff,\nanbei der 8D-Bericht zur Charge 4711 wie besprochen.\nViele Grüße\nNils Ott',
+  },
+  // PO-01 Ablauf 7 (K7-b.1, Drehbuch K7 Schritt 4, Vorlage K7-Mail): Angebot mit Basis November
+  // statt Oktober; Kupfer Oktober bis November endgültig +5 % (E-K7-8)
+  mail_kupferangebot: {
+    kind: 'forwarded_mail',
+    forwardedBy: hollmannPeople.janLuka.id,
+    subject: 'Angebot Preisgleitklausel Kupfer',
+    from: { name: supplierPeople.leaBrandt.name, email: supplierPeople.leaBrandt.email },
+    body: 'Hallo Herr Feld,\nwie im JBP zugesagt, anbei unser Angebot für die Preisgleitklausel Kupfer. Als Basis schlagen wir den November 2026 vor, Schwelle 5 %, Anpassung quartalsweise in beide Richtungen.\nViele Grüße\nLea Brandt',
+    series: { source: 'Kupferindex (Demo-Daten)', period: '2026-11-01', value: 105 },
   },
   // K4-d.4c: der 24. Eilabruf in 12 Monaten, Baureihe X mit 4 Tagen Vorlauf
   eilabruf_rheintal: {

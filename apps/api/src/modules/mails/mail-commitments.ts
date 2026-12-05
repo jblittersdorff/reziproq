@@ -1,4 +1,4 @@
-import type { MailMandate } from '@reziproq/shared';
+import type { MailMandate, OfferCheck } from '@reziproq/shared';
 import { type MailItem, spanOf } from './mail-extract.js';
 
 // PO-01 (K2-d.3): Aus den erkannten Zusagen einer Mail wird der Entwurf „Zusagen aus Mail“: Person
@@ -32,6 +32,48 @@ export interface MailCommitmentsContent {
   reply: { to: string; subject: string; text: string };
   /** K2-g.3 (E-K2-53): Prüfung gegen das Mandat; bei blocked ist die Antwort leer */
   mandate?: MailMandate;
+  /** PO-01 Ablauf 7 (K7-b.1, T7-12): Angebot gegen Zusage und Protokoll */
+  offer?: OfferCheck;
+}
+
+const monthNames = [
+  'Januar',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember',
+];
+/** „Oktober 2026“ */
+export const monthOf = (period: string) =>
+  `${monthNames[Number(period.slice(5, 7)) - 1] ?? ''} ${period.slice(0, 4)}`;
+
+/**
+ * K7-b.1 (Vorlage K7-Mail): Antwort auf ein Angebot mit anderer Basis, freundlich mit Verweis auf
+ * die Vereinbarung; sendet nie Reziproq, sondern ein Mensch nach Prüfung
+ */
+export function offerReplyText(input: { sender: string; offer: OfferCheck; signer: string }) {
+  const from =
+    input.offer.agreedFrom.kind === 'zusage'
+      ? 'wie im JBP vereinbart'
+      : input.offer.agreedFrom.kind === 'protokoll'
+        ? 'wie im Protokoll festgehalten'
+        : 'wie besprochen';
+  return [
+    `Guten Tag ${input.sender},`,
+    '',
+    `vielen Dank für Ihr Angebot zur Preisgleitklausel ${input.offer.material}. ${from.charAt(0).toUpperCase()}${from.slice(1)}, gehen wir von der Basis ${monthOf(input.offer.agreedBase)} aus, nicht ${monthOf(input.offer.offeredBase)}.`,
+    `Bitte schicken Sie uns das Angebot auf dieser Basis; alles andere passt für uns.`,
+    '',
+    'Viele Grüße',
+    input.signer,
+  ].join('\n');
 }
 
 /** Wörter, an denen zwei Zusagen als dieselbe gelten: lange Wörter und alles mit Ziffern */

@@ -175,6 +175,7 @@ export class MailDraftsService {
       commitments: content.commitments,
       reply: content.reply,
       mandate: content.mandate ?? null,
+      offer: content.offer ?? null,
       canDecide: draft.status === 'draft' && (await this.canDecide(tx, auth, draft.relationshipId)),
       outcome: content.outcome
         ? {

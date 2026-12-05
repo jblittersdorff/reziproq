@@ -770,6 +770,16 @@ export class DemoRegieService {
       )?.relationshipId;
       if (relationshipId) item = callOffItem(signal, relationshipId, demoNow, externalId);
     } else {
+      // K7-b.1 (E-K7-8): der Monatswert, der zur Mail feststeht, steht vor der Mail in der Reihe
+      if (signal.series) {
+        const { source, period, value } = signal.series;
+        await this.tenant.run(session, (tx) =>
+          tx.execute(sql`
+            insert into market_series_point (org_id, source_id, period, value)
+            select org_id, id, ${period}::date, ${value} from market_source where name = ${source}
+            on conflict (source_id, period) do update set value = excluded.value`),
+        );
+      }
       const [forwarder] = await this.tenant.run(
         session,
         async (tx) =>

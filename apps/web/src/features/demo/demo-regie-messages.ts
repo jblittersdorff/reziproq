@@ -94,6 +94,10 @@ export const demoRegieMessages = defineMessages({
       // K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“
       // SI-01 (K5-g.1): Drehbuch „Deal Rheintal“, Schritt 2
       deal: 'Rheintal schlägt Deal vor',
+      // PO-01 Ablauf 7 (K7-b.1): Drehbuch K7, Schritt 4
+      offer: 'Mail Kupferangebot',
+      playedOffer:
+        'Mail Kupferangebot ist da: zugeordnet und gegen Zusage und Protokoll geprüft. Der Entwurf mit der Abweichung liegt in Kurz prüfen.',
       // MS-01 (K6-e.3): Drehbuch K6, Schritt 2
       copper: 'Kupferpreis +8 %',
       playedCopper: (applied: boolean): string =>
@@ -117,7 +121,7 @@ export const demoRegieMessages = defineMessages({
       playedRush:
         'Eilabruf Rheintal ist da: als Reibung gebucht, „Prognose gegen Preis“ ist nachgerechnet.',
       note: 'Jedes Signal läuft durch dieselben Dienste wie im Betrieb: Triage, Worker, Entwürfe, Erledigt.',
-      more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Mail Kupferangebot, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
+      more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail von Kim Kaiser ist da: Reziproq hat sie selbst zugeordnet (Erledigt).'
@@ -364,6 +368,9 @@ export const demoRegieMessages = defineMessages({
       note: 'Every signal runs through the same services as in production: triage, workers, drafts, done.',
       rush: 'Rheintal rush call-off',
       deal: 'Rheintal proposes a deal',
+      offer: 'Copper offer mail',
+      playedOffer:
+        'Copper offer mail arrived: assigned and checked against the commitment and the minutes. The draft with the deviation is in Quick review.',
       copper: 'Copper price +8 %',
       playedCopper: (applied: boolean): string =>
         applied
@@ -385,7 +392,7 @@ export const demoRegieMessages = defineMessages({
             : 'Mail with 8D report is in.',
       playedRush:
         'Rheintal rush call-off is in: booked as friction, “Forecast for price” is recalculated.',
-      more: 'Silesia Guss delivery delay, Rheintal reports delivery performance, copper offer mail, Moldau first sample delayed and multilayer offers come with their chapters.',
+      more: 'Silesia Guss delivery delay, Rheintal reports delivery performance, Moldau first sample delayed and multilayer offers come with their chapters.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail from Kim Kaiser is in: Reziproq assigned it itself (done).'

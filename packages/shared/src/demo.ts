@@ -185,6 +185,8 @@ export const demoSignalKeys = [
   'rheintal_schlaegt_deal_vor',
   // MS-01 (K6-e.3): Drehbuch K6, Schritt 2; Novemberwert der Kupferkurve, dann der 06:00-Lauf
   'kupferpreis_plus_8',
+  // PO-01 Ablauf 7 (K7-b.1): Drehbuch K7, Schritt 4; Angebot von Lea Brandt mit Basis November
+  'mail_kupferangebot',
 ] as const;
 export type DemoSignalKey = (typeof demoSignalKeys)[number];
 

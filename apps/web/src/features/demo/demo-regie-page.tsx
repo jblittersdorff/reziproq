@@ -166,11 +166,13 @@ export function DemoRegiePage() {
                 ? text.signals.playedDeal(result.status === 'applied')
                 : key === 'kupferpreis_plus_8'
                   ? text.signals.playedCopper(result.status === 'applied')
-                  : key === 'annahmequote_setzen'
-                    ? text.signals.playedQuota
-                    : key === 'mail_8d_bericht'
-                      ? text.signals.playedReceipt(where)
-                      : text.signals.played(where),
+                  : key === 'mail_kupferangebot'
+                    ? text.signals.playedOffer
+                    : key === 'annahmequote_setzen'
+                      ? text.signals.playedQuota
+                      : key === 'mail_8d_bericht'
+                        ? text.signals.playedReceipt(where)
+                        : text.signals.played(where),
         tone: 'success',
       });
       refresh();
@@ -367,6 +369,14 @@ export function DemoRegiePage() {
                 onClick={() => signal.mutate('kupferpreis_plus_8')}
               >
                 {text.signals.copper}
+              </Button>
+              {/* PO-01 Ablauf 7 (K7-b.1): Drehbuch K7, Schritt 4 */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('mail_kupferangebot')}
+              >
+                {text.signals.offer}
               </Button>
               {/* K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“ */}
               <Button

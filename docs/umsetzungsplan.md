@@ -158,6 +158,10 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Angebot verdienter Autonomie ab 40 Fällen, 95 % und Goldset, Mappe nach K5-Autonomie, Annehmen mit Token bis zur Obergrenze (T5-21, T5-AU1 bis T5-AU3).
   - Routineantworten auf Vorbereiten und Erledigen, Zurücknehmen setzt die Stufe zurück; Kennzeichnung jeder Nachricht in der Mitte (T5-18); Drehbuch „Autonomie wird verdient“ als E2E.
   - Voller Lauf: Unit 423 Dateien grün (4985 Tests), E2E 310 grün.
+- K7-b: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K7-8 ff.). Schritte:
+  - K7-b.1 Angebot prüfen (PO-01 Ablauf 7, T7-12): Basis eines Angebots gegen offene Zusage, Protokoll und Notiz, Abweichung mit Betrag und Rechenweg aus den Marktdaten im Entwurf „Zusagen aus Mail“, Antwort mit Verweis auf die vereinbarte Basis; Regie „Mail Kupferangebot“ (E-K7-8).
+  - K7-b.2 Seitenbereich des Mail-Add-ins nach Vorlage K7-Mail: Zuordnung, „Geprüft von Reziproq“, Vorbereitet (Zusage erfüllt, Antwort als Entwurf), Antwort prüfen und Akte öffnen; jeder Aufruf über den Kanal Mail mit Prüfung und Aktion (K7-a), in Erledigt mit Kanal.
+  - K7-b.3 Drehbuch K7 Schritt 4 als E2E (Regie Do 17.12., „Mail Kupferangebot“, Seitenbereich in der Vorschau).
 - K7-a: Umfang am 05.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go, Empfehlungen als E-K7-6 ff.). Schritte:
   - K7-a.1 Daten und Prüfung: `channel_link`, `channel_action`, `channel_policy`, `channel_user_setting` (org_private); Katalog je Kanal nach KA-01, Standard-Richtlinie (alle Kanäle an, Freigaben im Chat an), Trigger gegen Werkzeuge, die gegenüber binden (T7-KA4); Prüfung jedes Aufrufs und Aktion als Nachweis (T7-08, T7-13); Schnittstellen `/api/kanaele` für Admin und Person (E-K7-7).
 - K7-a fertig am 05.12.2026 (ein Commit: K7-a.1; Entscheidungen E-K7-6 und E-K7-7):

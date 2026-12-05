@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { mandateCheckSchema } from './mandate-check.js';
+import { offerCheckSchema } from './offer-check.js';
 
 // IN-04: Wichtige Mails mit Lieferanten ablegen, über das Outlook-Add-in oder per Weiterleitung.
 // Nur die Käuferseite sieht sie; „Nur ich“ (private) nur die Person, die sie abgelegt hat.
@@ -122,6 +123,8 @@ export const mailCommitmentsViewSchema = z.object({
    * kein bestätigtes Mandat gilt (missing). null, wenn die Mail keine solche Bedingung nennt.
    */
   mandate: mailMandateSchema.nullable(),
+  /** PO-01 Ablauf 7 (K7-b.1, T7-12): Angebot gegen Zusage und Protokoll; null ohne Angebot */
+  offer: offerCheckSchema.nullable().default(null),
   /** Darf anpassen, verwerfen und freigeben */
   canDecide: z.boolean(),
   /** Nach der Freigabe (K2-d.4): was angelegt und gesendet wurde; sonst null */
