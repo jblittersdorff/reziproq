@@ -19,7 +19,10 @@ export const demoScenarioKeys = [
 ] as const;
 export type DemoScenarioKey = (typeof demoScenarioKeys)[number];
 
-/** Bereit ist, was die Pakete bis heute bauen; sonst das Paket, mit dem das Drehbuch kommt */
+/**
+ * Bereit ist, was die Pakete bis heute bauen; sonst das Paket, mit dem das Drehbuch kommt. Seit Z
+ * sind alle Drehbücher gebaut (Z-b, Lückensuche F3: vorher stand bei K5 bis K8 noch „folgt mit“).
+ */
 export const demoScenarioPackage: Record<DemoScenarioKey, string | null> = {
   morgen: null,
   // K4-d.4: Mappe und Warum; K4-f.4: Monat vorspulen
@@ -28,12 +31,12 @@ export const demoScenarioPackage: Record<DemoScenarioKey, string | null> = {
   // K3-f.1: JBP-Woche mit Sprungmarken
   jbp: null,
   monat: null,
-  deal: 'K5',
-  privat: 'K5',
-  autonomie: 'K5',
-  strategie: 'K6',
-  kanaele: 'K7',
-  warengruppe: 'K8',
+  deal: null,
+  privat: null,
+  autonomie: null,
+  strategie: null,
+  kanaele: null,
+  warengruppe: null,
 };
 
 type Scenario = { title: string; detail: string };
@@ -229,6 +232,13 @@ export const demoRegieMessages = defineMessages({
       miaKuhn: 'Mia Kuhn · Rheintal',
       // E-K4-12 (K4-c.5): Controlling bei Hollmann
       ninaGraf: 'Nina Graf · Controlling',
+      // Z-b (S20): Personen der Drehbücher K4, K6 und K8
+      maraWeiss: 'Mara Weiß · Sponsor',
+      jonasFeld: 'Jonas Feld · Commodity Manager',
+      tomBerg: 'Tom Berg · Lead Elektronik',
+      paulHahn: 'Paul Hahn · Lead Guss',
+      maxKlein: 'Max Klein · Lead Kunststoff',
+      lenaSchuster: 'Lena Schuster · Saar Circuits',
       active: 'aktiv',
       note: 'Rheintal hat eine eigene Akte mit eigener Seite. Die Rolle wechselt das Fenster, nicht die Daten.',
       // E-K2-18 (K2-d.7c), E-K3-37 (K3-f.2): Link-Seite einer Person von Rheintal im zweiten Fenster
@@ -558,6 +568,12 @@ export const demoRegieMessages = defineMessages({
       tomWeber: 'Tom Weber · Rheintal',
       miaKuhn: 'Mia Kuhn · Rheintal',
       ninaGraf: 'Nina Graf · Controlling',
+      maraWeiss: 'Mara Weiß · Sponsor',
+      jonasFeld: 'Jonas Feld · Commodity Manager',
+      tomBerg: 'Tom Berg · Lead Electronics',
+      paulHahn: 'Paul Hahn · Lead Castings',
+      maxKlein: 'Max Klein · Lead Plastics',
+      lenaSchuster: 'Lena Schuster · Saar Circuits',
       active: 'active',
       note: 'Rheintal has its own file with its own page. The role changes the window, not the data.',
       links: 'Open links',

@@ -278,6 +278,13 @@ export const demoRoles = [
   { id: 'rheintal-mia-kuhn', key: 'miaKuhn' },
   // E-K4-12 (K4-c.5): Nina Graf, Controlling bei Hollmann; mit Konto oder über ihren Link
   { id: 'hollmann-nina-graf', key: 'ninaGraf' },
+  // Z-b (Lückensuche S20): weitere Personen der Drehbücher K4, K6 und K8 ohne getippte Adresse
+  { id: 'hollmann-mara-weiss', key: 'maraWeiss' },
+  { id: 'hollmann-jonas-feld', key: 'jonasFeld' },
+  { id: 'hollmann-tom-berg', key: 'tomBerg' },
+  { id: 'hollmann-paul-hahn', key: 'paulHahn' },
+  { id: 'hollmann-max-klein', key: 'maxKlein' },
+  { id: 'saar-lena-schuster', key: 'lenaSchuster' },
 ] as const;
 export type DemoRoleKey = (typeof demoRoles)[number]['key'];
 

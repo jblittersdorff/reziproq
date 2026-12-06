@@ -116,9 +116,9 @@ describe('DM-01 Demo-Regie', () => {
     expect(await screen.findByText('Mo 23.11., 07:30')).toBeTruthy();
     const scenario = screen.getByRole('region', { name: 'Szenario' });
     expect(within(scenario).getByText('Morgen mit Reziproq')).toBeTruthy();
-    // Morgen, Warum (K4-d.4), Mail rein, JBP-Woche (K3-f) und seit K4-f.4 Monat vorspulen
-    expect(within(scenario).getAllByText('bereit')).toHaveLength(5);
-    expect(within(scenario).queryAllByText('folgt mit K4')).toHaveLength(0);
+    // Seit Z sind alle elf Drehbücher bereit (Z-b, F3); keines steht mehr als „folgt mit …“
+    expect(within(scenario).getAllByText('bereit')).toHaveLength(11);
+    expect(within(scenario).queryAllByText(/^folgt mit/)).toHaveLength(0);
     const role = screen.getByRole('region', { name: 'Rolle' });
     expect(
       within(role).getByRole('link', { name: 'Jan-Luka · SRO' }).getAttribute('aria-current'),
@@ -126,6 +126,13 @@ describe('DM-01 Demo-Regie', () => {
     expect(
       within(role).getByRole('link', { name: 'Kim Kaiser · Rheintal' }).getAttribute('href'),
     ).toBe('/demo/als/rheintal-kim-kaiser');
+    // Z-b (S20): Personen der Drehbücher K4, K6 und K8 ohne getippte Adresse
+    expect(
+      within(role)
+        .getByRole('link', { name: 'Jonas Feld · Commodity Manager' })
+        .getAttribute('href'),
+    ).toBe('/demo/als/hollmann-jonas-feld');
+    expect(within(role).getByRole('link', { name: 'Lena Schuster · Saar Circuits' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Abspielen' })).toHaveProperty('checked', true);
   });
 
