@@ -298,12 +298,14 @@ import {
   type RequestValidation,
   type ResolveConflict,
   type ReviewDecision,
+  type ReviewRecord,
   type RoadmapRelease,
   ratingAssignmentListSchema,
   ratingDetailSchema,
   relationshipSegmentsSchema,
   relationshipsResponseSchema,
   releasedFeedbackWaveSchema,
+  reviewPackViewSchema,
   reviewResultSchema,
   reviewStackSchema,
   roadmapListSchema,
@@ -6418,6 +6420,34 @@ export const sourcingAwardToken = (accessToken: string, eventId: string) =>
 
 export const awardSourcing = (accessToken: string, eventId: string, body: SourcingAward) =>
   sendJson('POST', `/mappe/vergabe/${eventId}/vergeben`, body, sourcingFolderSchema, accessToken);
+
+// RV-01 (K8-f): Review-Vorlage; senden und Beschlüsse festhalten nur der Lead
+export const reviewPackQueryOptions = (accessToken: string, id: string) =>
+  queryOptions({
+    queryKey: ['mappe', 'review', id],
+    queryFn: () => getJson(`/mappe/review/${id}`, reviewPackViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const sendReviewPack = async (accessToken: string, id: string) => {
+  const { confirm } = await sendJson(
+    'POST',
+    `/mappe/review/${id}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `/mappe/review/${id}/senden`,
+    { token: confirm },
+    reviewPackViewSchema,
+    accessToken,
+  );
+};
+
+export const recordReviewPack = (accessToken: string, id: string, body: ReviewRecord) =>
+  sendJson('POST', `/mappe/review/${id}/beschluesse`, body, reviewPackViewSchema, accessToken);
 
 // VG-01 (K8-e): Verhandlung der Agenten je Bieter beim Käufer
 const negotiationPath = (groupId: string, eventId: string, relationshipId: string) =>

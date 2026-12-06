@@ -4,6 +4,7 @@ import { DealFolderPage } from '@/features/deals/deal-folder-page';
 import { MandateProposalPage } from '@/features/mandates/mandate-proposal-page';
 import { MailDraftPage } from '@/features/postfach/mail-draft-page';
 import { SegmentMappePage } from '@/features/relationships/segment-mappe-page';
+import { ReviewPackPage } from '@/features/strategy/review-pack-page';
 import { ShareFolderPage } from '@/features/strategy/share-folder-page';
 import { SourcingFolderPage } from '@/features/strategy/sourcing-folder-page';
 import { StrategyFolderPage } from '@/features/strategy/strategy-folder-page';
@@ -35,6 +36,8 @@ export const Route = createFileRoute('/_app/mappe/$art/$id')({
     if (art === 'anteile') return <ShareFolderPage key={id} runId={id} />;
     // VG-01 (K8-d.3): Mappe „<Familie> vergeben“ je Vergabe
     if (art === 'vergabe') return <SourcingFolderPage key={id} eventId={id} />;
+    // RV-01 (K8-f): Mappe „Review <Warengruppe> <Quartal> vorbereiten“
+    if (art === 'review') return <ReviewPackPage key={id} id={id} />;
     return <MapPage id={id} />;
   },
 });

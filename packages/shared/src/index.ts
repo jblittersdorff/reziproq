@@ -93,6 +93,7 @@ export * from './protocol.js';
 export * from './ratings.js';
 export * from './relationships.js';
 export * from './review.js';
+export * from './review-pack.js';
 export * from './roadmap.js';
 export * from './round-proposal.js';
 export * from './rounds.js';

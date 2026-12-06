@@ -1401,6 +1401,16 @@ export const layerRegister: Record<string, LayerEntry> = {
       set_by: 'probe',
     }),
   },
+  // RV-01 (K8-f, E-K8-23): Vorlage des Reviews nur beim Käufer; je Warengruppe und Tag eine
+  review_pack: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      review_on: '2027-03-17',
+      content: JSON.stringify({}),
+      facts: JSON.stringify([]),
+    }),
+  },
   // WZ-01 (K8-b.1): Soll-Kosten nur beim Käufer (T8-06)
   cost_family: {
     kind: 'org_private',

@@ -54,6 +54,8 @@ export function dueTitle(t: ReturnType<typeof useT>, item: DueItem) {
       ? t.start.dueSharesAdjust(item.hypothesis.group, folder.year)
       : t.start.dueHypothesisRisk(item.detail);
   }
+  // RV-01 (K8-f): Review-Vorlage prüfen und senden
+  if (item.kind === 'review_pack') return t.start.dueReviewPack(item.detail);
   // VG-01 (K8-d): Anfragen senden, vergeben, Zuschläge und Absagen senden
   if (item.kind === 'sourcing') {
     const step = item.sourcing?.step;

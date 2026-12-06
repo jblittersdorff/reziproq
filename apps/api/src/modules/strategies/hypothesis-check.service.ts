@@ -21,6 +21,7 @@ import { inOrgClock } from '../../common/org-clock.js';
 import { workerEnabled } from '../agents/worker-levels.js';
 import { berlinDate } from '../today/berlin.js';
 import { recordDone } from '../today/erledigt.js';
+import { ReviewPackService } from './review-pack.service.js';
 import { SharesService } from './shares.service.js';
 
 // WT-01 Ablauf (K8-a.2, E-K8-9, E-K8-11): Täglich um 06:00 prüft `hypothesis.check_assumptions` alle
@@ -80,6 +81,7 @@ export class HypothesisCheckService {
     @Inject(AccountStore) private readonly accounts: AccountStore,
     @Inject(ActionDueStore) private readonly store: ActionDueStore,
     @Inject(SharesService) private readonly shares: SharesService,
+    @Inject(ReviewPackService) private readonly reviews: ReviewPackService,
   ) {}
 
   async runDaily(organizationIds?: string[]): Promise<number> {
@@ -88,11 +90,13 @@ export class HypothesisCheckService {
     for (const orgId of organizations) {
       try {
         checked += await inOrgClock(this.accounts, orgId, () =>
-          this.tenant.run({ userId: systemUser, organizationId: orgId }, async (tx) =>
-            (await workerEnabled(tx, orgId, hypothesisWorkerKey))
-              ? this.check(tx, orgId, currentTime())
-              : 0,
-          ),
+          this.tenant.run({ userId: systemUser, organizationId: orgId }, async (tx) => {
+            if (!(await workerEnabled(tx, orgId, hypothesisWorkerKey))) return 0;
+            const checked = await this.check(tx, orgId, currentTime());
+            // RV-01 (K8-f, E-K8-7): Review-Vorlage 10 Arbeitstage vor dem Review
+            await this.reviews.draftDue(tx, orgId, berlinDate(currentTime()));
+            return checked;
+          }),
         );
       } catch (error) {
         this.logger.warn(
@@ -392,6 +396,8 @@ export class HypothesisCheckService {
             select value from kpi_reading
             where org_id = ${orgId} and key = ${body.watch.kpi} and measured_on <= ${today}
               and (material_group_id is null or material_group_id = ${version.group})
+              -- Ein Ziel misst über alle Lieferanten; Werte je Lieferant zählen hier nicht (K8-f)
+              and relationship_id is null
             order by measured_on desc, created_at desc limit 1`)
         ).rows;
         const linked = hypotheses

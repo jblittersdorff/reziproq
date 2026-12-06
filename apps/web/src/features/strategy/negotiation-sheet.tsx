@@ -121,7 +121,7 @@ export function NegotiationSheet({
                     text.by(round.authorOrg, round.authorKind !== 'reziproq'),
                   ].join(' · ')}
                   wrap
-                  value={<Badge variant="shared">Reziproq</Badge>}
+                  value={<Badge variant="shared">{text.reziproqChip}</Badge>}
                 />
               ))
             )}

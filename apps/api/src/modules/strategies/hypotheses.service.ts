@@ -209,7 +209,12 @@ export class HypothesesService {
 
   /** Warengruppe nach der Freigabe: Pipeline, Hypothesen, Zielwächter */
   steering(auth: AuthContext, groupId: string): Promise<CategorySteering> {
-    return this.scope(auth, groupId, async (tx) => {
+    return this.scope(auth, groupId, (tx) => this.steeringOf(tx, groupId));
+  }
+
+  /** Dasselbe in einer offenen Sitzung, z. B. für die Review-Vorlage (RV-01, K8-f) */
+  async steeringOf(tx: TenantTransaction, groupId: string): Promise<CategorySteering> {
+    {
       const version = await this.versionOf(tx, groupId);
       if (!version) {
         return categorySteeringSchema.parse({
@@ -273,7 +278,7 @@ export class HypothesesService {
         goals: await this.goalsOf(tx, version.id),
         checkedAt: checks.at(-1) ?? null,
       });
-    });
+    }
   }
 
   /**

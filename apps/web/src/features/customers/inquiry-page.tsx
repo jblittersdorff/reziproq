@@ -267,7 +267,7 @@ export function InquiryPage({
                         </Button>
                       </span>
                     ) : (
-                      <Badge variant="shared">Reziproq</Badge>
+                      <Badge variant="shared">{text.reziproqChip}</Badge>
                     )
                   }
                 />

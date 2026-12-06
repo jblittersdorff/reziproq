@@ -10,6 +10,8 @@ import { HypothesisCheckService } from './hypothesis-check.service.js';
 import { HypothesisCheckWorker } from './hypothesis-check.worker.js';
 import { NegotiationController, SupplierInquiryController } from './negotiation.controller.js';
 import { NegotiationService } from './negotiation.service.js';
+import { ReviewPackController } from './review-pack.controller.js';
+import { ReviewPackService } from './review-pack.service.js';
 import { RoadmapService } from './roadmap.service.js';
 import { SharesController } from './shares.controller.js';
 import { SharesService } from './shares.service.js';
@@ -37,6 +39,7 @@ import { StrategiesService } from './strategies.service.js';
     SourcingFolderController,
     NegotiationController,
     SupplierInquiryController,
+    ReviewPackController,
   ],
   providers: [
     StrategiesService,
@@ -50,6 +53,7 @@ import { StrategiesService } from './strategies.service.js';
     SharesService,
     SourcingService,
     NegotiationService,
+    ReviewPackService,
   ],
   exports: [
     StrategiesService,
@@ -59,6 +63,7 @@ import { StrategiesService } from './strategies.service.js';
     SharesService,
     SourcingService,
     NegotiationService,
+    ReviewPackService,
   ],
 })
 export class StrategiesModule {}

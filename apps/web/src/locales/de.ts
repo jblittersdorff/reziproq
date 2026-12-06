@@ -130,6 +130,8 @@ export const de = {
     dueHypothesisRisk: (detail: string | null) =>
       `Hypothese gefährdet${detail ? `: ${detail}` : ''}`,
     dueSharesAdjust: (group: string, year: number) => `Anteile ${group} ${year} anpassen`,
+    // RV-01 (K8-f): Review-Vorlage prüfen und senden
+    dueReviewPack: (detail: string | null) => `${detail ?? 'Review'} vorbereiten`,
     // VG-01 (K8-d): Schritte einer Vergabe beim Menschen
     dueSourcingInvites: (detail: string | null) => `Anfragen senden: ${detail ?? ''}`,
     dueSourcingAward: (family: string) => `${family} vergeben`,
@@ -258,6 +260,7 @@ export const de = {
       hypothesis_risk: 'Hypothese gefährdet',
       cascade_open: 'Entwurf aus Entscheidung',
       sourcing: 'Vergabe',
+      review_pack: 'Review vorbereiten',
       mention: 'Erwähnung',
       feedback: 'Feedback geben',
       strategy: 'Warengruppenstrategie',

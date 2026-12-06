@@ -99,6 +99,7 @@ const dueArts: Record<DueItem['kind'], FocusArt> = {
   hypothesis_risk: 'entscheidung',
   cascade_open: 'entscheidung',
   sourcing: 'entscheidung',
+  review_pack: 'entscheidung',
 };
 
 /** Art aus der Frist des Moduls; ohne Frist aus der Art des Fokus-Themas */

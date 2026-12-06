@@ -481,7 +481,11 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
                   ? cascadeTitle(locale, item)
                   : item.kind === 'sourcing'
                     ? sourcingTitle(locale, item)
-                    : titleOf(item.detail, item.supplier, item.kind),
+                    : item.kind === 'review_pack'
+                      ? locale === 'de'
+                        ? `${item.detail ?? 'Review'} vorbereiten`
+                        : `Prepare ${item.detail ?? 'review'}`
+                      : titleOf(item.detail, item.supplier, item.kind),
     sentence,
     facts,
     objectType,

@@ -47,6 +47,7 @@ const data = (label: string): StrategySource => ({ label, kind: 'daten' });
 const hid = (n: number) => `4e0a0000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const rheintalRelationship = hid(301);
 const moldauRelationship = hid(314);
+const saarRelationship = hid(312);
 const pub = (label: string): StrategySource => ({ label, kind: 'oeffentlich' });
 const mio = (value: number) => Math.round(value * 100_000_000);
 
@@ -994,6 +995,8 @@ export async function seedStrategy(tx: TenantTransaction, refs: StrategyRefs) {
       status: 'entwurf',
       previousId: v2,
       releasePlannedOn: '2026-12-09',
+      // RV-01 (K8-f, Drehbuch K8 Schritt 8): Review Leiterplatten Q1 im Leitungsgremium Mi 17.03.
+      reviewOn: '2027-03-17',
       continuedAt: at('2026-11-20T06:00:00+01:00'),
       continuedNote: 'Ist-Werte aktualisiert, 2 Hebel neu',
       createdBy: refs.saraOst,
@@ -1095,6 +1098,8 @@ export async function seedStrategy(tx: TenantTransaction, refs: StrategyRefs) {
     ['laminat_hersteller', '2026-12-15', 2, null, 'Freigaben Qualität', null],
     ['laminat_vorlauf_monate', '2027-01-10', 5, null, 'Marktsignal Laminat', null],
     ['ppm_vorserie', '2027-01-12', 24, 2, 'Wareneingang', moldauRelationship],
+    // RV-01 (K8-f): Saar Circuits im Februar über dem Plan von 30 ppm (Review-Vorlage 03.03.)
+    ['ppm_leiterplatten', '2027-02-26', 45, null, 'Wareneingang', saarRelationship],
   ];
   await tx.insert(kpiReading).values(
     readings.map(([key, measuredOn, value, count, source, relationshipId], index) => ({

@@ -15,6 +15,8 @@ export const negotiationMessages = defineMessages({
         `jede Nachricht steht auch in der Akte von ${supplier}`,
       ),
     close: 'Schließen',
+    // Kennzeichnung jeder Runde (AU-01)
+    reziproqChip: 'Reziproq',
     loading: 'Die Verhandlung wird geladen …',
     failed: 'Die Verhandlung konnte nicht geladen werden.',
     summaryHeading: 'Zusammengefasst von Reziproq',
@@ -114,6 +116,7 @@ export const negotiationMessages = defineMessages({
         `every message is also in the ${supplier} file`,
       ),
     close: 'Close',
+    reziproqChip: 'Reziproq',
     loading: 'Loading the negotiation …',
     failed: 'The negotiation could not be loaded.',
     summaryHeading: 'Summarised by Reziproq',
@@ -239,6 +242,7 @@ export const inquiryMessages = defineMessages({
     by: (org: string, human: boolean) =>
       human ? `mit Reziproq für ${org}` : `Reziproq für ${org}`,
     draftChip: 'Entwurf von Reziproq',
+    reziproqChip: 'Reziproq',
     send: 'Senden',
     sendFailed: 'Das Senden hat nicht geklappt.',
     requested: (customer: string) => `Was ${customer} angefragt hat`,
@@ -305,6 +309,7 @@ export const inquiryMessages = defineMessages({
     by: (org: string, human: boolean) =>
       human ? `with Reziproq for ${org}` : `Reziproq for ${org}`,
     draftChip: 'Draft by Reziproq',
+    reziproqChip: 'Reziproq',
     send: 'Send',
     sendFailed: 'Sending did not work.',
     requested: (customer: string) => `What ${customer} asked for`,

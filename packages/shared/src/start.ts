@@ -100,6 +100,9 @@ export const dueKinds = [
   // Zuschläge und Absagen senden beim Commodity Manager (führt auf die Vergabe), Vergeben beim Lead
   // (führt in die Mappe). detail ist der Titel der Vergabe, sourcing trägt Schritt und Familie
   'sourcing',
+  // RV-01 (K8-f, E-K8-7): Review-Vorlage prüfen und senden, beim Lead bis zum Senden; führt in die
+  // Mappe /mappe/review/<id>. detail ist der Titel („Review Leiterplatten Q1“)
+  'review_pack',
   // SZ-01 Weitergabe (K8-c.3, E-K8-16, E-K6-3): Entwurf aus einer Entscheidung über Anteile liegt
   // seit einer Woche (Erinnerung bei der Person, führt in Kurz prüfen) oder seit 10 Tagen (Hinweis
   // an den Lead, führt in die Mappe). detail ist der Titel des Entwurfs, holder die Person
