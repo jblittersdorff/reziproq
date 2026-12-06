@@ -177,6 +177,37 @@ describe('VG-01 Verhandlung der Agenten', () => {
     });
   });
 
+  it('VG-01 Rahmen ändern: hält die Agenten an, bis Jonas Feld den Rahmen wieder mit Token freigibt', async () => {
+    const before = await negotiation(jonasFeld.id, saar);
+    expect(before).toMatchObject({ status: 'pause', canEditFrame: true });
+    expect((await negotiation(saraOst.id, saar)).canEditFrame).toBe(false);
+    const changed = { ...before.frame, targetGapPercent: 3 };
+    expect((await call(saraOst.id, 'PUT', `${base(saar)}/rahmen`, changed)).status).toBe(403);
+    const paused = negotiationViewSchema.parse(
+      (await call(jonasFeld.id, 'PUT', `${base(saar)}/rahmen`, changed)).body,
+    );
+    expect(paused).toMatchObject({
+      status: 'entwurf',
+      completed: 2,
+      released: null,
+      canRelease: true,
+      canContinue: false,
+      frame: { targetGapPercent: 3 },
+    });
+    expect(paused.rounds).toHaveLength(4);
+    // Zurück auf den Rahmen vom 02.02. und wieder frei, mit Token; die Runden bleiben, wie sie waren
+    await call(jonasFeld.id, 'PUT', `${base(saar)}/rahmen`, before.frame);
+    const again = negotiationViewSchema.parse(
+      (
+        await call(jonasFeld.id, 'POST', `${base(saar)}/freigeben`, {
+          token: await token(jonasFeld.id, `${base(saar)}/token`),
+        })
+      ).body,
+    );
+    expect(again).toMatchObject({ status: 'pause', completed: 2, frame: before.frame });
+    expect(again.rounds).toHaveLength(4);
+  });
+
   it('T8-10: keine gesendete Runde nennt Ziel, Soll, Mandat oder andere Bieter', async () => {
     const rows = (
       await db.execute<{ text: string }>(sql`
@@ -268,6 +299,11 @@ describe('VG-01 Verhandlung der Agenten', () => {
     );
     expect(stopped).toMatchObject({ status: 'gestoppt', canContinue: false, canStop: false });
     expect((await call(jonasFeld.id, 'POST', `${base(saar)}/weiter`)).status).toBe(409);
+    // Nach der Bestätigung durch Saar lässt sich der Rahmen nicht mehr ändern (VG-01)
+    expect(stopped.canEditFrame).toBe(false);
+    expect((await call(jonasFeld.id, 'PUT', `${base(saar)}/rahmen`, stopped.frame)).status).toBe(
+      409,
+    );
   });
 
   it('T8-VG1: ohne Zulassung beantwortet ein Mensch beim Lieferanten; Reziproq bereitet nur vor', async () => {

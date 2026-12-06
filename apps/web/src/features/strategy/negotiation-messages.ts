@@ -75,6 +75,21 @@ export const negotiationMessages = defineMessages({
     release: 'Rahmen freigeben',
     continue: (round: number) => `Runde ${round} freigeben`,
     stop: 'Verhandlung stoppen',
+    // VG-01 „Rahmen ändern“
+    editFrame: 'Rahmen ändern',
+    editHeading: 'Rahmen ändern',
+    editNote:
+      'Ändern hält die Verhandlung an. Erst wenn du den geänderten Rahmen mit Token freigibst, verhandeln die Agenten weiter.',
+    fieldTarget: 'Ziel: höchstens so viel % über Soll',
+    fieldArguments: 'Argumente',
+    fieldVolume: 'Mengenzusage höchstens, Mio. € im Jahr',
+    fieldRounds: 'Runden höchstens',
+    saveFrame: 'Rahmen speichern',
+    cancelEdit: 'Abbrechen',
+    frameSaved: 'Rahmen geändert. Die Agenten warten, bis du ihn mit Token freigibst.',
+    frameInvalid:
+      'Bitte ein Ziel zwischen 0 und 50 %, mindestens ein Argument und eine Menge angeben.',
+    frameSaveFailed: 'Der Rahmen ließ sich nicht speichern. Bitte noch einmal versuchen.',
     stopNote: 'Stoppen beendet die Runden sofort; das letzte bestätigte Angebot gilt weiter.',
     agentAllowed: (supplier: string) =>
       `${supplier} hat Verhandlungen durch Agenten in seinen Einstellungen zugelassen.`,
@@ -175,6 +190,19 @@ export const negotiationMessages = defineMessages({
     release: 'Release frame',
     continue: (round: number) => `Release round ${round}`,
     stop: 'Stop negotiation',
+    editFrame: 'Change frame',
+    editHeading: 'Change frame',
+    editNote:
+      'Changing pauses the negotiation. The agents continue only after you release the changed frame with a token.',
+    fieldTarget: 'Target: at most this many % above should cost',
+    fieldArguments: 'Arguments',
+    fieldVolume: 'Volume commitment at most, € m per year',
+    fieldRounds: 'Rounds at most',
+    saveFrame: 'Save frame',
+    cancelEdit: 'Cancel',
+    frameSaved: 'Frame changed. The agents wait until you release it with a token.',
+    frameInvalid: 'Please enter a target between 0 and 50 %, at least one argument and a volume.',
+    frameSaveFailed: 'The frame could not be saved. Please try again.',
     stopNote: 'Stopping ends the rounds at once; the last confirmed offer still applies.',
     agentAllowed: (supplier: string) =>
       `${supplier} allowed negotiation by agents in its settings.`,

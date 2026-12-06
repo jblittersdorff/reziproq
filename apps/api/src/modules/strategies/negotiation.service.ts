@@ -268,7 +268,13 @@ export async function negotiationSummaries(
 }
 
 function statusOf(state: BuyerState): { status: NegotiationView['status']; completed: number } {
-  if (!state.frame || state.frameStatus === 'entwurf') return { status: 'entwurf', completed: 0 };
+  // Ein geänderter Rahmen (VG-01 „Rahmen ändern“) ist wieder Entwurf; die Runden davor zählen weiter
+  if (!state.frame || state.frameStatus === 'entwurf') {
+    return {
+      status: 'entwurf',
+      completed: entriesOf(state.rows).filter((entry) => entry.side === 'supplier').length,
+    };
+  }
   const computed = negotiationStatusOf(
     state.frame,
     entriesOf(state.rows),
@@ -342,6 +348,11 @@ export class NegotiationService {
       agent: lastSupplier ? lastSupplier.author_kind === 'reziproq' : null,
       confirmed: state.confirmed,
       canRelease: owner && status === 'entwurf',
+      // VG-01 „Rahmen ändern“: solange niemand bestätigt hat und nichts gestoppt oder beendet ist
+      canEditFrame:
+        owner &&
+        !state.confirmed &&
+        (state.frameStatus === 'entwurf' || state.frameStatus === 'freigegeben'),
       canContinue: owner && status === 'pause',
       canStop:
         (owner || state.leadUserId === auth.userId) &&
@@ -376,6 +387,9 @@ export class NegotiationService {
         const state = await buyerStateOf(tx, orgId, eventId, relationshipId);
         if (state.groupId !== groupId) throw notFound();
         if (state.ownerUserId !== auth.userId) throw forbidden();
+        if (state.confirmed) {
+          throw new ConflictException({ statusCode: 409, code: 'schon_bestaetigt' });
+        }
         await saveFrameIn(tx, { state, frame, userId: auth.userId, relationshipId });
         const next = await buyerStateOf(tx, orgId, eventId, relationshipId);
         return this.viewOf(auth, next);
@@ -808,12 +822,16 @@ async function saveFrameIn(
   tx: TenantTransaction,
   input: { state: BuyerState; frame: NegotiationFrame; userId: string; relationshipId: string },
 ) {
-  if (input.state.frameStatus && input.state.frameStatus !== 'entwurf') {
-    throw new ConflictException({ statusCode: 409, code: 'schon_freigegeben' });
+  // VG-01 „Rahmen ändern“: auch einen freigegebenen Rahmen; er wird wieder Entwurf, die Agenten
+  // warten, bis ihn ein Mensch mit Token erneut freigibt. Gestoppt oder beendet bleibt er so.
+  const status = input.state.frameStatus;
+  if (status && status !== 'entwurf' && status !== 'freigegeben') {
+    throw new ConflictException({ statusCode: 409, code: 'nicht_aenderbar' });
   }
   if (input.state.frameId) {
     await tx.execute(sql`
-      update negotiation_frame set body = ${JSON.stringify(input.frame)}::jsonb
+      update negotiation_frame set body = ${JSON.stringify(input.frame)}::jsonb, status = 'entwurf',
+        released_by = null, released_by_name = null, released_at = null
       where id = ${input.state.frameId}`);
     return;
   }

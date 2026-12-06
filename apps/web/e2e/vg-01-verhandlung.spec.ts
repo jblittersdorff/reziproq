@@ -149,6 +149,18 @@ test('Verhandlung (1440, 390): Rahmen freigeben, zwei Runden, Saar bestätigt', 
   expect(await sideScroll(page)).toBe(0);
   await shot(page, 'blatt-390');
   await page.setViewportSize({ width: 1440, height: 1100 });
+  // VG-01 „Rahmen ändern“ (Z-b): im Blatt; die Agenten warten, bis der Rahmen wieder frei ist
+  await sheet.getByRole('button', { name: 'Rahmen ändern' }).click();
+  const form = sheet.getByRole('form', { name: 'Rahmen ändern' });
+  await form.getByRole('checkbox', { name: 'Material' }).check();
+  await form.getByRole('button', { name: 'Rahmen speichern' }).click();
+  await expect(sheet).toContainText(
+    'Rahmen geändert. Die Agenten warten, bis du ihn mit Token freigibst.',
+  );
+  await shot(page, 'blatt-geaendert-1440');
+  await sheet.getByRole('button', { name: 'Rahmen freigeben' }).click();
+  await expect(sheet).toContainText(/Rahmen · freigegeben von Jonas Feld/, { timeout: 60_000 });
+  await expect(sheet.getByRole('button', { name: 'Runde 3 freigeben' })).toBeVisible();
   await sheet.getByRole('button', { name: 'Schließen' }).click();
   await expect(main).toContainText('Saar Circuits: Runde 2 von 3 zwischen den Agenten');
 

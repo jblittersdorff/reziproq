@@ -317,6 +317,8 @@ export const negotiationViewSchema = z.object({
   agent: z.boolean().nullable(),
   confirmed: z.boolean(),
   canRelease: z.boolean(),
+  /** VG-01 „Rahmen ändern“: Eigentümer, solange niemand bestätigt hat und nichts gestoppt ist */
+  canEditFrame: z.boolean(),
   canContinue: z.boolean(),
   canStop: z.boolean(),
 });
