@@ -1372,6 +1372,35 @@ export const layerRegister: Record<string, LayerEntry> = {
       decided_by: orgUser,
     }),
   },
+  // VG-01 (K8-e.1, E-K8-21, E-K8-22): Rahmen käuferprivat, Runden geteilt, Untergrenze beim Lieferanten
+  negotiation_frame: {
+    kind: 'buyer_private',
+    testValues: ({ buyer, probe }) => ({
+      sourcing_event_id: buyer && probe('sourcing_event', buyer),
+      invite_id: buyer && probe('sourcing_invite', buyer),
+      body: JSON.stringify({}),
+      created_by: 'probe',
+    }),
+  },
+  negotiation_round: {
+    kind: 'shared',
+    testValues: ({ buyer, probe, visibility }) => ({
+      invite_id: buyer && probe('sourcing_invite', buyer),
+      round_no: 1,
+      side: 'buyer',
+      proposal: JSON.stringify({}),
+      text: 'Probe',
+      author_org: 'Probe',
+      state: visibility === 'internal' ? 'entwurf' : 'gesendet',
+    }),
+  },
+  supplier_negotiation_setting: {
+    kind: 'supplier_private',
+    testValues: ({ buyer, probe }) => ({
+      invite_id: buyer && probe('sourcing_invite', buyer),
+      set_by: 'probe',
+    }),
+  },
   // WZ-01 (K8-b.1): Soll-Kosten nur beim Käufer (T8-06)
   cost_family: {
     kind: 'org_private',

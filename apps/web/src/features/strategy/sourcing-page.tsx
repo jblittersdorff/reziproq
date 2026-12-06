@@ -5,9 +5,11 @@ import {
   sourcingSteps,
 } from '@reziproq/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { BackLink } from '@/components/ui/back-link';
 import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Monogram } from '@/components/ui/monogram';
@@ -32,6 +34,8 @@ import {
 import { appNow } from '@/lib/clock';
 import { type Locale, useLocale, useMessages } from '@/lib/i18n';
 import { localeTags } from '@/lib/money';
+import { negotiationMessages } from './negotiation-messages';
+import { NegotiationSheet } from './negotiation-sheet';
 import { sourcingMessages } from './sourcing-messages';
 
 // VG-01 (K8-d.2), nach Vorlage K8-Vergabe: Seite Vergabe mit Ablauf, Als Nächstes, Angeboten
@@ -112,7 +116,18 @@ function groupReason(group: string, reasons: string[]) {
   ].join(' · ');
 }
 
-function OfferRows({ view, text, locale }: { view: SourcingView; text: Text; locale: Locale }) {
+function OfferRows({
+  view,
+  text,
+  locale,
+  negotiationHref,
+}: {
+  view: SourcingView;
+  text: Text;
+  locale: Locale;
+  negotiationHref: (relationshipId: string) => string;
+}) {
+  const talk = useMessages(negotiationMessages);
   if (view.offers.length === 0) return <Row title={text.noOffers} wrap />;
   return (
     <>
@@ -125,8 +140,16 @@ function OfferRows({ view, text, locale }: { view: SourcingView; text: Text; loc
             dayMonth(`${offer.receivedOn}T12:00:00.000Z`, locale),
             millions(offer.capacityCents, locale),
             offer.reserved,
-            offer.conditions,
+            offer.negotiation && offer.negotiation.completed > 0
+              ? [
+                  ...offer.conditions,
+                  talk.offerNegotiation(offer.negotiation.completed, offer.negotiation.max),
+                ]
+              : offer.conditions,
           )}
+          {...(offer.negotiation
+            ? { href: negotiationHref(offer.relationshipId), renderLink: routerLink }
+            : {})}
           wrap
           value={
             <RowFigures
@@ -142,8 +165,25 @@ function OfferRows({ view, text, locale }: { view: SourcingView; text: Text; loc
   );
 }
 
-export function SourcingPage({ groupId, eventId }: { groupId: string; eventId: string }) {
+export function SourcingPage({
+  groupId,
+  eventId,
+  negotiation,
+}: {
+  groupId: string;
+  eventId: string;
+  /** K8-e.2: offenes Blatt „Verhandlung der Agenten“ für diese Beziehung */
+  negotiation?: string | undefined;
+}) {
   const text = useMessages(sourcingMessages);
+  const talk = useMessages(negotiationMessages);
+  const navigate = useNavigate();
+  const openNegotiation = (relationshipId: string | null) =>
+    void navigate({
+      to: '/warengruppen/$id/vergaben/$vid',
+      params: { id: groupId, vid: eventId },
+      search: relationshipId ? { verhandlung: relationshipId } : {},
+    });
   const { locale } = useLocale();
   const accessToken = useToken();
   const client = useQueryClient();
@@ -193,6 +233,12 @@ export function SourcingPage({ groupId, eventId }: { groupId: string; eventId: s
   }
   const asked = view.invites.entries.length;
   const sentAt = view.invites.sentAt;
+  // K8-e: eine offene Verhandlung vor allen anderen; ein Rahmen als Entwurf bei der Person der Vergabe
+  const talking = view.offers.find(
+    (offer) =>
+      offer.negotiation && ['laeuft', 'pause', 'wartet'].includes(offer.negotiation.status),
+  );
+  const framed = view.offers.find((offer) => offer.negotiation?.status === 'entwurf');
   return (
     <div className="flex flex-col gap-5.5">
       <PageTitle
@@ -244,6 +290,40 @@ export function SourcingPage({ groupId, eventId }: { groupId: string; eventId: s
         <StatusLine
           message={text.awarded(view.award.option, view.award.by, dayMonth(view.award.at, locale))}
         />
+      ) : talking?.negotiation ? (
+        <NextCard
+          kicker={talk.nextRunningKicker}
+          title={talk.nextRunningTitle(
+            talking.name,
+            talking.negotiation.completed,
+            talking.negotiation.max,
+          )}
+          text={talk.nextRunningText(talking.name)}
+          action={{
+            label: talk.seeNegotiation,
+            onClick: () => openNegotiation(talking.relationshipId),
+          }}
+          {...(view.folderHref
+            ? {
+                secondary: routerLink({
+                  href: view.folderHref,
+                  className: buttonVariants({
+                    variant: 'dark',
+                    size: 'lg',
+                    className: 'w-full shell:w-auto',
+                  }),
+                  children: talk.prepareAward,
+                }),
+              }
+            : {})}
+        />
+      ) : framed ? (
+        <NextCard
+          kicker={talk.nextFrameKicker}
+          title={talk.nextFrameTitle(framed.name)}
+          text={talk.nextFrameText(framed.name)}
+          action={{ label: talk.seeFrame, onClick: () => openNegotiation(framed.relationshipId) }}
+        />
       ) : view.folderHref ? (
         <NextCard
           kicker={text.next}
@@ -270,7 +350,14 @@ export function SourcingPage({ groupId, eventId }: { groupId: string; eventId: s
           )}
           <div className="flex flex-col gap-2">
             <RowGroup label={text.offers}>
-              <OfferRows view={view} text={text} locale={locale} />
+              <OfferRows
+                view={view}
+                text={text}
+                locale={locale}
+                negotiationHref={(relationshipId) =>
+                  `/warengruppen/${groupId}/vergaben/${eventId}?verhandlung=${relationshipId}`
+                }
+              />
             </RowGroup>
             {view.criteria.length > 0 && (
               <p className="px-1 text-muted-foreground text-sm">
@@ -384,6 +471,14 @@ export function SourcingPage({ groupId, eventId }: { groupId: string; eventId: s
           </PrivateNote>
         </aside>
       </div>
+      {negotiation && (
+        <NegotiationSheet
+          groupId={groupId}
+          eventId={eventId}
+          relationshipId={negotiation}
+          onClose={() => openNegotiation(null)}
+        />
+      )}
     </div>
   );
 }

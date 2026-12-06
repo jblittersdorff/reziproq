@@ -78,6 +78,7 @@ export * from './modules.js';
 export * from './money.js';
 export * from './my-agent.js';
 export * from './my-day.js';
+export * from './negotiation.js';
 export * from './next-cycle.js';
 export * from './notifications.js';
 export * from './offer-check.js';

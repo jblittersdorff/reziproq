@@ -276,6 +276,10 @@ export const sourcingOfferViewSchema = z.object({
   confirmed: z.boolean(),
   vsTodayPercent: z.number(),
   vsShouldPercent: z.number(),
+  /** K8-e: Verhandlung der Agenten mit diesem Bieter, z. B. Runde 2 von 3 */
+  negotiation: z
+    .object({ status: z.string(), completed: z.number().int(), max: z.number().int() })
+    .nullable(),
 });
 export type SourcingOfferView = z.infer<typeof sourcingOfferViewSchema>;
 

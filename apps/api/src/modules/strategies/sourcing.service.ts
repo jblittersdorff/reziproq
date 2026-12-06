@@ -38,6 +38,7 @@ import { can } from '../auth/can.js';
 import type { SourcingOffersSignal } from '../demo/demo-signals.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
 import { berlinDate } from '../today/berlin.js';
+import { draftFrame, negotiationSummaries } from './negotiation.service.js';
 import { shareRulesOf } from './shares.service.js';
 
 // VG-01 Vergabe (K8-d, E-K8-18 bis E-K8-20). `sourcing.prepare` legt die Vergabe bei der Freigabe
@@ -203,6 +204,37 @@ export async function prepareSourcing(
   return made;
 }
 
+/** Soll und heutiger Preis je Lieferant aus dem neuesten Soll-Kosten-Modell der Familie */
+export async function familyCostOf(tx: TenantTransaction, groupId: string, family: string) {
+  const [model] = (
+    await tx.execute<{
+      id: string;
+      should_cents: number;
+      weighted_gap_percent: string | number | null;
+      unit: string | null;
+      name: string;
+    }>(sql`
+      select m.id, m.should_cents, m.weighted_gap_percent, f.model ->> 'unit' as unit, f.name
+      from cost_family f
+      join lateral (select * from should_cost_model x where x.family_id = f.id
+        order by x.version desc limit 1) m on true
+      where f.material_group_id = ${groupId} and f.key = ${family}`)
+  ).rows;
+  if (!model) return null;
+  const lines = (
+    await tx.execute<{ relationship_id: string; actual_cents: number }>(sql`
+      select relationship_id, actual_cents from should_cost_line where model_id = ${model.id}`)
+  ).rows;
+  return {
+    shouldCents: Number(model.should_cents),
+    weightedGapPercent:
+      model.weighted_gap_percent === null ? null : Number(model.weighted_gap_percent),
+    unit: model.unit ?? 'Stück',
+    name: model.name,
+    today: new Map(lines.map((line) => [line.relationship_id, Number(line.actual_cents)])),
+  };
+}
+
 @Injectable()
 export class SourcingService {
   constructor(@Inject(TenantDatabase) private readonly tenant: TenantDatabase) {}
@@ -283,35 +315,8 @@ export class SourcingService {
     ).rows;
   }
 
-  /** Soll und heutiger Preis je Lieferant aus dem neuesten Soll-Kosten-Modell der Familie */
-  private async costOf(tx: TenantTransaction, groupId: string, family: string) {
-    const [model] = (
-      await tx.execute<{
-        id: string;
-        should_cents: number;
-        weighted_gap_percent: string | number | null;
-        unit: string | null;
-        name: string;
-      }>(sql`
-        select m.id, m.should_cents, m.weighted_gap_percent, f.model ->> 'unit' as unit, f.name
-        from cost_family f
-        join lateral (select * from should_cost_model x where x.family_id = f.id
-          order by x.version desc limit 1) m on true
-        where f.material_group_id = ${groupId} and f.key = ${family}`)
-    ).rows;
-    if (!model) return null;
-    const lines = (
-      await tx.execute<{ relationship_id: string; actual_cents: number }>(sql`
-        select relationship_id, actual_cents from should_cost_line where model_id = ${model.id}`)
-    ).rows;
-    return {
-      shouldCents: Number(model.should_cents),
-      weightedGapPercent:
-        model.weighted_gap_percent === null ? null : Number(model.weighted_gap_percent),
-      unit: model.unit ?? 'Stück',
-      name: model.name,
-      today: new Map(lines.map((line) => [line.relationship_id, Number(line.actual_cents)])),
-    };
+  private costOf(tx: TenantTransaction, groupId: string, family: string) {
+    return familyCostOf(tx, groupId, family);
   }
 
   /** Angebote mit Abstand gegen heute und gegen Soll, dazu die Eingaben der Wert-Engine */
@@ -434,6 +439,7 @@ export class SourcingService {
     const { invites, offers, cost } = await this.compare(tx, orgId, event);
     const award = await this.awardOf(tx, event.id);
     const hypothesis = await this.hypothesisOf(tx, event.hypothesis_id);
+    const negotiations = await negotiationSummaries(tx, orgId, event.id);
     const sent = invites.find((entry) => entry.state === 'gesendet');
     const paths = z.array(sourcingPathSchema).safeParse(event.paths).data ?? [];
     const owner = event.owner_user_id === auth.userId;
@@ -475,6 +481,7 @@ export class SourcingService {
         conditions: offer.body.conditions,
         confirmed: offer.row.confirmed,
         ...offer.metrics,
+        negotiation: negotiations.get(offer.row.relationship_id) ?? null,
       })),
       weightedGapPercent: cost?.weightedGapPercent ?? null,
       hypothesis: hypothesis
@@ -914,6 +921,42 @@ export class SourcingService {
         values (${orgId}, ${event.material_group_id}, ${signal.kpi}, ${berlinDate(now)},
           ${count?.n ?? 0}, ${count?.n ?? 0}, 'Vergabe: eingegangene Angebote')`);
     });
+    // K8-e (Drehbuch K8 Schritt 6): Saar lässt die Verhandlung zu, Jonas Feld hat den Rahmen am
+    // 02.02. als Entwurf; frei gibt er ihn in der Vergabe mit Token
+    const negotiation = signal.negotiation;
+    const partner = hollmannSuppliers.find((entry) => entry.key === negotiation.supplier);
+    const invite = event.invites.find((entry) => entry.relationship_id === partner?.relationshipId);
+    if (partner && invite) {
+      await this.tenant.run(
+        {
+          userId: negotiation.by,
+          organizationId: partner.id,
+          customerOrganizationId: orgId,
+        },
+        async (tx) => {
+          const [existing] = (
+            await tx.execute<{ id: string }>(sql`
+              select id from supplier_negotiation_setting where invite_id = ${invite.id}`)
+          ).rows;
+          if (existing) return;
+          await tx.execute(sql`
+            insert into supplier_negotiation_setting (relationship_id, invite_id, allowed,
+              floor_percent, min_volume_cents, note, set_by)
+            values (${partner.relationshipId}, ${invite.id}, ${negotiation.setting.allowed},
+              ${negotiation.setting.floorPercent}, ${negotiation.setting.minVolumeCents},
+              ${negotiation.setting.note}, ${negotiation.by})`);
+        },
+      );
+      await this.tenant.run(buyer, (tx) =>
+        draftFrame(tx, {
+          orgId,
+          eventId: event.id,
+          relationshipId: partner.relationshipId,
+          frame: negotiation.frame,
+          userId: signal.sentBy,
+        }),
+      );
+    }
     return received;
   }
 

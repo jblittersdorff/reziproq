@@ -1527,6 +1527,13 @@
       "when": 1796513880353,
       "tag": "0217_k8d_vergabe",
       "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1796515821239,
+      "tag": "0218_k8e_verhandlung",
+      "breakpoints": true
     }
   ]
 }

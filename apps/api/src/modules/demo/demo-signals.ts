@@ -1,5 +1,5 @@
 import { hollmannPeople, supplierPeople } from '@reziproq/db';
-import type { DemoSignalKey } from '@reziproq/shared';
+import type { DemoSignalKey, NegotiationFrame, SupplierNegotiation } from '@reziproq/shared';
 import type { ProviderItem } from '../integrations/fake-provider.js';
 
 // DM-01 (K1-g.4): Signale der Regie. Jedes geht durch dieselben Dienste wie das echte Ereignis im
@@ -96,6 +96,13 @@ export interface SourcingOffersSignal {
   paths: { key: string; title: string; allocation: [string, number][] }[];
   /** Kennzahl der Annahme der Hypothese (Zahl der Angebote) */
   kpi: string;
+  /** K8-e: Zulassung und Untergrenze beim Lieferanten, Rahmen als Entwurf beim Käufer */
+  negotiation: {
+    supplier: string;
+    by: string;
+    setting: SupplierNegotiation;
+    frame: NegotiationFrame;
+  };
 }
 
 export const demoSignals: Record<
@@ -239,6 +246,30 @@ export const demoSignals: Record<
       },
     ],
     kpi: 'angebote_mehrlagen',
+    // VG-01 (K8-e, Vorlagen K8-Verhandlung und L8-Angebot): Rahmen Saar von Jonas Feld (02.02.),
+    // Untergrenze von Lena Schuster: −4,5 % nur ab 1,2 Mio. € im Jahr
+    negotiation: {
+      supplier: 'saar',
+      by: supplierPeople.lenaSchuster.id,
+      setting: {
+        allowed: true,
+        floorPercent: -4.5,
+        minVolumeCents: 120_000_000,
+        note: 'Galvanik, Ausschuss, Material · Notiz von Lena Schuster',
+      },
+      frame: {
+        targetGapPercent: 4,
+        arguments: ['galvanik', 'ausschuss', 'kupferklausel'],
+        volumeLimitCents: 120_000_000,
+        exclusivity: false,
+        maxRounds: 3,
+        program: {
+          offer: 'ein gemeinsames Programm gegen Ausschuss',
+          name: 'Ausschuss-Programm',
+          goal: '3 % bis Q4/2027',
+        },
+      },
+    },
   },
   // K4-d.4c: der 24. Eilabruf in 12 Monaten, Baureihe X mit 4 Tagen Vorlauf
   eilabruf_rheintal: {

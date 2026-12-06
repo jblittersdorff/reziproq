@@ -250,10 +250,12 @@ import {
   myConnectionsSchema,
   myDaySchema,
   myFeedbackSchema,
+  type NegotiationFrame,
   type NewMeetingPoint,
   type NotePatch,
   type NoteRequest,
   needsYouSchema,
+  negotiationViewSchema,
   nextActionSchema,
   nextCyclePreviewSchema,
   notificationPrefsSchema,
@@ -380,6 +382,7 @@ import {
   type SubmitSurvey,
   type SummaryRequest,
   type SupplierMapUpdate,
+  type SupplierNegotiation,
   type SupplierTargetRequest,
   type SurveyKind,
   type SurveySide,
@@ -418,6 +421,8 @@ import {
   supplierDeckViewSchema,
   supplierDetailSchema,
   supplierFrictionResponseSchema,
+  supplierInquiryListSchema,
+  supplierInquirySchema,
   supplierLookupResponseSchema,
   supplierMapSchema,
   supplierNotesSchema,
@@ -6413,6 +6418,141 @@ export const sourcingAwardToken = (accessToken: string, eventId: string) =>
 
 export const awardSourcing = (accessToken: string, eventId: string, body: SourcingAward) =>
   sendJson('POST', `/mappe/vergabe/${eventId}/vergeben`, body, sourcingFolderSchema, accessToken);
+
+// VG-01 (K8-e): Verhandlung der Agenten je Bieter beim Käufer
+const negotiationPath = (groupId: string, eventId: string, relationshipId: string) =>
+  `/warengruppen/${groupId}/vergaben/${eventId}/verhandlung/${relationshipId}`;
+
+export const negotiationQueryOptions = (
+  accessToken: string,
+  groupId: string,
+  eventId: string,
+  relationshipId: string,
+) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'vergaben', eventId, 'verhandlung', relationshipId],
+    queryFn: () =>
+      getJson(
+        negotiationPath(groupId, eventId, relationshipId),
+        negotiationViewSchema,
+        accessToken,
+      ),
+    retry: retryUnlessDenied,
+  });
+
+export const saveNegotiationFrame = (
+  accessToken: string,
+  groupId: string,
+  eventId: string,
+  relationshipId: string,
+  frame: NegotiationFrame,
+) =>
+  sendJson(
+    'PUT',
+    `${negotiationPath(groupId, eventId, relationshipId)}/rahmen`,
+    frame,
+    negotiationViewSchema,
+    accessToken,
+  );
+
+export const negotiationAction = async (
+  accessToken: string,
+  groupId: string,
+  eventId: string,
+  relationshipId: string,
+  action: 'freigeben' | 'weiter' | 'stoppen',
+) => {
+  const path = negotiationPath(groupId, eventId, relationshipId);
+  if (action !== 'freigeben') {
+    return sendJson('POST', `${path}/${action}`, {}, negotiationViewSchema, accessToken);
+  }
+  const { confirm } = await sendJson(
+    'POST',
+    `${path}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `${path}/freigeben`,
+    { token: confirm },
+    negotiationViewSchema,
+    accessToken,
+  );
+};
+
+// VG-01 (K8-e.3): Anfragen beim Lieferanten, im Kontext des Kunden
+export const inquiriesQueryOptions = (accessToken: string, relationshipId: string) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'anfragen'],
+    queryFn: () =>
+      getJson(`/kunden/${relationshipId}/anfragen`, supplierInquiryListSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const inquiryQueryOptions = (
+  accessToken: string,
+  relationshipId: string,
+  inviteId: string,
+) =>
+  queryOptions({
+    queryKey: ['kunden', relationshipId, 'anfragen', inviteId],
+    queryFn: () =>
+      getJson(`/kunden/${relationshipId}/anfragen/${inviteId}`, supplierInquirySchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const saveInquirySetting = (
+  accessToken: string,
+  relationshipId: string,
+  inviteId: string,
+  setting: SupplierNegotiation,
+) =>
+  sendJson(
+    'PUT',
+    `/kunden/${relationshipId}/anfragen/${inviteId}/einstellung`,
+    setting,
+    supplierInquirySchema,
+    accessToken,
+  );
+
+export const sendInquiryDraft = (
+  accessToken: string,
+  relationshipId: string,
+  inviteId: string,
+  roundId: string,
+) =>
+  sendJson(
+    'POST',
+    `/kunden/${relationshipId}/anfragen/${inviteId}/runden/${roundId}/senden`,
+    {},
+    supplierInquirySchema,
+    accessToken,
+  );
+
+/** `offer.confirm`: erst Token, dann bestätigen (T8-09) */
+export const confirmInquiry = async (
+  accessToken: string,
+  relationshipId: string,
+  inviteId: string,
+) => {
+  const path = `/kunden/${relationshipId}/anfragen/${inviteId}`;
+  const { confirm } = await sendJson(
+    'POST',
+    `${path}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+  return sendJson(
+    'POST',
+    `${path}/bestaetigen`,
+    { token: confirm },
+    supplierInquirySchema,
+    accessToken,
+  );
+};
 
 /** Anheben bestätigen oder verwerfen, nur die verantwortliche Person (T8-WT1) */
 export const decideCertainty = (

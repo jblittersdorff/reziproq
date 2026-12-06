@@ -138,6 +138,7 @@ import { Route as AppEinstellungenWarengruppenIdBearbeitenRouteImport } from './
 import { Route as AppEinstellungenWarengruppenIdTeilenRouteImport } from './routes/_app/einstellungen/warengruppen/$id/teilen'
 import { Route as AppEinstellungenWarengruppenIdZusammenlegenRouteImport } from './routes/_app/einstellungen/warengruppen/$id/zusammenlegen'
 import { Route as AppEinstellungenZielkategorienKeyBearbeitenRouteImport } from './routes/_app/einstellungen/zielkategorien/$key/bearbeiten'
+import { Route as AppKundenIdAnfragenVidRouteImport } from './routes/_app/kunden/$id/anfragen/$vid'
 import { Route as AppKundenIdBeziehungSpielregelnRouteImport } from './routes/_app/kunden/$id/beziehung/spielregeln'
 import { Route as AppKundenIdDealsDealIdRouteImport } from './routes/_app/kunden/$id/deals/$dealId'
 import { Route as AppKundenIdDealsNeuRouteImport } from './routes/_app/kunden/$id/deals/neu'
@@ -978,6 +979,11 @@ const AppEinstellungenZielkategorienKeyBearbeitenRoute =
     path: '/einstellungen/zielkategorien/$key/bearbeiten',
     getParentRoute: () => AppRoute,
   } as any)
+const AppKundenIdAnfragenVidRoute = AppKundenIdAnfragenVidRouteImport.update({
+  id: '/anfragen/$vid',
+  path: '/anfragen/$vid',
+  getParentRoute: () => AppKundenIdRouteRoute,
+} as any)
 const AppKundenIdBeziehungSpielregelnRoute =
   AppKundenIdBeziehungSpielregelnRouteImport.update({
     id: '/beziehung/spielregeln',
@@ -1918,6 +1924,7 @@ export interface FileRoutesByFullPath {
   '/einstellungen/warengruppen/$id/teilen': typeof AppEinstellungenWarengruppenIdTeilenRoute
   '/einstellungen/warengruppen/$id/zusammenlegen': typeof AppEinstellungenWarengruppenIdZusammenlegenRoute
   '/einstellungen/zielkategorien/$key/bearbeiten': typeof AppEinstellungenZielkategorienKeyBearbeitenRoute
+  '/kunden/$id/anfragen/$vid': typeof AppKundenIdAnfragenVidRoute
   '/kunden/$id/beziehung/spielregeln': typeof AppKundenIdBeziehungSpielregelnRoute
   '/kunden/$id/deals/$dealId': typeof AppKundenIdDealsDealIdRoute
   '/kunden/$id/deals/neu': typeof AppKundenIdDealsNeuRoute
@@ -2179,6 +2186,7 @@ export interface FileRoutesByTo {
   '/einstellungen/warengruppen/$id/teilen': typeof AppEinstellungenWarengruppenIdTeilenRoute
   '/einstellungen/warengruppen/$id/zusammenlegen': typeof AppEinstellungenWarengruppenIdZusammenlegenRoute
   '/einstellungen/zielkategorien/$key/bearbeiten': typeof AppEinstellungenZielkategorienKeyBearbeitenRoute
+  '/kunden/$id/anfragen/$vid': typeof AppKundenIdAnfragenVidRoute
   '/kunden/$id/beziehung/spielregeln': typeof AppKundenIdBeziehungSpielregelnRoute
   '/kunden/$id/deals/$dealId': typeof AppKundenIdDealsDealIdRoute
   '/kunden/$id/deals/neu': typeof AppKundenIdDealsNeuRoute
@@ -2446,6 +2454,7 @@ export interface FileRoutesById {
   '/_app/einstellungen/warengruppen/$id/teilen': typeof AppEinstellungenWarengruppenIdTeilenRoute
   '/_app/einstellungen/warengruppen/$id/zusammenlegen': typeof AppEinstellungenWarengruppenIdZusammenlegenRoute
   '/_app/einstellungen/zielkategorien/$key/bearbeiten': typeof AppEinstellungenZielkategorienKeyBearbeitenRoute
+  '/_app/kunden/$id/anfragen/$vid': typeof AppKundenIdAnfragenVidRoute
   '/_app/kunden/$id/beziehung/spielregeln': typeof AppKundenIdBeziehungSpielregelnRoute
   '/_app/kunden/$id/deals/$dealId': typeof AppKundenIdDealsDealIdRoute
   '/_app/kunden/$id/deals/neu': typeof AppKundenIdDealsNeuRoute
@@ -2713,6 +2722,7 @@ export interface FileRouteTypes {
     | '/einstellungen/warengruppen/$id/teilen'
     | '/einstellungen/warengruppen/$id/zusammenlegen'
     | '/einstellungen/zielkategorien/$key/bearbeiten'
+    | '/kunden/$id/anfragen/$vid'
     | '/kunden/$id/beziehung/spielregeln'
     | '/kunden/$id/deals/$dealId'
     | '/kunden/$id/deals/neu'
@@ -2974,6 +2984,7 @@ export interface FileRouteTypes {
     | '/einstellungen/warengruppen/$id/teilen'
     | '/einstellungen/warengruppen/$id/zusammenlegen'
     | '/einstellungen/zielkategorien/$key/bearbeiten'
+    | '/kunden/$id/anfragen/$vid'
     | '/kunden/$id/beziehung/spielregeln'
     | '/kunden/$id/deals/$dealId'
     | '/kunden/$id/deals/neu'
@@ -3240,6 +3251,7 @@ export interface FileRouteTypes {
     | '/_app/einstellungen/warengruppen/$id/teilen'
     | '/_app/einstellungen/warengruppen/$id/zusammenlegen'
     | '/_app/einstellungen/zielkategorien/$key/bearbeiten'
+    | '/_app/kunden/$id/anfragen/$vid'
     | '/_app/kunden/$id/beziehung/spielregeln'
     | '/_app/kunden/$id/deals/$dealId'
     | '/_app/kunden/$id/deals/neu'
@@ -4305,6 +4317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEinstellungenZielkategorienKeyBearbeitenRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/kunden/$id/anfragen/$vid': {
+      id: '/_app/kunden/$id/anfragen/$vid'
+      path: '/anfragen/$vid'
+      fullPath: '/kunden/$id/anfragen/$vid'
+      preLoaderRoute: typeof AppKundenIdAnfragenVidRouteImport
+      parentRoute: typeof AppKundenIdRouteRoute
+    }
     '/_app/kunden/$id/beziehung/spielregeln': {
       id: '/_app/kunden/$id/beziehung/spielregeln'
       path: '/beziehung/spielregeln'
@@ -5255,6 +5274,7 @@ declare module '@tanstack/react-router' {
 
 interface AppKundenIdRouteRouteChildren {
   AppKundenIdIndexRoute: typeof AppKundenIdIndexRoute
+  AppKundenIdAnfragenVidRoute: typeof AppKundenIdAnfragenVidRoute
   AppKundenIdBeziehungSpielregelnRoute: typeof AppKundenIdBeziehungSpielregelnRoute
   AppKundenIdDealsDealIdRoute: typeof AppKundenIdDealsDealIdRoute
   AppKundenIdDealsNeuRoute: typeof AppKundenIdDealsNeuRoute
@@ -5307,6 +5327,7 @@ interface AppKundenIdRouteRouteChildren {
 
 const AppKundenIdRouteRouteChildren: AppKundenIdRouteRouteChildren = {
   AppKundenIdIndexRoute: AppKundenIdIndexRoute,
+  AppKundenIdAnfragenVidRoute: AppKundenIdAnfragenVidRoute,
   AppKundenIdBeziehungSpielregelnRoute: AppKundenIdBeziehungSpielregelnRoute,
   AppKundenIdDealsDealIdRoute: AppKundenIdDealsDealIdRoute,
   AppKundenIdDealsNeuRoute: AppKundenIdDealsNeuRoute,

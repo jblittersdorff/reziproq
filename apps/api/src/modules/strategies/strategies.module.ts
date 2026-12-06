@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CustomersModule } from '../customers/customers.module.js';
 import { EmailModule } from '../email/email.module.js';
 import { MarketModule } from '../market/market.module.js';
 import { ValueModule } from '../value/value.module.js';
@@ -7,6 +8,8 @@ import { HypothesesController } from './hypotheses.controller.js';
 import { HypothesesService } from './hypotheses.service.js';
 import { HypothesisCheckService } from './hypothesis-check.service.js';
 import { HypothesisCheckWorker } from './hypothesis-check.worker.js';
+import { NegotiationController, SupplierInquiryController } from './negotiation.controller.js';
+import { NegotiationService } from './negotiation.service.js';
 import { RoadmapService } from './roadmap.service.js';
 import { SharesController } from './shares.controller.js';
 import { SharesService } from './shares.service.js';
@@ -23,7 +26,7 @@ import { StrategiesService } from './strategies.service.js';
 
 /** ST-01 (K6-a, K6-f): Strategie in vier Teilen, Warengruppen und Warengruppe; WT-01 (K8-a) */
 @Module({
-  imports: [ValueModule, MarketModule, EmailModule],
+  imports: [ValueModule, MarketModule, EmailModule, CustomersModule],
   controllers: [
     StrategiesController,
     CategoryBoardController,
@@ -32,6 +35,8 @@ import { StrategiesService } from './strategies.service.js';
     SharesController,
     SourcingController,
     SourcingFolderController,
+    NegotiationController,
+    SupplierInquiryController,
   ],
   providers: [
     StrategiesService,
@@ -44,6 +49,7 @@ import { StrategiesService } from './strategies.service.js';
     RoadmapService,
     SharesService,
     SourcingService,
+    NegotiationService,
   ],
   exports: [
     StrategiesService,
@@ -52,6 +58,7 @@ import { StrategiesService } from './strategies.service.js';
     ShouldCostService,
     SharesService,
     SourcingService,
+    NegotiationService,
   ],
 })
 export class StrategiesModule {}

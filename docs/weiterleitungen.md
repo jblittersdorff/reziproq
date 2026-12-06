@@ -4,7 +4,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 
 - **aktiv** (39): leitet mit 301 vom Server und in der App weiter.
 - **geplant** (127): Das genannte Paket baut das Ziel und schaltet die Regel ein; bis dahin bleibt die Seite.
-- **bleibt** (132): Die Adresse gilt auch nach NAV-10 2.0.
+- **bleibt** (133): Die Adresse gilt auch nach NAV-10 2.0.
 
 | Adresse | Neue Adresse | Paket | Stand |
 |---|---|---|---|
@@ -111,6 +111,7 @@ Erzeugt aus `packages/shared/src/route-moves.ts` und dem Routenbaum der App (`pn
 | `/hinweise/$id` | `/warum/$id` (Warum zum Hinweis) | K1-e.4 | aktiv |
 | `/kunden` | – | LIF-02 | bleibt |
 | `/kunden/$id` | – (Akte mit drei Sichten (LP-01)) | K5-b.2 | bleibt |
+| `/kunden/$id/anfragen/$vid` | – (Anfrage) | K8-e | bleibt |
 | `/kunden/$id/beziehung` | `/kunden/$id` (Spielregeln, Feedback und Team in der Akte) | K5-b.2 | aktiv |
 | `/kunden/$id/beziehung/feedback` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |
 | `/kunden/$id/beziehung/feedback/$waveId` | offen (Seiten unter der Akte, bis ihr Paket sie ersetzt) | K5-b | geplant |

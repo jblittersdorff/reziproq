@@ -32,6 +32,7 @@ export * from './master-data.js';
 export * from './material-group-strategy.js';
 export * from './meeting.js';
 export * from './model-call.js';
+export * from './negotiation.js';
 export * from './note.js';
 export * from './notification.js';
 export * from './org-setting.js';

@@ -19,6 +19,7 @@ import { CustomerCounterpartView } from './customer-akte-counterpart';
 import { customerAkteMessages } from './customer-akte-messages';
 import { CustomerPrivateView } from './customer-akte-private';
 import { CustomerSharedView } from './customer-akte-shared';
+import { InquirySection } from './inquiry-page';
 
 /**
  * Akte eines Kunden auf der Seite des Lieferanten (LP-01, K5-b.2, nach den Vorlagen L5-Akte und
@@ -135,6 +136,8 @@ export function CustomerAktePage({ relationshipId }: { relationshipId: string })
         }}
         renderLink={routerLink}
       />
+      {/* VG-01 (K8-e.3): Anfragen des Kunden, je Akte nur die eigene */}
+      <InquirySection relationshipId={relationshipId} customer={name} />
       {view === 'gemeinsam' ? (
         <CustomerSharedView relationshipId={relationshipId} head={data} name={name} />
       ) : view === 'privat' ? (

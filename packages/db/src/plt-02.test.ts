@@ -236,6 +236,9 @@ describe('PLT-02 in der Datenbank', () => {
       'meeting_transcript',
       'model_call',
       'model_call_recording',
+      // VG-01 (K8-e.1): Rahmen und Runden der Verhandlung
+      'negotiation_frame',
+      'negotiation_round',
       'note',
       'notification',
       'notification_channel',
@@ -314,6 +317,7 @@ describe('PLT-02 in der Datenbank', () => {
       'supplier_financial',
       // LA-01 (K5-e.2): Reibung beim Lieferanten
       'supplier_friction',
+      'supplier_negotiation_setting',
       'supplier_note',
       'supplier_plan',
       'supplier_profile',
