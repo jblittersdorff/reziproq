@@ -438,7 +438,7 @@ for (const width of [1440, 390]) {
     );
     // Inventar T4-10 (Vorlage K4-Wertbericht): die offene Strategie als Entscheidung
     await expect(main).toContainText(
-      /4 · Entscheidung nötig\s*Strategie Leiterplatten freigeben, 130 bis 200 T€ EBIT hängen daran/,
+      /4 · Entscheidung nötig\s*Strategie Leiterplatten freigeben, 210 bis 310 T€ EBIT hängen daran/,
     );
     await expect(main).toContainText(/5 · Gegenseitigkeit\s*Lieferanten haben 2026 geschätzt/);
     await expect(main).toContainText(/Sara Ost sendet bis Mo\.?, 30\.11\. an Mara Weiß\./);

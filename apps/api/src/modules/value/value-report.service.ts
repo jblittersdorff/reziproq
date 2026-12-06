@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { auditedChange, currentTime, schema, sql, type TenantTransaction } from '@reziproq/db';
 import {
+  countsInReport,
   reportDueOn,
   reportMonthLabel,
   reportPeriodOf,
@@ -91,7 +92,7 @@ type ReportRow = {
  */
 /**
  * Z (Vorlage K4-Wertbericht, E-K4-33): die offene Strategie mit dem größten EBIT ist die Entscheidung,
- * die nötig ist; Wert wie in ihrer Mappe „Strategie freigeben“ aus den Initiativen (K6-c)
+ * die nötig ist; Wert aus ihren Initiativen (K6-c), mit den Vorschlägen (E-K8-24)
  */
 async function openStrategyOf(
   tx: TenantTransaction,
@@ -106,7 +107,8 @@ async function openStrategyOf(
   ).rows;
   let best: ValueReportFigures['strategy'] = null;
   for (const version of versions) {
-    const ebit = valueOfParts(await strategyPartsOf(tx, version.id)).totals.find(
+    // E-K8-24: Vorschläge zählen mit, verworfene nicht (Vorlage K4-Wertbericht: 210 bis 310 T€)
+    const ebit = valueOfParts(await strategyPartsOf(tx, version.id), countsInReport).totals.find(
       (total) => total.valueType === 'ebit',
     );
     if (ebit && ebit.highCents > 0 && (!best || ebit.highCents > best.highCents)) {

@@ -259,6 +259,12 @@ export const countsInStrategy = (item: Pick<StrategyItem, 'state'>) =>
   item.state === 'gewaehlt' || item.state === 'bestaetigt';
 
 /**
+ * E-K8-24: Im Wertbericht hängt an einer offenen Strategie auch der Wert ihrer Vorschläge, solange
+ * niemand sie verworfen hat (Vorlage K4-Wertbericht: 210 bis 310 T€ am 23.11.)
+ */
+export const countsInReport = (item: Pick<StrategyItem, 'state'>) => item.state !== 'verworfen';
+
+/**
  * E-K6-8: Ein Teil lässt sich bestätigen, wenn er keine offenen Vorschläge hat und die Teile davor
  * bestätigt sind. Bestätigte Teile nicht noch einmal.
  */

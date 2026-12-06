@@ -960,14 +960,20 @@ export async function strategyPartsOf(
   }));
 }
 
-/** K6-c (T6-18): Wert der Strategie aus den übernommenen Initiativen mit Rechenweg */
-export function valueOfParts(parts: Omit<StrategyPart, 'confirmable'>[]) {
+/**
+ * K6-c (T6-18): Wert der Strategie aus den übernommenen Initiativen mit Rechenweg; der Wertbericht
+ * zählt auch Vorschläge mit (E-K8-24, `countsInReport`)
+ */
+export function valueOfParts(
+  parts: Omit<StrategyPart, 'confirmable'>[],
+  counts: (item: Pick<StrategyItem, 'state'>) => boolean = countsInStrategy,
+) {
   const initiatives = parts
     .flatMap((part) => part.items)
     .filter(
       (item) =>
         item.kind === 'initiative' &&
-        countsInStrategy(item) &&
+        counts(item) &&
         item.body.basis !== undefined &&
         item.body.certainty !== undefined,
     );

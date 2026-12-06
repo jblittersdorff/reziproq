@@ -80,10 +80,9 @@ describe('WB-01 Wertbericht (Hollmann)', () => {
         'Reibung',
         '23 Eilabrufe kosten Rheintal Elektronik geschätzt 70 bis 100 T€; „Prognose gegen Preis und Lieferzeit“ ersetzt sie',
       ],
-      // Vorlage K4-Wertbericht (E-K4-33): die offene Strategie Leiterplatten mit ihrem Wert wie in
-      // ihrer Mappe; am 23.11. sind die zwei Hebel noch Vorschlag (die Vorlage zeigt 210 bis 310 T€
-      // nach ihrer Übernahme)
-      ['Entscheidung nötig', 'Strategie Leiterplatten freigeben, 130 bis 200 T€ EBIT hängen daran'],
+      // Vorlage K4-Wertbericht (E-K4-33): die offene Strategie Leiterplatten mit ihrem Wert; die
+      // zwei vorgeschlagenen Hebel zählen mit (E-K8-24)
+      ['Entscheidung nötig', 'Strategie Leiterplatten freigeben, 210 bis 310 T€ EBIT hängen daran'],
       [
         'Gegenseitigkeit',
         expect.stringMatching(/^Lieferanten haben 2026 geschätzt \d+ bis \d+ T€/),
