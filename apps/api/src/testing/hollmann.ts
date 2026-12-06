@@ -15,8 +15,12 @@ import {
 /** Schlüssel der Sperre, derselbe wie in den E2E-Tests mit Hollmann */
 const lockKey = hollmannLockKey;
 
-/** Zeitgrenze für beforeAll: Wer wartet, wartet, bis die andere Datei fertig ist. */
-export const hollmannTimeout = 180_000;
+/**
+ * Zeitgrenze für beforeAll: Wer wartet, wartet, bis die anderen Dateien fertig sind. Seit dem Stand
+ * „nach Runde 2“ (K8-g, rund 5 Minuten unter der Sperre) stehen im vollen Lauf mehrere Dateien
+ * dahinter an; 3 Minuten reichten nicht mehr (Z).
+ */
+export const hollmannTimeout = 1_200_000;
 
 /**
  * K3-f.3b: Antworten des Codes statt der Aufzeichnungen der KI (Modus fake) für alle Organisationen
