@@ -158,6 +158,14 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Angebot verdienter Autonomie ab 40 Fällen, 95 % und Goldset, Mappe nach K5-Autonomie, Annehmen mit Token bis zur Obergrenze (T5-21, T5-AU1 bis T5-AU3).
   - Routineantworten auf Vorbereiten und Erledigen, Zurücknehmen setzt die Stufe zurück; Kennzeichnung jeder Nachricht in der Mitte (T5-18); Drehbuch „Autonomie wird verdient“ als E2E.
   - Voller Lauf: Unit 423 Dateien grün (4985 Tests), E2E 310 grün.
+- Z fertig am 06.12.2026 (Commits eeff196a und 14d336eb):
+  - `pnpm abnahme` spielt die Drehbücher K1 bis K8 nacheinander; Rundgang über alle Routen bei 390 px ohne seitlichen Bildlauf, ohne Inhalt hinter der Tab-Leiste und ohne Link ins Leere (UX-20 TU-04, TU-06, NAV-10 TN-03).
+  - Inventar aller Kapitel mit Test je Zeile (`inventar.node.test.ts`); offen nur T5-02. Nachgebaut: Strategie als Entscheidung im Wertbericht (T4-10), Outlook-Add-in nach Vorlage (T7-01 bis T7-03), Weg der Termine und Mails in fünf Schritten (T7-06).
+  - Heute hängt ein Fokus-Thema nur an Beziehungen, an denen die Sitzung laut Zeilenrechten Partei ist; Hollmann-Tests warten bis zu 20 Minuten auf die Sperre.
+  - Voller Lauf (14d336eb): Unit 452 Dateien grün (5496 Tests), E2E 357 grün.
+- K8-g fertig am 06.12.2026 (Commit 52041972, Korrektur des Regie-Knopfs bei 390 px in eeff196a):
+  - Drehbuch K8 in einem Zug als E2E, Stand „nach Runde 2“ aus den Schritten und als Schnappschuss, Regie-Signal „Simulator: Saar bestätigt das Angebot“ (SI-01).
+  - Voller Lauf (14d336eb, zusammen mit Z): Unit 452 Dateien grün (5496 Tests), E2E 357 grün.
 - Z: Umfang am 06.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go). Schritte:
   - Z.1 Drehbücher hintereinander: `pnpm abnahme` spielt die Drehbücher K1 bis K8 (dazu „Autonomie wird verdient“) als E2E nacheinander mit einem Worker; jedes startet aus seinem Stand. Der volle Lauf spielt sie mit.
   - Z.2 Rundgang über alle Routen bei 390 px auf Käufer- und Lieferantenseite (`z-rundgang.spec.ts`): kein seitlicher Bildlauf, kein Inhalt hinter der Tab-Leiste, jeder Link führt auf eine bestehende Route (UX-20 TU-04 und TU-06, NAV-10 TN-03).
