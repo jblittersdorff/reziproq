@@ -88,6 +88,7 @@ const valid: PlanPage = {
       byName: 'Kim Kaiser',
       status: 'proposed',
       parkReason: null,
+      parkedInVersion: null,
     },
   ],
   scorecard: { kpis: [] },

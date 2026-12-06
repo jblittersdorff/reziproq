@@ -119,9 +119,12 @@ for (const width of [1440, 390]) {
     );
     const initiatives = main.getByRole('region', { name: 'Initiativen 2026 · 3' });
     await expect(initiatives).toContainText(/Preis Leiterplatten\s*Sara Ost · Tom Weber/);
-    await expect(main.getByRole('region', { name: 'Themen ohne Initiative' })).toContainText(
+    const topics = main.getByRole('region', { name: 'Themen ohne Initiative' });
+    await expect(topics).toContainText(
       /Prognosen früher teilen\s*von Rheintal Elektronik, Kim Kaiser/,
     );
+    // Z-b (Vorlage P-Freigabe): geparkte Themen mit der Version, seit der sie ruhen
+    await expect(topics).toContainText(/Verpackung ohne Einweg\s*geparkt seit Version 1/);
     await expect(main.getByRole('region', { name: 'Freigabe' })).toContainText(
       /Interne Freigabe\s*Sponsor Mara Weiß · 09\.01\.2026/,
     );

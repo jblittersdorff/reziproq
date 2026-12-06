@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { jbpApproval, jbpVersion } from './schema/index.js';
+import { jbpApproval, jbpTopic, jbpVersion } from './schema/index.js';
 import type { TenantTransaction } from './tenant.js';
 
 // GP-01 (K4-e.1, E-K4-28, Vorlage P-Freigabe): Der Gemeinsame Plan Rheintal 2026 gilt als Version 2,
@@ -47,6 +47,22 @@ export async function seedPlanVersions(tx: TenantTransaction, refs: PlanRefs) {
       approval(2, 'buyer', sponsor, '2026-01-09'),
       approval(2, 'supplier', supplierLead, '2026-01-12'),
     ]);
+  // Z-b (Inventar T4-05, Vorlage P-Freigabe): ein Thema von Hollmann, geparkt seit Version 1
+  await tx.insert(jbpTopic).values({
+    ...shared,
+    ownerOrgId: hollmannOrgId,
+    side: 'buyer',
+    title: 'Verpackung ohne Einweg',
+    description: 'Mehrweg-Ladungsträger für Leiterplatten statt Einwegkartons.',
+    priority: 1,
+    status: 'parked',
+    parkReason: 'Erst mit dem Verpackungskonzept von Hollmann 2027',
+    parkedInVersion: 1,
+    createdBy: sponsor.id,
+    createdByName: sponsor.name,
+    createdAt: day('2025-03-10'),
+    updatedAt: day('2025-06-02'),
+  });
   // Inhalt von Version 2, wie beide Seiten ihn sehen: aus den Zeilen des Plans
   const [content] = (
     await tx.execute<{ content: unknown }>(sql`select jsonb_build_object(

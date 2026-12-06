@@ -69,6 +69,8 @@ export const planPageSchema = z.object({
       byName: z.string(),
       status: z.enum(['proposed', 'parked']),
       parkReason: z.string().nullable(),
+      /** Z-b (Vorlage P-Freigabe): „geparkt seit Version x“; null bei vorgeschlagenen */
+      parkedInVersion: z.number().int().nullable(),
     }),
   ),
   scorecard: z.object({ kpis: z.array(kpiSchema) }).nullable(),

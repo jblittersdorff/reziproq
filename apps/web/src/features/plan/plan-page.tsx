@@ -320,14 +320,20 @@ function Plan({ data }: { data: PlanData }) {
                 <Row
                   key={topic.id}
                   title={topic.title}
-                  detail={[
-                    topic.side === 'supplier'
-                      ? text.topicFrom(supplier, topic.byName)
-                      : text.topicOwn(topic.byName),
-                    topic.status === 'parked' ? topic.parkReason : text.topicNext,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  detail={
+                    // Vorlage P-Freigabe: geparkte Themen nennen nur die Version, seit der sie
+                    // ruhen; den Grund zeigt „Themen sammeln und parken“ (ohne Version der Grund)
+                    topic.status === 'parked'
+                      ? topic.parkedInVersion !== null
+                        ? text.topicParkedSince(topic.parkedInVersion)
+                        : topic.parkReason
+                      : [
+                          topic.side === 'supplier'
+                            ? text.topicFrom(supplier, topic.byName)
+                            : text.topicOwn(topic.byName),
+                          text.topicNext,
+                        ].join(' · ')
+                  }
                   value={
                     <Badge>{topic.status === 'parked' ? text.topicParked : text.topicLater}</Badge>
                   }

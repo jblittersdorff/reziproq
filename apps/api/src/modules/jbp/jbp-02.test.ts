@@ -203,7 +203,7 @@ describe('JBP-02 Themen beider Seiten', () => {
     expect(prep.agenda.find((item) => item.section === 'topics')?.ready).toBe(true);
   });
 
-  it('geparkte Themen bleiben mit Begründung sichtbar; Parken braucht eine Begründung', async () => {
+  it('T4-05: geparkte Themen bleiben mit Begründung sichtbar und merken sich die Version des Plans; Parken braucht eine Begründung', async () => {
     expect(
       (await call(users.kam, 'PUT', `${supplier}/themen/${supplierTopicId}/parken`, { reason: '' }))
         .status,
@@ -216,8 +216,18 @@ describe('JBP-02 Themen beider Seiten', () => {
       status: 'parked',
       parkReason: 'Erst nach der Werksentscheidung',
     });
+    // Z-b (GP-01, Vorlage P-Freigabe): „geparkt seit Version x“ ist die Version des Plans beim Parken
+    const parkedIn = async () =>
+      (
+        await db.execute<{ parked: number | null; plan: number }>(sql`
+          select t.parked_in_version as parked, j.version as plan
+          from jbp_topic t join jbp j on j.id = t.jbp_id where t.id = ${supplierTopicId}`)
+      ).rows[0];
+    const parked = await parkedIn();
+    expect(parked?.parked).toBe(parked?.plan);
     await call(users.kam, 'PUT', `${supplier}/themen/${supplierTopicId}/wieder-aufnehmen`);
     expect((await topics(users.sro, buyer)).supplier[0]?.status).toBe('proposed');
+    expect((await parkedIn())?.parked).toBeNull();
   });
 
   it('jede Seite ordnet ihre Themen', async () => {

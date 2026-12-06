@@ -144,6 +144,8 @@ export const jbpTopic = pgTable(
     priority: integer().notNull(),
     status: text({ enum: jbpTopicStatuses }).notNull().default('proposed'),
     parkReason: text(),
+    /** GP-01 (Vorlage P-Freigabe): Version des Plans beim Parken, „geparkt seit Version x“ */
+    parkedInVersion: integer(),
     // AK-01 (K2-f.1, E-K2-37): Feedback-Welle, aus deren Lücke das Thema stammt; beide geteilt
     surveyWaveId: uuid().references(() => surveyWave.id),
     createdBy: text().notNull(),

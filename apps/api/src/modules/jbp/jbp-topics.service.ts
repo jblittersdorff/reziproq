@@ -334,15 +334,30 @@ export class JbpTopicsService {
     return this.change(scope, before, { title: input.title, description: input.description });
   }
 
-  /** Parken mit Begründung; geparkte Themen bleiben mit Begründung sichtbar. */
+  /**
+   * Parken mit Begründung; geparkte Themen bleiben mit Begründung sichtbar. Z-b (GP-01, Vorlage
+   * P-Freigabe): mit der Version des Plans, damit er „geparkt seit Version x“ zeigt.
+   */
   async park(scope: JbpScope, topicId: string, reason: string) {
     const before = await this.own(scope, topicId);
-    return this.change(scope, before, { status: 'parked', parkReason: reason });
+    const [plan] = await scope.tx
+      .select({ version: schema.jbp.version })
+      .from(schema.jbp)
+      .where(eq(schema.jbp.id, before.jbpId));
+    return this.change(scope, before, {
+      status: 'parked',
+      parkReason: reason,
+      parkedInVersion: plan?.version ?? null,
+    });
   }
 
   async restore(scope: JbpScope, topicId: string) {
     const before = await this.own(scope, topicId);
-    return this.change(scope, before, { status: 'proposed', parkReason: null });
+    return this.change(scope, before, {
+      status: 'proposed',
+      parkReason: null,
+      parkedInVersion: null,
+    });
   }
 
   /** Eigene Themen ordnen: die ganze Reihenfolge der eigenen Seite. */

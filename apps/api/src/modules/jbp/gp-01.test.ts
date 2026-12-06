@@ -125,6 +125,17 @@ describe('GP-01 Gemeinsamer Plan Rheintal im Seed (Hollmann)', () => {
         byName: supplierPeople.kimKaiser.name,
         status: 'proposed',
         parkReason: null,
+        parkedInVersion: null,
+      },
+      // Z-b (Vorlage P-Freigabe): geparkt seit Version 1
+      {
+        id: expect.any(String),
+        title: 'Verpackung ohne Einweg',
+        side: 'buyer',
+        byName: hollmannPeople.maraWeiss.name,
+        status: 'parked',
+        parkReason: 'Erst mit dem Verpackungskonzept von Hollmann 2027',
+        parkedInVersion: 1,
       },
     ]);
     expect(page.scorecard?.kpis.map((kpi) => kpi.name).sort()).toEqual([

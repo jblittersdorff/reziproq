@@ -125,8 +125,10 @@ export class JbpPlanService {
           side: 'buyer' | 'supplier';
           status: 'proposed' | 'parked';
           park_reason: string | null;
+          parked_in_version: number | null;
           created_by_name: string;
-        }>(sql`select id, title, side, status, park_reason, created_by_name from jbp_topic
+        }>(sql`select id, title, side, status, park_reason, parked_in_version, created_by_name
+          from jbp_topic
           where jbp_id = ${plan.id} and status in ('proposed', 'parked')
           order by (status = 'parked'), side, priority`)
       ).rows;
@@ -173,6 +175,7 @@ export class JbpPlanService {
           byName: row.created_by_name,
           status: row.status,
           parkReason: row.park_reason,
+          parkedInVersion: row.parked_in_version,
         })),
         scorecard: card.kpis.length > 0 ? { kpis: card.kpis } : null,
         valid: valid
