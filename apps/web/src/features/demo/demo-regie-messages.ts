@@ -106,6 +106,12 @@ export const demoRegieMessages = defineMessages({
           : 'Es gilt keine Strategie mit Hypothesen; der Termin ist verschoben, sonst ist nichts passiert.',
       // VG-01 (K8-d.2): Drehbuch K8, Schritt 5
       offers: 'Angebote Mehrlagen eingegangen',
+      // SI-01 (K8-g): Drehbuch K8, Schritt 6
+      saarConfirm: 'Simulator: Saar bestätigt das Angebot',
+      playedSaarConfirm: (applied: boolean): string =>
+        applied
+          ? 'Lena Schuster hat das Angebot von Saar bestätigt (Simulator, mit Token). Die Mappe rechnet jetzt damit.'
+          : 'Bei Saar gibt es gerade nichts zu bestätigen.',
       playedOffers: (applied: boolean): string =>
         applied
           ? 'Angebote Mehrlagen eingegangen: Anfragen vom 20.01., vier Angebote in der Vergabe, gegen heute und gegen Soll.'
@@ -330,6 +336,16 @@ export const demoRegieMessages = defineMessages({
         built
           ? `Stand nach der Freigabe aus den Schritten erzeugt und geladen, Uhr auf ${clock}.`
           : `Stand nach der Freigabe geladen, Uhr auf ${clock}.`,
+      // K8-g (DM-01 Drehbuch K8): Notfall nach Runde 2 der Verhandlung
+      standK8Text:
+        'Für das Drehbuch „Warengruppe steuert sich“: den Stand nach Runde 2 laden (Anteile B entschieden, Angebote Mehrlagen da, die Agenten haben mit Saar zwei Runden verhandelt, Saar hat das Angebot bestätigt; Uhr Mi 03.02.). Beim ersten Mal entsteht er aus den Schritten, das dauert einige Minuten.',
+      standK8Action: 'Stand laden: nach Runde 2 (Warengruppe steuert sich)',
+      standK8Question: 'Stand nach Runde 2 laden?',
+      standK8Running: 'Reziproq lädt den Stand nach Runde 2 …',
+      standK8Done: (clock: string, built: boolean) =>
+        built
+          ? `Stand nach Runde 2 aus den Schritten erzeugt und geladen, Uhr auf ${clock}.`
+          : `Stand nach Runde 2 geladen, Uhr auf ${clock}.`,
     },
   },
   en: {
@@ -398,6 +414,11 @@ export const demoRegieMessages = defineMessages({
           ? 'Moldau first article postponed: mail filed, meeting moved to 31 May; the 06:00 run checked the assumptions.'
           : 'No strategy with hypotheses is in force; the meeting moved, nothing else happened.',
       offers: 'Multilayer offers received',
+      saarConfirm: 'Simulator: Saar confirms the offer',
+      playedSaarConfirm: (applied: boolean): string =>
+        applied
+          ? 'Lena Schuster confirmed Saar’s offer (simulator, with token). The folder now uses it.'
+          : 'There is nothing to confirm at Saar right now.',
       playedOffers: (applied: boolean): string =>
         applied
           ? 'Multilayer offers received: requests from 20 Jan, four offers in the sourcing event, against today and against should cost.'
@@ -604,6 +625,15 @@ export const demoRegieMessages = defineMessages({
         built
           ? `State after approval built from the steps and loaded, clock at ${clock}.`
           : `State after approval loaded, clock at ${clock}.`,
+      standK8Text:
+        'For the script “Category steers itself”: load the state after round 2 (shares B decided, multilayer offers in, the agents negotiated two rounds with Saar, Saar confirmed the offer; clock Wed 03.02.). The first time it is built from the steps, which takes a few minutes.',
+      standK8Action: 'Load state: after round 2 (Category steers itself)',
+      standK8Question: 'Load the state after round 2?',
+      standK8Running: 'Reziproq is loading the state after round 2 …',
+      standK8Done: (clock: string, built: boolean) =>
+        built
+          ? `State after round 2 built from the steps and loaded, clock at ${clock}.`
+          : `State after round 2 loaded, clock at ${clock}.`,
     },
   },
 });

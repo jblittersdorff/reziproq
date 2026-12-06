@@ -163,7 +163,8 @@ export type DemoMonthForward = z.infer<typeof demoMonthForwardSchema>;
  */
 // SI-01 (K5-g.4, T5-SI3): Drehbuch „Deal Rheintal“, Stand vor Schritt 5
 // K6-e.3 (DM-01 Drehbuch K6): „nach Freigabe“ mit fertigen Mandat-Vorschlägen
-export const demoStands = ['k4_2112', 'k5_vor5', 'k6_freigabe'] as const;
+// K8-g (DM-01 Drehbuch K8): „nach Runde 2“ mit bestätigtem Angebot von Saar (Notfall im Drehbuch)
+export const demoStands = ['k4_2112', 'k5_vor5', 'k6_freigabe', 'k8_runde2'] as const;
 export type DemoStandKey = (typeof demoStands)[number];
 export const demoStandRequestSchema = z.object({ stand: z.enum(demoStands) }).strict();
 export type DemoStandRequest = z.infer<typeof demoStandRequestSchema>;
@@ -195,6 +196,9 @@ export const demoSignalKeys = [
   'erstmuster_moldau',
   // VG-01 (K8-d.2): Drehbuch K8, Schritt 5; Anfragen vom 20.01., vier Angebote Mehrlagen
   'angebote_mehrlagen',
+  // SI-01 (K8-g): Drehbuch K8, Schritt 6; der Simulator spielt Lena Schuster bei Saar und bestätigt
+  // das Angebot, das die Agenten ausgehandelt haben (mit Token, wie ein Mensch)
+  'saar_bestaetigt',
 ] as const;
 export type DemoSignalKey = (typeof demoSignalKeys)[number];
 

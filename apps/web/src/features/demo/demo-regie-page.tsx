@@ -172,11 +172,13 @@ export function DemoRegiePage() {
                       ? text.signals.playedSample(result.status === 'applied')
                       : key === 'angebote_mehrlagen'
                         ? text.signals.playedOffers(result.status === 'applied')
-                        : key === 'annahmequote_setzen'
-                          ? text.signals.playedQuota
-                          : key === 'mail_8d_bericht'
-                            ? text.signals.playedReceipt(where)
-                            : text.signals.played(where),
+                        : key === 'saar_bestaetigt'
+                          ? text.signals.playedSaarConfirm(result.status === 'applied')
+                          : key === 'annahmequote_setzen'
+                            ? text.signals.playedQuota
+                            : key === 'mail_8d_bericht'
+                              ? text.signals.playedReceipt(where)
+                              : text.signals.played(where),
         tone: 'success',
       });
       refresh();
@@ -198,7 +200,9 @@ export function DemoRegiePage() {
             ? text.reset.standK5Running
             : key === 'k6_freigabe'
               ? text.reset.standK6Running
-              : text.reset.standRunning,
+              : key === 'k8_runde2'
+                ? text.reset.standK8Running
+                : text.reset.standRunning,
         tone: 'success',
       }),
     onSuccess: (next, key) => {
@@ -209,7 +213,9 @@ export function DemoRegiePage() {
             ? text.reset.standK5Done(clock, next.stand.built)
             : key === 'k6_freigabe'
               ? text.reset.standK6Done(clock, next.stand.built)
-              : text.reset.standDone(clock, next.stand.built),
+              : key === 'k8_runde2'
+                ? text.reset.standK8Done(clock, next.stand.built)
+                : text.reset.standDone(clock, next.stand.built),
         tone: 'success',
       });
       refresh(next);
@@ -397,6 +403,14 @@ export function DemoRegiePage() {
                 onClick={() => signal.mutate('angebote_mehrlagen')}
               >
                 {text.signals.offers}
+              </Button>
+              {/* SI-01 (K8-g): Drehbuch K8, Schritt 6; Simulator spielt Lena Schuster */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('saar_bestaetigt')}
+              >
+                {text.signals.saarConfirm}
               </Button>
               {/* K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“ */}
               <Button
@@ -658,6 +672,17 @@ export function DemoRegiePage() {
                 onConfirm={() => stand.mutate('k6_freigabe')}
               >
                 {text.reset.standK6Action}
+              </ConfirmButton>
+            </div>
+            <p className="text-detail text-muted-foreground">{text.reset.standK8Text}</p>
+            <div>
+              <ConfirmButton
+                question={text.reset.standK8Question}
+                confirmLabel={text.reset.standConfirm}
+                cancelLabel={text.reset.cancel}
+                onConfirm={() => stand.mutate('k8_runde2')}
+              >
+                {text.reset.standK8Action}
               </ConfirmButton>
             </div>
           </SectionCard>

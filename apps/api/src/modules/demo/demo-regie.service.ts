@@ -67,6 +67,9 @@ import { PotentialInitiativeService } from '../opportunities/potential-initiativ
 import { ProtocolService } from '../protocol/protocol.service.js';
 import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
 import { HypothesisCheckService } from '../strategies/hypothesis-check.service.js';
+import { NegotiationService } from '../strategies/negotiation.service.js';
+import { acceptCascadeDraft } from '../strategies/share-cascade.js';
+import { SharesService } from '../strategies/shares.service.js';
 import { ShouldCostService } from '../strategies/should-cost.service.js';
 import { SourcingService } from '../strategies/sourcing.service.js';
 import { StrategiesService } from '../strategies/strategies.service.js';
@@ -133,6 +136,8 @@ export class DemoRegieService {
     @Inject(StrategiesService) private readonly strategies: StrategiesService,
     @Inject(HypothesisCheckService) private readonly hypothesisCheck: HypothesisCheckService,
     @Inject(SourcingService) private readonly sourcing: SourcingService,
+    @Inject(NegotiationService) private readonly negotiation: NegotiationService,
+    @Inject(SharesService) private readonly shares: SharesService,
     @Inject(ShouldCostService) private readonly shouldCost: ShouldCostService,
   ) {}
 
@@ -519,6 +524,10 @@ export class DemoRegieService {
         await this.k5Steps(session);
       } else if (key === 'k6_freigabe') {
         await this.k6Steps(auth, session);
+      } else if (key === 'k8_runde2') {
+        // K8-g: auf dem Stand „nach Freigabe“ das Drehbuch K8 bis nach Runde 2
+        await this.k6Steps(auth, session);
+        await this.k8Steps(auth, session);
       } else {
         await this.k4Steps(session);
         await this.monthForward(auth);
@@ -618,6 +627,81 @@ export class DemoRegieService {
         token: confirm,
       }),
     );
+  }
+
+  /**
+   * DM-01 Drehbuch K8 Schritte 1 bis 6 (K8-g), über dieselben Dienste wie die Oberfläche: Mo 18.01.
+   * „Erstmuster Moldau verschoben“, Sara Ost entscheidet Anteile B, Jan-Luka übernimmt seine
+   * Entwürfe aus der Entscheidung; Mi 03.02. „Angebote Mehrlagen eingegangen“, Jonas Feld gibt den
+   * Rahmen für Saar frei, die Agenten verhandeln zwei Runden, der Simulator bestätigt als Lena
+   * Schuster das Angebot.
+   */
+  private async k8Steps(auth: AuthContext, session: Session) {
+    const saraOst = await this.personAuth(hollmannPeople.saraOst.id);
+    const jonasFeld = await this.personAuth(hollmannPeople.jonasFeld.id);
+    const group = hollmann.leiterplatten.id;
+    const saar = hollmannSuppliers.find((entry) => entry.key === 'saar')?.relationshipId;
+    if (!saar) throw new ConflictException({ statusCode: 409, code: 'nur_hollmann' });
+    const clock = () => this.accounts.demoNowOf(session.organizationId);
+    let from = (await clock()) ?? currentTime();
+    let to = berlinTime('2027-01-18', 7, 30);
+    if (to > from) await this.advanceTo(session, from, to);
+    await this.signal(auth, 'erstmuster_moldau');
+    const [run] = await this.tenant.run(
+      session,
+      async (tx) =>
+        (
+          await tx.execute<{ id: string }>(sql`
+            select r.id from scenario_run r
+            where r.material_group_id = ${group}
+              and not exists (select 1 from share_decision d where d.scenario_run_id = r.id)
+            order by r.run_at desc limit 1`)
+        ).rows,
+      { readOnly: true },
+    );
+    if (!run) throw new ConflictException({ statusCode: 409, code: 'stand_fehlt' });
+    const { confirm: shareToken } = await inOrgClock(this.accounts, session.organizationId, () =>
+      this.shares.token(saraOst, run.id),
+    );
+    await inOrgClock(this.accounts, session.organizationId, () =>
+      this.shares.decide(saraOst, run.id, { option: 'B', token: shareToken }),
+    );
+    // Schritt 4: Jan-Luka übernimmt seine Entwürfe aus der Entscheidung (Kurz prüfen)
+    await inOrgClock(this.accounts, session.organizationId, () =>
+      this.tenant.run(
+        { userId: hollmannPeople.janLuka.id, organizationId: session.organizationId },
+        async (tx) => {
+          const drafts = (
+            await tx.execute<{ id: string }>(sql`
+              select id from ai_draft
+              where kind = 'cascade_draft' and status = 'draft'
+                and created_by = ${hollmannPeople.janLuka.id}
+              order by review_order, created_at`)
+          ).rows;
+          for (const draft of drafts) {
+            await acceptCascadeDraft(tx, {
+              orgId: session.organizationId,
+              userId: hollmannPeople.janLuka.id,
+              draftId: draft.id,
+            });
+          }
+        },
+      ),
+    );
+    from = (await clock()) ?? currentTime();
+    to = berlinTime('2027-02-03', 7, 30);
+    if (to > from) await this.advanceTo(session, from, to);
+    await this.signal(auth, 'angebote_mehrlagen');
+    // Schritt 6: Rahmen für Saar frei, zwei Runden der Agenten, Saar bestätigt
+    const event = (await this.sourcing.list(jonasFeld, group)).events[0];
+    if (!event) throw new ConflictException({ statusCode: 409, code: 'stand_fehlt' });
+    const { confirm: frameToken } = await inOrgClock(this.accounts, session.organizationId, () =>
+      this.negotiation.frameToken(jonasFeld, group, event.id, saar),
+    );
+    await inOrgClock(this.accounts, session.organizationId, () =>
+      this.negotiation.release(jonasFeld, group, event.id, saar, frameToken),
+    );
+    await this.signal(auth, 'saar_bestaetigt');
   }
 
   /** Drehbuch K4 Schritte 2 und 3 als Jan-Luka, über dieselben Dienste wie die Oberfläche */
@@ -785,6 +869,35 @@ export class DemoRegieService {
         key,
         status: checked > 0 ? 'applied' : 'ignored',
         objectType: 'hypothesis',
+      });
+      await this.log(session, `signal.${key}`, result, demoNow);
+      return result;
+    }
+    // SI-01 (K8-g, Drehbuch K8 Schritt 6): der Simulator bestätigt als Lena Schuster das Angebot
+    if (signal.kind === 'supplier_confirm') {
+      const supplier = hollmannSuppliers.find((entry) => entry.key === signal.supplier);
+      if (!supplier) throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
+      const person = await this.personAuth(signal.by);
+      const inquiry = (
+        await this.negotiation.inquiries(person, supplier.relationshipId)
+      ).inquiries.find((entry) => entry.title === signal.title);
+      const view = inquiry
+        ? await this.negotiation.inquiry(person, supplier.relationshipId, inquiry.inviteId)
+        : null;
+      let status: 'applied' | 'ignored' = 'ignored';
+      if (inquiry && view?.canConfirm) {
+        const { confirm } = await this.negotiation.confirmToken(
+          person,
+          supplier.relationshipId,
+          inquiry.inviteId,
+        );
+        await this.negotiation.confirm(person, supplier.relationshipId, inquiry.inviteId, confirm);
+        status = 'applied';
+      }
+      const result = demoSignalResultSchema.parse({
+        key,
+        status,
+        objectType: 'sourcing_offer',
       });
       await this.log(session, `signal.${key}`, result, demoNow);
       return result;

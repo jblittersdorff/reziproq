@@ -105,6 +105,17 @@ export interface SourcingOffersSignal {
   };
 }
 
+/**
+ * SI-01 (K8-g, Drehbuch K8 Schritt 6): Der Simulator spielt die Key-Account-Managerin des
+ * Lieferanten und bestätigt das Angebot der Verhandlung mit Token, sobald es zu bestätigen gibt
+ */
+export interface SupplierConfirmSignal {
+  kind: 'supplier_confirm';
+  supplier: string;
+  by: string;
+  title: string;
+}
+
 export const demoSignals: Record<
   DemoSignalKey,
   | ForwardSignal
@@ -114,6 +125,7 @@ export const demoSignals: Record<
   | MarketPointSignal
   | MovedMeetingSignal
   | SourcingOffersSignal
+  | SupplierConfirmSignal
 > = {
   mail_kim_kaiser: {
     kind: 'forwarded_mail',
@@ -270,6 +282,12 @@ export const demoSignals: Record<
         },
       },
     },
+  },
+  saar_bestaetigt: {
+    kind: 'supplier_confirm',
+    supplier: 'saar',
+    by: supplierPeople.lenaSchuster.id,
+    title: 'Rahmenvertrag Mehrlagen 2027 bis 2029',
   },
   // K4-d.4c: der 24. Eilabruf in 12 Monaten, Baureihe X mit 4 Tagen Vorlauf
   eilabruf_rheintal: {
