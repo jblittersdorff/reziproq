@@ -922,6 +922,19 @@ const items: ItemSeed[] = [
         period,
         volumeCents: mio(volume),
         checks: checks.map(([dimension, question]) => ({ dimension, question })),
+        // VG-01 (K8-d.1, E-K8-19): die Vergabe Mehrlagen bereitet Reziproq bei der Freigabe vor
+        ...(title === 'Mehrlagen-Leiterplatten'
+          ? {
+              sourcing: {
+                title: 'Rahmenvertrag Mehrlagen 2027 bis 2029',
+                family: 'mehrlagen',
+                startsOn: '2027-04-01',
+                hypothesis: 'H4',
+                ownerUserId: 'hollmann-jonas-feld',
+                mandatory: ['Kupferklausel in beide Richtungen', 'Lieferzeit höchstens 6 Wochen'],
+              },
+            }
+          : {}),
       },
       origin: 'reziproq',
       sources: [data('Vergabeplan 2027'), data('ERP, Spend 12 Monate')],

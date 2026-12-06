@@ -34,7 +34,14 @@ import { PresenterChip, PresenterPrivate } from '@/components/ui/presenter';
 import { PrivateNote } from '@/components/ui/private-note';
 import { type ChainState, ProcessChain } from '@/components/ui/process-chain';
 import { ReleaseDialog } from '@/components/ui/release-dialog';
-import { DisclosureRow, Row, RowGroup, RowHead, RowHeads } from '@/components/ui/row-group';
+import {
+  DisclosureRow,
+  Row,
+  RowFigures,
+  RowGroup,
+  RowHead,
+  RowHeads,
+} from '@/components/ui/row-group';
 import { ScaleDots } from '@/components/ui/scale-dots';
 import { SectionCard } from '@/components/ui/section-card';
 import { SegmentMatrix } from '@/components/ui/segment-matrix';
@@ -334,6 +341,22 @@ export function BlocksPage() {
             detail={t.rows.amount[1]}
             value={t.rows.amount[2]}
             valueTone="strong"
+          />
+        </RowGroup>
+        {/* VG-01 (K8-d): Kennzahlen im Wert einer Zeile, Vorlage K8-Vergabe */}
+        <RowGroup label={t.rows.figuresLabel}>
+          <Row
+            lead={<Monogram name={t.rows.figures[0]} />}
+            title={t.rows.figures[0]}
+            detail={t.rows.figures[1]}
+            value={
+              <RowFigures
+                items={[
+                  { value: t.rows.figures[2], label: t.rows.figures[3] },
+                  { value: t.rows.figures[4], label: t.rows.figures[5] },
+                ]}
+              />
+            }
           />
         </RowGroup>
 

@@ -54,6 +54,13 @@ export function dueTitle(t: ReturnType<typeof useT>, item: DueItem) {
       ? t.start.dueSharesAdjust(item.hypothesis.group, folder.year)
       : t.start.dueHypothesisRisk(item.detail);
   }
+  // VG-01 (K8-d): Anfragen senden, vergeben, Zuschläge und Absagen senden
+  if (item.kind === 'sourcing') {
+    const step = item.sourcing?.step;
+    if (step === 'vergeben') return t.start.dueSourcingAward(item.sourcing?.family ?? '');
+    if (step === 'mitteilen') return t.start.dueSourcingNotices(item.detail);
+    return t.start.dueSourcingInvites(item.detail);
+  }
   // SZ-01 (K8-c.3): Entwurf der Weitergabe liegt (Erinnerung, beim Lead der Hinweis)
   if (item.kind === 'cascade_open') return t.start.dueCascadeOpen(item.detail, item.holder ?? null);
   if (item.kind === 'autonomy_reset') {

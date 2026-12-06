@@ -68,6 +68,7 @@ import { ProtocolService } from '../protocol/protocol.service.js';
 import { RatingPrefillService } from '../ratings/rating-prefill-run.js';
 import { HypothesisCheckService } from '../strategies/hypothesis-check.service.js';
 import { ShouldCostService } from '../strategies/should-cost.service.js';
+import { SourcingService } from '../strategies/sourcing.service.js';
 import { StrategiesService } from '../strategies/strategies.service.js';
 import { berlinTime } from '../today/berlin.js';
 import { TriageWorker } from '../today/triage.worker.js';
@@ -131,6 +132,7 @@ export class DemoRegieService {
     @Inject(MarketSignalsService) private readonly market: MarketSignalsService,
     @Inject(StrategiesService) private readonly strategies: StrategiesService,
     @Inject(HypothesisCheckService) private readonly hypothesisCheck: HypothesisCheckService,
+    @Inject(SourcingService) private readonly sourcing: SourcingService,
     @Inject(ShouldCostService) private readonly shouldCost: ShouldCostService,
   ) {}
 
@@ -783,6 +785,28 @@ export class DemoRegieService {
         key,
         status: checked > 0 ? 'applied' : 'ignored',
         objectType: 'hypothesis',
+      });
+      await this.log(session, `signal.${key}`, result, demoNow);
+      return result;
+    }
+    // VG-01 (K8-d.2, Drehbuch K8 Schritt 5): Anfragen vom 20.01., Angebote bis 02.02., dann der
+    // 06:00-Lauf der Hypothesen wie im Betrieb (H4 A1: mindestens drei Angebote)
+    if (signal.kind === 'sourcing_offers') {
+      // Wie der 06:00-Lauf: Soll-Kosten auf dem Stand des Tages, gegen den die Angebote stehen
+      await this.shouldCost.runDaily([session.organizationId]);
+      const received = await this.sourcing.receiveDemoOffers(
+        session.organizationId,
+        signal,
+        demoNow,
+      );
+      if (received === null) {
+        throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
+      }
+      await this.hypothesisCheck.runDaily([session.organizationId]);
+      const result = demoSignalResultSchema.parse({
+        key,
+        status: received > 0 ? 'applied' : 'ignored',
+        objectType: 'sourcing_offer',
       });
       await this.log(session, `signal.${key}`, result, demoNow);
       return result;

@@ -109,6 +109,7 @@ export * from './segment-round.js';
 export * from './sentence.js';
 export * from './share-scenarios.js';
 export * from './should-cost.js';
+export * from './sourcing.js';
 export * from './spend.js';
 export * from './start.js';
 export * from './strategy-parts.js';

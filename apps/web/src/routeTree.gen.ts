@@ -164,6 +164,7 @@ import { Route as AppPortfolioRundenIdNameRouteImport } from './routes/_app/port
 import { Route as AppPortfolioRundenIdPruefenRouteImport } from './routes/_app/portfolio/runden/$id/pruefen'
 import { Route as AppWarengruppenIdHypothesenCodeRouteImport } from './routes/_app/warengruppen/$id/hypothesen/$code'
 import { Route as AppWarengruppenIdStrategieIndexRouteImport } from './routes/_app/warengruppen/$id/strategie/index'
+import { Route as AppWarengruppenIdVergabenVidRouteImport } from './routes/_app/warengruppen/$id/vergaben/$vid'
 import { Route as AppKundenIdBeziehungFeedbackIndexRouteImport } from './routes/_app/kunden/$id/beziehung/feedback/index'
 import { Route as AppKundenIdBeziehungKontaktpunkteIndexRouteImport } from './routes/_app/kunden/$id/beziehung/kontaktpunkte/index'
 import { Route as AppKundenIdBeziehungTeamIndexRouteImport } from './routes/_app/kunden/$id/beziehung/team/index'
@@ -1128,6 +1129,12 @@ const AppWarengruppenIdStrategieIndexRoute =
     path: '/warengruppen/$id/strategie/',
     getParentRoute: () => AppRoute,
   } as any)
+const AppWarengruppenIdVergabenVidRoute =
+  AppWarengruppenIdVergabenVidRouteImport.update({
+    id: '/warengruppen/$id/vergaben/$vid',
+    path: '/warengruppen/$id/vergaben/$vid',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppKundenIdBeziehungFeedbackIndexRoute =
   AppKundenIdBeziehungFeedbackIndexRouteImport.update({
     id: '/beziehung/feedback/',
@@ -1930,6 +1937,7 @@ export interface FileRoutesByFullPath {
   '/portfolio/runden/$id/name': typeof AppPortfolioRundenIdNameRoute
   '/portfolio/runden/$id/pruefen': typeof AppPortfolioRundenIdPruefenRoute
   '/warengruppen/$id/hypothesen/$code': typeof AppWarengruppenIdHypothesenCodeRoute
+  '/warengruppen/$id/vergaben/$vid': typeof AppWarengruppenIdVergabenVidRoute
   '/einstellungen/daten/import/': typeof AppEinstellungenDatenImportIndexRoute
   '/einstellungen/fragebogen/$kind/': typeof AppEinstellungenFragebogenKindIndexRoute
   '/einstellungen/spielregeln/formate/': typeof AppEinstellungenSpielregelnFormateIndexRoute
@@ -2190,6 +2198,7 @@ export interface FileRoutesByTo {
   '/portfolio/runden/$id/name': typeof AppPortfolioRundenIdNameRoute
   '/portfolio/runden/$id/pruefen': typeof AppPortfolioRundenIdPruefenRoute
   '/warengruppen/$id/hypothesen/$code': typeof AppWarengruppenIdHypothesenCodeRoute
+  '/warengruppen/$id/vergaben/$vid': typeof AppWarengruppenIdVergabenVidRoute
   '/einstellungen/daten/import': typeof AppEinstellungenDatenImportIndexRoute
   '/einstellungen/fragebogen/$kind': typeof AppEinstellungenFragebogenKindIndexRoute
   '/einstellungen/spielregeln/formate': typeof AppEinstellungenSpielregelnFormateIndexRoute
@@ -2456,6 +2465,7 @@ export interface FileRoutesById {
   '/_app/portfolio/runden/$id/name': typeof AppPortfolioRundenIdNameRoute
   '/_app/portfolio/runden/$id/pruefen': typeof AppPortfolioRundenIdPruefenRoute
   '/_app/warengruppen/$id/hypothesen/$code': typeof AppWarengruppenIdHypothesenCodeRoute
+  '/_app/warengruppen/$id/vergaben/$vid': typeof AppWarengruppenIdVergabenVidRoute
   '/_app/einstellungen/daten/import/': typeof AppEinstellungenDatenImportIndexRoute
   '/_app/einstellungen/fragebogen/$kind/': typeof AppEinstellungenFragebogenKindIndexRoute
   '/_app/einstellungen/spielregeln/formate/': typeof AppEinstellungenSpielregelnFormateIndexRoute
@@ -2722,6 +2732,7 @@ export interface FileRouteTypes {
     | '/portfolio/runden/$id/name'
     | '/portfolio/runden/$id/pruefen'
     | '/warengruppen/$id/hypothesen/$code'
+    | '/warengruppen/$id/vergaben/$vid'
     | '/einstellungen/daten/import/'
     | '/einstellungen/fragebogen/$kind/'
     | '/einstellungen/spielregeln/formate/'
@@ -2982,6 +2993,7 @@ export interface FileRouteTypes {
     | '/portfolio/runden/$id/name'
     | '/portfolio/runden/$id/pruefen'
     | '/warengruppen/$id/hypothesen/$code'
+    | '/warengruppen/$id/vergaben/$vid'
     | '/einstellungen/daten/import'
     | '/einstellungen/fragebogen/$kind'
     | '/einstellungen/spielregeln/formate'
@@ -3247,6 +3259,7 @@ export interface FileRouteTypes {
     | '/_app/portfolio/runden/$id/name'
     | '/_app/portfolio/runden/$id/pruefen'
     | '/_app/warengruppen/$id/hypothesen/$code'
+    | '/_app/warengruppen/$id/vergaben/$vid'
     | '/_app/einstellungen/daten/import/'
     | '/_app/einstellungen/fragebogen/$kind/'
     | '/_app/einstellungen/spielregeln/formate/'
@@ -4472,6 +4485,13 @@ declare module '@tanstack/react-router' {
       path: '/warengruppen/$id/strategie'
       fullPath: '/warengruppen/$id/strategie/'
       preLoaderRoute: typeof AppWarengruppenIdStrategieIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/warengruppen/$id/vergaben/$vid': {
+      id: '/_app/warengruppen/$id/vergaben/$vid'
+      path: '/warengruppen/$id/vergaben/$vid'
+      fullPath: '/warengruppen/$id/vergaben/$vid'
+      preLoaderRoute: typeof AppWarengruppenIdVergabenVidRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kunden/$id/beziehung/feedback/': {
@@ -5735,6 +5755,7 @@ interface AppRouteChildren {
   AppPortfolioRundenIdNameRoute: typeof AppPortfolioRundenIdNameRoute
   AppPortfolioRundenIdPruefenRoute: typeof AppPortfolioRundenIdPruefenRoute
   AppWarengruppenIdHypothesenCodeRoute: typeof AppWarengruppenIdHypothesenCodeRoute
+  AppWarengruppenIdVergabenVidRoute: typeof AppWarengruppenIdVergabenVidRoute
   AppEinstellungenDatenImportIndexRoute: typeof AppEinstellungenDatenImportIndexRoute
   AppEinstellungenFragebogenKindIndexRoute: typeof AppEinstellungenFragebogenKindIndexRoute
   AppEinstellungenSpielregelnFormateIndexRoute: typeof AppEinstellungenSpielregelnFormateIndexRoute
@@ -5884,6 +5905,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPortfolioRundenIdNameRoute: AppPortfolioRundenIdNameRoute,
   AppPortfolioRundenIdPruefenRoute: AppPortfolioRundenIdPruefenRoute,
   AppWarengruppenIdHypothesenCodeRoute: AppWarengruppenIdHypothesenCodeRoute,
+  AppWarengruppenIdVergabenVidRoute: AppWarengruppenIdVergabenVidRoute,
   AppEinstellungenDatenImportIndexRoute: AppEinstellungenDatenImportIndexRoute,
   AppEinstellungenFragebogenKindIndexRoute:
     AppEinstellungenFragebogenKindIndexRoute,

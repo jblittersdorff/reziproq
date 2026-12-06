@@ -45,6 +45,7 @@ import { applyPendingSignals } from '../market/apply-signal.js';
 import { issueConfirmToken } from '../spaces/share-guard.js';
 import { berlinDate } from '../today/berlin.js';
 import { createHypotheses } from './hypotheses-create.js';
+import { prepareSourcing } from './sourcing.service.js';
 
 // ST-01 (K6-a, E-K6-7, E-K6-8): Warengruppenstrategie als Version in vier Teilen, nur in der
 // Organisation des Käufers. Das Team der Warengruppe übernimmt oder verwirft Vorschläge von
@@ -626,6 +627,13 @@ export class StrategiesService {
             year: ref.year,
             leadId: lead?.id ?? auth.userId,
             releasedAt: decidedAt,
+          });
+          // VG-01 (K8-d.1, E-K8-19): Vergaben mit Hypothese und Familie bereitet Reziproq vor
+          await prepareSourcing(tx, {
+            orgId,
+            groupId: scope.group.id,
+            versionId,
+            createdBy: auth.userId,
           });
         }
       }

@@ -848,6 +848,27 @@ export const layerRegister: Record<string, LayerEntry> = {
       created_by: 'demo-test-oem-1',
     }),
   },
+  // VG-01 (K8-d.1, T8-07): Anfrage und Angebot je Bieter in seiner Akte
+  sourcing_invite: {
+    kind: 'shared',
+    testValues: ({ visibility }) => ({
+      event_ref: randomUUID(),
+      title: 'Probe',
+      body: JSON.stringify({}),
+      state: visibility === 'internal' ? 'entwurf' : 'gesendet',
+      created_by: 'demo-test-oem-1',
+    }),
+  },
+  sourcing_offer: {
+    kind: 'shared',
+    testValues: ({ buyer, probe }) => ({
+      invite_id: buyer && probe('sourcing_invite', buyer),
+      version: randomInt(1, 1_000_000_000),
+      body: JSON.stringify({}),
+      received_on: '2027-02-01',
+      created_by: 'demo-test-oem-1',
+    }),
+  },
   commitment: {
     kind: 'shared',
     testValues: ({ buyer, probe }) => ({
@@ -1323,6 +1344,31 @@ export const layerRegister: Record<string, LayerEntry> = {
       scenario_run_id: org && probe('scenario_run', org),
       option_code: 'B',
       shares: JSON.stringify({}),
+      decided_by: orgUser,
+    }),
+  },
+  // VG-01 (K8-d.1, E-K8-18 bis E-K8-20): Vergabe und Entscheidung nur beim Käufer
+  sourcing_event: {
+    kind: 'org_private',
+    testValues: ({ org, probe }) => ({
+      material_group_id: org && probe('material_group', org),
+      title: 'Probe',
+      family: 'probe',
+      volume_cents: 100,
+      starts_on: '2027-04-01',
+      criteria: JSON.stringify([]),
+      mandatory: JSON.stringify([]),
+      shortlist: JSON.stringify([]),
+    }),
+  },
+  sourcing_award: {
+    kind: 'org_private',
+    testValues: ({ org, orgUser, probe }) => ({
+      sourcing_event_id: org && probe('sourcing_event', org),
+      option_code: 'A',
+      allocation: JSON.stringify([]),
+      ebit_year_cents: 0,
+      gap_to_should_permille: 0,
       decided_by: orgUser,
     }),
   },

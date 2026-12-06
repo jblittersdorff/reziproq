@@ -51,6 +51,7 @@ import { readDecisions } from '../ratings/consolidation.js';
 import { RatingsService } from '../ratings/ratings.service.js';
 import { HypothesesService } from '../strategies/hypotheses.service.js';
 import { SharesService } from '../strategies/shares.service.js';
+import { SourcingService } from '../strategies/sourcing.service.js';
 import { PlanApprovalsService } from '../supplier-plans/plan-approvals.service.js';
 import { PlanContributionsService } from '../supplier-plans/plan-contributions.service.js';
 import { berlinDate } from '../today/berlin.js';
@@ -128,6 +129,7 @@ export class StartService {
     @Inject(StrategyService) private readonly strategies: StrategyService,
     @Inject(HypothesesService) private readonly hypotheses: HypothesesService,
     @Inject(SharesService) private readonly shares: SharesService,
+    @Inject(SourcingService) private readonly sourcing: SourcingService,
     @Inject(ModelGateway) private readonly gateway: ModelGateway,
     @Inject(IntegrationsService) private readonly integrations: IntegrationsService,
     @Inject(OrganizationService) private readonly organizations: OrganizationService,
@@ -198,6 +200,8 @@ export class StartService {
     const hypotheses = await this.hypotheses.dueItems(auth);
     // SZ-01 (K8-c.3, E-K8-16): Entwürfe der Weitergabe, die liegen bleiben
     const cascades = await this.shares.dueItems(auth);
+    // VG-01 (K8-d): Anfragen senden, vergeben, Zuschläge und Absagen senden
+    const sourcing = await this.sourcing.dueItems(auth);
     const budget =
       auth.organization?.buyer && auth.orgRole === 'admin'
         ? await this.gateway.budgetDue({ orgId: auth.organization.id, userId: auth.userId })
@@ -274,6 +278,7 @@ export class StartService {
       ...strategies,
       ...hypotheses,
       ...cascades,
+      ...sourcing,
     ];
     return items.sort(
       (a, b) => a.dueDate.localeCompare(b.dueDate) || a.supplier.localeCompare(b.supplier),

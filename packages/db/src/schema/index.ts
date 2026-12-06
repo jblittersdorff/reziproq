@@ -45,6 +45,7 @@ export * from './segment.js';
 export * from './self-assessment.js';
 export * from './share.js';
 export * from './should-cost.js';
+export * from './sourcing.js';
 export * from './sso.js';
 export * from './strategy.js';
 export * from './supplier-account.js';

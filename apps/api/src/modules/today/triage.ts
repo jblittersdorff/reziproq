@@ -271,6 +271,23 @@ function hypothesisTitle(locale: Locale, item: DueItem): string {
     : `Hypothesis ${code} at risk: ${claim}`;
 }
 
+/** VG-01 (K8-d): „Anfragen … senden“, „Mehrlagen vergeben“, „Zuschläge und Absagen … senden“ */
+function sourcingTitle(locale: Locale, item: DueItem): string {
+  const detail = item.detail ?? '';
+  const step = item.sourcing?.step;
+  if (step === 'vergeben') {
+    return locale === 'de'
+      ? `${item.sourcing?.family ?? detail} vergeben`
+      : `Award ${item.sourcing?.family ?? detail}`;
+  }
+  if (step === 'mitteilen') {
+    return locale === 'de'
+      ? `Zuschläge und Absagen senden: ${detail}`
+      : `Send awards and rejections: ${detail}`;
+  }
+  return locale === 'de' ? `Anfragen senden: ${detail}` : `Send the requests: ${detail}`;
+}
+
 /** SZ-01 (K8-c.3, E-K8-16): Erinnerung bei der Person, Hinweis an den Lead */
 function cascadeTitle(locale: Locale, item: DueItem): string {
   const detail = item.detail ?? '';
@@ -462,7 +479,9 @@ export function fromDue(item: DueItem, today: string, locale: Locale): TriageCan
                 ? hypothesisTitle(locale, item)
                 : item.kind === 'cascade_open'
                   ? cascadeTitle(locale, item)
-                  : titleOf(item.detail, item.supplier, item.kind),
+                  : item.kind === 'sourcing'
+                    ? sourcingTitle(locale, item)
+                    : titleOf(item.detail, item.supplier, item.kind),
     sentence,
     facts,
     objectType,

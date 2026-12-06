@@ -193,6 +193,8 @@ export const demoSignalKeys = [
   'mail_kupferangebot',
   // WT-01 (K8-a.2): Drehbuch K8, Schritt 1; Moldau verschiebt die Erstmusterprüfung auf 31.05.
   'erstmuster_moldau',
+  // VG-01 (K8-d.2): Drehbuch K8, Schritt 5; Anfragen vom 20.01., vier Angebote Mehrlagen
+  'angebote_mehrlagen',
 ] as const;
 export type DemoSignalKey = (typeof demoSignalKeys)[number];
 

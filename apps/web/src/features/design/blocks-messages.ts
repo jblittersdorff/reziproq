@@ -312,6 +312,16 @@ export const blocksMessages = defineMessages({
         ['RE', 'Briefing JBP Rheintal prüfen', 'Agenda bis Fr 27.11. an Rheintal'],
       ] as [string, string, string][],
       waitingLabel: 'Wartet auf andere',
+      // VG-01 (K8-d): Kennzahlen im Wert einer Zeile
+      figuresLabel: 'Angebote · gegen heute und gegen Soll',
+      figures: [
+        'Rheintal Elektronik',
+        'Angebot 01.02. · Kapazität 2,4 Mio. €',
+        '−2,1 %',
+        'gegen heute',
+        '+1,8 %',
+        'gegen Soll',
+      ] as [string, string, string, string, string, string],
       // K4-b.4: Betrag in Tinte (valueTone strong), Vorlage W-Initiative
       amountLabel: 'Gebucht 2026 · EBIT',
       amount: [
@@ -705,6 +715,15 @@ export const blocksMessages = defineMessages({
         ['RE', 'Review JBP briefing Rheintal', 'Agenda to Rheintal by Fri 27.11.'],
       ] as [string, string, string][],
       waitingLabel: 'Waiting for others',
+      figuresLabel: 'Offers · against today and against should cost',
+      figures: [
+        'Rheintal Elektronik',
+        'Offer 01.02. · capacity €2.4m',
+        '−2.1 %',
+        'against today',
+        '+1.8 %',
+        'against should cost',
+      ] as [string, string, string, string, string, string],
       amountLabel: 'Booked 2026 · EBIT',
       amount: [
         'Price printed circuit boards',

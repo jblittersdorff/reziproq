@@ -71,6 +71,33 @@ export interface MovedMeetingSignal {
   mail: { subject: string; from: { name: string; email: string }; sentAt: string; body: string };
 }
 
+/**
+ * VG-01 (K8-d.2, Drehbuch K8 Schritt 5): Jonas Feld hat die Anfragen am 20.01. gesendet (wie auf
+ * der Seite Vergabe mit Token); die Angebote kommen bis 02.02. Wer ein Konto hat (Rheintal, Saar
+ * Circuits), legt sein Angebot selbst in seine Akte; die übrigen erfasst Jonas Feld aus der Mail.
+ * Die Wege A bis C schlägt Reziproq aus den Angeboten vor (E-K8-18).
+ */
+export interface SourcingOffersSignal {
+  kind: 'sourcing_offers';
+  title: string;
+  sentBy: string;
+  sentAt: string;
+  dueOn: string;
+  offers: {
+    supplier: string;
+    /** Person des Lieferanten mit Konto; sonst erfasst die Person der Vergabe */
+    by: string | null;
+    receivedOn: string;
+    priceCents: number;
+    capacityCents: number;
+    reserved: { hypothesis: string; for: string } | null;
+    conditions: string[];
+  }[];
+  paths: { key: string; title: string; allocation: [string, number][] }[];
+  /** Kennzahl der Annahme der Hypothese (Zahl der Angebote) */
+  kpi: string;
+}
+
 export const demoSignals: Record<
   DemoSignalKey,
   | ForwardSignal
@@ -79,6 +106,7 @@ export const demoSignals: Record<
   | SimulatorSignal
   | MarketPointSignal
   | MovedMeetingSignal
+  | SourcingOffersSignal
 > = {
   mail_kim_kaiser: {
     kind: 'forwarded_mail',
@@ -134,6 +162,83 @@ export const demoSignals: Record<
       sentAt: '2027-01-15T08:12:00.000Z',
       body: 'Guten Tag Herr Berg,\nunser Laminatlieferant liefert das Material für die Erstmuster Starrflex erst im April. Die Erstmusterprüfung verschiebt sich deshalb auf den 31.05.2027. Die Vorserie läuft unverändert.\nViele Grüße\nJana Svobodová',
     },
+  },
+  // VG-01 (K8-d.2, Vorlage K8-Vergabe): Preise je dm² gegen heute und gegen Soll (20,00 €):
+  // Rheintal −2,1 % / +1,8 %, Saar −4,0 % / +6,6 %, Moldau −3,0 % / −1,1 %, Weser −3,5 % / +2,3 %
+  angebote_mehrlagen: {
+    kind: 'sourcing_offers',
+    title: 'Rahmenvertrag Mehrlagen 2027 bis 2029',
+    sentBy: hollmannPeople.jonasFeld.id,
+    sentAt: '2027-01-20T09:00:00.000Z',
+    dueOn: '2027-02-02',
+    offers: [
+      {
+        supplier: 'rheintal',
+        by: supplierPeople.kimKaiser.id,
+        receivedOn: '2027-02-01',
+        priceCents: 2036,
+        capacityCents: 240_000_000,
+        reserved: null,
+        conditions: ['Kupferklausel beidseitig'],
+      },
+      {
+        supplier: 'saar',
+        by: supplierPeople.lenaSchuster.id,
+        receivedOn: '2027-02-02',
+        priceCents: 2132,
+        capacityCents: 160_000_000,
+        reserved: null,
+        conditions: ['Kupferklausel beidseitig', 'Lieferzeit 5 Wochen'],
+      },
+      {
+        supplier: 'moldau',
+        by: null,
+        receivedOn: '2027-01-29',
+        priceCents: 1978,
+        capacityCents: 40_000_000,
+        reserved: { hypothesis: 'H2', for: 'Starrflex' },
+        conditions: ['Kupferklausel beidseitig'],
+      },
+      {
+        supplier: 'weser',
+        by: null,
+        receivedOn: '2027-02-02',
+        priceCents: 2046,
+        capacityCents: 40_000_000,
+        reserved: null,
+        conditions: ['Kupferklausel beidseitig'],
+      },
+    ],
+    paths: [
+      {
+        key: 'A',
+        title: 'Drei Lieferanten',
+        allocation: [
+          ['rheintal', 200_000_000],
+          ['saar', 120_000_000],
+          ['weser', 40_000_000],
+        ],
+      },
+      {
+        key: 'B',
+        title: 'Ohne Saar Circuits',
+        allocation: [
+          ['rheintal', 280_000_000],
+          ['weser', 80_000_000],
+        ],
+      },
+      {
+        key: 'C',
+        title: 'Moldau einbeziehen',
+        allocation: [
+          ['rheintal', 200_000_000],
+          ['saar', 80_000_000],
+          ['moldau', 40_000_000],
+          ['weser', 40_000_000],
+        ],
+      },
+    ],
+    kpi: 'angebote_mehrlagen',
   },
   // K4-d.4c: der 24. Eilabruf in 12 Monaten, Baureihe X mit 4 Tagen Vorlauf
   eilabruf_rheintal: {

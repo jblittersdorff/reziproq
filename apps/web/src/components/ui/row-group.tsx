@@ -309,4 +309,22 @@ function RowHead({ className, children }: { className?: string; children: React.
   );
 }
 
-export { DisclosureRow, Row, RowGroup, RowHead, RowHeads };
+/**
+ * Kennzahlen im Wert einer Zeile, je Zahl mit Bezeichnung darunter; auf breiten Seiten
+ * nebeneinander, auf dem Telefon untereinander (VG-01, Vorlagen K8-Vergabe und K8-Vergabe-Mappe:
+ * „−2,1 % gegen heute · +1,8 % gegen Soll“)
+ */
+function RowFigures({ items }: { items: { value: string; label: string }[] }) {
+  return (
+    <span className="flex flex-col items-end gap-1 text-right shell:flex-row shell:gap-5">
+      {items.map((item) => (
+        <span key={item.label} className="flex flex-col items-end">
+          <span className="font-semibold tabular-nums">{item.value}</span>
+          <span className="text-muted-foreground text-xs">{item.label}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export { DisclosureRow, Row, RowFigures, RowGroup, RowHead, RowHeads };

@@ -96,6 +96,10 @@ export const dueKinds = [
   // Warengruppe und verantwortlicher Person; führt auf die Hypothese (bis K8-c die Mappe „Anteile
   // anpassen“ bringt). detail ist „<Code> · <Behauptung>“, hypothesis trägt Annahme und Sicherheit
   'hypothesis_risk',
+  // VG-01 (K8-d, E-K8-19, E-K8-20): Schritt einer Vergabe beim Menschen: Anfragen senden und
+  // Zuschläge und Absagen senden beim Commodity Manager (führt auf die Vergabe), Vergeben beim Lead
+  // (führt in die Mappe). detail ist der Titel der Vergabe, sourcing trägt Schritt und Familie
+  'sourcing',
   // SZ-01 Weitergabe (K8-c.3, E-K8-16, E-K6-3): Entwurf aus einer Entscheidung über Anteile liegt
   // seit einer Woche (Erinnerung bei der Person, führt in Kurz prüfen) oder seit 10 Tagen (Hinweis
   // an den Lead, führt in die Mappe). detail ist der Titel des Entwurfs, holder die Person
@@ -124,6 +128,10 @@ export const dueItemSchema = z.object({
       /** SZ-01 (K8-c.2): beim Lead die Mappe „Anteile anpassen“ für dieses Jahr */
       folder: z.object({ year: z.number().int() }).optional(),
     })
+    .optional(),
+  /** VG-01 (K8-d): Schritt der Vergabe und Name der Teilefamilie (z. B. „Mehrlagen vergeben“) */
+  sourcing: z
+    .object({ step: z.enum(['anfragen', 'vergeben', 'mitteilen']), family: z.string() })
     .optional(),
   /** SZ-01 (K8-c.3): bei wem ein Entwurf der Weitergabe liegt (Hinweis an den Lead) */
   holder: z.string().optional(),

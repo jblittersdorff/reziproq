@@ -116,6 +116,9 @@ export const en: Messages = {
     dueHypothesisRisk: (detail: string | null) =>
       `Hypothesis at risk${detail ? `: ${detail}` : ''}`,
     dueSharesAdjust: (group: string, year: number) => `Adjust ${group} shares ${year}`,
+    dueSourcingInvites: (detail: string | null) => `Send the requests: ${detail ?? ''}`,
+    dueSourcingAward: (family: string) => `Award ${family}`,
+    dueSourcingNotices: (detail: string | null) => `Send awards and rejections: ${detail ?? ''}`,
     dueCascadeOpen: (detail: string | null, holder: string | null) =>
       holder
         ? `Draft still with ${holder}: ${detail ?? ''}`
@@ -229,6 +232,7 @@ export const en: Messages = {
       value_report: 'Send value report',
       hypothesis_risk: 'Hypothesis at risk',
       cascade_open: 'Draft from decision',
+      sourcing: 'Sourcing',
       mention: 'Mention',
       feedback: 'Give feedback',
       strategy: 'Material group strategy',

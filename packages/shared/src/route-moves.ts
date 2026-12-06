@@ -133,6 +133,14 @@ export const routeMoves: readonly RouteMove[] = [
     'bleibt',
     'Hypothese',
   ),
+  // VG-01 (K8-d.2): Vergabe einer Warengruppe
+  move(
+    '/warengruppen/$id/vergaben/$vid',
+    '/warengruppen/$id/vergaben/$vid',
+    'K8-d',
+    'bleibt',
+    'Vergabe',
+  ),
   move('/kurz-pruefen', '/kurz-pruefen', 'K1-e.2', 'bleibt', 'Kurz prüfen'),
   move('/erledigt', '/erledigt', 'K1-e.3', 'bleibt', 'Erledigt im Hintergrund'),
   move('/warum/$id', '/warum/$id', 'K1-e.4', 'bleibt', 'Warum'),

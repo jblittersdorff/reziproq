@@ -46,6 +46,7 @@ import { formatKilo, formatMoney, localeTags } from '@/lib/money';
 import { monogram } from '@/lib/monogram';
 import { categoryMessages } from './category-messages';
 import { CostSection, ShouldCostSheet } from './cost-section';
+import { SourcingSection } from './sourcing-page';
 import { SteeringSection } from './steering-section';
 
 // ST-01 (K6-f, E-K6-9), nach den Vorlagen WG-Uebersicht und WG-Start: Warengruppen mit Stand der
@@ -512,6 +513,8 @@ export function CategoryPage({
             )}
           </RowGroup>
           {cost.data && <CostSection groupId={groupId} cost={cost.data} />}
+          {/* VG-01 (K8-d.2): Vergaben der Warengruppe (Vorlage K8-Warengruppe) */}
+          <SourcingSection groupId={groupId} />
           <Signals signals={data.signals} withGroup={false} />
           <RowGroup label={text.team(data.team.length)}>
             {data.team.map((member) => (

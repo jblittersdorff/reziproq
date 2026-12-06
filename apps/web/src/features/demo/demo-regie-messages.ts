@@ -104,6 +104,12 @@ export const demoRegieMessages = defineMessages({
         applied
           ? 'Erstmuster Moldau verschoben: Mail in der Akte, Termin auf 31.05.; der 06:00-Lauf hat die Annahmen geprüft.'
           : 'Es gilt keine Strategie mit Hypothesen; der Termin ist verschoben, sonst ist nichts passiert.',
+      // VG-01 (K8-d.2): Drehbuch K8, Schritt 5
+      offers: 'Angebote Mehrlagen eingegangen',
+      playedOffers: (applied: boolean): string =>
+        applied
+          ? 'Angebote Mehrlagen eingegangen: Anfragen vom 20.01., vier Angebote in der Vergabe, gegen heute und gegen Soll.'
+          : 'Die Angebote liegen schon vor; es ist nichts dazugekommen.',
       // MS-01 (K6-e.3): Drehbuch K6, Schritt 2
       copper: 'Kupferpreis +8 %',
       playedCopper: (applied: boolean): string =>
@@ -391,6 +397,11 @@ export const demoRegieMessages = defineMessages({
         applied
           ? 'Moldau first article postponed: mail filed, meeting moved to 31 May; the 06:00 run checked the assumptions.'
           : 'No strategy with hypotheses is in force; the meeting moved, nothing else happened.',
+      offers: 'Multilayer offers received',
+      playedOffers: (applied: boolean): string =>
+        applied
+          ? 'Multilayer offers received: requests from 20 Jan, four offers in the sourcing event, against today and against should cost.'
+          : 'The offers are already in; nothing was added.',
       copper: 'Copper price +8 %',
       playedCopper: (applied: boolean): string =>
         applied

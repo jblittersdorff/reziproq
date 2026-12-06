@@ -12,6 +12,8 @@ import { SharesController } from './shares.controller.js';
 import { SharesService } from './shares.service.js';
 import { ShouldCostService } from './should-cost.service.js';
 import { ShouldCostWorker } from './should-cost.worker.js';
+import { SourcingController, SourcingFolderController } from './sourcing.controller.js';
+import { SourcingService } from './sourcing.service.js';
 import {
   CategoryBoardController,
   StrategiesController,
@@ -28,6 +30,8 @@ import { StrategiesService } from './strategies.service.js';
     StrategyFolderController,
     HypothesesController,
     SharesController,
+    SourcingController,
+    SourcingFolderController,
   ],
   providers: [
     StrategiesService,
@@ -39,6 +43,7 @@ import { StrategiesService } from './strategies.service.js';
     ShouldCostWorker,
     RoadmapService,
     SharesService,
+    SourcingService,
   ],
   exports: [
     StrategiesService,
@@ -46,6 +51,7 @@ import { StrategiesService } from './strategies.service.js';
     HypothesisCheckService,
     ShouldCostService,
     SharesService,
+    SourcingService,
   ],
 })
 export class StrategiesModule {}

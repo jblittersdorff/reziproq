@@ -130,6 +130,10 @@ export const de = {
     dueHypothesisRisk: (detail: string | null) =>
       `Hypothese gefährdet${detail ? `: ${detail}` : ''}`,
     dueSharesAdjust: (group: string, year: number) => `Anteile ${group} ${year} anpassen`,
+    // VG-01 (K8-d): Schritte einer Vergabe beim Menschen
+    dueSourcingInvites: (detail: string | null) => `Anfragen senden: ${detail ?? ''}`,
+    dueSourcingAward: (family: string) => `${family} vergeben`,
+    dueSourcingNotices: (detail: string | null) => `Zuschläge und Absagen senden: ${detail ?? ''}`,
     // SZ-01 (K8-c.3): Entwurf aus einer Entscheidung über Anteile liegt
     dueCascadeOpen: (detail: string | null, holder: string | null) =>
       holder
@@ -253,6 +257,7 @@ export const de = {
       value_report: 'Wertbericht senden',
       hypothesis_risk: 'Hypothese gefährdet',
       cascade_open: 'Entwurf aus Entscheidung',
+      sourcing: 'Vergabe',
       mention: 'Erwähnung',
       feedback: 'Feedback geben',
       strategy: 'Warengruppenstrategie',

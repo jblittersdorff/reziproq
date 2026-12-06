@@ -362,6 +362,9 @@ import {
   type ShareCostRange,
   type ShareDecide,
   type ShareDeck,
+  type SourcingAward,
+  type SourcingNoticeSend,
+  type SourcingSend,
   type SpendRequest,
   type SplitMaterialGroup,
   type StartAgent,
@@ -394,6 +397,9 @@ import {
   shareFolderSchema,
   shouldCostViewSchema,
   snoozeResultSchema,
+  sourcingFolderSchema,
+  sourcingListSchema,
+  sourcingViewSchema,
   spendOverviewSchema,
   ssoHintSchema,
   ssoOverviewSchema,
@@ -6329,6 +6335,84 @@ export const shareToken = (accessToken: string, runId: string) =>
 
 export const decideShares = (accessToken: string, runId: string, body: ShareDecide) =>
   sendJson('POST', `/mappe/anteile/${runId}/entscheiden`, body, shareFolderSchema, accessToken);
+
+// VG-01 (K8-d): Vergabe an der Warengruppe; senden nur die verantwortliche Person, vergeben nur
+// der Lead, beides mit Token
+export const sourcingListQueryOptions = (accessToken: string, groupId: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'vergaben'],
+    queryFn: () => getJson(`/warengruppen/${groupId}/vergaben`, sourcingListSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const sourcingQueryOptions = (accessToken: string, groupId: string, eventId: string) =>
+  queryOptions({
+    queryKey: ['warengruppen', groupId, 'vergaben', eventId],
+    queryFn: () =>
+      getJson(`/warengruppen/${groupId}/vergaben/${eventId}`, sourcingViewSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const sourcingOwnerToken = (
+  accessToken: string,
+  groupId: string,
+  eventId: string,
+  purpose: 'anfragen' | 'mitteilungen',
+) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/vergaben/${eventId}/${purpose}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+
+export const sendSourcingInvites = (
+  accessToken: string,
+  groupId: string,
+  eventId: string,
+  body: SourcingSend,
+) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/vergaben/${eventId}/anfragen`,
+    body,
+    sourcingViewSchema,
+    accessToken,
+  );
+
+export const sendSourcingNotices = (
+  accessToken: string,
+  groupId: string,
+  eventId: string,
+  body: SourcingNoticeSend,
+) =>
+  sendJson(
+    'POST',
+    `/warengruppen/${groupId}/vergaben/${eventId}/mitteilungen`,
+    body,
+    sourcingViewSchema,
+    accessToken,
+  );
+
+export const sourcingFolderQueryOptions = (accessToken: string, eventId: string) =>
+  queryOptions({
+    queryKey: ['mappe', 'vergabe', eventId],
+    queryFn: () => getJson(`/mappe/vergabe/${eventId}`, sourcingFolderSchema, accessToken),
+    retry: retryUnlessDenied,
+  });
+
+export const sourcingAwardToken = (accessToken: string, eventId: string) =>
+  sendJson(
+    'POST',
+    `/mappe/vergabe/${eventId}/token`,
+    {},
+    z.object({ confirm: z.string() }),
+    accessToken,
+  );
+
+export const awardSourcing = (accessToken: string, eventId: string, body: SourcingAward) =>
+  sendJson('POST', `/mappe/vergabe/${eventId}/vergeben`, body, sourcingFolderSchema, accessToken);
 
 /** Anheben bestätigen oder verwerfen, nur die verantwortliche Person (T8-WT1) */
 export const decideCertainty = (

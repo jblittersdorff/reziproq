@@ -289,6 +289,11 @@ describe('PLT-02 in der Datenbank', () => {
       'should_cost_line',
       'should_cost_model',
       'slide',
+      // VG-01 (K8-d.1): Vergabe, Entscheidung, Anfrage und Angebot
+      'sourcing_award',
+      'sourcing_event',
+      'sourcing_invite',
+      'sourcing_offer',
       'spend_period',
       'strategic_topic',
       'strategic_topic_objective',
