@@ -1,3 +1,4 @@
+import type { DemoScript, DemoScriptKey } from '@reziproq/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 import { BackLink } from '@/components/ui/back-link';
@@ -34,11 +35,14 @@ function clockText(locale: 'de' | 'en', iso: string) {
 function Pane({
   name,
   person,
+  path,
   label,
   who,
 }: {
   name: 'reziproq-links' | 'reziproq-rechts';
   person: string;
+  /** Seite, auf der das Fenster nach der Anmeldung beginnt */
+  path: string;
   label: string;
   who: string;
 }) {
@@ -51,7 +55,7 @@ function Pane({
       <iframe
         name={name}
         title={`${label} · ${who}`}
-        src={`/demo/als/${person}?zurueck=/heute`}
+        src={`/demo/als/${person}?zurueck=${encodeURIComponent(path)}`}
         className="min-h-0 w-full flex-1 rounded-lg border border-line bg-paper"
       />
     </section>
@@ -65,21 +69,32 @@ function Pane({
  * jede Sekunde nach (T5-23). Spielt der Simulator Kim Kaiser, antwortet er, sobald sie am Zug ist;
  * vorschlagen löst die Regie aus. Darunter die Prüfpunkte des Drehbuchs mit Haken.
  *
+ * DM-01 Drehbuch K8 Schritt 6 (`?drehbuch=k8`): links Jonas Feld in der Vergabe, rechts Lena
+ * Schuster in der Anfrage von Saar; der Simulator spielt Lena Schuster und bestätigt mit Token,
+ * sobald die Agenten etwas ausgehandelt haben. Welche Seite ein Fenster zeigt, sagt die API.
+ *
  * Bewusst anders als die Vorlage: kein Knopf „Abspielen“ in der Leiste; die Antworten der KI stellt
  * die Regie ein (Karte „Antworten der KI“), der Simulator spielt immer aus festen Bausteinen.
  */
-export function TwoWindowsPage() {
-  const text = useMessages(demoRegieMessages).two;
+export function TwoWindowsPage({ script: key }: { script: DemoScriptKey }) {
+  const common = useMessages(demoRegieMessages).two;
+  const text = key === 'k8_verhandlung' ? { ...common, ...common.k8 } : common;
   const { locale } = useLocale();
   useDocumentTitle(text.title);
   const accessToken = useToken();
   const enabled = accessToken !== '';
-  const script = useQuery({ ...demoScriptQueryOptions(accessToken), enabled });
+  const script = useQuery({ ...demoScriptQueryOptions(accessToken, key), enabled });
+  // Die Fenster beginnen auf der Seite der ersten Antwort und bleiben dort, wohin man sie führt
+  const [panes, setPanes] = useState<DemoScript['panes'] | null>(null);
+  const loadedPanes = script.data?.panes;
+  useEffect(() => {
+    if (!panes && loadedPanes) setPanes(loadedPanes);
+  }, [panes, loadedPanes]);
   const [simulated, setSimulated] = useState(true);
   const switchId = useId();
-  const respond = useMutation({ mutationFn: () => playSimulatorStep(accessToken, true) });
+  const respond = useMutation({ mutationFn: () => playSimulatorStep(accessToken, true, key) });
   const { mutate: playStep, isPending } = respond;
-  // Simulator spielt Kim Kaiser: alle zwei Sekunden prüfen, ob sie am Zug ist
+  // Simulator spielt die rechte Rolle: alle zwei Sekunden prüfen, ob sie am Zug ist
   useEffect(() => {
     if (!simulated || !enabled) return;
     const timer = window.setInterval(() => {
@@ -118,18 +133,26 @@ export function TwoWindowsPage() {
       </header>
       {/* Je Fenster höchstens eine Bildschirmhöhe; die Prüfpunkte folgen darunter */}
       <div className="grid h-dvh gap-5 wide:grid-cols-2">
-        <Pane
-          name="reziproq-links"
-          person="hollmann-jan-luka"
-          label={text.buyer}
-          who={text.buyerWho}
-        />
-        <Pane
-          name="reziproq-rechts"
-          person="rheintal-kim-kaiser"
-          label={text.supplier}
-          who={text.supplierWho}
-        />
+        {panes ? (
+          <>
+            <Pane
+              name="reziproq-links"
+              person={panes.buyer.person}
+              path={panes.buyer.path}
+              label={text.buyer}
+              who={text.buyerWho}
+            />
+            <Pane
+              name="reziproq-rechts"
+              person={panes.supplier.person}
+              path={panes.supplier.path}
+              label={text.supplier}
+              who={text.supplierWho}
+            />
+          </>
+        ) : (
+          <LoadingState label="…" />
+        )}
       </div>
       <section aria-label={text.checks} className="flex flex-col gap-3 rounded-lg bg-card p-5">
         <h2 className="font-semibold text-muted-strong text-sm uppercase tracking-label">

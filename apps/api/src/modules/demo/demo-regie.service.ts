@@ -31,6 +31,7 @@ import {
   type DemoRun,
   type DemoRunKey,
   type DemoScript,
+  type DemoScriptKey,
   type DemoSignalKey,
   type DemoSignalResult,
   type DemoSimulatorStep,
@@ -82,7 +83,14 @@ import { ValueFolderService } from '../value/value-folder.service.js';
 import { ValueReportService } from '../value/value-report.service.js';
 import { seedAutonomyQuota } from './demo-autonomy.js';
 import { dueRuns, nextMorningRun } from './demo-clock.js';
-import { type CallOffSignal, callOffItem, demoSignals, forwardedItem } from './demo-signals.js';
+import {
+  type CallOffSignal,
+  callOffItem,
+  demoSignals,
+  forwardedItem,
+  type SupplierConfirmSignal,
+  saarConfirmSignal,
+} from './demo-signals.js';
 import { DemoSimulatorService } from './demo-simulator.service.js';
 
 const notFound = () => new NotFoundException({ statusCode: 404, code: 'nicht_gefunden' });
@@ -149,9 +157,10 @@ export class DemoRegieService {
    * beginnt am Do 10.12., 07:30 (Demo-Uhr); 2 und 3 mit dem Vorschlag (die Mandat-Prüfung läuft beim
    * Eintreffen), 4 mit der Antwort von Hollmann, 5 wenn der Deal gilt, 6 mit den Zusagen daraus.
    */
-  async script(auth: AuthContext): Promise<DemoScript> {
+  async script(auth: AuthContext, key: DemoScriptKey = 'deal_rheintal'): Promise<DemoScript> {
     const session = await this.session(auth);
     const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    if (key === 'k8_verhandlung') return this.negotiationScript(session, demoNow);
     const state = await this.simulator.dealState();
     const started = demoNow.getTime() >= Date.parse('2026-12-10T06:30:00.000Z');
     const proposed = state.dealId !== null;
@@ -171,6 +180,60 @@ export class DemoRegieService {
       dealId: state.dealId,
       status: state.status,
       demoNow: demoNow.toISOString(),
+      panes: {
+        buyer: { person: hollmannPeople.janLuka.id, path: '/heute' },
+        supplier: { person: supplierPeople.kimKaiser.id, path: '/heute' },
+      },
+    });
+  }
+
+  /**
+   * DM-01 Drehbuch K8 Schritt 6 (Zwei Fenster, SI-01 ab Kapitel 8): Verhandlung mit Saar. Links Jonas
+   * Feld in der Vergabe, rechts Lena Schuster in der Anfrage von Saar. Schritte: Angebot von Saar da,
+   * Rahmen frei (nur bei Hollmann sichtbar), Runden der Agenten, Saar hat bestätigt.
+   */
+  private async negotiationScript(session: Session, demoNow: Date): Promise<DemoScript> {
+    const saar = hollmannSuppliers.find((entry) => entry.key === 'saar')?.relationshipId;
+    if (!saar) throw new ConflictException({ statusCode: 409, code: 'nur_hollmann' });
+    const group = hollmann.leiterplatten.id;
+    const jonasFeld = await this.personAuth(hollmannPeople.jonasFeld.id);
+    const lena = await this.personAuth(supplierPeople.lenaSchuster.id);
+    const event = (await this.sourcing.list(jonasFeld, group)).events[0];
+    const [frame] = await this.tenant.run(
+      session,
+      async (tx) =>
+        (
+          await tx.execute<{ status: string }>(sql`
+            select status from negotiation_frame where relationship_id = ${saar}
+            order by created_at desc limit 1`)
+        ).rows,
+      { readOnly: true },
+    );
+    const listed = (await this.negotiation.inquiries(lena, saar)).inquiries.find(
+      (entry) => entry.title === saarConfirmSignal.title,
+    );
+    const inquiry = listed ? await this.negotiation.inquiry(lena, saar, listed.inviteId) : null;
+    const done = [
+      (inquiry?.offers.length ?? 0) > 0,
+      frame?.status === 'freigegeben',
+      (inquiry?.rounds.length ?? 0) > 0,
+      inquiry?.offers.some((offer) => offer.confirmed) ?? false,
+    ];
+    const current = done.findIndex((entry) => !entry) + 1 || done.length;
+    return demoScriptSchema.parse({
+      script: 'k8_verhandlung',
+      steps: done.map((entry, index) => ({ step: index + 1, done: entry })),
+      current,
+      dealId: null,
+      status: null,
+      demoNow: demoNow.toISOString(),
+      panes: {
+        buyer: {
+          person: hollmannPeople.jonasFeld.id,
+          path: event ? `/warengruppen/${group}/vergaben/${event.id}` : `/warengruppen/${group}`,
+        },
+        supplier: { person: supplierPeople.lenaSchuster.id, path: listed?.href ?? '/heute' },
+      },
     });
   }
 
@@ -180,10 +243,24 @@ export class DemoRegieService {
    */
   async simulatorStep(
     auth: AuthContext,
-    options: { onlyRespond?: boolean } = {},
+    options: { onlyRespond?: boolean; script?: DemoScriptKey } = {},
   ): Promise<DemoSimulatorStep> {
     const session = await this.session(auth);
     const demoNow = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    // DM-01 Drehbuch K8 Schritt 6: der Simulator spielt Lena Schuster und bestätigt, sobald es
+    // etwas zu bestätigen gibt; protokolliert wird nur ein Zug
+    if (options.script === 'k8_verhandlung') {
+      const confirmed = await this.supplierConfirms(saarConfirmSignal);
+      if (confirmed) {
+        await this.log(
+          session,
+          'simulator.bestaetigung',
+          { script: 'k8_verhandlung', step: 4, actor: 'simulator' },
+          demoNow,
+        );
+      }
+      return { action: confirmed ? 'bestaetigung' : null, dealId: null, status: null };
+    }
     const step = await this.simulator.next(options);
     if (step.action) {
       await this.log(
@@ -785,6 +862,30 @@ export class DemoRegieService {
     await this.potentialInitiatives.create(janLuka, rheintal, ids.potential, proposal.token ?? '');
   }
 
+  /**
+   * SI-01 (K8-g): Die Key-Account-Managerin des Bieters bestätigt das Angebot der Verhandlung mit
+   * Token, wie ein Mensch, sobald es etwas zu bestätigen gibt; sonst geschieht nichts
+   */
+  private async supplierConfirms(signal: SupplierConfirmSignal): Promise<boolean> {
+    const supplier = hollmannSuppliers.find((entry) => entry.key === signal.supplier);
+    if (!supplier) throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
+    const person = await this.personAuth(signal.by);
+    const inquiry = (
+      await this.negotiation.inquiries(person, supplier.relationshipId)
+    ).inquiries.find((entry) => entry.title === signal.title);
+    const view = inquiry
+      ? await this.negotiation.inquiry(person, supplier.relationshipId, inquiry.inviteId)
+      : null;
+    if (!inquiry || !view?.canConfirm) return false;
+    const { confirm } = await this.negotiation.confirmToken(
+      person,
+      supplier.relationshipId,
+      inquiry.inviteId,
+    );
+    await this.negotiation.confirm(person, supplier.relationshipId, inquiry.inviteId, confirm);
+    return true;
+  }
+
   /** Eine Person der Demo, wie mit ihrer Demo-Sitzung angemeldet (E-K0-05) */
   private async personAuth(userId: string): Promise<AuthContext> {
     const membership = await this.accounts.membershipOf(userId);
@@ -956,25 +1057,7 @@ export class DemoRegieService {
     }
     // SI-01 (K8-g, Drehbuch K8 Schritt 6): der Simulator bestätigt als Lena Schuster das Angebot
     if (signal.kind === 'supplier_confirm') {
-      const supplier = hollmannSuppliers.find((entry) => entry.key === signal.supplier);
-      if (!supplier) throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
-      const person = await this.personAuth(signal.by);
-      const inquiry = (
-        await this.negotiation.inquiries(person, supplier.relationshipId)
-      ).inquiries.find((entry) => entry.title === signal.title);
-      const view = inquiry
-        ? await this.negotiation.inquiry(person, supplier.relationshipId, inquiry.inviteId)
-        : null;
-      let status: 'applied' | 'ignored' = 'ignored';
-      if (inquiry && view?.canConfirm) {
-        const { confirm } = await this.negotiation.confirmToken(
-          person,
-          supplier.relationshipId,
-          inquiry.inviteId,
-        );
-        await this.negotiation.confirm(person, supplier.relationshipId, inquiry.inviteId, confirm);
-        status = 'applied';
-      }
+      const status = (await this.supplierConfirms(signal)) ? 'applied' : 'ignored';
       const result = demoSignalResultSchema.parse({
         key,
         status,

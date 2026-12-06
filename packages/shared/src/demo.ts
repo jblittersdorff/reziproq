@@ -233,18 +233,32 @@ export const demoSimulatorStepSchema = z.object({
 export type DemoSimulatorStep = z.infer<typeof demoSimulatorStepSchema>;
 
 /**
- * SI-01 (K5-g.2): Stand des Drehbuchs „Deal Rheintal“ für die Regie-Leiste und die Prüfpunkte im
- * Zwei-Fenster-Modus. Abgeleitet aus dem, was in der Mitte steht (Deal, Status, Zusagen daraus).
+ * Drehbücher im Zwei-Fenster-Modus: „Deal Rheintal“ (SI-01, K5-g.2) und die Verhandlung mit Saar im
+ * Drehbuch K8 (DM-01 Schritt 6, SI-01 ab Kapitel 8)
+ */
+export const demoScripts = ['deal_rheintal', 'k8_verhandlung'] as const;
+export type DemoScriptKey = (typeof demoScripts)[number];
+
+/** Ein Fenster: Person der Demo (wie in /demo/als/<Person>) und die Seite, auf der es beginnt */
+export const demoPaneSchema = z.object({ person: z.string().min(1), path: z.string() });
+export type DemoPane = z.infer<typeof demoPaneSchema>;
+
+/**
+ * SI-01 (K5-g.2): Stand des Drehbuchs für die Regie-Leiste und die Prüfpunkte im Zwei-Fenster-Modus.
+ * Abgeleitet aus dem, was in der Mitte steht (Deal, Status, Zusagen daraus; in K8 Angebote, Rahmen,
+ * Runden und Bestätigung von Saar).
  */
 export const demoScriptSchema = z.object({
-  script: z.literal('deal_rheintal'),
+  script: z.enum(demoScripts),
   steps: z.array(z.object({ step: z.number().int().min(1).max(6), done: z.boolean() })),
-  /** Erster offener Schritt, sonst 6 */
+  /** Erster offener Schritt, sonst der letzte */
   current: z.number().int().min(1).max(6),
   dealId: z.uuid().nullable(),
   status: z.enum(dealStatuses).nullable(),
   /** Uhr des Demo-Mandanten */
   demoNow: z.iso.datetime({ offset: true }),
+  /** Käuferfenster links, Lieferantenfenster rechts, je mit eigener Sitzung */
+  panes: z.object({ buyer: demoPaneSchema, supplier: demoPaneSchema }),
 });
 export type DemoScript = z.infer<typeof demoScriptSchema>;
 

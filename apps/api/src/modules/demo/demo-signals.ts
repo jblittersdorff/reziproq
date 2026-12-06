@@ -116,6 +116,14 @@ export interface SupplierConfirmSignal {
   title: string;
 }
 
+/** SI-01 (K8-g): Lena Schuster bestätigt das Angebot von Saar (Signal und Simulator in K8) */
+export const saarConfirmSignal: SupplierConfirmSignal = {
+  kind: 'supplier_confirm',
+  supplier: 'saar',
+  by: supplierPeople.lenaSchuster.id,
+  title: 'Rahmenvertrag Mehrlagen 2027 bis 2029',
+};
+
 /**
  * Demo-Folge K8 (E-K8-25): Eine Person des Lieferanten bucht eine offene Zusage aus dem JBP als
  * gehalten, mit Beleg, über denselben Dienst wie in der Akte (Zusagen, Status „gehalten“)
@@ -297,12 +305,7 @@ export const demoSignals: Record<
       },
     },
   },
-  saar_bestaetigt: {
-    kind: 'supplier_confirm',
-    supplier: 'saar',
-    by: supplierPeople.lenaSchuster.id,
-    title: 'Rahmenvertrag Mehrlagen 2027 bis 2029',
-  },
+  saar_bestaetigt: saarConfirmSignal,
   // Demo-Folge K8 (E-K8-25, Vorlage K8-Warengruppe: „Rheintal hat Basis Oktober am 22.12.
   // bestätigt“): Lea Brandt bucht ihre Zusage aus dem JBP mit dem Angebot als Beleg (H5)
   kupferklausel_bestaetigt: {

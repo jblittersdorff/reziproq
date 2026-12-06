@@ -8,6 +8,7 @@ import {
   type DemoMonthForward,
   type DemoRegie,
   type DemoScript,
+  type DemoScriptKey,
   type DemoSignalRequest,
   type DemoSignalResult,
   type DemoSimulatorStep,
@@ -26,6 +27,10 @@ import type { AuthContext } from '../auth/auth.guard.js';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { Requires } from '../auth/requires.decorator.js';
 import { DemoRegieService } from './demo-regie.service.js';
+
+/** Drehbuch im Zwei-Fenster-Modus aus der Adresse: `k8` ist die Verhandlung mit Saar */
+const scriptOf = (drehbuch: string | undefined): DemoScriptKey =>
+  drehbuch === 'k8' ? 'k8_verhandlung' : 'deal_rheintal';
 
 /** DM-01 (K1-g.1): Demo-Regie, nur im Demo-Mandanten (sonst 404) */
 @Controller('demo/regie')
@@ -69,15 +74,25 @@ export class DemoRegieController {
   simulator(
     @CurrentUser() auth: AuthContext,
     @Query('nur') nur?: string,
+    @Query('drehbuch') drehbuch?: string,
   ): Promise<DemoSimulatorStep> {
-    return this.regie.simulatorStep(auth, { onlyRespond: nur === 'antwort' });
+    return this.regie.simulatorStep(auth, {
+      onlyRespond: nur === 'antwort',
+      script: scriptOf(drehbuch),
+    });
   }
 
-  /** SI-01 (K5-g.2): Stand des Drehbuchs „Deal Rheintal“ für Regie-Leiste und Prüfpunkte */
+  /**
+   * SI-01 (K5-g.2): Stand des Drehbuchs „Deal Rheintal“ für Regie-Leiste und Prüfpunkte;
+   * `?drehbuch=k8` die Verhandlung mit Saar im Drehbuch K8 (Schritt 6)
+   */
   @Get('drehbuch')
   @Requires('demo.regie')
-  script(@CurrentUser() auth: AuthContext): Promise<DemoScript> {
-    return this.regie.script(auth);
+  script(
+    @CurrentUser() auth: AuthContext,
+    @Query('drehbuch') drehbuch?: string,
+  ): Promise<DemoScript> {
+    return this.regie.script(auth, scriptOf(drehbuch));
   }
 
   /** E-K2-18 (K2-d.7c): Link-Seite einer Person des Gegenübers im zweiten Fenster */

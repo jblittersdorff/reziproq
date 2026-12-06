@@ -155,7 +155,7 @@ export const demoRegieMessages = defineMessages({
       calendarPreview: 'Kalender als Vorschau öffnen',
       chatPreview: 'Chat als Vorschau öffnen',
       voice: 'Sprache öffnen (Telefon)',
-      more: 'Lieferverzug Silesia Guss, Rheintal meldet Liefertreue, Erstmuster Moldau verschoben und Angebote Mehrlagen folgen mit ihren Kapiteln.',
+      more: 'Lieferverzug Silesia Guss und Rheintal meldet Liefertreue folgen noch.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail von Kim Kaiser ist da: Reziproq hat sie selbst zugeordnet (Erledigt).'
@@ -283,6 +283,27 @@ export const demoRegieMessages = defineMessages({
       note: 'Beide Fenster laufen auf demselben Demo-Mandanten. Was in der Mitte entsteht, erscheint auf beiden Seiten; Privates bleibt im eigenen Fenster. Ohne zweite Person spielt der Simulator Kim Kaiser nach Drehbuch.',
       notDemo: 'Den Zwei-Fenster-Modus gibt es nur im Demo-Mandanten.',
       back: 'Demo-Regie',
+      // DM-01 Drehbuch K8 Schritt 6: Verhandlung der Agenten mit Saar Circuits
+      k8: {
+        script: (step: number, total: number, when: string) =>
+          `Drehbuch „Warengruppe steuert sich“, Verhandlung · Schritt ${step} von ${total} · ${when}`,
+        simulator: 'Simulator spielt Saar Circuits',
+        buyerWho: 'Hollmann · Jonas Feld',
+        supplierWho: 'Saar Circuits · Lena Schuster',
+        steps: [
+          [
+            'Angebote Mehrlagen',
+            'Regie „Angebote Mehrlagen eingegangen“ · links Saar 6,6 % über Soll',
+          ],
+          ['Rahmen freigeben', 'Jonas Feld gibt den Rahmen für Saar frei, mit Token'],
+          [
+            'Agenten verhandeln',
+            'unverbindlich, höchstens 3 Runden; rechts kein Soll, kein Rahmen, keine anderen Bieter, kein Rang',
+          ],
+          ['Saar bestätigt', 'Lena Schuster bestätigt mit Token; links rechnet die Mappe damit'],
+        ] as [string, string][],
+        note: 'Links verhandelt der Agent von Hollmann im Rahmen, rechts der Agent von Saar innerhalb seiner Untergrenze. Saar sieht weder Soll-Kosten noch Rahmen, andere Bieter oder Rang. Ohne zweite Person bestätigt der Simulator als Lena Schuster, mit Token wie ein Mensch.',
+      },
     },
     counterpart: {
       label: 'Gegenüber',
@@ -291,6 +312,8 @@ export const demoRegieMessages = defineMessages({
       step: 'Simulator: Kim Kaiser ist am Zug',
       // SI-01 (K5-g.2): Zwei Fenster öffnen
       twoWindows: 'Zwei Fenster öffnen',
+      // DM-01 Drehbuch K8 Schritt 6: Verhandlung mit Saar in zwei Fenstern
+      twoWindowsK8: 'Zwei Fenster: Verhandlung mit Saar',
       played: (action: 'vorschlag' | 'bestaetigung' | null): string =>
         action === 'vorschlag'
           ? 'Kim Kaiser hat den Deal vorgeschlagen und die Spanne geteilt.'
@@ -465,7 +488,7 @@ export const demoRegieMessages = defineMessages({
             : 'Mail with 8D report is in.',
       playedRush:
         'Rheintal rush call-off is in: booked as friction, “Forecast for price” is recalculated.',
-      more: 'Silesia Guss delivery delay, Rheintal reports delivery performance, Moldau first sample delayed and multilayer offers come with their chapters.',
+      more: 'Silesia Guss delivery delay and Rheintal reports delivery performance are still to come.',
       played: (where: 'filed' | 'review' | 'other'): string =>
         where === 'filed'
           ? 'Mail from Kim Kaiser is in: Reziproq assigned it itself (done).'
@@ -587,12 +610,33 @@ export const demoRegieMessages = defineMessages({
       note: 'Both windows run on the same demo tenant. What arises in the shared space appears on both sides; private content stays in its own window. Without a second person, the simulator plays Kim Kaiser by script.',
       notDemo: 'Two-window mode exists only in the demo tenant.',
       back: 'Demo director',
+      k8: {
+        script: (step: number, total: number, when: string) =>
+          `Script “Category steers itself”, negotiation · step ${step} of ${total} · ${when}`,
+        simulator: 'Simulator plays Saar Circuits',
+        buyerWho: 'Hollmann · Jonas Feld',
+        supplierWho: 'Saar Circuits · Lena Schuster',
+        steps: [
+          [
+            'Multilayer offers',
+            'Director “Multilayer offers received” · left: Saar 6.6 % above should cost',
+          ],
+          ['Release the frame', 'Jonas Feld releases the frame for Saar, with token'],
+          [
+            'Agents negotiate',
+            'non-binding, at most 3 rounds; right: no should cost, no frame, no other bidders, no rank',
+          ],
+          ['Saar confirms', 'Lena Schuster confirms with token; left: the folder uses it'],
+        ] as [string, string][],
+        note: 'On the left, Hollmann’s agent negotiates within its frame; on the right, Saar’s agent within its floor. Saar sees neither should cost nor frame, other bidders or rank. Without a second person, the simulator confirms as Lena Schuster, with a token like a person.',
+      },
     },
     counterpart: {
       label: 'Counterpart',
       one: 'One window',
       step: 'Simulator: Kim Kaiser’s turn',
       twoWindows: 'Open two windows',
+      twoWindowsK8: 'Two windows: negotiation with Saar',
       played: (action: 'vorschlag' | 'bestaetigung' | null): string =>
         action === 'vorschlag'
           ? 'Kim Kaiser proposed the deal and shared the range.'

@@ -627,12 +627,20 @@ export function DemoRegiePage() {
               </Button>
             </div>
             <p className="text-detail text-muted-foreground">{text.counterpart.note}</p>
-            {/* SI-01 (K5-g.2): neuer Tab, damit die Regie im ersten bleibt */}
-            <Button variant="secondary" asChild>
-              <a href="/demo/zwei-fenster" target="_blank" rel="noopener">
-                {text.counterpart.twoWindows}
-              </a>
-            </Button>
+            {/* SI-01 (K5-g.2): neuer Tab, damit die Regie im ersten bleibt; DM-01 Drehbuch K8
+                Schritt 6: dieselbe Ansicht für die Verhandlung mit Saar */}
+            <div className="flex flex-wrap gap-2.5">
+              <Button variant="secondary" asChild>
+                <a href="/demo/zwei-fenster" target="_blank" rel="noopener">
+                  {text.counterpart.twoWindows}
+                </a>
+              </Button>
+              <Button variant="secondary" asChild>
+                <a href="/demo/zwei-fenster?drehbuch=k8" target="_blank" rel="noopener">
+                  {text.counterpart.twoWindowsK8}
+                </a>
+              </Button>
+            </div>
           </SectionCard>
 
           <SectionCard label={text.ai.label}>

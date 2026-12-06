@@ -5,10 +5,10 @@ import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 // DM-01 Drehbuch K8 „Warengruppe steuert sich“ (K8-g) in einem Zug gegen die echte API mit Hollmann:
 // Stand nach Freigabe; Di 22.12. Rheintal bestätigt die Kupferklausel (E-K8-25); Mo 18.01.
 // Erstmuster Moldau verschoben, Hypothese H2, Anteile B entschieden; Jan-Luka übernimmt das Mandat
-// Rheintal aus Kurz prüfen; Mi 03.02. Angebote Mehrlagen; Jonas Feld gibt den Rahmen für Saar frei,
-// die Agenten verhandeln, der Simulator bestätigt als Lena Schuster; Fr 05.02. Sara Ost vergibt A
-// (110 T€); Fr 26.02. Rheintal legt den Kapazitätsplan vor (E-K8-25); Mi 03.03. Review-Vorlage für
-// das Gremium mit nur einer Entscheidung.
+// Rheintal aus Kurz prüfen; Mi 03.02. Angebote Mehrlagen; in zwei Fenstern gibt Jonas Feld den
+// Rahmen für Saar frei, die Agenten verhandeln, der Simulator bestätigt als Lena Schuster; Fr 05.02.
+// Sara Ost vergibt A (110 T€); Fr 26.02. Rheintal legt den Kapazitätsplan vor (E-K8-25); Mi 03.03.
+// Review-Vorlage für das Gremium mit nur einer Entscheidung.
 
 test.use({ locale: 'de-DE', colorScheme: 'light' });
 test.describe.configure({ mode: 'serial' });
@@ -176,16 +176,33 @@ test('Drehbuch K8: Warengruppe steuert sich', async ({ context, page }) => {
   const vergabe = page.url();
   await shot(page, 'vergabe');
 
-  // 6 · Verhandlung der Agenten mit Saar; der Simulator bestätigt als Lena Schuster
-  await main.getByRole('button', { name: 'Rahmen ansehen' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Verhandlung der Agenten · Saar Circuits' });
+  // 6 · Zwei Fenster (DM-01, SI-01): links Jonas Feld in der Vergabe, rechts Lena Schuster in der
+  // Anfrage von Saar. Jonas gibt den Rahmen frei, die Agenten verhandeln, der Simulator bestätigt als
+  // Lena Schuster; rechts weder Soll-Kosten noch Rahmen, andere Bieter oder Rang
+  await signInAs(page, 'hollmann-sara-ost');
+  await page.goto('/demo/zwei-fenster?drehbuch=k8');
+  await expect(
+    page.getByText(/^Drehbuch „Warengruppe steuert sich“, Verhandlung · Schritt 2 von 4/),
+  ).toBeVisible({ timeout: 60_000 });
+  const left = page.frameLocator('iframe[name="reziproq-links"]').locator('#inhalt');
+  const right = page.frameLocator('iframe[name="reziproq-rechts"]').locator('#inhalt');
+  await expect(left).toContainText('+6,6 %', { timeout: 60_000 });
+  await expect(right).toContainText('Rahmenvertrag Mehrlagen 2027 bis 2029', { timeout: 60_000 });
+  await left.getByRole('button', { name: 'Rahmen ansehen' }).click();
+  const sheet = page
+    .frameLocator('iframe[name="reziproq-links"]')
+    .getByRole('dialog', { name: 'Verhandlung der Agenten · Saar Circuits' });
   await sheet.getByRole('button', { name: 'Rahmen freigeben' }).click();
   await expect(sheet).toContainText(
     '−4,5 % bleibt; Ausschuss-Programm mit Ziel 3 % bis Q4/2027 angenommen',
     { timeout: 60_000 },
   );
-  await shot(page, 'verhandlung');
-  await regie(page, 'Simulator: Saar bestätigt das Angebot', /^Lena Schuster hat das Angebot/);
+  await expect(right.getByText('bestätigt', { exact: true }).first()).toBeVisible({
+    timeout: 60_000,
+  });
+  // Daten, nicht Wörter: Der Kasten „Was ihr nie erfahrt“ nennt Rang und Soll-Kosten selbst
+  expect((await right.textContent()) ?? '').not.toMatch(/über Soll|Rang \d|Rheintal|Moldau|Weser/);
+  await shot(page, 'zwei-fenster');
 
   // 7 · Fr 05.02.: A vergeben, 110 T€ EBIT im Jahr
   await jump(page, '2027-02-05', /Fr 05\.02\., 07:30/);

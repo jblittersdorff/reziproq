@@ -119,6 +119,7 @@ import {
   type DecideCategorySegment,
   type DecideImportRows,
   type DecideJbp,
+  type DemoScriptKey,
   type DemoSignalKey,
   type DemoStandKey,
   type DemoTimeRequest,
@@ -2727,20 +2728,39 @@ export const playDemoSignal = (accessToken: string, key: DemoSignalKey) =>
  * SI-01 (K5-g.1): Simulator spielt Kim Kaiser, nächster Zug nach Drehbuch; im Zwei-Fenster-Modus
  * nur antworten (K5-g.2)
  */
-export const playSimulatorStep = (accessToken: string, onlyRespond = false) =>
-  sendJson(
+/** Adresse des Drehbuchs: ohne Angabe „Deal Rheintal“, `k8` die Verhandlung mit Saar (DM-01 K8) */
+const scriptQuery = (script: DemoScriptKey) => (script === 'k8_verhandlung' ? 'drehbuch=k8' : '');
+
+export const playSimulatorStep = (
+  accessToken: string,
+  onlyRespond = false,
+  script: DemoScriptKey = 'deal_rheintal',
+) => {
+  const query = [onlyRespond ? 'nur=antwort' : '', scriptQuery(script)].filter(Boolean).join('&');
+  return sendJson(
     'POST',
-    `/demo/regie/simulator${onlyRespond ? '?nur=antwort' : ''}`,
+    `/demo/regie/simulator${query ? `?${query}` : ''}`,
     {},
     demoSimulatorStepSchema,
     accessToken,
   );
+};
 
-/** SI-01 (K5-g.2): Stand des Drehbuchs „Deal Rheintal“, jede Sekunde neu */
-export const demoScriptQueryOptions = (accessToken: string) =>
+/** SI-01 (K5-g.2): Stand des Drehbuchs im Zwei-Fenster-Modus, jede Sekunde neu */
+export const demoScriptQueryOptions = (
+  accessToken: string,
+  script: DemoScriptKey = 'deal_rheintal',
+) =>
   queryOptions({
-    queryKey: ['demo', 'drehbuch'],
-    queryFn: () => getJson('/demo/regie/drehbuch', demoScriptSchema, accessToken),
+    queryKey: ['demo', 'drehbuch', script],
+    queryFn: () => {
+      const query = scriptQuery(script);
+      return getJson(
+        `/demo/regie/drehbuch${query ? `?${query}` : ''}`,
+        demoScriptSchema,
+        accessToken,
+      );
+    },
     refetchInterval: 1000,
   });
 
