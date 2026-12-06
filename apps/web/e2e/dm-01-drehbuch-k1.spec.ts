@@ -281,7 +281,7 @@ async function morning(page: Page) {
   await startState(page);
 }
 
-test('Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 10, zweimal hintereinander gleich', async ({
+test('T1-I04: Drehbuch K1 „Morgen mit Reziproq“: Schritte 1 bis 10, zweimal hintereinander gleich', async ({
   page,
 }) => {
   test.setTimeout(240_000);

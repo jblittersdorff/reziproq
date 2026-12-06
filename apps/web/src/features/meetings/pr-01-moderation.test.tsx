@@ -227,7 +227,7 @@ afterEach(() => {
 });
 
 describe('PR-01 Moderatoransicht (K3-e.2)', () => {
-  it('die Folie des Punkts, Agenda mit Restzeit, Ziel 1 mit Stand und Fragen nur für dich', async () => {
+  it('T3-I13: die Folie des Punkts, Agenda mit Restzeit, Ziel 1 mit Stand und Fragen nur für dich', async () => {
     renderAt(`/moderation/${mid}`);
     expect(
       await screen.findByRole('heading', { level: 1, name: 'JBP mit Rheintal Elektronik' }),

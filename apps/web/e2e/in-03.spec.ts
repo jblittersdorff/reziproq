@@ -16,11 +16,15 @@ test('Outlook-Add-in im schmalen Aufgabenbereich', async ({ page }) => {
         candidates: [{ relationshipId: uuid(50), name: 'Rheintal Elektronik' }],
         reason: 'Rheintal Elektronik: Teilnehmer von rheintal-elektronik.de.',
         suggestedType: 'quarterly_review',
+        inboundAddress: 'termine@hollmann.reziproq.de',
       },
     }),
   );
   await page.goto('/addin/outlook');
-  await expect(page.getByRole('button', { name: 'Als Aktivität speichern' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Im Verlauf speichern' })).toBeVisible();
+  await expect(
+    page.getByText(/^Ohne Add-in reicht es, termine@hollmann\.reziproq\.de einzuladen/),
+  ).toBeVisible();
   await expect(page.getByText('Erkannter Lieferant')).toBeVisible();
   expect(
     await page.evaluate(

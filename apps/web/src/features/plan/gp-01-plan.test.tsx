@@ -214,7 +214,7 @@ describe('GP-01 Gemeinsamer Plan', () => {
     ]);
   });
 
-  it('Entwurf von Reziproq: Änderungen mit Quelle und „Zur Freigabe an Mara Weiß“', async () => {
+  it('T4-06: Entwurf von Reziproq: Änderungen mit Quelle und „Zur Freigabe an Mara Weiß“', async () => {
     current = draft;
     renderAt(`/beziehungen/${rel}/plan`);
     expect(

@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsr generate && tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
-    "test:e2e": "node ../../scripts/nur-wenn-geaendert.mjs api && playwright test"
+    "test:e2e": "node ../../scripts/nur-wenn-geaendert.mjs api && playwright test",
+    "abnahme:drehbuecher": "node ../../scripts/nur-wenn-geaendert.mjs api && playwright test e2e/dm-01-drehbuch-k1.spec.ts e2e/dm-01-drehbuch-k2.spec.ts e2e/dm-01-drehbuch-k3.spec.ts e2e/dm-01-drehbuch-k4.spec.ts e2e/dm-01-drehbuch-k5.spec.ts e2e/dm-01-drehbuch-k5-autonomie.spec.ts e2e/dm-01-drehbuch-k6.spec.ts e2e/dm-01-drehbuch-k7.spec.ts e2e/dm-01-drehbuch-k8.spec.ts --workers=1 --reporter=line"
   },
   "dependencies": {
     "@reziproq/shared": "workspace:*",

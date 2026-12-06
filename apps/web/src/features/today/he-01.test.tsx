@@ -453,7 +453,7 @@ describe('HE-01 Heute, Ansicht Fokus (Vorlage Main)', () => {
     expect(row.textContent).toContain('Postfach 12, Zusagen nachhalten 4');
   });
 
-  it('Rechts: „Diese Woche“ mit Datumskreis (Petrol, wenn andere am Zug sind), „Wartet auf andere“ und „Alles anzeigen“', async () => {
+  it('T4-08: Rechts: „Diese Woche“ mit Datumskreis (Petrol, wenn andere am Zug sind), „Wartet auf andere“ und „Alles anzeigen“', async () => {
     renderAt('/heute');
     const week = await screen.findByRole('region', { name: 'Diese Woche' });
     const entries = within(week).getAllByRole('link');

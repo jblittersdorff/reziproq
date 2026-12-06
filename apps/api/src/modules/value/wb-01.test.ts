@@ -48,7 +48,7 @@ describe('WB-01 Wertbericht (Hollmann)', () => {
     await app.close();
   });
 
-  it('Oktober am 23.11.: Entwurf mit dem Stand der Engine, Kernaussage und fünf Punkte belegt', async () => {
+  it('T4-10: Oktober am 23.11.: Entwurf mit dem Stand der Engine, Kernaussage und fünf Punkte belegt', async () => {
     const report = await page(janLuka, '2026-10');
     expect(report).toMatchObject({
       period: '2026-10-01',
@@ -80,10 +80,10 @@ describe('WB-01 Wertbericht (Hollmann)', () => {
         'Reibung',
         '23 Eilabrufe kosten Rheintal Elektronik geschätzt 70 bis 100 T€; „Prognose gegen Preis und Lieferzeit“ ersetzt sie',
       ],
-      [
-        'Entscheidung nötig',
-        'Wirkung „Preis Leiterplatten“ bei Rheintal Elektronik freigeben, 24 T€ EBIT warten darauf',
-      ],
+      // Vorlage K4-Wertbericht (E-K4-33): die offene Strategie Leiterplatten mit ihrem Wert wie in
+      // ihrer Mappe; am 23.11. sind die zwei Hebel noch Vorschlag (die Vorlage zeigt 210 bis 310 T€
+      // nach ihrer Übernahme)
+      ['Entscheidung nötig', 'Strategie Leiterplatten freigeben, 130 bis 200 T€ EBIT hängen daran'],
       [
         'Gegenseitigkeit',
         expect.stringMatching(/^Lieferanten haben 2026 geschätzt \d+ bis \d+ T€/),

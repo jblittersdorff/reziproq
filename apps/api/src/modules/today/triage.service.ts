@@ -862,13 +862,19 @@ async function localeOf(tx: TenantTransaction, userId: string): Promise<Locale> 
   return row?.locale === 'en' ? 'en' : 'de';
 }
 
+/**
+ * Beziehungen, an denen die Sitzung Partei ist, wie die Zeilenrechte von focus_item es beim
+ * Speichern prüfen (`app_is_relationship_party`). Beim Lieferanten gilt das nur im Kontext eines
+ * Kunden; Heute läuft ohne, also hängt sein Thema ohne Beziehung, statt dass Heute abbricht (Z).
+ */
 async function existingRelationships(tx: TenantTransaction, ids: string[]): Promise<Set<string>> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return new Set();
-  const rows = await tx
-    .select({ id: schema.relationship.id })
-    .from(schema.relationship)
-    .where(inArray(schema.relationship.id, unique));
+  const rows = (
+    await tx.execute<{ id: string }>(sql`
+      select id from relationship
+      where id = any(${`{${unique.join(',')}}`}::uuid[]) and app_is_relationship_party(id)`)
+  ).rows;
   return new Set(rows.map((row) => row.id));
 }
 

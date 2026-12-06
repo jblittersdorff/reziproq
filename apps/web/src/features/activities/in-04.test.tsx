@@ -299,7 +299,7 @@ describe('IN-04 Outlook-Add-in in einer gelesenen Mail', () => {
       }),
     );
     expect(
-      await screen.findByText('Abgelegt. Die Mail steht in den Aktivitäten des Lieferanten.'),
+      await screen.findByText('Abgelegt. Die Mail steht im Verlauf des Lieferanten.'),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'In Reziproq öffnen' }).getAttribute('href')).toBe(
       `/beziehungen/${rel}?sicht=privat#mail-${mailId}`,

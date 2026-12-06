@@ -158,6 +158,11 @@ Ersetzt die Phasen 2 bis 10 des bisherigen Plans. Phase 1 (Modul-Schalter `org_m
   - Angebot verdienter Autonomie ab 40 Fällen, 95 % und Goldset, Mappe nach K5-Autonomie, Annehmen mit Token bis zur Obergrenze (T5-21, T5-AU1 bis T5-AU3).
   - Routineantworten auf Vorbereiten und Erledigen, Zurücknehmen setzt die Stufe zurück; Kennzeichnung jeder Nachricht in der Mitte (T5-18); Drehbuch „Autonomie wird verdient“ als E2E.
   - Voller Lauf: Unit 423 Dateien grün (4985 Tests), E2E 310 grün.
+- Z: Umfang am 06.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go). Schritte:
+  - Z.1 Drehbücher hintereinander: `pnpm abnahme` spielt die Drehbücher K1 bis K8 (dazu „Autonomie wird verdient“) als E2E nacheinander mit einem Worker; jedes startet aus seinem Stand. Der volle Lauf spielt sie mit.
+  - Z.2 Rundgang über alle Routen bei 390 px auf Käufer- und Lieferantenseite (`z-rundgang.spec.ts`): kein seitlicher Bildlauf, kein Inhalt hinter der Tab-Leiste, jeder Link führt auf eine bestehende Route (UX-20 TU-04 und TU-06, NAV-10 TN-03).
+  - Z.3 Inventar aller Kapitel: jede Zeile aus `docs/inventar.md` hat einen Test mit ihrer ID im Namen (`inventar.node.test.ts`, ersetzt den Test für Kapitel 2); fehlende neue Orte nachgebaut: Punkt „Strategie freigeben“ im Wertbericht (T4-10, E-K4-33), Outlook-Add-in nach Vorlage O-Outlook (T7-01 bis T7-03), Weg der Termine und Mails in fünf Schritten (T7-06), Teile 1 bis 4 der Strategie als E2E (T6-01 bis T6-09).
+  - Z.4 Bericht an den Gründer mit offenen Punkten und Abweichungen.
 - K8-g: Umfang am 06.12.2026 (nach der Vorgabe des Gründers ohne eigenes Go). Schritte:
   - K8-g.1 Stand „nach Runde 2“ (`k8_runde2`) aus den Schritten 1 bis 6 des Drehbuchs K8 über dieselben Dienste wie die Oberfläche (Mo 18.01. Erstmuster Moldau verschoben, Anteile B, Entwürfe von Jan-Luka übernommen, Mi 03.02. Angebote Mehrlagen, Rahmen Saar frei, zwei Runden, Angebot bestätigt); Regie-Signal „Simulator: Saar bestätigt das Angebot“ (SI-01: der Simulator spielt Lena Schuster und bestätigt mit Token).
   - K8-g.2 Drehbuch K8 „Warengruppe steuert sich“ in einem Zug als E2E (Schritte 1 bis 8).

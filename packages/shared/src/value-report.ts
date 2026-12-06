@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { type SentenceFact, sentenceBacked, sentenceFactSchema } from './sentence.js';
+import { roundedThousands } from './strategy-value.js';
 
 // WB-01 (K4-f.1, E-K4-31 bis E-K4-33): Wertbericht für die Geschäftsleitung. Am ersten Montag des
 // Monats um 06:00 legt Reziproq den Entwurf für den Vormonat an; bis zum Senden zeigt er den Stand
@@ -39,8 +40,16 @@ export const valueReportFiguresSchema = z.object({
   previous: z
     .object({ period: z.iso.date(), sentOn: z.iso.date(), securedEbitCents: cents })
     .nullable(),
-  /** Größte Mappe in Prüfung: die Entscheidung, die nötig ist */
+  /** Größte Mappe in Prüfung: die Entscheidung, die nötig ist, wenn keine Strategie offen ist */
   review: z.object({ initiativeTitle: z.string(), relationshipName: z.string(), cents }).nullable(),
+  /**
+   * Offene Strategie einer Warengruppe mit dem größten EBIT (Mappe „Strategie freigeben“, K6-c):
+   * die Entscheidung, die nötig ist (Vorlage K4-Wertbericht, E-K4-33). Ältere Berichte haben keine.
+   */
+  strategy: z
+    .object({ groupName: z.string(), ...range.shape })
+    .nullable()
+    .default(null),
   /** Potenziale des Wertfinders seit dem letzten Bericht, größte zuerst */
   potentials: z.array(
     z.object({ title: z.string(), relationshipName: z.string(), ...range.shape }),
@@ -252,8 +261,16 @@ export function valueReportBody(figures: ValueReportFigures): {
       text: `${fact('eilabrufe', friction.rushOrders, 'Reibung, zwölf Monate')} Eilabrufe kosten ${friction.name} geschätzt ${fact('reibung_von', thousand(friction.lowCents), 'Reibung', 'T€')} bis ${kilo('reibung_bis', friction.highCents, 'Reibung')}${friction.replacedBy ? `; „${friction.replacedBy}“ ersetzt sie` : ''}`,
     });
   }
-  // 4 · Entscheidung nötig: die größte Mappe „Wirkung freigeben“ (E-K4-33, Strategie erst mit K6)
-  if (figures.review) {
+  // 4 · Entscheidung nötig: die offene Strategie (Vorlage, seit Z), sonst die größte Mappe „Wirkung
+  // freigeben“ (E-K4-33); Werte der Strategie gerundet wie in ihrer Mappe
+  if (figures.strategy) {
+    const { strategy } = figures;
+    points.push({
+      key: 'entscheidung',
+      title: 'Entscheidung nötig',
+      text: `Strategie ${strategy.groupName} freigeben, ${fact('strategie_von', roundedThousands(strategy.lowCents), `Strategie ${strategy.groupName}`, 'T€')} bis ${fact('strategie_bis', roundedThousands(strategy.highCents), `Strategie ${strategy.groupName}`, 'T€')} T€ EBIT hängen daran`,
+    });
+  } else if (figures.review) {
     points.push({
       key: 'entscheidung',
       title: 'Entscheidung nötig',

@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import {
   type AddinDetect,
   type AddinRegister,
@@ -38,7 +47,7 @@ export class InboxController {
   }
 }
 
-/** IN-03 Outlook-Add-in: Lieferant erkennen und „Als Aktivität speichern“. */
+/** IN-03 Outlook-Add-in: Lieferant erkennen und „Im Verlauf speichern“ (KA-01). */
 @Controller('termine/addin')
 export class AddinController {
   constructor(@Inject(CalendarIntakeService) private readonly intake: CalendarIntakeService) {}
@@ -48,7 +57,10 @@ export class AddinController {
   @Requires('termine.sehen')
   detect(
     @CurrentUser() auth: AuthContext,
-    @Body(new ZodValidationPipe(addinDetectRequestSchema)) body: { attendees: string[]; subject: string },
+    @Body(new ZodValidationPipe(addinDetectRequestSchema)) body: {
+      attendees: string[];
+      subject: string;
+    },
   ): Promise<AddinDetect> {
     return this.intake.detect(auth, body);
   }

@@ -1740,7 +1740,7 @@ export const de = {
               : 'Termine warten'
       } auf eine Zuordnung`,
     nextText:
-      'Danach stehen sie in den Aktivitäten des Lieferanten: Termine als interne Termine, Mails als abgelegte Mails.',
+      'Danach stehen sie im Verlauf des Lieferanten: Termine als interne Termine, Mails als abgelegte Mails.',
     doneTitle: 'Alles zugeordnet',
     doneText: 'Neue Termine mit Lieferanten erscheinen hier, sobald sie eingehen.',
     openTitle: (count: number | string) => `Zuordnen · ${count}`,
@@ -1771,11 +1771,30 @@ export const de = {
     ignore: 'Ignorieren',
     meeting: 'Termin',
     event: 'Ereignis',
-    howTitle: 'Wie Termine und Mails ankommen',
-    howAddin: 'Add-in in Outlook: im Termin auf Reziproq klicken.',
-    howMail: 'Eingangsadresse: sie einfach zum Termin einladen.',
-    howCalendar:
-      'Kalender: Termine mit Teilnehmern von Lieferanten werden vorgeschlagen, nie ungefragt übernommen.',
+    // KA-01 (Inventar T7-06): Ablauf in fünf Schritten, mit Verlauf und Kurz prüfen
+    howTitle: 'Wie Termine und Mails ankommen · 5 Schritte',
+    howSteps: [
+      [
+        '1 · Im Termin auf Reziproq klicken',
+        'Add-in in Outlook: Lieferant und Termintyp erkennt Reziproq.',
+      ],
+      [
+        '2 · Oder die Eingangsadresse einladen',
+        'Ohne Add-in reicht die Einladung an die Eingangsadresse; angenommen werden nur Absender aus eurer Domain.',
+      ],
+      [
+        '3 · Kalender schlägt vor',
+        'Termine mit Teilnehmern von Lieferanten schlägt Reziproq vor, nie ungefragt.',
+      ],
+      [
+        '4 · Reziproq ordnet zu',
+        'Eindeutiges steht gleich im Verlauf des Lieferanten; Unklares liegt als Zuordnung in Kurz prüfen.',
+      ],
+      [
+        '5 · Mails ablegen',
+        'Im Add-in ablegen oder an die Notizadresse weiterleiten; danach stehen sie im Verlauf.',
+      ],
+    ] as [string, string][],
     privateTitle: 'Privat bleibt privat',
     privateText:
       'Interne Termine ohne Lieferant speichert Reziproq nicht. Termine aus Outlook sind intern: Der Lieferant sieht sie nicht.',
@@ -1799,15 +1818,22 @@ export const de = {
   addin: {
     title: 'Reziproq',
     loading: 'Termin wird gelesen …',
-    noItem: 'Öffne einen Termin in Outlook, um ihn als Aktivität zu speichern.',
+    noItem: 'Öffne einen Termin in Outlook, um ihn im Verlauf zu speichern.',
     detected: 'Erkannter Lieferant',
     noneDetected: 'Kein Lieferant erkannt. Wähle einen aus.',
     supplierLabel: 'Lieferant',
     typeLabel: 'Termintyp',
-    brief: 'Briefing vorbereiten',
-    transcript: 'Transkript übernehmen',
-    insertAgenda: 'Agenda einfügen, sobald das Briefing steht',
-    save: 'Als Aktivität speichern',
+    // KA-01 nach Vorlage O-Outlook (Inventar T7-02, T7-03)
+    whatHeading: 'Was Reziproq daraus macht',
+    brief: 'Briefing am Termin',
+    briefDetail: '10 Tage vorher als Entwurf, im Kalendereintrag verlinkt',
+    insertAgenda: 'Agenda in die Einladung',
+    agendaDetail: 'nach deiner Freigabe aktualisiert Reziproq die Einladung',
+    transcript: 'Transkript fürs Protokoll',
+    transcriptDetail: 'nur Text, mit Hinweis in der Einladung',
+    save: 'Im Verlauf speichern',
+    withoutAddin: (address: string) =>
+      `Ohne Add-in reicht es, ${address} einzuladen. Angenommen werden nur Absender aus eurer Domain.`,
     saved: 'Gespeichert. Sende jetzt die Einladung; Reziproq ist als Teilnehmer eingetragen.',
     failed: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
     preview: 'Vorschau ohne Outlook: Beispieltermin.',
@@ -1817,7 +1843,7 @@ export const de = {
     mailVisibility: 'Sichtbarkeit',
     mailVisibilities: { team: 'Team', private: 'Nur ich' },
     mailSave: 'In Reziproq ablegen',
-    mailFiled: 'Abgelegt. Die Mail steht in den Aktivitäten des Lieferanten.',
+    mailFiled: 'Abgelegt. Die Mail steht im Verlauf des Lieferanten.',
     mailAlready: 'Diese Mail liegt bei dem Lieferanten schon ab.',
     mailOpen: 'In Reziproq öffnen',
     mailNoConnection: 'Verbinde zuerst dein Postfach: Profil › Meine Verbindungen › Microsoft 365.',

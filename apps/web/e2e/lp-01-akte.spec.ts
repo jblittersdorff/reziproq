@@ -181,7 +181,7 @@ for (const width of [1440, 390]) {
 
 // K5-b.3a (nach Vorlage L5-Kunden): Kunden mit eigener Einordnung, Frag je Akte, Getrennte Akten
 for (const width of [1440, 390]) {
-  test(`Kunden (${width}): Hollmann und Halder je mit Einordnung; Frag findet nichts Privates`, async ({
+  test(`T5-05: Kunden (${width}): Hollmann und Halder je mit Einordnung; Frag findet nichts Privates`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });
@@ -217,7 +217,7 @@ for (const width of [1440, 390]) {
 }
 
 // T5-15 in der Oberfläche: Die Akte Halder hat ihre eigene Seite, nichts aus der Akte Hollmann
-test('Akte Halder: eigene Notizen und eigener Kundenwert, nichts aus der Akte Hollmann', async ({
+test('T5-04: Akte Halder: eigene Notizen und eigener Kundenwert, nichts aus der Akte Hollmann', async ({
   page,
 }) => {
   await signIn(page);
@@ -234,7 +234,7 @@ test('Akte Halder: eigene Notizen und eigener Kundenwert, nichts aus der Akte Ho
 });
 
 // K5-b.5 (Vorlage L5-Akte, T5-03): Kim Kaiser lädt eine Kollegin in die Akte Hollmann ein
-test('Person einladen (1440): Blatt in der Akte, danach steht die Einladung im Team', async ({
+test('T5-03: Person einladen (1440): Blatt in der Akte, danach steht die Einladung im Team', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -256,7 +256,7 @@ test('Person einladen (1440): Blatt in der Akte, danach steht die Einladung im T
 
 // K5-b.4 (nach Vorlage L5-Beitrag, T5-12): Tom Weber schreibt den angefragten Beitrag im Blatt über
 // dem Termin. Die Anfrage entsteht im Drehbuch mit der Freigabe der Agenda; hier legt der Test sie an.
-test('Beitrag im Termin (1440): Als Nächstes, Blatt, senden; danach liegt er vor', async ({
+test('T5-11, T5-12: Beitrag im Termin (1440): Als Nächstes, Blatt, senden; danach liegt er vor', async ({
   page,
 }) => {
   if (!testApp) throw new Error('Die API für den Test läuft nicht.');
@@ -304,7 +304,7 @@ test('Beitrag im Termin (1440): Als Nächstes, Blatt, senden; danach liegt er vo
 // K5-b.3b (nach Vorlage L5-Heute, T5-01): Heute beim Lieferanten; Zusagen von Hollmann bestätigt
 // Kim Kaiser in der Karte selbst. Steht am Ende, weil das Bestätigen den Stand ändert.
 for (const width of [390, 1440]) {
-  test(`Heute (${width}): Als Nächstes Zusagen bestätigen, Diese Woche, Deine Kunden`, async ({
+  test(`T5-05: Heute (${width}): Als Nächstes Zusagen bestätigen, Diese Woche, Deine Kunden`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });

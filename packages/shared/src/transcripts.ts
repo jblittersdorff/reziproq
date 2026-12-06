@@ -5,8 +5,9 @@ import { z } from 'zod';
 
 export const transcriptRetentionDays = [30, 90, 180] as const;
 export const teamsTranscriptModes = ['meeting', 'org'] as const;
+/** Hinweis in der Einladung, wörtlich nach Vorlage O-Outlook (Inventar T7-01) */
 export const defaultInviteNotice =
-  'Hinweis: Mit Zustimmung aller Teilnehmenden wird das Transkript dieses Termins in Reziproq übernommen.';
+  'Hinweis: Dieser Termin wird mit Reziproq vorbereitet. Wenn alle zustimmen, nutzt Reziproq das Transkript der Besprechung für das gemeinsame Protokoll. Audio wird nicht gespeichert.';
 
 /** Upload: VTT, DOCX oder TXT bis 10 MB */
 export const maxTranscriptUploadBytes = 10 * 1024 * 1024;

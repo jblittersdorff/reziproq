@@ -29,6 +29,7 @@ import { valueReportAudit } from '../audit/audited-objects.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { can } from '../auth/can.js';
 import { EmailService } from '../email/email.service.js';
+import { strategyPartsOf, valueOfParts } from '../strategies/strategies.service.js';
 import { berlinDate } from '../today/berlin.js';
 import {
   annualGoalOf,
@@ -88,6 +89,33 @@ type ReportRow = {
  * (E-K4-9), in Prüfung, Jahresziel, die größte Mappe, Potenziale seit dem letzten gesendeten
  * Bericht, Reibung und Wert für Lieferanten. Rechnet über alle Beziehungen der Organisation.
  */
+/**
+ * Z (Vorlage K4-Wertbericht, E-K4-33): die offene Strategie mit dem größten EBIT ist die Entscheidung,
+ * die nötig ist; Wert wie in ihrer Mappe „Strategie freigeben“ aus den Initiativen (K6-c)
+ */
+async function openStrategyOf(
+  tx: TenantTransaction,
+  orgId: string,
+): Promise<ValueReportFigures['strategy']> {
+  const versions = (
+    await tx.execute<{ id: string; name: string }>(sql`
+      select v.id, g.name from strategy_version v
+      join material_group g on g.id = v.material_group_id
+      where v.org_id = ${orgId} and v.status in ('entwurf', 'vorgelegt', 'wiedervorlage')
+      order by g.name, v.version`)
+  ).rows;
+  let best: ValueReportFigures['strategy'] = null;
+  for (const version of versions) {
+    const ebit = valueOfParts(await strategyPartsOf(tx, version.id)).totals.find(
+      (total) => total.valueType === 'ebit',
+    );
+    if (ebit && ebit.highCents > 0 && (!best || ebit.highCents > best.highCents)) {
+      best = { groupName: version.name, lowCents: ebit.lowCents, highCents: ebit.highCents };
+    }
+  }
+  return best;
+}
+
 export async function reportFiguresOf(
   tx: TenantTransaction,
   input: { orgId: string; organizationName: string; period: string },
@@ -177,6 +205,7 @@ export async function reportFiguresOf(
           cents: results.next.cents,
         }
       : null,
+    strategy: await openStrategyOf(tx, orgId),
     potentials: fresh.map((row) => ({
       title: row.title,
       relationshipName: names.get(row.relationship_id) ?? '',

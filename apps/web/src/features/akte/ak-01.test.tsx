@@ -257,7 +257,7 @@ describe('AK-01 Sicht Gemeinsam (Vorlage L-Ueberblick)', () => {
     );
   });
 
-  it('T2-I05: rechts: Nächste Wochen, Plan und Spielregeln, Feedback, Team beider Seiten und die Fußnote', async () => {
+  it('T2-I05, T3-I01: rechts: Nächste Wochen, Plan und Spielregeln, Feedback, Team beider Seiten und die Fußnote', async () => {
     renderAt(akte);
     const weeks = await screen.findByRole('region', { name: 'Nächste Wochen' });
     expect(

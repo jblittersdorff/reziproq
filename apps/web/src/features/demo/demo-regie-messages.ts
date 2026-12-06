@@ -339,7 +339,7 @@ export const demoRegieMessages = defineMessages({
       // K8-g (DM-01 Drehbuch K8): Notfall nach Runde 2 der Verhandlung
       standK8Text:
         'Für das Drehbuch „Warengruppe steuert sich“: den Stand nach Runde 2 laden (Anteile B entschieden, Angebote Mehrlagen da, die Agenten haben mit Saar zwei Runden verhandelt, Saar hat das Angebot bestätigt; Uhr Mi 03.02.). Beim ersten Mal entsteht er aus den Schritten, das dauert einige Minuten.',
-      standK8Action: 'Stand laden: nach Runde 2 (Warengruppe steuert sich)',
+      standK8Action: 'Stand laden: nach Runde 2 (Verhandlung)',
       standK8Question: 'Stand nach Runde 2 laden?',
       standK8Running: 'Reziproq lädt den Stand nach Runde 2 …',
       standK8Done: (clock: string, built: boolean) =>
@@ -627,7 +627,7 @@ export const demoRegieMessages = defineMessages({
           : `State after approval loaded, clock at ${clock}.`,
       standK8Text:
         'For the script “Category steers itself”: load the state after round 2 (shares B decided, multilayer offers in, the agents negotiated two rounds with Saar, Saar confirmed the offer; clock Wed 03.02.). The first time it is built from the steps, which takes a few minutes.',
-      standK8Action: 'Load state: after round 2 (Category steers itself)',
+      standK8Action: 'Load state: after round 2 (Negotiation)',
       standK8Question: 'Load the state after round 2?',
       standK8Running: 'Reziproq is loading the state after round 2 …',
       standK8Done: (clock: string, built: boolean) =>

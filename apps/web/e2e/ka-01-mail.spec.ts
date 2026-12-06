@@ -93,7 +93,7 @@ const shot = async (page: Page, name: string) => {
   }
 };
 
-test('Mail (1440): Regie Do 17.12., Mail Kupferangebot, Seitenbereich nach K7-Mail', async ({
+test('T7-05: Mail (1440): Regie Do 17.12., Mail Kupferangebot, Seitenbereich nach K7-Mail', async ({
   context,
   page,
 }) => {

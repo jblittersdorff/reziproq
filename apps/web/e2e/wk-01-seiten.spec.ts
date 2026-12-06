@@ -97,7 +97,7 @@ async function signIn(page: Page) {
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
 }
 
-test('Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Wertarten getrennt, Quartale, Wertkonto je Beziehung', async ({
+test('T4-01, T4-02: Ergebnisse (1440): 412 von 600 T€, Mappe Preis Leiterplatten oben, Wertarten getrennt, Quartale, Wertkonto je Beziehung', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -227,7 +227,7 @@ test('Ergebnisse (390): nach Vorlage A-Uebersicht, ohne seitliches Scrollen', as
   await shot(page, 'ergebnisse-390');
 });
 
-test('Wertkonto Rheintal (1440): aus Ergebnisse, 74 von 100 T€, gebucht je Initiative, in Prüfung, Potenziale, „Was Rheintal sieht“', async ({
+test('T4-03, T4-04: Wertkonto Rheintal (1440): aus Ergebnisse, 74 von 100 T€, gebucht je Initiative, in Prüfung, Potenziale, „Was Rheintal sieht“', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -410,7 +410,7 @@ for (const width of [1440, 390]) {
 // WB-01 (K4-f.2, nach Vorlage K4-Wertbericht): Bericht Oktober als Entwurf am 23.11. (E-K0-34) aus
 // Ergebnisse; Jan-Luka liest, Sara Ost sendet (E-K4-32)
 for (const width of [1440, 390]) {
-  test(`Wertbericht Oktober (${width}): Entwurf mit Kernaussage und fünf Punkten, wer sendet, ohne seitliches Scrollen`, async ({
+  test(`T4-10: Wertbericht Oktober (${width}): Entwurf mit Kernaussage und fünf Punkten, wer sendet, ohne seitliches Scrollen`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });
@@ -435,6 +435,10 @@ for (const width of [1440, 390]) {
     );
     await expect(main).toContainText(
       /1 · Gesichert\s*412 T€ EBIT, 109 T€ mehr als im Bericht September/,
+    );
+    // Inventar T4-10 (Vorlage K4-Wertbericht): die offene Strategie als Entscheidung
+    await expect(main).toContainText(
+      /4 · Entscheidung nötig\s*Strategie Leiterplatten freigeben, 130 bis 200 T€ EBIT hängen daran/,
     );
     await expect(main).toContainText(/5 · Gegenseitigkeit\s*Lieferanten haben 2026 geschätzt/);
     await expect(main).toContainText(/Sara Ost sendet bis Mo\.?, 30\.11\. an Mara Weiß\./);
@@ -578,7 +582,7 @@ test('Potenzial als Initiative (390): Als Nächstes und Entwurf im Blatt, ohne s
   await shot(page, 'potenzial-initiative-390');
 });
 
-test('Potenzial als Initiative (1440): anlegen, Baseline eingefroren, Initiative nur für euch', async ({
+test('T4-06: Potenzial als Initiative (1440): anlegen, Baseline eingefroren, Initiative nur für euch', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });

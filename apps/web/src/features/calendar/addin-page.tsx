@@ -27,9 +27,13 @@ import {
 } from './outlook-adapter';
 
 /**
- * IN-03 Outlook-Add-in, Aufgabenbereich (nach O-Outlook.dc.html): erkannter Lieferant, Termintyp,
- * Schalter für Briefing, Transkript und Agenda, „Als Aktivität speichern“. Schmal wie ein
- * Aufgabenbereich in Outlook; die Anmeldung läuft über das Firmenkonto (IN-02).
+ * IN-03 Outlook-Add-in, Aufgabenbereich (nach O-Outlook.dc.html, KA-01): erkannter Lieferant,
+ * Termintyp, „Was Reziproq daraus macht“ (Briefing am Termin, Agenda in die Einladung, Transkript
+ * fürs Protokoll), „Im Verlauf speichern“ und der Hinweis, dass ohne Add-in das Einladen der
+ * Eingangsadresse reicht. Schmal wie ein Aufgabenbereich in Outlook; die Anmeldung läuft über das
+ * Firmenkonto (IN-02). Bewusst abweichend: Speichern ist ein Knopf statt eines Schalters, weil
+ * die Registrierung erst mit dem Klick entsteht; „Gerade wichtig bei …“ fehlt, bis das Add-in den
+ * Termin über die iCalUId zuordnen kann (C4).
  */
 export function AddinPage({ adapter }: { adapter?: OutlookAdapter }) {
   return (
@@ -112,9 +116,21 @@ function AddinPane({ adapter: given }: { adapter?: OutlookAdapter | undefined })
 
   const candidates = detected?.candidates ?? [];
   const switches = [
-    { key: 'brief', label: text.brief, value: brief, set: setBrief },
-    { key: 'transcript', label: text.transcript, value: transcript, set: setTranscript },
-    { key: 'agenda', label: text.insertAgenda, value: agenda, set: setAgenda },
+    { key: 'brief', label: text.brief, detail: text.briefDetail, value: brief, set: setBrief },
+    {
+      key: 'agenda',
+      label: text.insertAgenda,
+      detail: text.agendaDetail,
+      value: agenda,
+      set: setAgenda,
+    },
+    {
+      key: 'transcript',
+      label: text.transcript,
+      detail: text.transcriptDetail,
+      value: transcript,
+      set: setTranscript,
+    },
   ];
   return (
     <main className="mx-auto flex max-w-sm flex-col gap-4 p-4">
@@ -174,22 +190,38 @@ function AddinPane({ adapter: given }: { adapter?: OutlookAdapter | undefined })
                 ))}
             </NativeSelect>
           </div>
-          {switches.map((entry) => (
-            <div key={entry.key} className="flex items-center gap-3">
-              <Switch
-                id={`${id}-${entry.key}`}
-                checked={entry.value}
-                onCheckedChange={(checked) => entry.set(checked)}
-              />
-              <label htmlFor={`${id}-${entry.key}`} className="text-sm">
-                {entry.label}
-              </label>
-            </div>
-          ))}
+          <section aria-labelledby={`${id}-was`} className="flex flex-col gap-3">
+            <h2 id={`${id}-was`} className="font-semibold text-sm">
+              {text.whatHeading}
+            </h2>
+            {switches.map((entry) => (
+              <div key={entry.key} className="flex items-start gap-3">
+                <Switch
+                  id={`${id}-${entry.key}`}
+                  checked={entry.value}
+                  aria-describedby={`${id}-${entry.key}-text`}
+                  onCheckedChange={(checked) => entry.set(checked)}
+                />
+                <span className="flex flex-col">
+                  <label htmlFor={`${id}-${entry.key}`} className="text-sm">
+                    {entry.label}
+                  </label>
+                  <span id={`${id}-${entry.key}-text`} className="text-chip text-muted-foreground">
+                    {entry.detail}
+                  </span>
+                </span>
+              </div>
+            ))}
+          </section>
           {message && <StatusLine message={message.text} tone={message.tone} />}
           <Button loading={busy} disabled={!supplier} onClick={() => void save()}>
             {text.save}
           </Button>
+          {detected?.inboundAddress && (
+            <p className="text-chip text-muted-foreground">
+              {text.withoutAddin(detected.inboundAddress)}
+            </p>
+          )}
         </>
       )}
     </main>

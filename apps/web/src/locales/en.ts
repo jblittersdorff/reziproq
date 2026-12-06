@@ -1692,7 +1692,7 @@ export const en: Messages = {
               : 'meetings wait'
       } for an assignment`,
     nextText:
-      'Afterwards they appear in the supplier’s activities: meetings as internal meetings, mails as filed mails.',
+      'Afterwards they appear in the supplier’s history: meetings as internal meetings, mails as filed mails.',
     doneTitle: 'Everything assigned',
     doneText: 'New meetings with suppliers appear here as soon as they arrive.',
     openTitle: (count: number | string) => `Assign · ${count}`,
@@ -1722,11 +1722,29 @@ export const en: Messages = {
     ignore: 'Ignore',
     meeting: 'Meeting',
     event: 'Event',
-    howTitle: 'How meetings and mails arrive',
-    howAddin: 'Outlook add-in: click Reziproq in the meeting.',
-    howMail: 'Inbound address: simply invite it to the meeting.',
-    howCalendar:
-      'Calendar: meetings with supplier attendees are suggested, never taken over unasked.',
+    howTitle: 'How meetings and mails arrive · 5 steps',
+    howSteps: [
+      [
+        '1 · Click Reziproq in the meeting',
+        'Outlook add-in: Reziproq recognises supplier and meeting type.',
+      ],
+      [
+        '2 · Or invite the inbound address',
+        'Without the add-in, inviting the inbound address is enough; only senders from your domain are accepted.',
+      ],
+      [
+        '3 · The calendar suggests',
+        'Reziproq suggests meetings with supplier attendees, never unasked.',
+      ],
+      [
+        '4 · Reziproq assigns',
+        'Clear cases go straight into the supplier’s history; unclear ones wait as an assignment in Quick review.',
+      ],
+      [
+        '5 · File mails',
+        'File them in the add-in or forward them to the notes address; afterwards they are in the history.',
+      ],
+    ],
     privateTitle: 'Private stays private',
     privateText:
       'Reziproq does not store internal meetings without a supplier. Meetings from Outlook are internal: the supplier does not see them.',
@@ -1750,15 +1768,21 @@ export const en: Messages = {
   addin: {
     title: 'Reziproq',
     loading: 'Reading the meeting …',
-    noItem: 'Open a meeting in Outlook to save it as an activity.',
+    noItem: 'Open a meeting in Outlook to save it to the history.',
     detected: 'Recognised supplier',
     noneDetected: 'No supplier recognised. Choose one.',
     supplierLabel: 'Supplier',
     typeLabel: 'Meeting type',
-    brief: 'Prepare briefing',
-    transcript: 'Take over transcript',
-    insertAgenda: 'Insert agenda once the briefing is ready',
-    save: 'Save as activity',
+    whatHeading: 'What Reziproq does with it',
+    brief: 'Briefing for the meeting',
+    briefDetail: '10 days ahead as a draft, linked in the calendar entry',
+    insertAgenda: 'Agenda in the invitation',
+    agendaDetail: 'after your approval Reziproq updates the invitation',
+    transcript: 'Transcript for the minutes',
+    transcriptDetail: 'text only, with a notice in the invitation',
+    save: 'Save to history',
+    withoutAddin: (address: string) =>
+      `Without the add-in, inviting ${address} is enough. Only senders from your domain are accepted.`,
     saved: 'Saved. Send the invitation now; Reziproq is added as an attendee.',
     failed: 'That did not work. Please try again.',
     preview: 'Preview without Outlook: sample meeting.',
@@ -1767,7 +1791,7 @@ export const en: Messages = {
     mailVisibility: 'Visibility',
     mailVisibilities: { team: 'Team', private: 'Only me' },
     mailSave: 'File in Reziproq',
-    mailFiled: "Filed. The mail is in the supplier's activities.",
+    mailFiled: "Filed. The mail is in the supplier's history.",
     mailAlready: 'This mail is already filed with this supplier.',
     mailOpen: 'Open in Reziproq',
     mailNoConnection: 'Connect your mailbox first: Profile › My connections › Microsoft 365.',

@@ -73,6 +73,8 @@ export const addinDetectSchema = z.object({
   candidates: z.array(z.object({ relationshipId: z.uuid(), name: z.string() })),
   reason: z.string().nullable(),
   suggestedType: z.enum(meetingTypes),
+  /** Eingangsadresse der Organisation für den Hinweis „Ohne Add-in reicht es, … einzuladen“ */
+  inboundAddress: z.string().nullable().optional(),
 });
 export type AddinDetect = z.infer<typeof addinDetectSchema>;
 

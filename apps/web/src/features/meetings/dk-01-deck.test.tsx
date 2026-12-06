@@ -197,7 +197,7 @@ describe('DK-01 Seite Deck (K3-d.3)', () => {
     expect(screen.getByRole('region', { name: 'Folie 1' })).toBeTruthy();
   });
 
-  it('Folie 2: Säulen mit Ziellinie, Quelle, private Sprechernotiz', async () => {
+  it('T3-I11: Folie 2: Säulen mit Ziellinie, Quelle, private Sprechernotiz', async () => {
     renderAt(`/termine/${mid}/deck?folie=2`);
     const slide2 = await screen.findByRole('region', { name: 'Folie 2' });
     expect(within(slide2).getByText('2 · Liefertreue und Qualität')).toBeTruthy();

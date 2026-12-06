@@ -100,7 +100,7 @@ async function signIn(page: Page) {
 const rheintal = '4e0a0000-0000-7000-8000-000000000301';
 
 for (const width of [1440, 390]) {
-  test(`Gemeinsamer Plan Rheintal (${width}): Version 2 gilt, Initiativen, Themen, Freigaben, ohne seitliches Scrollen`, async ({
+  test(`T4-05: Gemeinsamer Plan Rheintal (${width}): Version 2 gilt, Initiativen, Themen, Freigaben, ohne seitliches Scrollen`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });

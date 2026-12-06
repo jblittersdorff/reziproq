@@ -120,7 +120,7 @@ afterEach(tearDownApp);
 describe('IN-03 Neu eingegangen in Heute (K1-e.3)', () => {
   // Seit K1-e.3 geht Neu eingegangen in Heute auf: Zuordnen in Kurz prüfen
   // (features/today/kurz-pruefen.test.tsx), Selbst zugeordnet in Erledigt (erledigt.test.tsx).
-  it('Heute, Ansicht Alles, zeigt nicht zugeordnete Termine unter „Zuordnen“ (HE-01, E-K0-26)', async () => {
+  it('T7-04: Heute, Ansicht Alles, zeigt nicht zugeordnete Termine unter „Zuordnen“ (HE-01, E-K0-26)', async () => {
     api.todayAll = todayAllResponse({
       assign: [
         {
@@ -144,7 +144,7 @@ describe('IN-03 Neu eingegangen in Heute (K1-e.3)', () => {
 });
 
 describe('IN-03 Eingangsadresse', () => {
-  it('zeigt die Adresse und speichert die zugelassenen Absender-Domains', async () => {
+  it('T7-06: zeigt die Adresse, speichert die zugelassenen Absender-Domains und erklärt den Weg in fünf Schritten', async () => {
     const overview: Integrations = {
       connectors: [
         {
@@ -192,11 +192,17 @@ describe('IN-03 Eingangsadresse', () => {
         body: { allowedDomains: ['hollmann-antriebe.de', 'hollmann-service.at'] },
       }),
     );
+    // T7-06: der Ablauf in fünf Schritten, mit Verlauf und Kurz prüfen statt Notizraum und Aktivität
+    const how = screen.getByRole('region', { name: 'Wie Termine und Mails ankommen · 5 Schritte' });
+    for (const step of [1, 2, 3, 4, 5]) expect(how.textContent).toContain(`${step} · `);
+    expect(how.textContent).toContain('im Verlauf des Lieferanten');
+    expect(how.textContent).toContain('in Kurz prüfen');
+    expect(how.textContent).not.toMatch(/Notizraum|Aktivität/);
   });
 });
 
 describe('IN-03 Outlook-Add-in', () => {
-  it('erkennt den Lieferanten und speichert mit Typ und Schaltern; setzt die Eingangsadresse', async () => {
+  it('T7-01, T7-02, T7-03: erkennt den Lieferanten und speichert mit Typ und Schaltern; setzt die Eingangsadresse', async () => {
     const adapter: OutlookAdapter = {
       preview: false,
       read: async () => ({
@@ -215,6 +221,7 @@ describe('IN-03 Outlook-Add-in', () => {
           candidates: [{ relationshipId: uuid(50), name: 'Rheintal Elektronik' }],
           reason: 'Rheintal Elektronik: Teilnehmer von rheintal-elektronik.de.',
           suggestedType: 'jbp',
+          inboundAddress: 'termine@hollmann.reziproq.de',
         });
       }
       if (request.url === '/api/termine/addin') {
@@ -234,11 +241,21 @@ describe('IN-03 Outlook-Add-in', () => {
     renderAt('/addin/outlook');
     expect(await screen.findByText('Erkannter Lieferant')).toBeTruthy();
     expect((screen.getByLabelText('Termintyp') as HTMLSelectElement).value).toBe('jbp');
-    fireEvent.click(screen.getByRole('switch', { name: 'Transkript übernehmen' }));
-    fireEvent.click(
-      screen.getByRole('switch', { name: 'Agenda einfügen, sobald das Briefing steht' }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Als Aktivität speichern' }));
+    // T7-02: Was Reziproq daraus macht, nach Vorlage O-Outlook
+    const what = screen.getByRole('region', { name: 'Was Reziproq daraus macht' });
+    expect(within(what).getByRole('switch', { name: 'Briefing am Termin' })).toBeTruthy();
+    expect(what.textContent).toContain('10 Tage vorher als Entwurf, im Kalendereintrag verlinkt');
+    expect(what.textContent).toContain('nach deiner Freigabe aktualisiert Reziproq die Einladung');
+    expect(what.textContent).toContain('nur Text, mit Hinweis in der Einladung');
+    // T7-03: ohne Add-in reicht die Eingangsadresse, nur Absender der eigenen Domain
+    expect(
+      screen.getByText(
+        'Ohne Add-in reicht es, termine@hollmann.reziproq.de einzuladen. Angenommen werden nur Absender aus eurer Domain.',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: 'Transkript fürs Protokoll' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Agenda in die Einladung' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Im Verlauf speichern' }));
     await waitFor(() =>
       expect(sent[0]?.body).toMatchObject({
         relationshipId: uuid(50),

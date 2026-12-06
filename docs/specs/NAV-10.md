@@ -158,7 +158,7 @@ Phase „Im Termin“ im Vollbild (TE-01); Seiten ohne Anmeldung (Anmeldung, Ein
 
 - [x] TN-01 Ab 761 px zeigt jede Käuferseite die Seitenleiste mit Heute, Lieferanten, Warengruppen, Ergebnisse in dieser Reihenfolge, darunter „Im Hintergrund“, Mein Agent, Einstellungen. (K1-d.1: `plt-11.test.tsx`, `e2e/plt-11.spec.ts`)
 - [x] TN-02 Bis 760 px ist die Seitenleiste verborgen; die Tab-Leiste zeigt beim Käufer fünf, beim Lieferanten drei Ziele und verdeckt keinen Inhalt. (K1-d.1: `plt-11.test.tsx`, `e2e/ux-20-phase-2.spec.ts`)
-- [ ] TN-03 Bei 390 px ist auf keiner Seite ein waagerechter Bildlauf der Seite möglich.
+- [x] TN-03 Bei 390 px ist auf keiner Seite ein waagerechter Bildlauf der Seite möglich. (Z: `z-rundgang.spec.ts`)
 - [ ] TN-04 Jede Seite außer den Startseiten hat einen Zurück-Link mit dem Namen der Ebene darüber.
 - [ ] TN-05 Jede Seite hat höchstens eine Karte „Als Nächstes“ und außerhalb davon keinen Hauptknopf; ohne Kandidat erscheint keine Karte.
 - [x] TN-06 Ein Lead landet nach der Anmeldung in Wert, ein SRO in Heute; eine geänderte Startseite gilt ab der nächsten Anmeldung. (K1-d.1: `plt-11.test.tsx`)

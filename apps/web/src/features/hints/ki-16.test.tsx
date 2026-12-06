@@ -184,9 +184,7 @@ describe('KI-16 Hinweise mit Frühwarnung', () => {
     const next = document.querySelector('[data-slot="next-step"]') as HTMLElement;
     expect(within(next).getByText('Aufgabe anlegen')).toBeTruthy();
     expect(
-      within(next)
-        .getByRole('link', { name: 'Aufgabe vorausgefüllt öffnen' })
-        .getAttribute('href'),
+      within(next).getByRole('link', { name: 'Aufgabe vorausgefüllt öffnen' }).getAttribute('href'),
     ).toBe(drop.href);
 
     fireEvent.click(screen.getByRole('button', { name: 'In Arbeit' }));
@@ -202,7 +200,7 @@ describe('KI-16 Hinweise mit Frühwarnung', () => {
     );
   });
 
-  it('Heute, Ansicht Alles, zeigt die Hinweise, über die andere entscheiden; jede Zeile führt zum Hinweis', async () => {
+  it('T1-I08 Anlass: Heute, Ansicht Alles, zeigt die Hinweise, über die andere entscheiden; jede Zeile führt zum Hinweis', async () => {
     // HE-01 (K1-e): statt der Zeile „Hinweise“ auf Mein Tag die Gruppe „Hinweise“ in der Ansicht
     // Alles; Hinweise, über die die Person entscheidet, stehen als Fokus-Thema unter „Für dich“.
     api.todayAll = todayAllResponse({
@@ -250,7 +248,7 @@ describe('KI-16 Hinweise mit Frühwarnung', () => {
     );
   });
 
-  it('„Aufgabe anlegen“ öffnet das Formular mit Titel und Begründung aus dem Hinweis', async () => {
+  it('T1-I08 Anlegen: „Aufgabe anlegen“ öffnet das Formular mit Titel und Begründung aus dem Hinweis', async () => {
     const handle = api.handle;
     api.handle = (request) => {
       if (request.url === `/api/suppliers/${rel}`)

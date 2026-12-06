@@ -20,6 +20,7 @@
     "check:schnell": "node scripts/pruefen.mjs schnell",
     "check:commit": "node scripts/pruefen.mjs commit",
     "check:biome": "biome check .",
+    "abnahme": "pnpm --filter @reziproq/web abnahme:drehbuecher",
     "pruefstand": "node scripts/pruefstand-server.mjs",
     "typecheck": "pnpm --recursive typecheck",
     "test": "vitest run",

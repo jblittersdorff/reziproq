@@ -411,7 +411,7 @@ describe('AK-01 Blatt Spielregeln', () => {
 });
 
 describe('AK-01 Blatt Kennzahl-Verlauf (E-K4-4)', () => {
-  it('T2-I21: aus der Scorecard-Zeile: Stand, Basis und Ziel, Werte mit Herkunft, wer erfasst', async () => {
+  it('T2-I21, T4-07: aus der Scorecard-Zeile: Stand, Basis und Ziel, Werte mit Herkunft, wer erfasst', async () => {
     renderAt(`${akte}/kennzahlen/${akteSheetsKpi}`);
     const kpi = await sheet('Liefertreue');
     expect(

@@ -177,7 +177,7 @@ describe('LIF-01a annehmen ohne Login', () => {
     auth.state = { ...signedIn, isAuthenticated: false, user: null };
   });
 
-  it('L5-Einladung (E-K2-49): ein Schritt mit Name und vorgeschlagener Rolle, dann der Passkey', async () => {
+  it('T5-13: L5-Einladung (E-K2-49): ein Schritt mit Name und vorgeschlagener Rolle, dann der Passkey', async () => {
     preview = { ...openInvitation, teamRole: 'member', inviter: 'Sara Ost' };
     const assign = vi.fn();
     vi.stubGlobal('location', { ...window.location, assign });

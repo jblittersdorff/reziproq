@@ -23,6 +23,7 @@ import {
   type AddinRegistered,
   addinRegisterSchema,
   type DecideInbound,
+  defaultInviteNotice,
   type InboundItemView,
   type Inbox,
   type MeetingType,
@@ -68,8 +69,7 @@ interface Match {
   domains: string[];
 }
 
-export const defaultTranscriptNotice =
-  'Hinweis: Mit Zustimmung aller Teilnehmenden wird das Transkript dieses Termins in Reziproq übernommen.';
+export const defaultTranscriptNotice = defaultInviteNotice;
 
 /**
  * IN-03 Termine aus Outlook und Google. Einladungen an die Eingangsadresse, Termine aus dem
@@ -885,6 +885,7 @@ export class CalendarIntakeService implements OnModuleInit {
     input: { attendees: string[]; subject: string },
   ): Promise<AddinDetect> {
     const session = this.session(auth);
+    const inbound = await this.integrations.inboundMailOf(session.organizationId);
     return this.tenant.run(
       session,
       async (tx) => {
@@ -907,6 +908,8 @@ export class CalendarIntakeService implements OnModuleInit {
           candidates,
           reason: matches.length > 0 ? this.reasonFor(matches, false) : null,
           suggestedType: guessMeetingType(input.subject),
+          // KA-01 (Inventar T7-03): Hinweis im Add-in, dass Einladen der Adresse auch ohne reicht
+          inboundAddress: inbound?.address ?? null,
         };
       },
       { readOnly: true },
@@ -914,7 +917,7 @@ export class CalendarIntakeService implements OnModuleInit {
   }
 
   /**
-   * „Als Aktivität speichern“ im Add-in: legt die Registrierung an. Die Einladung über die
+   * „Im Verlauf speichern“ im Add-in: legt die Registrierung an. Die Einladung über die
    * Eingangsadresse wird später damit verknüpft; Termintyp und Schalter gelten dann.
    */
   async register(auth: AuthContext, input: AddinRegister): Promise<AddinRegistered> {

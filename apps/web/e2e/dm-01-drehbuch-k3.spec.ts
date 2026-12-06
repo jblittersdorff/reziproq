@@ -148,7 +148,7 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
       await row.click();
     });
 
-    await test.step('Vorbereiten nach Vorlage Termin-Briefing', async () => {
+    await test.step('T3-I09: Vorbereiten nach Vorlage Termin-Briefing', async () => {
       await expect(page).toHaveURL(/\/termine\/[0-9a-f-]{36}\?phase=vorbereiten$/);
       const main = page.locator('#inhalt');
       await expect(
@@ -221,19 +221,27 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
       );
     });
 
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 1000 });
-      await page.waitForLoadState('networkidle');
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        ),
-      ).toBe(0);
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await shot(page, `1-vorbereiten-${width}`);
-    }
+    await test.step('T3-I16: Vorbereiten auf dem Telefon mit dem Stand der Beiträge', async () => {
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.waitForLoadState('networkidle');
+        // Inventar T3-I16 (A-JBP): der Stand der Beiträge auch bei 390 px
+        await expect(
+          page
+            .locator('#inhalt')
+            .getByRole('img', { name: 'Beiträge: ihr 2 von 3, Rheintal Elektronik 2 von 4' }),
+        ).toBeVisible();
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+        ).toBe(0);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await shot(page, `1-vorbereiten-${width}`);
+      }
+    });
 
-    await test.step('Schritt 2: „Agenda freigeben“ mit Token, Agenda geteilt, Anfragen raus', async () => {
+    await test.step('T3-I07: Schritt 2: „Agenda freigeben“ mit Token, Agenda geteilt, Anfragen raus', async () => {
       await page.setViewportSize({ width: 1440, height: 1000 });
       const main = page.locator('#inhalt');
       await main
@@ -525,7 +533,7 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
       ).toBeVisible();
     });
 
-    await test.step('Schritt 6: Folie 3 anpassen und teilen; Rheintal sieht Version 1 ohne Spend', async () => {
+    await test.step('T3-I12: Schritt 6: Folie 3 anpassen und teilen; Rheintal sieht Version 1 ohne Spend', async () => {
       // K3-f.1: Sprungmarke Mo 30.11., 07:30, wie im Drehbuch
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.goto('/demo');
@@ -695,7 +703,7 @@ test('Drehbuch K3 Schritte 1 bis 10: Termin aus Heute, Agenda freigeben, Beitrag
       await slides.close();
     });
 
-    await test.step('Schritt 8: Regie „Termin beenden (Transkript)“: Danach mit 9 festgehaltenen und 3 ergänzten Punkten', async () => {
+    await test.step('T3-I14, T3-I15: Schritt 8: Regie „Termin beenden (Transkript)“: Danach mit 9 festgehaltenen und 3 ergänzten Punkten', async () => {
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.goto('/demo');
       await page.getByRole('button', { name: 'Termin beenden (Transkript)' }).click();

@@ -194,7 +194,7 @@ export class StrategiesService {
             and v.status in ('entwurf', 'vorgelegt', 'wiedervorlage')`)
       ).rows;
       if (!part) throw notFound();
-      const parts = await this.parts(tx, part.version_id);
+      const parts = await strategyPartsOf(tx, part.version_id);
       if (!confirmableParts(parts).includes(part.part)) {
         throw new ConflictException({ statusCode: 409, code: 'nicht_bestaetigbar' });
       }
@@ -576,7 +576,7 @@ export class StrategiesService {
       if (!version || !openStatuses.includes(version.status)) {
         throw new ConflictException({ statusCode: 409, code: 'nicht_offen' });
       }
-      const parts = await this.parts(tx, versionId);
+      const parts = await strategyPartsOf(tx, versionId);
       const allConfirmed = parts.length === 4 && parts.every((part) => part.state === 'bestaetigt');
       if (body.decision !== 'wiedervorlage' && !allConfirmed) {
         throw new ConflictException({ statusCode: 409, code: 'teile_offen' });
@@ -805,7 +805,7 @@ export class StrategiesService {
     const open = openStatuses.includes(chosen.status);
     const mayDecide = open && this.mayDecide(auth, scope);
     const mayConfirm = open && this.mayConfirm(auth, scope);
-    const parts = await this.parts(tx, chosen.id);
+    const parts = await strategyPartsOf(tx, chosen.id);
     const confirmable = mayConfirm ? confirmableParts(parts) : [];
     const previous = chosen.previous_id
       ? versions.find((row) => row.id === chosen.previous_id)
@@ -900,67 +900,68 @@ export class StrategiesService {
         .map((question) => question.text),
     );
   }
+}
 
-  private async parts(
-    tx: TenantTransaction,
-    versionId: string,
-  ): Promise<Omit<StrategyPart, 'confirmable'>[]> {
-    const parts = (
-      await tx.execute<{
-        id: string;
-        part: 1 | 2 | 3 | 4;
-        state: StrategyPart['state'];
-        confirmed_at: Date | string | null;
-        confirmed_by: string | null;
-      }>(sql`
-        select p.id, p.part, p.state, p.confirmed_at, u.name as confirmed_by
-        from strategy_part p left join app_user u on u.id = p.confirmed_by
-        where p.version_id = ${versionId} order by p.part`)
-    ).rows;
-    const items = (
-      await tx.execute<{
-        id: string;
-        part_id: string;
-        kind: StrategyItem['kind'];
-        code: string | null;
-        body: unknown;
-        origin: StrategyItem['origin'];
-        state: StrategyItem['state'];
-        sources: unknown;
-        changed_since_previous: boolean;
-        change_note: string | null;
-      }>(sql`
-        select i.id, i.part_id, i.kind, i.code, i.body, i.origin, i.state, i.sources,
-          i.changed_since_previous, i.change_note
-        from strategy_item i join strategy_part p on p.id = i.part_id
-        where p.version_id = ${versionId}
-        order by i.position, i.created_at, i.id`)
-    ).rows;
-    return parts.map((part) => ({
-      id: part.id,
-      part: part.part,
-      state: part.state,
-      confirmedAt: iso(part.confirmed_at),
-      confirmedBy: part.confirmed_by,
-      items: items
-        .filter((item) => item.part_id === part.id)
-        .map((item) => ({
-          id: item.id,
-          kind: item.kind,
-          code: item.code,
-          body: strategyItemBodySchema.parse(item.body),
-          origin: item.origin,
-          state: item.state,
-          sources: z.array(strategySourceSchema).parse(item.sources),
-          changedSincePrevious: item.changed_since_previous,
-          changeNote: item.change_note,
-        })),
-    }));
-  }
+/** Teile einer Version mit ihren Aussagen */
+export async function strategyPartsOf(
+  tx: TenantTransaction,
+  versionId: string,
+): Promise<Omit<StrategyPart, 'confirmable'>[]> {
+  const parts = (
+    await tx.execute<{
+      id: string;
+      part: 1 | 2 | 3 | 4;
+      state: StrategyPart['state'];
+      confirmed_at: Date | string | null;
+      confirmed_by: string | null;
+    }>(sql`
+      select p.id, p.part, p.state, p.confirmed_at, u.name as confirmed_by
+      from strategy_part p left join app_user u on u.id = p.confirmed_by
+      where p.version_id = ${versionId} order by p.part`)
+  ).rows;
+  const items = (
+    await tx.execute<{
+      id: string;
+      part_id: string;
+      kind: StrategyItem['kind'];
+      code: string | null;
+      body: unknown;
+      origin: StrategyItem['origin'];
+      state: StrategyItem['state'];
+      sources: unknown;
+      changed_since_previous: boolean;
+      change_note: string | null;
+    }>(sql`
+      select i.id, i.part_id, i.kind, i.code, i.body, i.origin, i.state, i.sources,
+        i.changed_since_previous, i.change_note
+      from strategy_item i join strategy_part p on p.id = i.part_id
+      where p.version_id = ${versionId}
+      order by i.position, i.created_at, i.id`)
+  ).rows;
+  return parts.map((part) => ({
+    id: part.id,
+    part: part.part,
+    state: part.state,
+    confirmedAt: iso(part.confirmed_at),
+    confirmedBy: part.confirmed_by,
+    items: items
+      .filter((item) => item.part_id === part.id)
+      .map((item) => ({
+        id: item.id,
+        kind: item.kind,
+        code: item.code,
+        body: strategyItemBodySchema.parse(item.body),
+        origin: item.origin,
+        state: item.state,
+        sources: z.array(strategySourceSchema).parse(item.sources),
+        changedSincePrevious: item.changed_since_previous,
+        changeNote: item.change_note,
+      })),
+  }));
 }
 
 /** K6-c (T6-18): Wert der Strategie aus den übernommenen Initiativen mit Rechenweg */
-function valueOfParts(parts: Omit<StrategyPart, 'confirmable'>[]) {
+export function valueOfParts(parts: Omit<StrategyPart, 'confirmable'>[]) {
   const initiatives = parts
     .flatMap((part) => part.items)
     .filter(

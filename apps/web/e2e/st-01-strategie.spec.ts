@@ -108,7 +108,69 @@ test('Strategie (390): Liste der Teile, Teil 3 als eigene Ansicht', async ({ pag
   await shot(page, 'teil-3-390');
 });
 
-test('Strategie (1440): Hebel übernehmen, Jonas Feld bestätigt Teil 3, dann ist Teil 4 dran', async ({
+// Z (Inventar Kapitel 6): Die Inhalte der früheren Schritt-Seiten WG-Aufsetzen bis WG-Vergaben stehen
+// als Aussagen in den vier Teilen; jeder Teil als eigene Ansicht über ?teil=
+test('T6-01, T6-02, T6-03, T6-04, T6-05, T6-06, T6-07, T6-08, T6-09, T4-11: Teile 1 bis 4 tragen die Inhalte der früheren Schritt-Seiten (1440)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await signInAs(page, 'hollmann-jan-luka');
+  const main = page.locator('#inhalt');
+  const part = async (number: 1 | 2 | 3 | 4, name: RegExp) => {
+    await page.goto(`${page_}?teil=${number}`);
+    const region = main.getByRole('region', { name }).first();
+    await expect(region).toBeVisible({ timeout: 30_000 });
+    return region;
+  };
+  // Teil 1: Team mit Rollen, Produktgruppen, Meilensteine (T6-01); Ziele mit Ist, Soll und Termin,
+  // zurückgestellte Ziele mit Grund und die Begründung der Auswahl (T6-02)
+  const frame = await part(1, /1 · Rahmen und Ziele/);
+  await expect(frame).toContainText('Commodity Manager');
+  await expect(frame).toContainText('Produktgruppen');
+  await expect(frame).toContainText('Mehrlagen-Leiterplatten');
+  await expect(frame).toContainText('Meilensteine');
+  await expect(frame).toContainText('Ziele · Ist → nächstes Jahr → Ziel');
+  await expect(frame).toContainText('Reklamationen halbieren');
+  await expect(frame).toContainText('Zurückgestellt');
+  await expect(frame).toContainText('zurückgestellt: ');
+  // Teil 2 Lage: intern (T6-03), Lieferanten mit Segmenten und Umsatzverteilung (T6-04, T4-11),
+  // Markt mit Kräften heute und in 3 bis 5 Jahren (T6-05)
+  const situation = await part(2, /2 · Lage/);
+  await expect(situation).toContainText(
+    'Umsatz 2026 nach Produktgruppe: Mehrlagen 58 %, HDI 18 %, Einfache 15 %, Starrflex 9 %',
+  );
+  await expect(situation).toContainText(
+    'Bedarf nach Business Unit: Antriebe 61 %, Steuerungen 29 %, Service 10 %',
+  );
+  await expect(situation).toContainText('Mindestanforderungen: IPC-6012 Klasse 3');
+  await expect(situation).toContainText('Unterscheidungsmerkmale: bis 16 Lagen');
+  await expect(situation).toContainText(
+    'Segmente aus der Bewertungsrunde: Rheintal strategisch, Saar Circuits Leistung',
+  );
+  await expect(situation).toContainText('Umsatzverteilung: Rheintal 38 %, Saar Circuits 27 %');
+  await expect(situation).toContainText('Finanzielle Stabilität: Donau Print kritisch');
+  await expect(situation).toContainText('Kapazität laut Vertrag und Abruf: Rheintal zu 90 %');
+  await expect(situation).toContainText('Verhandlungsmacht der Lieferanten');
+  await expect(situation).toContainText(/heute .+ · in 3 bis 5 Jahren /);
+  // Teil 3 Richtung: Stärken bis Risiken mit Paarungen und Hebeln (T6-06), Supplier Map (T6-09)
+  const direction = await part(3, /3 · Richtung/);
+  await expect(direction).toContainText('S · Stärken');
+  await expect(direction).toContainText('Guter Draht zu den Laminat-Herstellern');
+  await expect(direction).toContainText('T · Risiken');
+  await expect(direction).toContainText('S2 · T2');
+  await expect(direction).toContainText(/Supplier Map · Anteil und Soll-Typ bis 2028/);
+  // Teil 4 Umsetzung: Initiativen je Hebel mit Wert (T6-07), Vergaben mit Prüffragen (T6-08)
+  const execution = await part(4, /4 · Umsetzung/);
+  await expect(execution).toContainText('Initiativen');
+  await expect(execution).toContainText('Laminat direkt');
+  await expect(execution).toContainText('Vergaben');
+  await expect(execution).toContainText('Mehrlagen-Leiterplatten');
+  await expect(execution).toContainText('Prüffragen: ');
+  await page.waitForLoadState('networkidle');
+  await shot(page, 'teil-4-1440');
+});
+
+test('T6-12, T6-14: Strategie (1440): Hebel übernehmen, Jonas Feld bestätigt Teil 3, dann ist Teil 4 dran', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -196,7 +258,7 @@ test('Fragen beantworten und Entwurf fortschreiben (1440)', async ({ page }) => 
 });
 
 // K6-b.2 (T6-22, E-K6-10, Vorlage K6-Autor): Max Klein lässt die Strategie Logistik entwerfen
-test('Strategie entwerfen lassen (1440): Blatt nennt, was fehlt; Entwurf aus den Daten', async ({
+test('T6-11: Strategie entwerfen lassen (1440): Blatt nennt, was fehlt; Entwurf aus den Daten', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -209,6 +271,15 @@ test('Strategie entwerfen lassen (1440): Blatt nennt, was fehlt; Entwurf aus den
   const data = sheet.getByRole('region', { name: 'Welche Daten bereitliegen' });
   await expect(data).toContainText(/Spend 2025 und 2026[\s\S]*vorhanden/);
   await expect(data).toContainText(/Kostenaufschlüsselung[\s\S]*fehlt/);
+  // Was der Autor je Teil tut, sein Rahmen, Dauer und Team (T6-11)
+  await expect(sheet.getByRole('region', { name: 'Was Reziproq je Teil tut' })).toContainText(
+    'Supplier Map mit den Anteilen von heute als Vorschlag',
+  );
+  await expect(sheet.getByRole('region', { name: 'Was Reziproq nicht entscheidet' })).toContainText(
+    'Segmente, Soll-Typ, Verantwortliche und die Freigabe',
+  );
+  await expect(sheet.getByRole('region', { name: 'Dauer' })).toBeVisible();
+  await expect(sheet.getByRole('region', { name: 'Team' })).toBeVisible();
   await shot(page, 'entwerfen-1440');
   await sheet.getByRole('button', { name: 'Entwurf starten' }).click();
   await expect(main.getByRole('status')).toContainText('Entwurf von Reziproq angelegt.');
@@ -236,7 +307,7 @@ test('alte Schritt- und Review-Adressen führen auf die Strategie', async ({ pag
 
 // K6-c.2 (T6-ST1, Vorlage K6-Freigabe): Jonas Feld bestätigt Teil 4; Sara Ost hält in der Mappe die
 // Freigabe fest. Danach gilt Version 3, Version 2 ist abgelöst.
-test('Strategie freigeben (1440): Mappe nach Vorlage K6-Freigabe, Beschluss mit Token', async ({
+test('T6-10, T4-10: Strategie freigeben (1440): Mappe nach Vorlage K6-Freigabe, Beschluss mit Token', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -262,6 +333,12 @@ test('Strategie freigeben (1440): Mappe nach Vorlage K6-Freigabe, Beschluss mit 
   await expect(main.getByRole('region', { name: 'Unterschriften' })).toContainText('Jonas Feld');
   await expect(main.getByRole('region', { name: 'Mandat-Vorschläge · Vorschau' })).toContainText(
     'Rheintal Elektronik',
+  );
+  // T6-10: Zusammenfassung als Kernaussage (Heute, Ziel, Weg) und was danach passiert
+  await expect(main).toContainText('Entwurf von Reziproq · aus euren bestätigten Teilen');
+  await expect(main).toContainText('Weg');
+  await expect(main.getByRole('region', { name: 'Was danach passiert' })).toContainText(
+    'Lieferantenpläne und Vergaben',
   );
   await shot(page, 'freigabe-1440');
   await main.getByRole('button', { name: 'Freigegeben festhalten' }).click();

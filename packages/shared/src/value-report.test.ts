@@ -43,6 +43,7 @@ const hollmann: ValueReportFigures = {
     replacedBy: 'Prognose gegen Preis und Lieferzeit',
   },
   supplierEstimate: { lowCents: 12_000_000, highCents: 18_000_000 },
+  strategy: { groupName: 'Leiterplatten', lowCents: 21_040_000, highCents: 30_960_000 },
 };
 
 describe('WB-01 Wertbericht', () => {
@@ -61,7 +62,7 @@ describe('WB-01 Wertbericht', () => {
     expect(reportMonthLabel('2026-10-01')).toBe('Oktober 2026');
   });
 
-  it('Hollmann am 23.11.: Kernaussage und fünf Punkte, jede Zahl in den Fakten (T4-WB1)', () => {
+  it('Hollmann am 23.11.: Kernaussage und fünf Punkte nach Vorlage, jede Zahl in den Fakten (T4-WB1, T4-10)', () => {
     const { body, facts } = valueReportBody(hollmann);
     expect(body.statement).toBe(
       '69 % des Jahresziels gesichert. Bis zum Jahresende fehlen 188 T€; 24 T€ sind in Prüfung.',
@@ -79,10 +80,7 @@ describe('WB-01 Wertbericht', () => {
         'Reibung',
         '23 Eilabrufe kosten Rheintal Elektronik geschätzt 70 bis 100 T€; „Prognose gegen Preis und Lieferzeit“ ersetzt sie',
       ],
-      [
-        'Entscheidung nötig',
-        'Wirkung „Preis Leiterplatten“ bei Rheintal Elektronik freigeben, 24 T€ EBIT warten darauf',
-      ],
+      ['Entscheidung nötig', 'Strategie Leiterplatten freigeben, 210 bis 310 T€ EBIT hängen daran'],
       ['Gegenseitigkeit', 'Lieferanten haben 2026 geschätzt 120 bis 180 T€ von euch bekommen'],
     ]);
     for (const text of [body.statement, ...body.points.map((point) => point.text)]) {
@@ -101,6 +99,7 @@ describe('WB-01 Wertbericht', () => {
       review: null,
       potentials: [],
       supplierEstimate: null,
+      strategy: null,
     });
     expect(body.statement).toBe(
       '73 % des Jahresziels gesichert. Bis zum Jahresende fehlen 164 T€.',
@@ -108,6 +107,14 @@ describe('WB-01 Wertbericht', () => {
     expect(body.points.map((point) => point.key)).toEqual(['gesichert', 'reibung']);
     expect(valueReportBody({ ...hollmann, targetCents: null }).body.statement).toBe(
       '412 T€ EBIT gesichert, 24 T€ in Prüfung.',
+    );
+    // Ohne offene Strategie ist die größte Mappe „Wirkung freigeben“ die Entscheidung
+    expect(
+      valueReportBody({ ...hollmann, strategy: null }).body.points.find(
+        (point) => point.key === 'entscheidung',
+      )?.text,
+    ).toBe(
+      'Wirkung „Preis Leiterplatten“ bei Rheintal Elektronik freigeben, 24 T€ EBIT warten darauf',
     );
   });
 });

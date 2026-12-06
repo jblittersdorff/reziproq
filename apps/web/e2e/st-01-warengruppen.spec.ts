@@ -84,7 +84,7 @@ const shot = async (page: Page, name: string) => {
 };
 
 for (const width of [1440, 390]) {
-  test(`Warengruppen und Leiterplatten (${width})`, async ({ page }) => {
+  test(`T4-09, T6-13, T6-14: Warengruppen und Leiterplatten (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 900 : 1100 });
     await signInAs(page, 'hollmann-jan-luka');
     await page.goto('/warengruppen');
@@ -103,6 +103,10 @@ for (const width of [1440, 390]) {
     await expect(list).toContainText(/Guss[\s\S]*Strategie gilt · Review 15\.02\./);
     await expect(list).toContainText('Entwurf von Reziproq, 5 Fragen ans Team');
     await expect(list).toContainText('noch keine Strategie');
+    // T6-13: Termine rechts (bei 390 px darunter)
+    await expect(main.getByRole('list', { name: 'Termine' })).toContainText(
+      'Freigabe Leiterplatten',
+    );
     await page.waitForLoadState('networkidle');
     expect(await sideScroll(page)).toBe(0);
     await shot(page, `liste-${width}`);

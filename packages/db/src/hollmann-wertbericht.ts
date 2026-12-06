@@ -103,6 +103,8 @@ async function septemberFigures(tx: TenantTransaction, orgId: string): Promise<V
         }
       : null,
     supplierEstimate: null,
+    // Der Bericht September entstand vor der Strategie Leiterplatten (Freigabe im Dezember)
+    strategy: null,
   };
 }
 

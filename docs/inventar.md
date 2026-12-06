@@ -189,3 +189,20 @@ Nicht gezeichnet, in ST-01 und MV-01 beschrieben: Teile 1, 2 und 4 aufgeklappt, 
 
 Nicht gezeichnet, in KA-01 beschrieben: Chat-Karte „Plan intern freigeben“, Kalender nach dem Termin, Benachrichtigungs-Mail an Lieferanten, Einstellungen je Nutzer für Kanäle.
 
+## Abnahme Z (06.12.2026)
+
+Jede Zeile der Kapitel 1 bis 7 hat einen Test, der ihre Information am neuen Ort prüft und die ID im Namen trägt; der Prüftest `apps/web/src/features/shell/inventar.node.test.ts` liest diese Datei und die Testnamen von App, E2E, API und shared (ersetzt `inventar-k2.node.test.ts`). Ohne neuen Ort bleibt nur T5-02 (Liefertreue aus Lieferscheinen vorausgefüllt): Lieferscheine kommen beim Lieferanten nicht an; offen als Frage an den Gründer.
+
+Nachgebaut in Z, weil der neue Ort fehlte:
+- T4-10: Der Wertbericht nennt unter „Entscheidung nötig“ die offene Strategie mit ihrem Wert wie in ihrer Mappe („Strategie Leiterplatten freigeben, 130 bis 200 T€ EBIT hängen daran“ am 23.11.; die Vorlage K4-Wertbericht zeigt 210 bis 310 T€, den Wert nach Übernahme der zwei vorgeschlagenen Hebel; E-K4-33); ohne offene Strategie bleibt es die größte Mappe „Wirkung freigeben“.
+- T7-01 bis T7-03: Outlook-Add-in nach Vorlage O-Outlook: Hinweis in der Einladung wörtlich, „Was Reziproq daraus macht“ (Briefing am Termin 10 Tage vorher, Agenda in die Einladung, Transkript fürs Protokoll), „Im Verlauf speichern“ statt „Als Aktivität speichern“, Hinweis „Ohne Add-in reicht es, <Eingangsadresse> einzuladen. Angenommen werden nur Absender aus eurer Domain.“
+- T7-06: „Wie Termine und Mails ankommen“ in fünf Schritten mit Verlauf und Kurz prüfen unter Einstellungen › Anbindungen (statt einer eigenen Notiz).
+
+Bewusst ohne oder mit weniger Inhalt am neuen Ort (Teile einzelner Zeilen):
+- T1-I08: Eine Maßnahme aus einem Hinweis entsteht über das Formular „Aufgabe anlegen“ mit Titel und Begründung aus dem Hinweis, nicht als Entwurf in Kurz prüfen.
+- T3-I08 „Vorschlag aus dem Netz“, T3-I10 Zeile in Erledigt für die Zuordnung eines Uploads, T3-I11 Export des Decks (DK-01: nicht Teil), T3-I12 „Download erlauben“ und Benachrichtigung beim Teilen gibt es nicht.
+- T4-05: Geparkte Themen zeigen den Grund, nicht die Version.
+- T5-12: Beitrag als Blatt ohne Entwurf von Reziproq und ohne Hilfen (Stand K5-b).
+- T6-06: Der Hebelkatalog ist eine Einstellung, keine Auswahl beim Hinzufügen eines Hebels in der Strategie; T6-07: Initiativen in Teil 4 ohne Verantwortliche und Termin.
+- T7-02: „Gerade wichtig bei …“ im Add-in folgt, sobald es den Termin über die iCalUId zuordnen kann (C4); Speichern ist ein Knopf statt eines Schalters.
+

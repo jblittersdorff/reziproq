@@ -41,6 +41,7 @@ const figures = {
   potentials: [],
   friction: null,
   supplierEstimate: null,
+  strategy: null,
 };
 const draft: ValueReportPage = {
   period: '2026-10-01',

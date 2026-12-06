@@ -411,7 +411,7 @@ afterEach(tearDownApp);
 const page = `/termine/${mid}`;
 
 describe('KI-07 Termin-Briefing', () => {
-  it('TE-01 Vorbereiten (K3-b.2, Vorlage Termin-Briefing): Als Nächstes, Das Wichtigste, Ziele privat, Agenda mit Zeiten und die rechte Spalte', async () => {
+  it('T3-I02, T3-I03, T3-I04, T3-I05, T3-I06, T3-I08: TE-01 Vorbereiten (K3-b.2, Vorlage Termin-Briefing): Als Nächstes, Das Wichtigste, Ziele privat, Agenda mit Zeiten und die rechte Spalte', async () => {
     renderAt(page);
     // Als Nächstes: Agenda prüfen und senden, bis zur Frist der Beiträge (E-K3-13)
     expect(
@@ -557,7 +557,7 @@ describe('KI-07 Termin-Briefing', () => {
     expect(screen.queryByRole('dialog', { name: 'Agenda freigeben' })).toBeNull();
   });
 
-  it('K3-d.1 (KI-18 schlank): Unterlagen hochladen, Reziproq ordnet zu, umhängen über die Auswahl', async () => {
+  it('T3-I10: K3-d.1 (KI-18 schlank): Unterlagen hochladen, Reziproq ordnet zu, umhängen über die Auswahl', async () => {
     const path = `/api/suppliers/${rel}/termine/${mid}/unterlagen`;
     const agenda = [
       { id: uuid(80), position: 2, title: 'Liefertreue und Qualität' },

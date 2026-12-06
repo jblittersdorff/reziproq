@@ -259,15 +259,11 @@ export function IntegrationsPage() {
               </aside>
               {/* IN-05: Transkripte rechts, nur für Admins (die Route verlangt einstellungen.verwalten) */}
               <TranscriptSettingsSection />
-              {/* HE-01 Inventar T1-I12 (K1-e.3): aus Neu eingegangen, das in Heute aufgeht */}
+              {/* HE-01 Inventar T1-I12 (K1-e.3), KA-01 Inventar T7-06: der Ablauf in fünf Schritten */}
               <RowGroup label={t.inbox.howTitle}>
-                <Row title={t.inbox.sources.outlook_addin ?? ''} detail={t.inbox.howAddin} wrap />
-                <Row title={t.inbox.sources.inbound_mail ?? ''} detail={t.inbox.howMail} wrap />
-                <Row
-                  title={t.inbox.sources.calendar_sync ?? ''}
-                  detail={t.inbox.howCalendar}
-                  wrap
-                />
+                {t.inbox.howSteps.map(([title, detail]) => (
+                  <Row key={title} title={title} detail={detail} wrap />
+                ))}
               </RowGroup>
               <PrivateNote title={t.inbox.privateTitle}>{t.inbox.privateText}</PrivateNote>
             </div>
