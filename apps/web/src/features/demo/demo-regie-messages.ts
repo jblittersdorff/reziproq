@@ -112,6 +112,17 @@ export const demoRegieMessages = defineMessages({
         applied
           ? 'Lena Schuster hat das Angebot von Saar bestätigt (Simulator, mit Token). Die Mappe rechnet jetzt damit.'
           : 'Bei Saar gibt es gerade nichts zu bestätigen.',
+      // Demo-Folge K8 (E-K8-25): Zusagen von Rheintal aus dem JBP, an denen H5 und H3 hängen
+      clause: 'Rheintal bestätigt die Kupferklausel',
+      playedClause: (applied: boolean): string =>
+        applied
+          ? 'Lea Brandt hat die Zusage „Angebot Preisgleitklausel Kupfer“ als gehalten gebucht, Basis Oktober 2026. Der 06:00-Lauf prüft H5.'
+          : 'Es gibt keine offene Zusage zur Kupferklausel; nichts ist passiert.',
+      capacity: 'Rheintal legt den Kapazitätsplan vor',
+      playedCapacity: (applied: boolean): string =>
+        applied
+          ? 'Mia Kuhn hat den Kapazitätsplan 2028 vorgelegt und die Zusage als gehalten gebucht. Der 06:00-Lauf prüft H3.'
+          : 'Es gibt keine offene Zusage zum Kapazitätsplan; nichts ist passiert.',
       playedOffers: (applied: boolean): string =>
         applied
           ? 'Angebote Mehrlagen eingegangen: Anfragen vom 20.01., vier Angebote in der Vergabe, gegen heute und gegen Soll.'
@@ -419,6 +430,16 @@ export const demoRegieMessages = defineMessages({
         applied
           ? 'Lena Schuster confirmed Saar’s offer (simulator, with token). The folder now uses it.'
           : 'There is nothing to confirm at Saar right now.',
+      clause: 'Rheintal confirms the copper clause',
+      playedClause: (applied: boolean): string =>
+        applied
+          ? 'Lea Brandt marked the commitment “Copper price adjustment clause offer” as kept, base October 2026. The 06:00 run checks H5.'
+          : 'There is no open commitment on the copper clause; nothing happened.',
+      capacity: 'Rheintal submits the capacity plan',
+      playedCapacity: (applied: boolean): string =>
+        applied
+          ? 'Mia Kuhn submitted the 2028 capacity plan and marked the commitment as kept. The 06:00 run checks H3.'
+          : 'There is no open commitment on the capacity plan; nothing happened.',
       playedOffers: (applied: boolean): string =>
         applied
           ? 'Multilayer offers received: requests from 20 Jan, four offers in the sourcing event, against today and against should cost.'

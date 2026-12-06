@@ -43,10 +43,14 @@ export const demoStations = [
   '2026-12-14',
   '2026-12-17',
   '2026-12-21',
+  // Demo-Folge K8 (E-K8-25): Rheintal bestätigt die Kupferklausel (Vorlage K8-Warengruppe)
+  '2026-12-22',
   '2027-01-18',
   '2027-02-03',
   '2027-02-04',
   '2027-02-05',
+  // Demo-Folge K8 (E-K8-25): Rheintal legt den Kapazitätsplan vor, vor der Frist von H3 (28.02.)
+  '2027-02-26',
   '2027-03-03',
 ] as const;
 
@@ -199,6 +203,10 @@ export const demoSignalKeys = [
   // SI-01 (K8-g): Drehbuch K8, Schritt 6; der Simulator spielt Lena Schuster bei Saar und bestätigt
   // das Angebot, das die Agenten ausgehandelt haben (mit Token, wie ein Mensch)
   'saar_bestaetigt',
+  // Demo-Folge K8 (E-K8-25): Rheintal bucht die Zusagen aus dem JBP als gehalten, an denen H5 und
+  // H3 hängen: Kupferklausel mit Basis Oktober (Di 22.12.), Kapazitätsplan 2028 (vor dem 28.02.)
+  'kupferklausel_bestaetigt',
+  'kapazitaetsplan_rheintal',
 ] as const;
 export type DemoSignalKey = (typeof demoSignalKeys)[number];
 

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ActionsModule } from '../actions/actions.module.js';
 import { AgentsModule } from '../agents/agents.module.js';
 import { CommitmentsModule } from '../commitments/commitments.module.js';
 import { DealsModule } from '../deals/deals.module.js';
@@ -29,6 +30,8 @@ import { DemoSimulatorService } from './demo-simulator.service.js';
  */
 @Module({
   imports: [
+    // Demo-Folge K8 (E-K8-25): Zusagen aus dem JBP anlegen und als gehalten buchen wie in der Akte
+    ActionsModule,
     AgentsModule,
     CommitmentsModule,
     HintsModule,

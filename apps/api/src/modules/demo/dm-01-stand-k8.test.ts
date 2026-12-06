@@ -1,15 +1,18 @@
 import { request } from 'node:http';
-import { type Database, hollmannPeople, sql } from '@reziproq/db';
+import { type Database, hollmannPeople, hollmannSuppliers, sql } from '@reziproq/db';
 import { demoStandLoadedSchema } from '@reziproq/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hollmannTimeout, seedHollmannExclusive } from '../../testing/hollmann.js';
 import { startTestApp } from '../../testing/test-app.js';
 
 // DM-01 (K8-g): Notfall „Stand laden: nach Runde 2“ im Drehbuch K8. Beim ersten Mal entsteht der
-// Stand aus den Schritten 1 bis 6 (Anteile B, Angebote, Rahmen frei, zwei Runden, Saar bestätigt),
-// danach kommt er als Schnappschuss zurück und ist derselbe.
+// Stand aus den Schritten 1 bis 6 (Kupferklausel bestätigt, Anteile B, Angebote, Rahmen frei, zwei
+// Runden, Saar bestätigt), danach kommt er als Schnappschuss zurück und ist derselbe. E-K8-25: Die
+// Zusagen von Rheintal aus dem JBP liegen schon im Stand „nach Freigabe“; die zur Kupferklausel ist
+// gehalten, H5 damit bestätigt, der Kapazitätsplan ist bis 28.02. offen.
 
 const saar = '4e0a0000-0000-7000-8000-000000000312';
+const rheintal = hollmannSuppliers.find((entry) => entry.key === 'rheintal')?.relationshipId;
 
 describe('DM-01 Stand nach Runde 2 (Drehbuch K8)', () => {
   let app: Awaited<ReturnType<typeof startTestApp>>;
@@ -70,6 +73,9 @@ describe('DM-01 Stand nach Runde 2 (Drehbuch K8)', () => {
         rounds: number;
         confirmed: number;
         frame: string | null;
+        clause: string | null;
+        capacity: string | null;
+        h5: string | null;
       }>(sql`
         select
           (select option_code from share_decision order by decided_at desc limit 1) as decision,
@@ -78,7 +84,14 @@ describe('DM-01 Stand nach Runde 2 (Drehbuch K8)', () => {
           (select count(*)::int from sourcing_offer where relationship_id = ${saar}
             and confirmed_at is not null) as confirmed,
           (select status from negotiation_frame where relationship_id = ${saar}
-            order by created_at desc limit 1) as frame`)
+            order by created_at desc limit 1) as frame,
+          (select status from commitment where relationship_id = ${rheintal}
+            and title like 'Angebot Preisgleitklausel Kupfer%' order by created_at desc limit 1) as clause,
+          (select status from commitment where relationship_id = ${rheintal}
+            and title like 'Kapazitätsplan 2028%' order by created_at desc limit 1) as capacity,
+          (select h.state from hypothesis h
+            join strategy_version v on v.id = h.version_id and v.status = 'freigegeben'
+            where h.code = 'H5' limit 1) as h5`)
     ).rows;
     return row;
   };
@@ -112,6 +125,9 @@ describe('DM-01 Stand nach Runde 2 (Drehbuch K8)', () => {
       rounds: 4,
       confirmed: 1,
       frame: 'freigegeben',
+      clause: 'kept',
+      capacity: 'open',
+      h5: 'bestaetigt',
     });
     await call('POST', '/demo/regie/zuruecksetzen');
     const again = await loadStand('k8_runde2');

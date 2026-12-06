@@ -116,6 +116,19 @@ export interface SupplierConfirmSignal {
   title: string;
 }
 
+/**
+ * Demo-Folge K8 (E-K8-25): Eine Person des Lieferanten bucht eine offene Zusage aus dem JBP als
+ * gehalten, mit Beleg, über denselben Dienst wie in der Akte (Zusagen, Status „gehalten“)
+ */
+export interface CommitmentKeptSignal {
+  kind: 'commitment_kept';
+  supplier: string;
+  by: string;
+  /** Anfang des Titels der offenen Zusage */
+  title: string;
+  evidence: { kind: 'document' | 'confirmation'; note: string };
+}
+
 export const demoSignals: Record<
   DemoSignalKey,
   | ForwardSignal
@@ -126,6 +139,7 @@ export const demoSignals: Record<
   | MovedMeetingSignal
   | SourcingOffersSignal
   | SupplierConfirmSignal
+  | CommitmentKeptSignal
 > = {
   mail_kim_kaiser: {
     kind: 'forwarded_mail',
@@ -288,6 +302,30 @@ export const demoSignals: Record<
     supplier: 'saar',
     by: supplierPeople.lenaSchuster.id,
     title: 'Rahmenvertrag Mehrlagen 2027 bis 2029',
+  },
+  // Demo-Folge K8 (E-K8-25, Vorlage K8-Warengruppe: „Rheintal hat Basis Oktober am 22.12.
+  // bestätigt“): Lea Brandt bucht ihre Zusage aus dem JBP mit dem Angebot als Beleg (H5)
+  kupferklausel_bestaetigt: {
+    kind: 'commitment_kept',
+    supplier: 'rheintal',
+    by: supplierPeople.leaBrandt.id,
+    title: 'Angebot Preisgleitklausel Kupfer',
+    evidence: {
+      kind: 'document',
+      note: 'Angebot Preisgleitklausel Kupfer mit Basis Oktober 2026, Schwelle 5 %, quartalsweise in beide Richtungen',
+    },
+  },
+  // Demo-Folge K8 (E-K8-25, Vorlage K8-Anteile: „Kapazitätsplan Rheintal SMT-Linie 2“): Mia Kuhn
+  // legt den Plan vor der Frist vor und bucht die Zusage aus dem JBP mit ihm als Beleg (H3)
+  kapazitaetsplan_rheintal: {
+    kind: 'commitment_kept',
+    supplier: 'rheintal',
+    by: supplierPeople.miaKuhn.id,
+    title: 'Kapazitätsplan 2028',
+    evidence: {
+      kind: 'document',
+      note: 'Kapazitätsplan 2028: SMT-Linie 2 mit zweiter Schicht ab April 2027',
+    },
   },
   // K4-d.4c: der 24. Eilabruf in 12 Monaten, Baureihe X mit 4 Tagen Vorlauf
   eilabruf_rheintal: {

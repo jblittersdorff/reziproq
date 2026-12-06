@@ -3,10 +3,12 @@ import { fakeZitadel } from './fake-zitadel.js';
 import { cleanUpHollmann, lockHollmann } from './hollmann-lock.js';
 
 // DM-01 Drehbuch K8 „Warengruppe steuert sich“ (K8-g) in einem Zug gegen die echte API mit Hollmann:
-// Stand nach Freigabe; Mo 18.01. Erstmuster Moldau verschoben, Hypothese H2, Anteile B entschieden;
-// Jan-Luka übernimmt das Mandat Rheintal aus Kurz prüfen; Mi 03.02. Angebote Mehrlagen; Jonas Feld
-// gibt den Rahmen für Saar frei, die Agenten verhandeln, der Simulator bestätigt als Lena Schuster;
-// Fr 05.02. Sara Ost vergibt A (110 T€); Mi 03.03. Review-Vorlage für das Gremium.
+// Stand nach Freigabe; Di 22.12. Rheintal bestätigt die Kupferklausel (E-K8-25); Mo 18.01.
+// Erstmuster Moldau verschoben, Hypothese H2, Anteile B entschieden; Jan-Luka übernimmt das Mandat
+// Rheintal aus Kurz prüfen; Mi 03.02. Angebote Mehrlagen; Jonas Feld gibt den Rahmen für Saar frei,
+// die Agenten verhandeln, der Simulator bestätigt als Lena Schuster; Fr 05.02. Sara Ost vergibt A
+// (110 T€); Fr 26.02. Rheintal legt den Kapazitätsplan vor (E-K8-25); Mi 03.03. Review-Vorlage für
+// das Gremium mit nur einer Entscheidung.
 
 test.use({ locale: 'de-DE', colorScheme: 'light' });
 test.describe.configure({ mode: 'serial' });
@@ -120,7 +122,10 @@ test('Drehbuch K8: Warengruppe steuert sich', async ({ context, page }) => {
   await expect(page.getByText(/Stand nach der Freigabe .*geladen/)).toBeVisible({ timeout: slow });
   const main = page.locator('#inhalt');
 
-  // 1 · Mo 18.01.: Erstmuster Moldau verschoben; Fokus „Anteile Leiterplatten 2028 anpassen“
+  // 1 · Di 22.12.: Rheintal bestätigt die Kupferklausel (E-K8-25, Zusage aus dem JBP im Stand);
+  // Mo 18.01.: Erstmuster Moldau verschoben; Fokus „Anteile Leiterplatten 2028 anpassen“
+  await jump(page, '2026-12-22', /Di 22\.12\., 07:30/);
+  await regie(page, 'Rheintal bestätigt die Kupferklausel', /^Lea Brandt hat die Zusage/);
   await jump(page, '2027-01-18', /Mo 18\.01\., 07:30/);
   await regie(
     page,
@@ -130,6 +135,13 @@ test('Drehbuch K8: Warengruppe steuert sich', async ({ context, page }) => {
   await page.goto(`/warengruppen/${leiterplatten}`);
   await expect(main).toContainText('H2', { timeout: 30_000 });
   await expect(main).toContainText('gefährdet');
+  // Vorlage K8-Warengruppe: H5 bestätigt, H3 im Plan (Kapazitätsplan bis 28.02. erwartet)
+  await expect(
+    main.getByRole('link', { name: /H5 · Kupferklausel mit Basis 10\/2026/ }),
+  ).toContainText('bestätigt');
+  await expect(
+    main.getByRole('link', { name: /H3 · Bündeln sichert Kapazität 2028 bei Rheintal/ }),
+  ).toContainText('im Plan');
   // 2 · Hypothese H2: Annahme verletzt
   await page.goto(`/warengruppen/${leiterplatten}/hypothesen/H2`);
   await expect(main).toContainText('verletzt', { timeout: 30_000 });
@@ -192,7 +204,10 @@ test('Drehbuch K8: Warengruppe steuert sich', async ({ context, page }) => {
   await main.getByRole('button', { name: 'Zuschläge und Absagen senden' }).click();
   await expect(main.getByText('gesendet').first()).toBeVisible({ timeout: 30_000 });
 
-  // 8 · Mi 03.03.: Review-Vorlage für das Gremium am 17.03.
+  // 8 · Fr 26.02.: Rheintal legt den Kapazitätsplan vor (E-K8-25); Mi 03.03.: Review-Vorlage für
+  // das Gremium am 17.03.
+  await jump(page, '2027-02-26', /Fr 26\.02\., 07:30/);
+  await regie(page, 'Rheintal legt den Kapazitätsplan vor', /^Mia Kuhn hat den Kapazitätsplan/);
   await jump(page, '2027-03-03', /Mi 03\.03\., 07:30/);
   await page.goto('/heute?ansicht=alles');
   await main
@@ -204,6 +219,13 @@ test('Drehbuch K8: Warengruppe steuert sich', async ({ context, page }) => {
   });
   await expect(main).toContainText('Moldau PCB: Erstmuster erst 31.05.');
   await expect(main).toContainText('H4 · Ausschreibung Mehrlagen bringt 2 bis 3 %');
+  // Vorlage K8-Review: eine Entscheidung; H3 und H5 mit allen Annahmen im Plan
+  await expect(main).toContainText('Zur Entscheidung · 1');
+  await expect(main).not.toContainText('gefährdet: Bündeln');
+  await expect(main).not.toContainText('gefährdet: Kupferklausel');
+  for (const claim of [/H3 · Bündeln sichert/, /H5 · Kupferklausel mit Basis/]) {
+    await expect(main.getByRole('link', { name: claim })).toContainText('alle Annahmen im Plan');
+  }
   await page.waitForLoadState('networkidle');
   await shot(page, 'review');
 });

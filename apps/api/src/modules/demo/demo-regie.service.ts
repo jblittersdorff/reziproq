@@ -20,6 +20,7 @@ import {
   jbpTranscript,
   schema,
   sql,
+  supplierPeople,
 } from '@reziproq/db';
 import {
   type AiMode,
@@ -47,6 +48,7 @@ import {
 } from '@reziproq/shared';
 import { AccountStore, TenantDatabase } from '../../common/database.module.js';
 import { inOrgClock } from '../../common/org-clock.js';
+import { ActionsService } from '../actions/actions.service.js';
 import { MeetingBriefWorker } from '../agents/meeting-brief.worker.js';
 import type { AuthContext } from '../auth/auth.guard.js';
 import { CommitmentFollowupService } from '../commitments/commitment-followup.service.js';
@@ -139,6 +141,7 @@ export class DemoRegieService {
     @Inject(NegotiationService) private readonly negotiation: NegotiationService,
     @Inject(SharesService) private readonly shares: SharesService,
     @Inject(ShouldCostService) private readonly shouldCost: ShouldCostService,
+    @Inject(ActionsService) private readonly actions: ActionsService,
   ) {}
 
   /**
@@ -571,7 +574,8 @@ export class DemoRegieService {
    * DM-01 Drehbuch K6 bis nach Schritt 4 (K6-e.3): Das Mandat Rheintal gilt (wie nach Drehbuch K2).
    * Regie „Kupferpreis +8 %“, Jan-Luka übernimmt die Vorschläge des Signals und die zwei Hebel in
    * Teil 3; Jonas Feld bestätigt die Teile 3 und 4; die Uhr rückt mit allen Läufen auf Mi 09.12.,
-   * 11:40; Sara Ost hält die Freigabe fest, mit Token. Danach liegen die Mandat-Vorschläge bereit.
+   * 11:40, unterwegs nach dem JBP die Zusagen von Rheintal (E-K8-25); Sara Ost hält die Freigabe
+   * fest, mit Token. Danach liegen die Mandat-Vorschläge bereit.
    */
   private async k6Steps(auth: AuthContext, session: Session) {
     const janLuka = await this.personAuth(hollmannPeople.janLuka.id);
@@ -610,7 +614,15 @@ export class DemoRegieService {
       const id = current.parts.find((entry) => entry.part === part)?.id;
       if (id) await this.strategies.confirm(jonasFeld, group, id);
     }
-    const from = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    // Demo-Folge K8 (E-K8-25): nach dem JBP am Fr 04.12. die Zusagen von Rheintal, an denen H5 und
+    // H3 hängen; danach weiter bis zur Freigabe
+    const jbp = berlinTime('2026-12-04', 12, 5);
+    let from = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
+    if (jbp > from) await this.advanceTo(session, from, jbp);
+    await inOrgClock(this.accounts, session.organizationId, () =>
+      this.jbpCommitments(janLuka, rheintal),
+    );
+    from = (await this.accounts.demoNowOf(session.organizationId)) ?? currentTime();
     const to = berlinTime('2026-12-09', 11, 40);
     if (to > from) await this.advanceTo(session, from, to);
     const version = (await this.strategies.view(saraOst, group)).version;
@@ -630,7 +642,45 @@ export class DemoRegieService {
   }
 
   /**
-   * DM-01 Drehbuch K8 Schritte 1 bis 6 (K8-g), über dieselben Dienste wie die Oberfläche: Mo 18.01.
+   * Demo-Folge K8 (E-K8-25): Zusagen von Rheintal aus dem JBP (Fr 04.12.), eingetragen wie in der
+   * Akte mit dem Termin als Herkunft: das Angebot zur Kupferklausel wie im Protokoll des Drehbuchs K3
+   * (H5), der Kapazitätsplan 2028 nach Vorlage K8-Warengruppe („Zusage aus dem JBP“, H3)
+   */
+  private async jbpCommitments(janLuka: AuthContext, rheintal: string) {
+    const commitments = [
+      {
+        title: 'Angebot Preisgleitklausel Kupfer, Basis 10/2026',
+        ownerName: supplierPeople.leaBrandt.name,
+        dueDate: '2026-12-19',
+      },
+      {
+        title: 'Kapazitätsplan 2028 vorlegen',
+        ownerName: supplierPeople.miaKuhn.name,
+        dueDate: '2027-02-28',
+      },
+    ];
+    await this.actions.buyer(janLuka, rheintal, async (scope) => {
+      for (const entry of commitments) {
+        await this.actions.create(scope, {
+          action: {
+            title: entry.title,
+            description: null,
+            visibility: 'shared',
+            ownerSide: 'supplier',
+            ownerUserId: null,
+            ownerName: entry.ownerName,
+            dueDate: entry.dueDate,
+          },
+          sourceType: 'meeting',
+          sourceId: hollmann.jbpMeeting.id,
+        });
+      }
+    });
+  }
+
+  /**
+   * DM-01 Drehbuch K8 Schritte 1 bis 6 (K8-g), über dieselben Dienste wie die Oberfläche: Di 22.12.
+   * „Rheintal bestätigt die Kupferklausel“ (E-K8-25); Mo 18.01.
    * „Erstmuster Moldau verschoben“, Sara Ost entscheidet Anteile B, Jan-Luka übernimmt seine
    * Entwürfe aus der Entscheidung; Mi 03.02. „Angebote Mehrlagen eingegangen“, Jonas Feld gibt den
    * Rahmen für Saar frei, die Agenten verhandeln zwei Runden, der Simulator bestätigt als Lena
@@ -644,7 +694,11 @@ export class DemoRegieService {
     if (!saar) throw new ConflictException({ statusCode: 409, code: 'nur_hollmann' });
     const clock = () => this.accounts.demoNowOf(session.organizationId);
     let from = (await clock()) ?? currentTime();
-    let to = berlinTime('2027-01-18', 7, 30);
+    let to = berlinTime('2026-12-22', 7, 30);
+    if (to > from) await this.advanceTo(session, from, to);
+    await this.signal(auth, 'kupferklausel_bestaetigt');
+    from = (await clock()) ?? currentTime();
+    to = berlinTime('2027-01-18', 7, 30);
     if (to > from) await this.advanceTo(session, from, to);
     await this.signal(auth, 'erstmuster_moldau');
     const [run] = await this.tenant.run(
@@ -869,6 +923,33 @@ export class DemoRegieService {
         key,
         status: checked > 0 ? 'applied' : 'ignored',
         objectType: 'hypothesis',
+      });
+      await this.log(session, `signal.${key}`, result, demoNow);
+      return result;
+    }
+    // Demo-Folge K8 (E-K8-25): Rheintal bucht die Zusage aus dem JBP als gehalten, mit Beleg, wie in
+    // der Akte; die Annahmen prüft der nächste 06:00-Lauf (T1-DM4)
+    if (signal.kind === 'commitment_kept') {
+      const supplier = hollmannSuppliers.find((entry) => entry.key === signal.supplier);
+      if (!supplier) throw new ConflictException({ statusCode: 409, code: 'signal_nicht_im_demo' });
+      const person = await this.personAuth(signal.by);
+      const kept = await inOrgClock(this.accounts, session.organizationId, () =>
+        this.actions.supplier(person, supplier.relationshipId, async (scope) => {
+          const open = (await this.actions.list(scope)).actions.find(
+            (entry) =>
+              entry.kind === 'commitment' &&
+              entry.status === 'open' &&
+              entry.title.startsWith(signal.title),
+          );
+          if (!open) return false;
+          await this.actions.setStatus(scope, open.id, 'kept', signal.evidence);
+          return true;
+        }),
+      );
+      const result = demoSignalResultSchema.parse({
+        key,
+        status: kept ? 'applied' : 'ignored',
+        objectType: 'commitment',
       });
       await this.log(session, `signal.${key}`, result, demoNow);
       return result;

@@ -174,11 +174,15 @@ export function DemoRegiePage() {
                         ? text.signals.playedOffers(result.status === 'applied')
                         : key === 'saar_bestaetigt'
                           ? text.signals.playedSaarConfirm(result.status === 'applied')
-                          : key === 'annahmequote_setzen'
-                            ? text.signals.playedQuota
-                            : key === 'mail_8d_bericht'
-                              ? text.signals.playedReceipt(where)
-                              : text.signals.played(where),
+                          : key === 'kupferklausel_bestaetigt'
+                            ? text.signals.playedClause(result.status === 'applied')
+                            : key === 'kapazitaetsplan_rheintal'
+                              ? text.signals.playedCapacity(result.status === 'applied')
+                              : key === 'annahmequote_setzen'
+                                ? text.signals.playedQuota
+                                : key === 'mail_8d_bericht'
+                                  ? text.signals.playedReceipt(where)
+                                  : text.signals.played(where),
         tone: 'success',
       });
       refresh();
@@ -404,6 +408,14 @@ export function DemoRegiePage() {
               >
                 {text.signals.offers}
               </Button>
+              {/* Demo-Folge K8 (E-K8-25): Drehbuch K8, Schritt 1, Di 22.12. */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('kupferklausel_bestaetigt')}
+              >
+                {text.signals.clause}
+              </Button>
               {/* SI-01 (K8-g): Drehbuch K8, Schritt 6; Simulator spielt Lena Schuster */}
               <Button
                 variant="secondary"
@@ -411,6 +423,14 @@ export function DemoRegiePage() {
                 onClick={() => signal.mutate('saar_bestaetigt')}
               >
                 {text.signals.saarConfirm}
+              </Button>
+              {/* Demo-Folge K8 (E-K8-25): Drehbuch K8, Schritt 8, vor der Frist am 28.02. */}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => signal.mutate('kapazitaetsplan_rheintal')}
+              >
+                {text.signals.capacity}
               </Button>
               {/* K5-f.4 (AU-01): Drehbuch „Autonomie wird verdient“ */}
               <Button
